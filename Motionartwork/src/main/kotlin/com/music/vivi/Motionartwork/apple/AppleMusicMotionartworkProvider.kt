@@ -28,7 +28,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 
 private object AppleMotionartworkLogger {
@@ -165,7 +164,24 @@ object AppleMusicMotionartworkProvider {
         val expiresAtMs: Long,
     )
 
-    private val cache = ConcurrentHashMap<String, CacheEntry>()
+    private const val MAX_CACHE_ENTRIES = 128
+    private val cache = LinkedHashMap<String, CacheEntry>(MAX_CACHE_ENTRIES, 0.75f, true)
+
+    private fun cachedEntry(key: String): CacheEntry? = synchronized(cache) {
+        val entry = cache[key] ?: return@synchronized null
+        if (entry.expiresAtMs > System.currentTimeMillis()) entry else {
+            cache.remove(key)
+            null
+        }
+    }
+
+    private fun cacheEntry(key: String, entry: CacheEntry) = synchronized(cache) {
+        val now = System.currentTimeMillis()
+        cache.entries.removeAll { it.value.expiresAtMs <= now }
+        cache[key] = entry
+        if (cache.size > MAX_CACHE_ENTRIES) cache.remove(cache.keys.first())
+    }
+
     private const val CACHE_TTL_MS = 1000L * 60 * 60 * 24 // 24 hours
 
     suspend fun getByAlbumArtist(
@@ -175,11 +191,11 @@ object AppleMusicMotionartworkProvider {
     ): Motionartwork? {
         AppleMotionartworkLogger.d("getByAlbumArtist: album='$album', artist='$artist'")
         val key = cacheKey("sa", album, artist, storefront)
-        cache[key]?.takeIf { it.expiresAtMs > System.currentTimeMillis() }?.let { return it.value }
+        cachedEntry(key)?.let { return it.value }
 
         val result = searchAndFetchMotion(album, artist, album, storefront, "albums")
         if (result != null) {
-            cache[key] = CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS)
+            cacheEntry(key, CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS))
         }
         return result
     }
@@ -191,12 +207,12 @@ object AppleMusicMotionartworkProvider {
         storefront: String = "us",
     ): Motionartwork? {
         val key = cacheKey("song", song, artist, album ?: "", storefront)
-        cache[key]?.takeIf { it.expiresAtMs > System.currentTimeMillis() }?.let { return it.value }
+        cachedEntry(key)?.let { return it.value }
 
         // Use searchAndFetchMotion which can handle song searches by resolving to albums
         val result = searchAndFetchMotion(song, artist, album, storefront, "songs")
         if (result != null) {
-            cache[key] = CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS)
+            cacheEntry(key, CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS))
         }
         return result
     }
@@ -206,10 +222,10 @@ object AppleMusicMotionartworkProvider {
         storefront: String = "us",
     ): Motionartwork? {
         val key = cacheKey("id", albumId, storefront)
-        cache[key]?.takeIf { it.expiresAtMs > System.currentTimeMillis() }?.let { return it.value }
+        cachedEntry(key)?.let { return it.value }
 
         val result = fetchMotionArtwork(albumId, storefront, null)
-        cache[key] = CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS)
+        cacheEntry(key, CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS))
         return result
     }
 

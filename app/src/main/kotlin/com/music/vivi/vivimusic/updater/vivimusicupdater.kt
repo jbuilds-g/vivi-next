@@ -61,7 +61,7 @@ import com.music.vivi.BuildConfig
 import com.music.vivi.R
 import com.music.vivi.vivimusic.updater.downloadmanager.UpdateDownloadWorker
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -199,11 +199,12 @@ fun UpdateScreen(navController: NavHostController) {
         }
     }
 
+    var checkJob by remember { mutableStateOf<Job?>(null) }
+
     fun triggerUpdateCheck(refresh: Boolean = false) {
+        checkJob?.cancel()
         status = ViviUpdateStatus.Checking
-        scope.launch {
-            // Add a small delay for visual feedback as in Med
-            delay(1000L)
+        checkJob = scope.launch {
             checkForUpdate(
                 context = context,
                 refresh = refresh,
@@ -230,7 +231,16 @@ fun UpdateScreen(navController: NavHostController) {
                 },
                 onError = {
                     status = ViviUpdateStatus.Error(context.getString(R.string.cant_check_updates))
-                }
+                },
+                onOlderBuild = {
+                    saveUpdateAvailableState(context, false)
+                    status = ViviUpdateStatus.Error(context.getString(R.string.vivi_update_channel_older))
+                },
+                onRateLimited = { seconds ->
+                    val minutes = (seconds + 59) / 60
+                    status = ViviUpdateStatus.Error(context.getString(R.string.vivi_update_rate_limited, minutes))
+                },
+                onChannelChanged = { triggerUpdateCheck() },
             )
         }
     }

@@ -133,12 +133,14 @@ object YTPlayerUtils {
         connectivityManager: ConnectivityManager,
         context: android.content.Context? = null,
         contentHints: ContentHints = ContentHints(),
+        rejectedSaavnUrl: String? = null,
+        skipSaavn: Boolean = false,
     ): Result<InnerTubeXPlayer.PlaybackData> {
         // ── JioSaavn intercept ───────────────────────────────────────────────
         // If the user has enabled JioSaavn streaming, try to resolve the stream
         // URL from JioSaavn first. We fall through to YouTube on ANY failure so
         // the user always hears audio.
-        if (context != null) {
+        if (context != null && !skipSaavn) {
             val saavnEnabled = context.dataStore.get(EnableSaavnStreamingKey, false)
             if (saavnEnabled) {
                 Timber.tag(TAG).d("JioSaavn streaming enabled — trying Saavn for videoId=$videoId")
@@ -218,16 +220,15 @@ object YTPlayerUtils {
 
                         Timber.tag(TAG).i("Saavn: matched \"${bestSong.name}\" (id=${bestSong.id})")
 
-                        // Step 3: Resolve stream URL (check cache first)
-                        var streamUrl = SaavnCache.getStreamUrl(bestSong.id, quality.toApiValue())
-                        if (streamUrl.isNullOrBlank()) {
-                            streamUrl = SaavnService.selectBestUrl(bestSong.downloadUrl, quality.toApiValue())
-                            if (streamUrl.isNullOrBlank()) {
-                                streamUrl = SaavnService.getBestStreamUrl(bestSong.id, quality.toApiValue())
-                            }
-                            if (!streamUrl.isNullOrBlank()) {
-                                SaavnCache.putStreamUrl(bestSong.id, quality.toApiValue(), streamUrl)
-                            }
+                        val streamQuality = quality.toApiValue()
+                        val streamUrl = if (rejectedSaavnUrl != null) {
+                            SaavnService.getBestStreamUrl(bestSong.id, streamQuality, rejectedSaavnUrl)
+                        } else {
+                            SaavnCache.getStreamUrl(bestSong.id, streamQuality)
+                                ?: SaavnService.selectBestUrl(bestSong.downloadUrl, streamQuality)?.also {
+                                    SaavnCache.putStreamUrl(bestSong.id, streamQuality, it)
+                                }
+                                ?: SaavnService.getBestStreamUrl(bestSong.id, streamQuality)
                         }
 
                         if (streamUrl.isNullOrBlank()) {

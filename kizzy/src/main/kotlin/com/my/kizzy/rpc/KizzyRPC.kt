@@ -46,19 +46,24 @@ open class KizzyRPC(
         discordWebSocket.close()
     }
 
+    fun disposeRPC() {
+        discordWebSocket.dispose()
+        discordApiClient.close()
+    }
+
     fun isRpcRunning(): Boolean {
         return discordWebSocket.isWebSocketConnected()
     }
 
     open suspend fun close() {
         try {
-            if (!isRpcRunning()) {
-                discordWebSocket.connect()
-            }
+            if (!isRpcRunning()) return
             val presence = Presence(
                 activities = emptyList()
             )
             discordWebSocket.sendActivity(presence)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Ignore failure when clearing presence on close
         }

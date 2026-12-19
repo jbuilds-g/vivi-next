@@ -19,18 +19,17 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.job
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
@@ -38,8 +37,6 @@ import kotlin.random.Random
  * Shazam music recognition with built-in rate limiting and queue management
  */
 object Shazam {
-
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     // Configuration
     private const val MAX_CONCURRENT_REQUESTS = 2
@@ -59,17 +56,11 @@ object Shazam {
     
     private var lastRequestTime = 0L
     
-    private val requestMutex = Mutex()
-
     private val rateLimitMutex = Mutex()
-    
-    private val requestQueue = ConcurrentLinkedQueue<PendingRequest>()
-    
-    private val resultCache = ConcurrentHashMap<String, CachedResult>()
-    
-    private var nextRequestId = 0L
-    
-    private var isProcessingQueue = false
+    private val permits = Semaphore(MAX_CONCURRENT_REQUESTS)
+    private val pending = mutableSetOf<Job>()
+    private data class SignatureKey(val signature: String, val sampleDurationMs: Long)
+    private val resultCache = LinkedHashMap<SignatureKey, CachedResult>(64, 0.75f, true)
 
     // HTTP Client Configuration
     private val client by lazy {
@@ -111,45 +102,48 @@ object Shazam {
      * @param sampleDurationMs Sample duration in milliseconds
      * @return Result containing recognition result or error
      */
-    suspend fun recognize(signature: String, sampleDurationMs: Long): Result<RecognitionResult> {
-        val cacheKey = generateCacheKey(signature)
-        getCachedResult(cacheKey)?.let {
-            return Result.success(it)
-        }
+    suspend fun recognize(signature: String, sampleDurationMs: Long): Result<RecognitionResult> = coroutineScope {
+        val key = SignatureKey(signature, sampleDurationMs)
+        getCachedResult(key)?.let { return@coroutineScope Result.success(it) }
 
-        return enqueueRequest(signature, sampleDurationMs)
+        val caller = coroutineContext.job
+        synchronized(pending) {
+            if (pending.size >= MAX_QUEUE_SIZE) {
+                return@coroutineScope Result.failure(IllegalStateException("Request queue is full. Please wait."))
+            }
+            pending.add(caller)
+        }
+        try {
+            permits.withPermit {
+                synchronized(pending) { pending.remove(caller) }
+                getCachedResult(key)?.let { return@withPermit Result.success(it) }
+                activeRequests.incrementAndGet()
+                try {
+                    executeRequest(key)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Result.failure(e)
+                } finally {
+                    activeRequests.decrementAndGet()
+                }
+            }
+        } finally {
+            synchronized(pending) { pending.remove(caller) }
+        }
     }
 
-    /**
-     * Get number of pending requests in queue
-     */
-    fun getPendingRequestsCount(): Int = requestQueue.size
+    fun getPendingRequestsCount(): Int = synchronized(pending) { pending.size }
 
-    /**
-     * Get number of active requests
-     */
     fun getActiveRequestsCount(): Int = activeRequests.get()
 
-    /**
-     * Clear cache
-     */
-    fun clearCache() {
-        resultCache.clear()
-    }
+    fun clearCache() = synchronized(resultCache) { resultCache.clear() }
 
-    /**
-     * Cancel all pending requests
-     */
     fun cancelPendingRequests() {
-        while (true) {
-            val req = requestQueue.poll() ?: break
-            req.deferred.cancel()
-        }
+        val waiting = synchronized(pending) { pending.toList() }
+        waiting.forEach { it.cancel() }
     }
 
-    /**
-     * Cleanup resources
-     */
     fun cleanup() {
         cancelPendingRequests()
         clearCache()
@@ -157,75 +151,10 @@ object Shazam {
     }
 
     /**
-     * Enqueue request for processing
-     */
-    private suspend fun enqueueRequest(
-        signature: String,
-        sampleDurationMs: Long
-    ): Result<RecognitionResult> {
-        val request = requestMutex.withLock {
-            if (requestQueue.size >= MAX_QUEUE_SIZE) {
-                return Result.failure(Exception("Request queue is full. Please wait."))
-            }
-
-            val requestId = nextRequestId++
-            PendingRequest(
-                id = requestId,
-                signature = signature,
-                sampleDurationMs = sampleDurationMs
-            ).also {
-                requestQueue.offer(it)
-                if (!isProcessingQueue) {
-                    isProcessingQueue = true
-                    scope.launch { processQueue() }
-                }
-            }
-        }
-
-        return request.deferred.await()
-    }
-
-    /**
-     * Process request queue
-     */
-    private suspend fun processQueue() {
-        while (true) {
-            val request = requestQueue.poll()
-            if (request == null) {
-                requestMutex.withLock {
-                    if (requestQueue.isEmpty()) {
-                        isProcessingQueue = false
-                        return
-                    }
-                }
-                continue
-            }
-
-            while (activeRequests.get() >= MAX_CONCURRENT_REQUESTS) {
-                delay(50)
-            }
-
-            activeRequests.incrementAndGet()
-
-            scope.launch {
-                try {
-                    val result = executeRequest(request.signature, request.sampleDurationMs)
-                    request.deferred.complete(result)
-                } catch (e: Exception) {
-                    request.deferred.complete(Result.failure(e))
-                } finally {
-                    activeRequests.decrementAndGet()
-                }
-            }
-        }
-    }
-
-    /**
      * Execute recognition request with retry logic
      */
     private suspend fun executeRequest(
-        signature: String,
-        sampleDurationMs: Long
+        key: SignatureKey,
     ): Result<RecognitionResult> {
         var lastException: Exception? = null
 
@@ -233,12 +162,13 @@ object Shazam {
             try {
                 enforceRateLimit()
                 
-                val result = performRecognition(signature, sampleDurationMs)
+                val result = performRecognition(key.signature, key.sampleDurationMs)
                 
-                val cacheKey = generateCacheKey(signature)
-                cacheResult(cacheKey, result)
+                cacheResult(key, result)
                 
                 return Result.success(result)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 lastException = e
 
@@ -336,55 +266,19 @@ object Shazam {
         return INITIAL_RETRY_DELAY_MS * (1 shl attempt)
     }
 
-    /**
-     * Generate cache key
-     */
-    private fun generateCacheKey(signature: String): String {
-        return signature.hashCode().toString()
-    }
-
-    /**
-     * Get result from cache
-     */
-    private fun getCachedResult(key: String): RecognitionResult? {
-        val cached = resultCache[key] ?: return null
-        val currentTime = System.currentTimeMillis()
-
-        if (currentTime - cached.timestamp > CACHE_DURATION_MS) {
+    private fun getCachedResult(key: SignatureKey): RecognitionResult? = synchronized(resultCache) {
+        val entry = resultCache[key] ?: return@synchronized null
+        if (System.nanoTime() - entry.timestamp > CACHE_DURATION_MS * 1_000_000) {
             resultCache.remove(key)
-            return null
-        }
-
-        return cached.result
+            null
+        } else entry.result
     }
 
-    /**
-     * Cache result
-     */
-    private fun cacheResult(key: String, result: RecognitionResult) {
-        resultCache[key] = CachedResult(
-            timestamp = System.currentTimeMillis(),
-            result = result
-        )
-
-        cleanupCache()
-    }
-
-    /**
-     * Cleanup expired cache entries
-     */
-    private fun cleanupCache() {
-        if (resultCache.size < 100) return
-
-        val currentTime = System.currentTimeMillis()
-        val iterator = resultCache.entries.iterator()
-
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-            if (currentTime - entry.value.timestamp > CACHE_DURATION_MS) {
-                iterator.remove()
-            }
-        }
+    private fun cacheResult(key: SignatureKey, result: RecognitionResult) = synchronized(resultCache) {
+        val now = System.nanoTime()
+        resultCache.entries.removeAll { now - it.value.timestamp > CACHE_DURATION_MS * 1_000_000 }
+        resultCache[key] = CachedResult(timestamp = now, result = result)
+        if (resultCache.size > 64) resultCache.remove(resultCache.keys.first())
     }
 
     /**
@@ -440,16 +334,6 @@ object Shazam {
 
     /**
      * Pending request in queue
-     */
-    private class PendingRequest(
-        val id: Long,
-        val signature: String,
-        val sampleDurationMs: Long,
-        val deferred: CompletableDeferred<Result<RecognitionResult>> = CompletableDeferred()
-    )
-
-    /**
-     * Cached result
      */
     private data class CachedResult(
         val timestamp: Long,

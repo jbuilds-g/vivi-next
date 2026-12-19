@@ -536,6 +536,8 @@ class MusicService :
     private var prefetchJob: Job? = null
     private var duckRestoreJob: Job? = null
 
+    private val saavnRecovery = java.util.concurrent.atomic.AtomicReference<SaavnRecovery?>()
+
     private data class CachedStream(
         val url: String,
         val expiresAtMs: Long,
@@ -1125,9 +1127,7 @@ class MusicService :
             .debounce(300)
             .distinctUntilChanged()
             .collect(scope) { (key, enabled) ->
-                if (discordRpc?.isRpcRunning() == true) {
-                    discordRpc?.closeRPC()
-                }
+                discordRpc?.disposeRPC()
                 discordRpc = null
                 if (key.isNotEmpty() && enabled) {
                     discordRpc = DiscordRPC(this, key)
@@ -2642,6 +2642,7 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        saavnRecovery.updateAndGet { it?.takeIf { state -> state.mediaId == mediaItem?.mediaId } }
         // Force Repeat One if the player ignored it and auto-advanced
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
             if (previousMediaItemIndex != C.INDEX_UNSET && previousMediaItemIndex < player.mediaItemCount) {
@@ -3188,16 +3189,16 @@ class MusicService :
      * Extracts the HTTP response code from an error's cause chain.
      * Returns null if no HTTP response code is found.
      */
-    private fun getHttpResponseCode(error: PlaybackException): Int? {
+    private fun getHttpResponse(error: PlaybackException): HttpDataSource.InvalidResponseCodeException? {
         var cause: Throwable? = error.cause
         while (cause != null) {
-            if (cause is HttpDataSource.InvalidResponseCodeException) {
-                return cause.responseCode
-            }
+            if (cause is HttpDataSource.InvalidResponseCodeException) return cause
             cause = cause.cause
         }
         return null
     }
+
+    private fun getHttpResponseCode(error: PlaybackException): Int? = getHttpResponse(error)?.responseCode
 
     /**
      * Checks if the error is caused by an expired/forbidden URL (HTTP 403).
@@ -3290,7 +3291,8 @@ class MusicService :
         }
 
         val mediaId = player.currentMediaItem?.mediaId
-        val failedClient = mediaId?.let { songUrlCache[it]?.clientName }
+        val failedStream = mediaId?.let(songUrlCache::get)
+        val failedClient = failedStream?.clientName
         Timber.tag(TAG).w(error, "Player error occurred for $mediaId: errorCode=${error.errorCode}, message=${error.message}")
         reportException(error)
 
@@ -3302,9 +3304,19 @@ class MusicService :
             return
         }
 
-        // Aggressive cache clearing for all playback errors
         if (mediaId != null) {
-            performAggressiveCacheClear(mediaId)
+            val response = getHttpResponse(error)
+            val recovery = recoverSaavnStream(
+                saavnRecovery.get(), mediaId, failedClient, failedStream?.url,
+                response?.dataSpec?.uri?.toString(), response?.responseCode,
+            )
+            if (recovery != null) {
+                retryRejectedSaavn(recovery)
+                return
+            }
+            if (isNetworkConnected.value && !isNetworkRelatedError(error)) {
+                performAggressiveCacheClear(mediaId)
+            }
         }
 
         // Handle specific error types with strict strategies
@@ -3370,6 +3382,25 @@ class MusicService :
      * Performs aggressive cache clearing for a media item.
      * Clears both player cache and download cache, plus URL cache.
      */
+    private fun retryRejectedSaavn(recovery: SaavnRecovery) {
+        val current = player
+        val item = current.currentMediaItem ?: return
+        val index = current.currentMediaItemIndex
+        saavnRecovery.set(recovery)
+        retryJob?.cancel()
+        retryJob = scope.launch {
+            withContext(Dispatchers.IO) {
+                performAggressiveCacheClear(recovery.mediaId)
+                contentLengthCache.remove(recovery.mediaId)
+            }
+            if (player === current && current.currentMediaItem == item && current.currentMediaItemIndex == index &&
+                current.playbackState == STATE_IDLE
+            ) {
+                current.prepare()
+            }
+        }
+    }
+
     private fun performAggressiveCacheClear(mediaId: String) {
         Timber.tag(TAG).d("Performing aggressive cache clear for $mediaId")
 
@@ -3801,12 +3832,17 @@ class MusicService :
             }
 
             Timber.tag("MusicService").i("FETCHING STREAM: $mediaId | quality=$audioQuality")
+            val recovery = saavnRecovery.getAndUpdate { state ->
+                if (state != null && state.mediaId == mediaId && !state.useYouTube) state.copy(useYouTube = true) else state
+            }?.takeIf { it.mediaId == mediaId }
             val playbackData = runBlocking(Dispatchers.IO) {
                 YTPlayerUtils.playerResponseForPlayback(
                     mediaId,
                     audioQuality = audioQuality,
                     connectivityManager = connectivityManager,
                     context = this@MusicService,
+                    rejectedSaavnUrl = recovery?.rejectedUrl,
+                    skipSaavn = recovery?.useYouTube == true,
                 )
             }.getOrElse { throwable ->
                 when (throwable) {
@@ -4211,9 +4247,7 @@ class MusicService :
         }
         audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         castConnectionHandler?.release()
-        if (discordRpc?.isRpcRunning() == true) {
-            discordRpc?.closeRPC()
-        }
+        discordRpc?.disposeRPC()
         discordRpc = null
         connectivityObserver.unregister()
         abandonAudioFocus()
@@ -5116,6 +5150,7 @@ class MusicService :
 
         previousMediaItemIndex = player.currentMediaItemIndex
         currentMediaMetadata.value = incomingMeta
+        saavnRecovery.updateAndGet { it?.takeIf { state -> state.mediaId == incomingMeta?.id } }
         Timber.tag(TAG).d("finalizeCrossfadeSwap: currentMediaMetadata updated to ${incomingMeta?.title}")
 
         applyPrimaryVolume()

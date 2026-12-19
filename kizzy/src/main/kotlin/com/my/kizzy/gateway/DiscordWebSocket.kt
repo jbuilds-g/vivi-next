@@ -31,24 +31,34 @@ import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import java.util.logging.Level
-import java.util.logging.Level.INFO
 import java.util.logging.Logger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -64,14 +74,17 @@ open class DiscordWebSocket(
 ) : CoroutineScope {
     private val logger = Logger.getLogger(DiscordWebSocket::class.java.name)
     private val gatewayUrl = "wss://gateway.discord.gg/?v=9&encoding=json"
-    private var websocket: DefaultClientWebSocketSession? = null
-    private var sequence = 0
-    private var sessionId: String? = null
+    @Volatile private var websocket: DefaultClientWebSocketSession? = null
+    @Volatile private var sequence = 0
+    @Volatile private var sessionId: String? = null
     private var heartbeatInterval = 0L
-    private var resumeGatewayUrl: String? = null
+    @Volatile private var resumeGatewayUrl: String? = null
     private var heartbeatJob: Job? = null
-    private var connected = false
-    private var client: HttpClient = HttpClient {
+    private val connectionLock = Any()
+    private val readySocket = MutableStateFlow<DefaultClientWebSocketSession?>(null)
+    private val presenceRevision = AtomicLong()
+    private val presenceWrites = Mutex()
+    private val client: HttpClient = HttpClient {
         install(WebSockets)
     }
     private val json = Json {
@@ -79,107 +92,96 @@ open class DiscordWebSocket(
         encodeDefaults = true
     }
 
-    private var reconnectionJob: Job? = null
-    private var currentReconnectDelay = INITIAL_RECONNECT_DELAY
+    private var connectionJob: Job? = null
 
     private val coroutineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
         logger.log(Level.WARNING, "DiscordWebSocket unhandled error: ${throwable.message}", throwable)
     }
-    private var scopeJob = SupervisorJob()
+    private val scopeJob = SupervisorJob()
 
     override val coroutineContext: CoroutineContext
         get() = scopeJob + Dispatchers.IO + coroutineExceptionHandler
 
     fun connect() {
-        if (connected) {
-            logger.info("Gateway already connected.")
-            return
+        synchronized(connectionLock) {
+            if (!scopeJob.isActive || connectionJob?.isActive == true) return
+            val task = launch(start = CoroutineStart.LAZY) { connectionLoop() }
+            connectionJob = task
+            task.start()
         }
-        if (!scopeJob.isActive) {
-            scopeJob = SupervisorJob()
-        }
-        reconnectionJob?.cancel()
-        reconnectionJob = launch {
+    }
+
+    private suspend fun connectionLoop() {
+        val owner = currentCoroutineContext().job
+        var backoff = INITIAL_RECONNECT_DELAY
+        while (owner.isActive) {
+            var session: DefaultClientWebSocketSession? = null
+            var reconnectImmediately = false
             try {
                 val url = resumeGatewayUrl ?: gatewayUrl
-                logger.info("Connecting to Discord Gateway at $url")
-                websocket = client.webSocketSession(url) {
+                val opened = client.webSocketSession(url) {
                     header("User-Agent", "Discord-Android/314013;RNA")
                     header("Accept-Language", "en-US")
                     header("Cache-Control", "no-cache")
                     header("Pragma", "no-cache")
                 }
-                connected = true
-                logger.info("Successfully connected to Discord Gateway.")
-                currentReconnectDelay = INITIAL_RECONNECT_DELAY
-                // start receiving messages
-                websocket!!.incoming.receiveAsFlow()
-                    .collect {
-                        when (it) {
-                            is Frame.Text -> {
-                                val jsonString = it.readText()
-                                onMessage(json.decodeFromString(jsonString))
-                            }
-
-                            else -> {}
-                        }
+                session = opened
+                synchronized(connectionLock) {
+                    if (connectionJob !== owner || !owner.isActive) throw CancellationException()
+                    websocket = opened
+                }
+                opened.incoming.receiveAsFlow().collect { frame ->
+                    if (frame is Frame.Text) {
+                        owner.ensureActive()
+                        onMessage(json.decodeFromString(frame.readText()), opened)
+                        if (readySocket.value === opened) backoff = INITIAL_RECONNECT_DELAY
                     }
-                handleClose()
+                }
+                reconnectImmediately = withTimeoutOrNull(750) { opened.closeReason.await() }?.code?.toInt() == 4000
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logger.log(Level.WARNING, "Gateway connection error: ${e.message}")
-                scheduleReconnection()
+                logger.log(Level.WARNING, "Gateway connection error", e)
+            } finally {
+                synchronized(connectionLock) {
+                    if (session != null && websocket === session) {
+                        websocket = null
+                        readySocket.value = null
+                        heartbeatJob?.cancel()
+                        heartbeatJob = null
+                    }
+                }
+                session?.let { opened ->
+                    withContext(NonCancellable) {
+                        try {
+                            withTimeoutOrNull(750) { opened.close() }
+                        } catch (e: Exception) {
+                            logger.log(Level.FINE, "Gateway close interrupted", e)
+                        } finally {
+                            opened.cancel()
+                        }
+                    }
+                }
             }
+            delay(if (reconnectImmediately) 200.milliseconds else backoff)
+            if (!reconnectImmediately) backoff = (backoff * 2).coerceAtMost(MAX_RECONNECT_DELAY)
         }
     }
 
-    private fun scheduleReconnection() {
-        if (!scopeJob.isActive) {
-            return
-        }
-        if (reconnectionJob?.isActive == true) {
-            return
-        }
-        heartbeatJob?.cancel()
-        connected = false
-        reconnectionJob = launch {
-            try {
-                delay(currentReconnectDelay)
-                if (!scopeJob.isActive) return@launch
-                logger.info("Attempting to reconnect...")
-                connect()
-                currentReconnectDelay = (currentReconnectDelay * 2).coerceAtMost(MAX_RECONNECT_DELAY)
-            } catch (e: CancellationException) {
-                // Cancelled during reconnection delay
-            }
-        }
-    }
-
-
-    private suspend fun handleClose() {
-        heartbeatJob?.cancel()
-        connected = false
-        val close = try {
-            websocket?.closeReason?.await()
-        } catch (e: Exception) {
-            null
-        }
-        logger.warning("Gateway closed with code: ${close?.code}, reason: ${close?.message}, can_reconnect: ${close?.code?.toInt() == 4000}")
-        if (close?.code?.toInt() == 4000) {
-            delay(200.milliseconds)
-            connect()
-        } else
-            scheduleReconnection()
-    }
-
-    private suspend fun onMessage(payload: Payload) {
+    private suspend fun onMessage(payload: Payload, session: DefaultClientWebSocketSession) {
         logger.info("Gateway received: op=${payload.op}, seq=${payload.s}, event=${payload.t}")
-        payload.s?.let {
-            sequence = it
+        synchronized(connectionLock) {
+            if (websocket !== session) return
+            payload.s?.let { sequence = it }
         }
         when (payload.op) {
-            DISPATCH -> payload.handleDispatch()
+            DISPATCH -> synchronized(connectionLock) {
+                if (websocket === session) {
+                    payload.handleDispatch()
+                    if (payload.t == "READY" || payload.t == "RESUMED") readySocket.value = session
+                }
+                Unit
+            }
             HEARTBEAT -> sendHeartBeat()
             RECONNECT -> reconnectWebSocket()
             INVALID_SESSION -> handleInvalidSession()
@@ -194,8 +196,7 @@ open class DiscordWebSocket(
                 val ready = json.decodeFromJsonElement<Ready>(this.d!!)
                 sessionId = ready.sessionId
                 resumeGatewayUrl = ready.resumeGatewayUrl + "/?v=9&encoding=json"
-                logger.info("Gateway READY: resume_gateway_url updated to $resumeGatewayUrl, session_id updated to $sessionId")
-                connected = true
+                logger.info("Gateway: Session ready")
                 return
             }
 
@@ -208,6 +209,7 @@ open class DiscordWebSocket(
     }
 
     private suspend inline fun handleInvalidSession() {
+        readySocket.value = null
         logger.warning("Gateway: Handling Invalid Session. Sending Identify after 150ms")
         delay(150)
         sendIdentify()
@@ -269,9 +271,9 @@ open class DiscordWebSocket(
         )
     }
 
-    private fun startHeartbeatJob(interval: Long) {
+    private suspend fun startHeartbeatJob(interval: Long) {
         heartbeatJob?.cancel()
-        heartbeatJob = launch {
+        heartbeatJob = CoroutineScope(currentCoroutineContext()).launch {
             try {
                 while (isActive) {
                     sendHeartBeat()
@@ -285,71 +287,68 @@ open class DiscordWebSocket(
         }
     }
 
-    private fun isSocketConnectedToAccount(): Boolean {
-        return connected && websocket?.isActive == true
-    }
-
     @OptIn(DelicateCoroutinesApi::class)
     fun isWebSocketConnected(): Boolean {
         return websocket?.incoming != null && websocket?.outgoing?.isClosedForSend == false
     }
 
-    private suspend inline fun <reified T> send(op: OpCode, d: T?) {
+    private suspend inline fun <reified T> send(op: OpCode, d: T?, session: DefaultClientWebSocketSession? = websocket) {
         try {
-            if (websocket?.isActive == true) {
+            if (session?.isActive == true) {
                 val payload = json.encodeToString(
                     Payload(
                         op = op,
                         d = json.encodeToJsonElement(d),
                     )
                 )
-                if (op == IDENTIFY) {
-                    logger.info("Gateway sending payload: [REDACTED IDENTIFY PAYLOAD]")
-                } else {
-                    logger.info("Gateway sending payload: $payload")
-                }
-                websocket?.send(Frame.Text(payload))
+                logger.fine("Gateway sending opcode $op")
+                session.send(Frame.Text(payload))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.log(Level.WARNING, "Gateway error sending payload $op: ${e.message}")
         }
     }
 
     fun close() {
-        reconnectionJob?.cancel()
-        heartbeatJob?.cancel()
-        heartbeatJob = null
-        resumeGatewayUrl = null
-        sessionId = null
-        connected = false
-        scopeJob.cancelChildren()
-        try {
-            runBlocking {
-                websocket?.close()
-                websocket = null
-                logger.info("Gateway: Connection to gateway closed")
-            }
-        } catch (e: Exception) {
-            logger.log(Level.WARNING, "Error closing websocket", e)
+        synchronized(connectionLock) {
+            presenceRevision.incrementAndGet()
+            readySocket.value = null
+            websocket = null
+            heartbeatJob?.cancel()
+            heartbeatJob = null
+            resumeGatewayUrl = null
+            sessionId = null
+            sequence = 0
+            connectionJob?.cancel()
+            connectionJob = null
         }
     }
 
+    fun dispose() {
+        close()
+        scopeJob.cancel()
+        client.close()
+    }
+
     suspend fun sendActivity(presence: Presence) {
-        var attempts = 0
-        while (!isSocketConnectedToAccount()) {
-            delay(10.milliseconds)
-            attempts++
-            if (attempts > 500) { // 5-second timeout
-                logger.warning("Gateway: Timeout waiting for socket connection to send activity")
-                return
+        currentCoroutineContext().ensureActive()
+        val revision = presenceRevision.incrementAndGet()
+        val sent = withTimeoutOrNull(5000) {
+            val session = readySocket.filterNotNull().first()
+            presenceWrites.withLock {
+                if (presenceRevision.get() == revision && readySocket.value === session) {
+                    send(PRESENCE_UPDATE, presence, session)
+                }
+                Unit
             }
         }
-        logger.info("Gateway: Sending $PRESENCE_UPDATE")
-        send(
-            op = PRESENCE_UPDATE,
-            d = presence
-        )
+        if (sent == null && presenceRevision.get() == revision) {
+            logger.warning("Gateway: Timeout waiting to send presence")
+        }
     }
+
     companion object {
         private val INITIAL_RECONNECT_DELAY = 1.seconds
         private val MAX_RECONNECT_DELAY = 60.seconds

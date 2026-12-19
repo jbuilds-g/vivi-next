@@ -1385,4 +1385,6 @@
     <string name="vivi_backup_settings_failed">Library restored, but settings could not be applied</string>
     <string name="vivi_spotify_import_incomplete">Matched %1$d of %2$d tracks. Your existing playlist has been kept.</string>
     <string name="vivi_backup_before_update_failed">The APK is ready, but the automatic library backup failed.</string>
+    <string name="vivi_update_channel_older">This channel has an older build. A newer build will be offered when it is available.</string>
+    <string name="vivi_update_rate_limited">GitHub is limiting update checks. Try again in about %1$d min.</string>
 </resources>

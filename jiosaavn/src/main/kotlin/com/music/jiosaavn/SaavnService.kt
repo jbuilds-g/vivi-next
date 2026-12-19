@@ -170,10 +170,9 @@ object SaavnService {
      * Fetch the [SaavnSong] detail for a known Saavn song ID and extract the
      * best stream URL matching [quality].
      */
-    suspend fun getBestStreamUrl(saavnSongId: String, quality: String): String? {
-        SaavnCache.getStreamUrl(saavnSongId, quality)?.let { cachedUrl ->
-            Log.d(TAG, "getBestStreamUrl: cache hit for saavnSongId=$saavnSongId, quality=$quality")
-            return cachedUrl
+    suspend fun getBestStreamUrl(saavnSongId: String, quality: String, rejectedUrl: String? = null): String? {
+        if (rejectedUrl == null) {
+            SaavnCache.getStreamUrl(saavnSongId, quality)?.let { return it }
         }
 
         val result = runCatching {
@@ -202,7 +201,7 @@ object SaavnService {
             Log.d(TAG, "getBestStreamUrl: raw song details name=${rawSong.title}, encryptedUrl=${rawSong.moreInfo.encryptedMediaUrl}")
             val saavnSong = mapRawToSaavnSong(rawSong)
 
-            val resolvedUrl = selectBestUrl(saavnSong.downloadUrl, quality)
+            val resolvedUrl = selectBestUrl(saavnSong.downloadUrl, quality)?.takeUnless { it == rejectedUrl }
             resolvedUrl?.let { SaavnCache.putStreamUrl(saavnSongId, quality, it) }
             resolvedUrl
         }

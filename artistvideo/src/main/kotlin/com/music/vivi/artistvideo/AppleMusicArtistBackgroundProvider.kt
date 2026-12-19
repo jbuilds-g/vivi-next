@@ -25,7 +25,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Fetches Apple Music artist motion artwork (HLS canvas) for the artist screen.
@@ -138,7 +137,24 @@ object AppleMusicArtistBackgroundProvider {
         val expiresAtMs: Long,
     )
 
-    private val cache = ConcurrentHashMap<String, CacheEntry>()
+    private const val MAX_CACHE_ENTRIES = 128
+    private val cache = LinkedHashMap<String, CacheEntry>(MAX_CACHE_ENTRIES, 0.75f, true)
+
+    private fun cachedEntry(key: String): CacheEntry? = synchronized(cache) {
+        val entry = cache[key] ?: return@synchronized null
+        if (entry.expiresAtMs > System.currentTimeMillis()) entry else {
+            cache.remove(key)
+            null
+        }
+    }
+
+    private fun cacheEntry(key: String, entry: CacheEntry) = synchronized(cache) {
+        val now = System.currentTimeMillis()
+        cache.entries.removeAll { it.value.expiresAtMs <= now }
+        cache[key] = entry
+        if (cache.size > MAX_CACHE_ENTRIES) cache.remove(cache.keys.first())
+    }
+
     private const val CACHE_TTL_MS = 1000L * 60 * 60 * 24 // 24 hours
 
     suspend fun getByArtistName(
@@ -147,10 +163,10 @@ object AppleMusicArtistBackgroundProvider {
     ): String? {
         if (artistName.isBlank()) return null
         val key = cacheKey("artist", artistName, storefront)
-        cache[key]?.takeIf { it.expiresAtMs > System.currentTimeMillis() }?.let { return it.videoUrl }
+        cachedEntry(key)?.let { return it.videoUrl }
 
         val result = searchAndFetchArtistMotion(artistName, storefront)
-        cache[key] = CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS)
+        cacheEntry(key, CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS))
         return result
     }
 

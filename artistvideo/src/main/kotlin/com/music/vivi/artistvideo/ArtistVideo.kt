@@ -36,7 +36,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import okhttp3.OkHttpClient
-import java.util.Locale
+
+private val artistVideoHttpClient by lazy { OkHttpClient() }
 
 @Composable
 fun ArtistVideo(
@@ -49,13 +50,12 @@ fun ArtistVideo(
     var isVideoReady by remember(videoUrl) { mutableStateOf(false) }
     var videoAspectRatio by remember(videoUrl) { mutableFloatStateOf(1f) }
 
-    val okHttpClient = remember { OkHttpClient.Builder().build() }
     val mediaSourceFactory =
-        remember(okHttpClient) {
+        remember(context) {
             DefaultMediaSourceFactory(
                 DefaultDataSource.Factory(
                     context,
-                    OkHttpDataSource.Factory(okHttpClient),
+                    OkHttpDataSource.Factory(artistVideoHttpClient),
                 ),
             )
         }
@@ -74,7 +74,6 @@ fun ArtistVideo(
                     )
                     volume = 0f
                     repeatMode = Player.REPEAT_MODE_ONE
-                    playWhenReady = true
                 }
         }
 
@@ -93,7 +92,10 @@ fun ArtistVideo(
                 }
             }
         exoPlayer.addListener(listener)
-        onDispose { exoPlayer.removeListener(listener) }
+        onDispose {
+            exoPlayer.removeListener(listener)
+            exoPlayer.release()
+        }
     }
 
     LaunchedEffect(videoUrl, exoPlayer) {
@@ -104,17 +106,10 @@ fun ArtistVideo(
                 .setUri(normalized)
                 .build()
 
-        exoPlayer.stop()
         isVideoReady = false
         exoPlayer.setMediaItem(mediaItem)
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
-    }
-
-    DisposableEffect(exoPlayer) {
-        onDispose {
-            exoPlayer.release()
-        }
     }
 
     val videoAlpha by animateFloatAsState(

@@ -56,6 +56,10 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -174,6 +178,7 @@ fun ArtistScreen(
     val showMonthlyListeners by rememberPreference(key = ShowMonthlyListenersKey, defaultValue = true)
     val showArtistBackgroundVideo by rememberPreference(key = ShowArtistBackgroundVideoKey, defaultValue = true)
 
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val lazyListState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     var showLocal by rememberSaveable { mutableStateOf(false) }
@@ -294,6 +299,7 @@ fun ArtistScreen(
                 }
             } else {
                 item(key = "header") {
+                    var artworkVisible by remember { mutableStateOf(false) }
                     val thumbnail = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl
                     val artistName = artistPage?.artist?.title ?: libraryArtist?.artist?.name
 
@@ -322,6 +328,7 @@ fun ArtistScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .onGloballyPositioned { artworkVisible = !it.boundsInWindow().isEmpty }
                                         .fadingEdge(
                                             bottom = 200.dp,
                                         )
@@ -334,7 +341,9 @@ fun ArtistScreen(
                                             contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                         )
                                     }
-                                    if (backgroundVideoUrl != null && showArtistBackgroundVideo) {
+                                    if (backgroundVideoUrl != null && showArtistBackgroundVideo && artworkVisible &&
+                                        lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+                                    ) {
                                         ArtistVideo(
                                             videoUrl = backgroundVideoUrl!!,
                                             modifier = Modifier.fillMaxSize(),
