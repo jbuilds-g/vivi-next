@@ -25,7 +25,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -91,13 +93,18 @@ constructor(
                         }
                     },
                 context.dataStore.data
-                    .map { prefs ->
-                        val ids = prefs[com.music.vivi.constants.SearchListenHistoryKey]?.split(",")?.filter { it.isNotEmpty() } ?: emptyList()
-                        ids.take(9).mapNotNull { id ->
-                            database.getSongByIdBlocking(id)?.let { song ->
+                    .map { it[com.music.vivi.constants.SearchListenHistoryKey] }
+                    .distinctUntilChanged()
+                    .mapLatest { history ->
+                        val ids = history.orEmpty().split(',').filter(String::isNotEmpty).take(9)
+                        if (ids.isEmpty()) return@mapLatest emptyList()
+                        val songs = database.getSongsByIds(ids.distinct()).associateBy { it.id }
+                        val now = java.time.LocalDateTime.now()
+                        ids.mapNotNull { id ->
+                            songs[id]?.let { song ->
                                 EventWithSong(
-                                    com.music.vivi.db.entities.Event(songId = id, timestamp = java.time.LocalDateTime.now(), playTime = 0),
-                                    song
+                                    com.music.vivi.db.entities.Event(songId = id, timestamp = now, playTime = 0),
+                                    song,
                                 )
                             }
                         }

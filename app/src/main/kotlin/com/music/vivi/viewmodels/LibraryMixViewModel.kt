@@ -7,7 +7,6 @@ package com.music.vivi.viewmodels
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.media3.datasource.cache.SimpleCache
 import com.music.vivi.constants.AlbumSortType
 import com.music.vivi.constants.ArtistSortType
 import com.music.vivi.constants.HideExplicitKey
@@ -20,11 +19,10 @@ import com.music.vivi.constants.PlaylistSortType
 import com.music.vivi.constants.SongSortType
 import com.music.vivi.constants.TopSize
 import com.music.vivi.db.MusicDatabase
+import com.music.vivi.playback.CachedSongs
 import com.music.vivi.db.entities.Album
 import com.music.vivi.db.entities.Artist
 import com.music.vivi.db.entities.Playlist
-import com.music.vivi.di.DownloadCache
-import com.music.vivi.di.PlayerCache
 import com.music.vivi.extensions.toEnum
 import com.music.vivi.constants.PinnedLibraryItemsKey
 import com.music.vivi.utils.SyncUtils
@@ -66,8 +64,7 @@ constructor(
     @ApplicationContext private val context: Context,
     private val database: MusicDatabase,
     private val syncUtils: SyncUtils,
-    @PlayerCache private val playerCache: SimpleCache,
-    @DownloadCache private val downloadCache: SimpleCache,
+    cachedSongs: CachedSongs,
 ) : ViewModel() {
     val syncAllLibrary = {
          viewModelScope.launch(Dispatchers.IO) {
@@ -78,39 +75,10 @@ constructor(
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing
 
-    private val _cachedCount = MutableStateFlow(0)
-    val cachedCount: StateFlow<Int> = _cachedCount
-
-    init {
-        refreshCachedCount()
-    }
-
-    private fun refreshCachedCount() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val candidateIds = playerCache.keys.toSet() + downloadCache.keys.toSet()
-            if (candidateIds.isEmpty()) {
-                _cachedCount.value = 0
-                return@launch
-            }
-            val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-            val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-            // Chunk to stay under SQLite's 999-variable limit on Android 11 and older.
-            val songs = candidateIds.chunked(900).flatMap { database.getSongsByIds(it) }
-                .filter { it.song.dateDownload != null }
-                .filterExplicit(hideExplicit)
-                .filterVideoSongs(hideVideoSongs)
-            _cachedCount.value = songs.count { song ->
-                val contentLength = song.format?.contentLength
-                song.song.isDownloaded ||
-                    (contentLength != null &&
-                        (downloadCache.isCached(song.song.id, 0, contentLength) ||
-                            playerCache.isCached(song.song.id, 0, contentLength)))
-            }
-        }
-    }
+    val cachedCount = cachedSongs.songs.map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), 0)
 
     fun forceRefresh() {
-        refreshCachedCount()
         viewModelScope.launch(Dispatchers.IO) {
             _isSyncing.value = true
             try {
@@ -136,21 +104,19 @@ constructor(
             .map { it[TopSize] ?: "50" }
             .distinctUntilChanged()
             
-    val recentLikedThumbnails = database.likedSongs(SongSortType.CREATE_DATE, true)
-        .map { songs -> songs.take(5).mapNotNull { it.thumbnailUrl } }
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val recentLikedThumbnails = database.recentLikedThumbnails(limit = 5)
+        .map { it.filterNotNull() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val likedCount = database.likedSongs(SongSortType.CREATE_DATE, true)
-        .map { it.size }
-        .stateIn(viewModelScope, SharingStarted.Lazily, 0)
+    val likedCount = database.likedSongsCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val recentDownloadedThumbnails = database.downloadedSongs(SongSortType.CREATE_DATE, true)
-        .map { songs -> songs.take(3).mapNotNull { it.thumbnailUrl } }
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val recentDownloadedThumbnails = database.recentDownloadedThumbnails(limit = 3)
+        .map { it.filterNotNull() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val downloadedCount = database.downloadedSongs(SongSortType.CREATE_DATE, true)
-        .map { it.size }
-        .stateIn(viewModelScope, SharingStarted.Lazily, 0)
+    val downloadedCount = database.downloadedSongsCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val topCount = combine(
         topValue,

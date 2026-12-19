@@ -37,6 +37,7 @@ import com.music.vivi.extensions.toInetSocketAddress
 import com.music.vivi.utils.CrashHandler
 import com.music.vivi.utils.InnerTubeXPlayer
 import com.music.vivi.utils.cipher.CipherDeobfuscator
+import com.music.vivi.utils.cachedPreferences
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.normalizeDataSyncId
 import com.music.vivi.utils.reportException
@@ -121,7 +122,7 @@ Configuration.Provider {
     }
 
     private suspend fun initializeSettings() {
-        val settings = dataStore.data.first()
+        val settings = dataStore.data.first().also { cachedPreferences = it }
         val locale = Locale.getDefault()
         val languageTag = locale.language
 
@@ -188,6 +189,8 @@ Configuration.Provider {
     }
 
     private fun observeSettingsChanges() {
+        applicationScope.launch { dataStore.data.collect { cachedPreferences = it } }
+
         applicationScope.launch(Dispatchers.IO) {
             dataStore.data
                 .map { it[VisitorDataKey] }

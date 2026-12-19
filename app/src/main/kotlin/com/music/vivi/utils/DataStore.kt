@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlin.properties.ReadOnlyProperty
@@ -33,39 +32,26 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "se
 @PublishedApi
 internal var cachedPreferences: Preferences? = null
 
-operator fun <T> DataStore<Preferences>.get(key: Preferences.Key<T>): T? =
-    cachedPreferences?.get(key) ?: runBlocking(Dispatchers.IO) {
+private fun DataStore<Preferences>.readSnapshot(): Preferences? =
+    cachedPreferences ?: runBlocking(Dispatchers.IO) {
         try {
-            kotlinx.coroutines.withTimeoutOrNull(1500) {
-                data.first().also { cachedPreferences = it }[key]
-            }
-        } catch (e: Exception) {
+            kotlinx.coroutines.withTimeoutOrNull(1500) { data.first() }
+        } catch (_: Exception) {
             null
         }
     }
 
-fun <T> DataStore<Preferences>.get(
-    key: Preferences.Key<T>,
-    defaultValue: T,
-): T =
-    cachedPreferences?.get(key) ?: runBlocking(Dispatchers.IO) {
-        try {
-            kotlinx.coroutines.withTimeoutOrNull(1500) {
-                data.first().also { cachedPreferences = it }[key]
-            } ?: defaultValue
-        } catch (e: Exception) {
-            defaultValue
-        }
-    }
+operator fun <T> DataStore<Preferences>.get(key: Preferences.Key<T>): T? =
+    readSnapshot()?.get(key)
+
+fun <T> DataStore<Preferences>.get(key: Preferences.Key<T>, defaultValue: T): T =
+    get(key) ?: defaultValue
 
 suspend fun <T> DataStore<Preferences>.getAsync(key: Preferences.Key<T>): T? =
-    cachedPreferences?.get(key) ?: data.first().also { cachedPreferences = it }[key]
+    data.first()[key]
 
-suspend fun <T> DataStore<Preferences>.getAsync(
-    key: Preferences.Key<T>,
-    defaultValue: T,
-): T =
-    cachedPreferences?.get(key) ?: data.first().also { cachedPreferences = it }[key] ?: defaultValue
+suspend fun <T> DataStore<Preferences>.getAsync(key: Preferences.Key<T>, defaultValue: T): T =
+    getAsync(key) ?: defaultValue
 
 fun <T> preference(
     context: Context,
@@ -94,7 +80,6 @@ fun <T> rememberPreference(
     val state =
         remember {
             context.dataStore.data
-                .onEach { cachedPreferences = it }
                 .map { it[key] ?: defaultValue }
                 .distinctUntilChanged()
         }.collectAsStateWithLifecycle(initialValue)
@@ -133,7 +118,6 @@ inline fun <reified T : Enum<T>> rememberEnumPreference(
     val state =
         remember {
             context.dataStore.data
-                .onEach { cachedPreferences = it }
                 .map { it[key].toEnum(defaultValue = defaultValue) }
                 .distinctUntilChanged()
         }.collectAsStateWithLifecycle(initialValue)

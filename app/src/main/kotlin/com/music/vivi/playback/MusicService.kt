@@ -33,7 +33,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -218,12 +220,14 @@ import com.music.vivi.utils.ScrobbleCache
 import com.music.vivi.utils.ScrobbleManager
 import com.music.vivi.utils.SyncUtils
 import com.music.vivi.utils.YTPlayerUtils
+import com.music.vivi.utils.cachedPreferences
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
 import com.music.vivi.utils.reportException
 import com.music.vivi.widget.vivimusicWidgetManager
 import com.music.vivi.widget.MusicWidgetReceiver
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
@@ -236,6 +240,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -710,6 +715,7 @@ class MusicService :
                     setSmallIcon(R.drawable.vivimusicnotification)
                 },
         )
+        playerSettings = cachedPreferences ?: emptyPreferences()
         player = createExoPlayer()
         player.addListener(this@MusicService)
         sleepTimer = SleepTimer(scope, player)
@@ -741,11 +747,11 @@ class MusicService :
                     ),
                 ).setBitmapLoader(CoilBitmapLoader(this, scope))
                 .build()
-        player.repeatMode = dataStore.get(RepeatModeKey, REPEAT_MODE_OFF)
+        player.repeatMode = playerSettings[RepeatModeKey] ?: REPEAT_MODE_OFF
 
         // Restore shuffle mode if remember option is enabled
-        if (dataStore.get(RememberShuffleAndRepeatKey, true)) {
-            player.shuffleModeEnabled = dataStore.get(ShuffleModeKey, false)
+        if (playerSettings[RememberShuffleAndRepeatKey] != false) {
+            player.shuffleModeEnabled = playerSettings[ShuffleModeKey] ?: false
         }
 
         // Keep a connected controller so that notification works
@@ -757,7 +763,7 @@ class MusicService :
         connectivityObserver = NetworkConnectivityObserver(this)
 
         // Restore LastFM session key from DataStore so scrobbles work on cold start
-        val savedLastFMSession = dataStore.get(LastFMSessionKey, "")
+        val savedLastFMSession = playerSettings[LastFMSessionKey] ?: ""
         if (savedLastFMSession.isNotEmpty()) {
             LastFM.sessionKey = savedLastFMSession
         }
@@ -780,10 +786,10 @@ class MusicService :
 
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
 
-        audioQuality = dataStore.get(AudioQualityKey).toEnum(com.music.vivi.constants.AudioQuality.AUTO)
-        ipVersion = dataStore.get(IpVersionKey).toEnum(IpVersion.AUTO)
-        audioNormalizationEnabled = dataStore.get(AudioNormalizationKey, true)
-        playerVolume = MutableStateFlow(dataStore.get(PlayerVolumeKey, 1f).coerceIn(0f, 1f))
+        audioQuality = playerSettings[AudioQualityKey].toEnum(com.music.vivi.constants.AudioQuality.AUTO)
+        ipVersion = playerSettings[IpVersionKey].toEnum(IpVersion.AUTO)
+        audioNormalizationEnabled = playerSettings[AudioNormalizationKey] ?: true
+        playerVolume = MutableStateFlow((playerSettings[PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f))
         applyPrimaryVolume()
 
         // Initialize Google Cast
@@ -944,9 +950,10 @@ class MusicService :
                 applySecondaryVolume()
             }
 
-        playerVolume.debounce(1000).collect(scope) { volume ->
-            dataStore.edit { settings ->
-                settings[PlayerVolumeKey] = volume
+        scope.launch {
+            playerSettingsReady.await()
+            playerVolume.debounce(1000).collect { volume ->
+                dataStore.edit { settings -> settings[PlayerVolumeKey] = volume }
             }
         }
 
@@ -1111,63 +1118,7 @@ class MusicService :
              secondaryPlayer?.setOffloadEnabled(useOffload)
         }
 
-        var isFirstAudioTrackParamsEmit = true
-        dataStore.data
-            .map { it[AudioTrackPlaybackParamsKey] ?: true }
-            .distinctUntilChanged()
-            .collectLatest(scope) { useAudioTrackParams ->
-                if (isFirstAudioTrackParamsEmit) {
-                    isFirstAudioTrackParamsEmit = false
-                    return@collectLatest
-                }
-
-                Timber.tag("MusicService").i("AudioTrackPlaybackParams changed to: $useAudioTrackParams")
-
-                cancelCrossfadeIfActive()
-                val currentIndex = player.currentMediaItemIndex
-                val currentPosition = player.currentPosition
-                val playWhenReady = player.playWhenReady
-                val repeatMode = player.repeatMode
-                val shuffleModeEnabled = player.shuffleModeEnabled
-                val playbackParameters = player.playbackParameters
-                val volume = player.volume
-                val mediaItems = List(player.mediaItemCount) { index ->
-                    player.getMediaItemAt(index)
-                }
-
-                player.removeListener(this)
-                sleepTimer.let { player.removeListener(it) }
-                releaseExoPlayer(player)
-
-                val newPlayer = createExoPlayer()
-                newPlayer.addListener(this@MusicService)
-                sleepTimer.let { newPlayer.addListener(it) }
-
-                sleepTimer.player = newPlayer
-
-                try {
-                    mediaSession.player = newPlayer
-                } catch (e: Exception) {
-                    Timber.tag(TAG).e(e, "Failed to swap player in MediaSession")
-                }
-
-                newPlayer.setMediaItems(mediaItems, currentIndex, currentPosition)
-                newPlayer.repeatMode = repeatMode
-                newPlayer.shuffleModeEnabled = shuffleModeEnabled
-                newPlayer.playbackParameters = playbackParameters
-                newPlayer.volume = volume
-                newPlayer.playWhenReady = playWhenReady
-                newPlayer.prepare()
-
-                player = newPlayer
-                requestQueueSave(queueChanged = true)
-                updateQueueCheckpointTimer()
-                setupLoudnessEnhancer()
-                applyPrimaryVolume()
-                _playerFlow.value = newPlayer
-
-                Timber.tag("MusicService").i("Player recreated with AudioTrackPlaybackParams: $useAudioTrackParams")
-            }
+        observePlayerSettings()
 
         dataStore.data
             .map { (it[DiscordTokenKey] ?: "") to (it[EnableDiscordRPCKey] ?: true) }
@@ -1292,22 +1243,95 @@ class MusicService :
         observeWidgets()
     }
 
+    private var playerSettings = emptyPreferences()
+    private val playerSettingsReady = CompletableDeferred<Unit>()
+
+    private fun Preferences.playbackParameters(): PlaybackParameters {
+        val tempo = this[PlaybackTempoKey] ?: 1f
+        val pitch = this[PlaybackPitchKey] ?: 0
+        return PlaybackParameters(tempo, 2f.pow(pitch.toFloat() / 12))
+    }
+
+    private fun observePlayerSettings() {
+        scope.launch {
+            dataStore.data.catch {
+                reportException(it)
+                emit(playerSettings)
+            }.collect { settings ->
+                val previous = playerSettings
+                val first = !playerSettingsReady.isCompleted
+                playerSettings = settings
+
+                val rebuild =
+                    (settings[AudioTrackPlaybackParamsKey] ?: true) != (previous[AudioTrackPlaybackParamsKey] ?: true) ||
+                        (first && (settings[AdaptiveNetworkStreamingKey] ?: true) !=
+                            (previous[AdaptiveNetworkStreamingKey] ?: true))
+                if (first) {
+                    playerVolume.value = (settings[PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f)
+                    player.repeatMode = settings[RepeatModeKey] ?: REPEAT_MODE_OFF
+                    player.shuffleModeEnabled =
+                        settings[RememberShuffleAndRepeatKey] != false && settings[ShuffleModeKey] == true
+                    player.playbackParameters = settings.playbackParameters()
+                }
+                if (rebuild) recreatePlayerWithAudioSettings()
+                if (first) playerSettingsReady.complete(Unit)
+            }
+        }
+    }
+
+    private fun recreatePlayerWithAudioSettings() {
+        cancelCrossfadeIfActive()
+        val previous = player
+        val currentIndex = previous.currentMediaItemIndex
+        val position = previous.currentPosition
+        val playWhenReady = previous.playWhenReady
+        val repeatMode = previous.repeatMode
+        val shuffle = previous.shuffleModeEnabled
+        val shuffleOrder = if (shuffle) getCurrentShuffleOrderIndices(previous) else null
+        val playbackParameters = previous.playbackParameters
+        val items = List(previous.mediaItemCount, previous::getMediaItemAt)
+
+        val replacement = createExoPlayer()
+        previous.removeListener(this)
+        previous.removeListener(sleepTimer)
+        player = replacement
+        sleepTimer.player = replacement
+        replacement.repeatMode = repeatMode
+        replacement.shuffleModeEnabled = shuffle
+        replacement.playbackParameters = playbackParameters
+        if (items.isNotEmpty()) {
+            replacement.setMediaItems(items, currentIndex, position)
+            if (shuffleOrder != null && shuffleOrder.size == items.size) {
+                replacement.setShuffleOrder(DefaultShuffleOrder(shuffleOrder, System.currentTimeMillis()))
+            }
+        }
+        replacement.addListener(this)
+        replacement.addListener(sleepTimer)
+
+        runCatching { mediaSession.player = replacement }.onFailure(::reportException)
+        releaseExoPlayer(previous)
+        if (items.isNotEmpty()) {
+            replacement.playWhenReady = playWhenReady
+            replacement.prepare()
+        }
+        requestQueueSave(queueChanged = true)
+        updateQueueCheckpointTimer()
+        updateWidgetProgressTimer()
+        setupLoudnessEnhancer()
+        applyPrimaryVolume()
+        _playerFlow.value = replacement
+    }
+
     private fun createExoPlayer(): ExoPlayer {
+        val settings = playerSettings
         val eqProcessor = CustomEqualizerAudioProcessor()
         equalizerService.addAudioProcessor(eqProcessor)
 
         val silenceProcessor = SilenceDetectorAudioProcessor { handleLongSilenceDetected() }
 
-        // Set initial state
-        runBlocking {
-            val skipSilence = dataStore.get(SkipSilenceKey, false)
-            val instantSkip = dataStore.get(SkipSilenceInstantKey, false)
-            silenceProcessor.instantModeEnabled = skipSilence && instantSkip
-        }
-
-        val useAudioTrackParams = runBlocking {
-            dataStore.get(AudioTrackPlaybackParamsKey, true)
-        }
+        val skipSilence = settings[SkipSilenceKey] ?: false
+        silenceProcessor.instantModeEnabled = skipSilence && settings[SkipSilenceInstantKey] == true
+        val useAudioTrackParams = settings[AudioTrackPlaybackParamsKey] ?: true
 
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(createMediaSourceFactory())
@@ -1328,7 +1352,7 @@ class MusicService :
             // buffered audio instead of ending in an underrun glitch.
             .setLoadControl(
                 run {
-                    val adaptive = runBlocking { dataStore.get(AdaptiveNetworkStreamingKey, true) }
+                    val adaptive = settings[AdaptiveNetworkStreamingKey] ?: true
                     val profile = if (adaptive) getSystemService<ConnectivityManager>()?.let(NetworkStreamingProfile::current) else null
                     DefaultLoadControl.Builder()
                         .setBufferDurationsMs(
@@ -1345,20 +1369,12 @@ class MusicService :
         playerEqualizerProcessors[player] = eqProcessor
 
         player.apply {
-                runBlocking {
-                    volume = if (isMuted.value) 0f else dataStore.get(PlayerVolumeKey, 1f).coerceIn(0f, 1f)
-                    val offload = dataStore.get(AudioOffload, false)
-                    val crossfade = dataStore.get(CrossfadeEnabledKey, false)
-                    setOffloadEnabled(if (crossfade) false else offload)
-                    skipSilenceEnabled = dataStore.get(SkipSilenceKey, false)
-                    val tempo = dataStore.get(PlaybackTempoKey, 1.0f)
-                    val pitchSemitones = dataStore.get(PlaybackPitchKey, 0)
-                    playbackParameters = PlaybackParameters(tempo, 2f.pow(pitchSemitones.toFloat() / 12))
-                }
-                addAnalyticsListener(PlaybackStatsListener(false, this@MusicService))
-
-                // Cleanup handled manually in onDestroy/release
-            }
+            volume = if (isMuted.value) 0f else (settings[PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f)
+            setOffloadEnabled(settings[CrossfadeEnabledKey] != true && settings[AudioOffload] == true)
+            skipSilenceEnabled = skipSilence
+            playbackParameters = settings.playbackParameters()
+            addAnalyticsListener(PlaybackStatsListener(false, this@MusicService))
+        }
         return player
     }
 
@@ -1682,10 +1698,11 @@ class MusicService :
         if (!scope.isActive) return
 
         // Safety Check : Ensuring player is initilized
-        if (!playerInitialized.value) {
-            Timber.tag(TAG).w("playQueue called before player initialization, queuing request")
+        if (!playerInitialized.value || !playerSettingsReady.isCompleted) {
+            Timber.tag(TAG).w("Waiting for playback initialization")
             scope.launch {
                 playerInitialized.first { it }
+                playerSettingsReady.await()
                 playQueue(queue, playWhenReady)
             }
             return
@@ -3370,26 +3387,23 @@ class MusicService :
 
     }
 
-    /**
-     * Stops the player, clears all caches for the current song on the IO thread,
-     * then restarts playback — ensuring no stale cache data causes parse errors.
-     * Safe to call from the main thread (UI).
-     */
     fun retryCurrentStream() {
-        val mediaId = player.currentMediaItem?.mediaId ?: return
+        cancelCrossfadeIfActive()
+        val current = player
+        val item = current.currentMediaItem ?: return
+        val index = current.currentMediaItemIndex
 
-        // Stop player before touching the cache so ExoPlayer isn't mid-read
-        player.stop()
-
-        // Clear all caches synchronously on IO — must finish before prepare()
-        runBlocking(Dispatchers.IO) {
-            performAggressiveCacheClear(mediaId)
+        retryJob?.cancel()
+        retryJob = scope.launch {
+            current.stop()
+            withContext(Dispatchers.IO) { performAggressiveCacheClear(item.mediaId) }
+            if (player !== current || current.currentMediaItem != item ||
+                current.currentMediaItemIndex != index || current.playbackState != STATE_IDLE
+            ) return@launch
+            current.seekTo(0)
+            current.prepare()
+            current.play()
         }
-
-        // Now safe to restart — ExoPlayer will fetch a fresh stream
-        player.seekTo(0)
-        player.prepare()
-        player.play()
     }
 
     /**
@@ -4042,6 +4056,7 @@ class MusicService :
     private fun observeQueuePersistence() {
         scope.launch {
             var restoreOnStart = true
+            playerSettingsReady.await()
             dataStore.data.map { it[PersistentQueueKey] ?: true }.distinctUntilChanged().collect { enabled ->
                 if (enabled && restoreOnStart) {
                     val saved = queuePersistence.load()

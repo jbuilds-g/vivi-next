@@ -171,6 +171,24 @@ interface DatabaseDao {
     @Query("SELECT COUNT(1) FROM song WHERE liked")
     fun likedSongsCount(): Flow<Int>
 
+    @Query("SELECT thumbnailUrl FROM song WHERE liked ORDER BY likedDate DESC, rowId DESC LIMIT :limit")
+    fun recentLikedThumbnails(limit: Int): Flow<List<String?>>
+
+    @Query("SELECT thumbnailUrl FROM song WHERE isDownloaded = 1 ORDER BY dateDownload DESC, rowId DESC LIMIT :limit")
+    fun recentDownloadedThumbnails(limit: Int): Flow<List<String?>>
+
+    @Query("SELECT COUNT(*) FROM song WHERE isDownloaded = 1")
+    fun downloadedSongsCount(): Flow<Int>
+
+    @Query("SELECT songId FROM song_album_map WHERE albumId = :albumId")
+    fun albumSongIds(albumId: String): Flow<List<String>>
+
+    @Query("SELECT songId FROM playlist_song_map WHERE playlistId = :playlistId")
+    fun playlistSongIds(playlistId: String): Flow<List<String>>
+
+    @Query("SELECT id FROM song WHERE dateDownload IS NOT NULL ORDER BY rowId")
+    fun cachedSongIds(): Flow<List<String>>
+
     @Transaction
     @Query("SELECT song.* FROM song JOIN song_album_map ON song.id = song_album_map.songId WHERE song_album_map.albumId = :albumId")
     fun albumSongs(albumId: String): Flow<List<Song>>
@@ -1194,6 +1212,12 @@ interface DatabaseDao {
     @Transaction
     @Query("SELECT * FROM event ORDER BY rowId DESC")
     fun events(): Flow<List<EventWithSong>>
+
+    @Query("SELECT * FROM event ORDER BY rowId DESC LIMIT 1")
+    fun latestEvent(): Flow<Event?>
+
+    @Query("SELECT songId FROM event GROUP BY songId ORDER BY MIN(RANDOM()) LIMIT :limit")
+    suspend fun randomListeningSeeds(limit: Int): List<String>
 
     @Transaction
     @Query("SELECT * FROM event ORDER BY rowId ASC LIMIT 1")

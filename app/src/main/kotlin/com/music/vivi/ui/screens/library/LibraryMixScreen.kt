@@ -79,6 +79,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -192,7 +193,7 @@ fun LibraryMixScreen(
     val likedCount by viewModel.likedCount.collectAsState()
     val downloadedCount by viewModel.downloadedCount.collectAsState()
     val topCount by viewModel.topCount.collectAsState()
-    val cachedCount by viewModel.cachedCount.collectAsState()
+    val cachedCount by viewModel.cachedCount.collectAsStateWithLifecycle()
     val recentLikedThumbnails by viewModel.recentLikedThumbnails.collectAsState()
     val recentDownloadedThumbnails by viewModel.recentDownloadedThumbnails.collectAsState()
     val likedPlaylist =

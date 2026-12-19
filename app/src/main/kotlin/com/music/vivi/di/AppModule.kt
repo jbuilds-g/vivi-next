@@ -19,6 +19,7 @@ import com.music.vivi.db.InternalDatabase
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.listentogether.ListenTogetherClient
 import com.music.vivi.listentogether.ListenTogetherManager
+import com.music.vivi.playback.AudioCacheChanges
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
 import dagger.Module
@@ -74,14 +75,15 @@ object AppModule {
     fun providePlayerCache(
         @ApplicationContext context: Context,
         databaseProvider: DatabaseProvider,
+        cacheChanges: AudioCacheChanges,
     ): SimpleCache {
         val cacheSize = context.dataStore[MaxSongCacheSizeKey] ?: 1024
         return SimpleCache(
             context.filesDir.resolve("exoplayer"),
-            when (cacheSize) {
+            cacheChanges.observe(when (cacheSize) {
                 -1 -> NoOpCacheEvictor()
                 else -> LeastRecentlyUsedCacheEvictor(cacheSize * 1024 * 1024L)
-            },
+            }),
             databaseProvider,
         )
     }
@@ -92,10 +94,11 @@ object AppModule {
     fun provideDownloadCache(
         @ApplicationContext context: Context,
         databaseProvider: DatabaseProvider,
+        cacheChanges: AudioCacheChanges,
     ): SimpleCache {
         return SimpleCache(
             context.filesDir.resolve("download"),
-            NoOpCacheEvictor(),
+            cacheChanges.observe(NoOpCacheEvictor()),
             databaseProvider
         )
     }

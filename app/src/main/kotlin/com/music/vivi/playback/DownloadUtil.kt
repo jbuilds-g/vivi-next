@@ -39,6 +39,7 @@ import com.music.vivi.di.PlayerCache
 import com.music.vivi.ui.utils.resize
 import com.music.vivi.utils.YTPlayerUtils
 import com.music.vivi.utils.enumPreference
+import com.music.vivi.utils.reportException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -318,6 +319,12 @@ constructor(
             result[cursor.download.request.id] = cursor.download
         }
         downloads.value = result
+    }
+
+    fun removeSongFromCache(songId: String) {
+        scope.launch {
+            runCatching { playerCache.removeResource(songId) }.onFailure(::reportException)
+        }
     }
 
     fun getDownload(songId: String): Flow<Download?> = downloads.map { it[songId] }
