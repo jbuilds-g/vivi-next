@@ -457,6 +457,7 @@ fun ListenTogetherSettings(
                     icon = painterResource(R.drawable.done),
                     title = { Text(stringResource(R.string.listen_together_auto_approval)) },
                     searchKey = R.string.listen_together_auto_approval,
+                    enabled = roomState == null || role != RoomRole.GUEST,
                     description = {
                         Text(stringResource(R.string.listen_together_auto_approval_desc))
                     },

@@ -54,6 +54,9 @@ fun Material3SettingsGroup(
     items: List<Material3SettingsItem>,
     itemMinHeight: Dp? = null
 ) {
+    val visibleItems = items.filter { it.enabled }
+    if (visibleItems.isEmpty()) return
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -73,14 +76,14 @@ fun Material3SettingsGroup(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            items.forEachIndexed { index, item ->
+            visibleItems.forEachIndexed { index, item ->
                 val shape = if (item.isExpressive) {
-                    listItemShape(index, items.size)
+                    listItemShape(index, visibleItems.size)
                 } else {
                     when {
-                        items.size == 1 -> RoundedCornerShape(24.dp)
+                        visibleItems.size == 1 -> RoundedCornerShape(24.dp)
                         index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
-                        index == items.size - 1 -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                        index == visibleItems.lastIndex -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                         else -> RoundedCornerShape(6.dp)
                     }
                 }

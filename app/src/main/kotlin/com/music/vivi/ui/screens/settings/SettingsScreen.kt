@@ -189,8 +189,10 @@ fun SettingsScreen(
             val tokens = remember(trimmedQuery) {
                 trimmedQuery.lowercase().split(" ").filter { it.isNotEmpty() }
             }
-            val matches = remember(tokens, context) {
+            val hiddenSettings = hiddenSettingsInSearch()
+            val matches = remember(tokens, context, hiddenSettings) {
                 settingsSearchItems.filter { item ->
+                    if (item.titleRes in hiddenSettings) return@filter false
                     val title = context.getString(item.titleRes)
                     val breadcrumb = item.breadcrumbRes?.let { context.getString(it) }.orEmpty()
                     val haystack = "$title $breadcrumb ${item.keywords}".lowercase()

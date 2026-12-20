@@ -1790,6 +1790,7 @@ fun AppearanceSettings(
                     icon = painterResource(R.drawable.group_outlined),
                     title = { Text(stringResource(R.string.listen_together_in_top_bar)) },
                     searchKey = R.string.listen_together_in_top_bar,
+                    enabled = !floatingNavBar,
                     description = { Text(stringResource(R.string.listen_together_in_top_bar_desc)) },
                     trailingContent = {
                         val effectiveChecked = listenTogetherInTopBar && !floatingNavBar

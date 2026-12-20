@@ -58,6 +58,9 @@ fun ExpressiveSettingGroup(
     itemMinHeight: Dp? = null,
     showNavigationArrows: Boolean = false,
 ) {
+    val visibleItems = items.filter { it.enabled }
+    if (visibleItems.isEmpty()) return
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -71,14 +74,14 @@ fun ExpressiveSettingGroup(
                     .semantics { heading() }
             )
         }
-        items.forEachIndexed { index, item ->
+        visibleItems.forEachIndexed { index, item ->
             val top = if (index == 0) 24.dp else 8.dp
-            val bottom = if (index == items.lastIndex) 24.dp else 8.dp
+            val bottom = if (index == visibleItems.lastIndex) 24.dp else 8.dp
             val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-            val bringIntoViewRequester = remember { BringIntoViewRequester() }
+            val bringIntoViewRequester = remember(item.searchKey) { BringIntoViewRequester() }
             val isSearchHighlighted = item.searchKey != null && item.searchKey == pendingSettingHighlightRes
-            var pulseOn by remember { mutableStateOf(false) }
-            LaunchedEffect(isSearchHighlighted) {
+            var pulseOn by remember(item.searchKey) { mutableStateOf(false) }
+            LaunchedEffect(item.searchKey, isSearchHighlighted) {
                 if (isSearchHighlighted) {
                     delay(150)
                     bringIntoViewRequester.bringIntoView()

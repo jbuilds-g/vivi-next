@@ -408,7 +408,7 @@ fun PlayerSettings(
                     title = { Text(stringResource(R.string.enable_spotify_canvas)) },
                     searchKey = R.string.enable_spotify_canvas,
                     description = { Text(stringResource(R.string.enable_spotify_canvas_desc)) },
-                    enabled = useNewPlayerDesign,
+                    enabled = canUseSpotifyCanvas,
                     trailingContent = {
                         Switch(
                             checked = spotifyCanvasEnabled,
@@ -610,6 +610,7 @@ fun PlayerSettings(
                     icon = painterResource(R.drawable.skip_next),
                     title = { Text(stringResource(R.string.skip_silence_instant)) },
                     searchKey = R.string.skip_silence_instant,
+                    enabled = skipSilence,
                     description = { Text(stringResource(R.string.skip_silence_instant_desc)) },
                     trailingContent = {
                         Switch(
@@ -654,6 +655,7 @@ fun PlayerSettings(
                     icon = painterResource(R.drawable.graphic_eq),
                     title = { Text(stringResource(R.string.audio_offload)) },
                     searchKey = R.string.audio_offload,
+                    enabled = !crossfadeEnabled,
                     description = {
                         Text(
                             if (crossfadeEnabled) stringResource(R.string.audio_offload_disabled_by_crossfade)

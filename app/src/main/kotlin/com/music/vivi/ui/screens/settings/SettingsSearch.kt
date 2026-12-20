@@ -7,10 +7,37 @@ package com.music.vivi.ui.screens.settings
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.music.spotify.Spotify
 import com.music.vivi.R
+import com.music.vivi.constants.AiProviderKey
+import com.music.vivi.constants.AutoBackupEnabledKey
+import com.music.vivi.constants.CanvasThumbnailAnimationKey
+import com.music.vivi.constants.CrossfadeEnabledKey
+import com.music.vivi.constants.DarkModeKey
+import com.music.vivi.constants.DefaultUseNewPlayerDesign
+import com.music.vivi.constants.DiscordAdvancedModeKey
+import com.music.vivi.constants.DiscordTokenKey
+import com.music.vivi.constants.EnableDiscordRPCKey
+import com.music.vivi.constants.EnableLastFMScrobblingKey
+import com.music.vivi.constants.EnableSponsorBlockKey
+import com.music.vivi.constants.FloatingNavBarKey
+import com.music.vivi.constants.FrostedMiniPlayerKey
+import com.music.vivi.constants.LastFMSessionKey
+import com.music.vivi.constants.SkipSilenceKey
+import com.music.vivi.constants.SpotifySessionKey
+import com.music.vivi.constants.TranslateLyricsKey
+import com.music.vivi.constants.UseNewPlayerDesignKey
+import com.music.vivi.listentogether.RoomRole
+import com.music.vivi.utils.rememberEnumPreference
+import com.music.vivi.utils.rememberPreference
+import com.music.vivi.viewmodels.ListenTogetherViewModel
 
 internal var pendingSettingHighlightRes: Int? by mutableStateOf(null)
 
@@ -21,6 +48,73 @@ internal data class SettingSearchItem(
     @DrawableRes val iconRes: Int,
     val keywords: String = "",
 )
+
+@Composable
+internal fun hiddenSettingsInSearch(): Set<Int> {
+    val (floatingNav) = rememberPreference(FloatingNavBarKey, false)
+    val (frostedMiniPlayer) = rememberPreference(FrostedMiniPlayerKey, false)
+    val (newPlayer) = rememberPreference(UseNewPlayerDesignKey, DefaultUseNewPlayerDesign)
+    val (darkMode) = rememberEnumPreference(DarkModeKey, DarkMode.AUTO)
+    val darkTheme = darkMode == DarkMode.ON || (darkMode == DarkMode.AUTO && isSystemInDarkTheme())
+    val (crossfade) = rememberPreference(CrossfadeEnabledKey, false)
+    val (skipSilence) = rememberPreference(SkipSilenceKey, false)
+    val (canvas) = rememberPreference(CanvasThumbnailAnimationKey, true)
+    val (spotifySession) = rememberPreference(SpotifySessionKey, "")
+    val (sponsorBlock) = rememberPreference(EnableSponsorBlockKey, true)
+    val (autoBackup) = rememberPreference(AutoBackupEnabledKey, true)
+    val (translateLyrics) = rememberPreference(TranslateLyricsKey, false)
+    val (aiProvider) = rememberPreference(AiProviderKey, "OpenRouter")
+    val (discordToken) = rememberPreference(DiscordTokenKey, "")
+    val (discordRpc) = rememberPreference(EnableDiscordRPCKey, true)
+    val (discordAdvanced) = rememberPreference(DiscordAdvancedModeKey, false)
+    val (lastFmSession) = rememberPreference(LastFMSessionKey, "")
+    val (scrobbling) = rememberPreference(EnableLastFMScrobblingKey, false)
+    val listenTogether = hiltViewModel<ListenTogetherViewModel>()
+    val room by listenTogether.roomState.collectAsState()
+    val role by listenTogether.role.collectAsState()
+
+    return buildSet {
+        if (floatingNav) addAll(listOf(R.string.slim_navbar, R.string.listen_together_in_top_bar))
+        if (frostedMiniPlayer) add(R.string.miniplayer_background_style)
+        if (!newPlayer) add(R.string.player_slider_style)
+        if (!newPlayer || Spotify.accessToken == null) add(R.string.enable_spotify_canvas)
+        if (spotifySession.isBlank()) add(R.string.enable_spotify_lyrics)
+        if (!darkTheme) add(R.string.cd_pure_black_mode)
+        if (!skipSilence) add(R.string.skip_silence_instant)
+        if (crossfade) {
+            add(R.string.audio_offload)
+        } else {
+            addAll(listOf(
+                R.string.smart_crossfade, R.string.crossfade_duration, R.string.crossfade_curve,
+                R.string.crossfade_gapless, R.string.crossfade_manual_skip
+            ))
+        }
+        if (!canvas) addAll(listOf(
+            R.string.canvas_source_auto, R.string.canvas_source_apple_music, R.string.canvas_source_vivimusic,
+            R.string.canvas_source_tidal, R.string.canvas_load_only_wifi
+        ))
+        if (!sponsorBlock) addAll(listOf(
+            R.string.sponsorblock_skip_non_music, R.string.sponsorblock_skip_sponsor,
+            R.string.sponsorblock_skip_selfpromo, R.string.sponsorblock_skip_interaction,
+            R.string.sponsorblock_skip_intro_outro, R.string.sponsorblock_skip_preview_filler,
+            R.string.sponsorblock_show_toast
+        ))
+        if (!autoBackup) addAll(listOf(R.string.weekly_backup, R.string.backup_before_update))
+        if (!translateLyrics) addAll(listOf(R.string.ai_provider, R.string.ai_api_key, R.string.ai_target_language))
+        if (!translateLyrics || aiProvider != "Custom") add(R.string.ai_base_url)
+        if (!translateLyrics || aiProvider != "DeepL") add(R.string.ai_deepl_formality)
+        if (!translateLyrics || aiProvider == "DeepL") add(R.string.ai_translation_mode)
+        if (!translateLyrics || aiProvider == "DeepL" || aiProvider == "Custom") add(R.string.ai_model)
+        if (discordToken.isEmpty()) add(R.string.enable_discord_rpc)
+        if (discordToken.isEmpty() || !discordRpc) addAll(listOf(R.string.discord_use_details, R.string.discord_advanced_mode))
+        if (discordToken.isEmpty() || !discordRpc || !discordAdvanced) addAll(listOf(
+            R.string.discord_activity_type, R.string.discord_activity_name, R.string.discord_button_1, R.string.discord_button_2
+        ))
+        if (lastFmSession.isEmpty()) addAll(listOf(R.string.enable_scrobbling, R.string.last_fm_send_likes))
+        if (lastFmSession.isEmpty() || !scrobbling) add(R.string.lastfm_now_playing)
+        if (room != null && role == RoomRole.GUEST) add(R.string.listen_together_auto_approval)
+    }
+}
 
 internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     // Update & Account
@@ -155,13 +249,13 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
 
     // Listen Together
     SettingSearchItem(R.string.listen_together, null, "listen_together_from_topbar", R.drawable.group),
-    SettingSearchItem(R.string.listen_together_username, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
-    SettingSearchItem(R.string.listen_together_server_url, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
-    SettingSearchItem(R.string.listen_together_blocked_users, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
-    SettingSearchItem(R.string.listen_together_auto_approval, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
-    SettingSearchItem(R.string.listen_together_sync_volume, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
-    SettingSearchItem(R.string.listen_together_smart_resync, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
-    SettingSearchItem(R.string.listen_together_view_logs, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_username, R.string.listen_together, "settings/integrations/listen_together", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_server_url, R.string.listen_together, "settings/integrations/listen_together", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_blocked_users, R.string.listen_together, "settings/integrations/listen_together", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_auto_approval, R.string.listen_together, "settings/integrations/listen_together", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_sync_volume, R.string.listen_together, "settings/integrations/listen_together", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_smart_resync, R.string.listen_together, "settings/integrations/listen_together", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_view_logs, R.string.listen_together, "settings/integrations/listen_together", R.drawable.group),
 
     // Content
     SettingSearchItem(R.string.content, null, "settings/content", R.drawable.language),

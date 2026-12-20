@@ -221,8 +221,7 @@ fun AutoBackupSettings(
             items = if (backupsList.isEmpty()) {
                 listOf(
                     Material3SettingsItem(
-                        title = { Text(stringResource(R.string.no_stored_backups)) },
-                        enabled = false
+                        title = { Text(stringResource(R.string.no_stored_backups)) }
                     )
                 )
             } else {
