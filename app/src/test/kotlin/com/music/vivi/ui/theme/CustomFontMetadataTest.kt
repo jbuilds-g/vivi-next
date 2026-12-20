@@ -2,11 +2,11 @@ package com.music.vivi.ui.theme
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.nio.ByteBuffer
 
 class CustomFontMetadataTest {
 
@@ -20,45 +20,47 @@ class CustomFontMetadataTest {
     }
 
     @Test
-    fun variableBundledFontsExposeWghtAxes() {
-        val outfitMeta = inspectFontFile(bundledFont("outfit.ttf"))
-        assertNotNull(outfitMeta)
-        assertTrue(outfitMeta!!.isVariableWeight)
-        assertEquals(100f, outfitMeta.wghtAxis!!.min, 0.01f)
-        assertEquals(900f, outfitMeta.wghtAxis!!.max, 0.01f)
+    fun googleSansFlexExposesItsWeightAxis() {
+        val metadata = checkNotNull(inspectFontFile(bundledFont("google_sans_flex.ttf")))
+        val axis = checkNotNull(metadata.wghtAxis)
+        assertTrue(metadata.isVariableWeight)
+        assertEquals(1f, axis.min, 0.01f)
+        assertEquals(400f, axis.default, 0.01f)
+        assertEquals(1000f, axis.max, 0.01f)
         assertEquals(
-            listOf(100, 200, 300, 400, 500, 600, 700, 800, 900),
-            resolveVariableWeights(outfitMeta.wghtAxis!!)
-        )
-
-        val jakartaMeta = inspectFontFile(bundledFont("plus_jakarta_sans.ttf"))
-        assertNotNull(jakartaMeta)
-        assertTrue(jakartaMeta!!.isVariableWeight)
-        assertEquals(200f, jakartaMeta.wghtAxis!!.min, 0.01f)
-        assertEquals(800f, jakartaMeta.wghtAxis!!.max, 0.01f)
-        assertEquals(
-            listOf(200, 300, 400, 500, 600, 700, 800),
-            resolveVariableWeights(jakartaMeta.wghtAxis!!)
+            listOf(1, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000),
+            resolveVariableWeights(axis),
         )
     }
 
     @Test
-    fun staticBundledFontsReportExactOs2Weights() {
-        val cases = listOf(
-            "poppins_w300.ttf" to 300,
-            "poppins_w400.ttf" to 400,
-            "poppins_w500.ttf" to 500,
-            "poppins_w600.ttf" to 600,
-            "poppins_w700.ttf" to 700,
-            "bbh_bartle_regular.ttf" to 400,
-        )
-        for ((fileName, expectedWeight) in cases) {
-            val file = bundledFont(fileName)
-            val meta = inspectFontFile(file)
-            assertNotNull("Expected metadata for $fileName", meta)
-            assertFalse(meta!!.isVariableWeight)
-            assertEquals(expectedWeight, meta.weightClass)
-            assertEquals(expectedWeight, resolveStaticFontWeight(file, meta))
+    fun staticFontsReportExactOs2Weights() {
+        // A one-table SFNT fixture keeps parser coverage independent of app assets.
+        val tableOffset = 12 + 16
+        val tableLength = 78
+        val fontBytes = ByteBuffer.allocate(tableOffset + tableLength).apply {
+            putInt(0x00010000)
+            putShort(1)
+            putShort(16)
+            position(12)
+            put("OS/2".toByteArray(Charsets.US_ASCII))
+            putInt(0)
+            putInt(tableOffset)
+            putInt(tableLength)
+        }
+        val file = File.createTempFile("static_font", ".ttf")
+        try {
+            for (expectedWeight in listOf(300, 400, 500, 600, 700)) {
+                fontBytes.putShort(tableOffset + 4, expectedWeight.toShort())
+                file.writeBytes(fontBytes.array())
+
+                val metadata = checkNotNull(inspectFontFile(file))
+                assertFalse(metadata.isVariableWeight)
+                assertEquals(expectedWeight, metadata.weightClass)
+                assertEquals(expectedWeight, resolveStaticFontWeight(file, metadata))
+            }
+        } finally {
+            file.delete()
         }
     }
 
