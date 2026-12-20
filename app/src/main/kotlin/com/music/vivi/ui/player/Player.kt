@@ -248,6 +248,8 @@ import com.music.vivi.constants.DefaultPlayerArtworkCornerRadius
 import com.music.vivi.constants.ThumbnailCornerRadiusKey
 import com.music.vivi.constants.SwipeThumbnailKey
 import com.music.vivi.constants.DefaultUseNewPlayerDesign
+import com.music.vivi.constants.UseAppleMiniPlayerKey
+import com.music.vivi.constants.UseNewMiniPlayerDesignKey
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.db.entities.LyricsEntity
 import com.music.vivi.extensions.SwipeGesture
@@ -378,6 +380,8 @@ fun BottomSheetPlayer(
         defaultValue = PlayerBackgroundStyle.TONAL
     )
     val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, PlayerBackgroundStyle.TONAL)
+    val useNewMiniPlayer by rememberPreference(UseNewMiniPlayerDesignKey, true)
+    val useAppleMiniPlayer by rememberPreference(UseAppleMiniPlayerKey, false)
     val reducedMotion = rememberReducedMotion()
     val appleMusicFitImage by rememberPreference(AppleMusicFitImageKey, defaultValue = false)
     val playerButtonsStyle by rememberEnumPreference(
@@ -1089,7 +1093,7 @@ fun BottomSheetPlayer(
         enabled = playerBackground == PlayerBackgroundStyle.TONAL || miniPlayerBackground == PlayerBackgroundStyle.TONAL,
         pureBlack = useBlackBackground,
     )
-    val sharedArtworkEnabled = useNewPlayerDesign &&
+    val sharedArtworkEnabled = useNewPlayerDesign && useNewMiniPlayer && !useAppleMiniPlayer &&
         LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE &&
         !reducedMotion && !hidePlayerThumbnail && !showInlineLyrics && !showInlineQueue &&
         spotifyCanvasUrl == null && playerBackground != PlayerBackgroundStyle.APPLE_MUSIC &&
@@ -1099,7 +1103,7 @@ fun BottomSheetPlayer(
     }
     val bottomSheetBackgroundColor = when {
         useNewPlayerDesign && spotifyCanvasUrl != null -> Color.Black
-        playerBackground == PlayerBackgroundStyle.TONAL -> tonalSurface
+        playerBackground == PlayerBackgroundStyle.TONAL -> if (useBlackBackground) Color.Black else tonalSurface
         playerBackground == PlayerBackgroundStyle.BLUR ||
         playerBackground == PlayerBackgroundStyle.GRADIENT ||
         playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED ||
@@ -2305,10 +2309,19 @@ fun BottomSheetPlayer(
                     containerColor = sideButtonContainerColor,
                     contentColor = sideButtonContentColor,
                 )
-                val centerColors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = if (playerBackground == PlayerBackgroundStyle.TONAL) MaterialTheme.colorScheme.primary else textButtonColor,
-                    contentColor = if (playerBackground == PlayerBackgroundStyle.TONAL) MaterialTheme.colorScheme.onPrimary else iconButtonColor,
-                )
+                val centerColors = if (playerBackground == PlayerBackgroundStyle.TONAL &&
+                    playerButtonsStyle == PlayerButtonsStyle.DEFAULT
+                ) {
+                    ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    ButtonDefaults.filledTonalButtonColors(
+                        containerColor = textButtonColor,
+                        contentColor = iconButtonColor,
+                    )
+                }
 
                 FilledTonalButton(
                     onClick = playerConnection::seekToPrevious,
