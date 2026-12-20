@@ -1723,10 +1723,12 @@ fun AppearanceSettings(
                     icon = painterResource(R.drawable.nav_bar),
                     title = { Text(stringResource(R.string.slim_navbar)) },
                     searchKey = R.string.slim_navbar,
+                    enabled = !floatingNavBar,
                     trailingContent = {
                         Switch(
                             checked = slimNav,
                             onCheckedChange = onSlimNavChange,
+                            enabled = !floatingNavBar,
                             thumbContent = {
                                 Icon(
                                     painter = painterResource(

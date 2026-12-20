@@ -718,6 +718,7 @@ class MainActivity : ComponentActivity() {
 
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                 val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
+                val slimBottomNav = slimNav && !floatingNav
                 val (listenTogetherInTopBarPref) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
                 val listenTogetherInTopBar = listenTogetherInTopBarPref && !floatingNav
                 val navigationItems = remember(listenTogetherInTopBar) {
@@ -796,7 +797,7 @@ class MainActivity : ComponentActivity() {
                 val barsHazeState = if (frostedNavBar && !isLandscape) navHazeState else null
 
                 val navPadding = if (shouldShowNavigationBar && !showRail) {
-                    if (slimNav) SlimNavBarHeight else NavigationBarHeight
+                    if (slimBottomNav) SlimNavBarHeight else NavigationBarHeight
                 } else {
                     0.dp
                 }
@@ -1220,10 +1221,10 @@ class MainActivity : ComponentActivity() {
                                         pureBlack = pureBlack
                                     )
 
-                                    val snackbarBottomPadding = remember(bottomInset, shouldShowNavigationBar, slimNav) {
+                                    val snackbarBottomPadding = remember(bottomInset, shouldShowNavigationBar, slimBottomNav) {
                                         var bottom = bottomInset
                                         if (shouldShowNavigationBar) {
-                                            bottom += if (slimNav) SlimNavBarHeight else NavigationBarHeight
+                                            bottom += if (slimBottomNav) SlimNavBarHeight else NavigationBarHeight
                                         }
                                         bottom
                                     }
@@ -1252,7 +1253,7 @@ class MainActivity : ComponentActivity() {
                                         currentRoute = currentRoute,
                                         onItemClick = onNavItemClick,
                                         pureBlack = pureBlack,
-                                        slimNav = slimNav,
+                                        slimNav = slimBottomNav,
                                         onSearchLongClick = onSearchLongClick,
                                         floatingNav = floatingNav,
                                         bottomInset = bottomInset,

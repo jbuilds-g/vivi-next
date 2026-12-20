@@ -466,6 +466,26 @@ fun PlayerSettings(
                 ))
                 if (crossfadeEnabled) {
                     add(Material3SettingsItem(
+                        icon = painterResource(R.drawable.graphic_eq),
+                        title = { Text(stringResource(R.string.smart_crossfade)) },
+                        searchKey = R.string.smart_crossfade,
+                        description = { Text(stringResource(R.string.smart_crossfade_desc)) },
+                        trailingContent = {
+                            Switch(
+                                checked = smart,
+                                onCheckedChange = setSmart,
+                                thumbContent = {
+                                    Icon(
+                                        painter = painterResource(if (smart) R.drawable.check else R.drawable.close),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        },
+                        onClick = { setSmart(!smart) }
+                    ))
+                    add(Material3SettingsItem(
                         icon = painterResource(R.drawable.timer),
                         title = { Text(stringResource(R.string.crossfade_duration)) },
                         searchKey = R.string.crossfade_duration,
@@ -525,14 +545,6 @@ fun PlayerSettings(
                             )
                         },
                         onClick = { onCrossfadeGaplessChange(!crossfadeGapless) }
-                    ))
-                    add(Material3SettingsItem(
-                        icon = painterResource(R.drawable.fast_forward),
-                        title = { Text(stringResource(R.string.smart_crossfade)) },
-                        searchKey = R.string.smart_crossfade,
-                        description = { Text(stringResource(R.string.smart_crossfade_desc)) },
-                        trailingContent = { Switch(checked = smart, onCheckedChange = setSmart) },
-                        onClick = { setSmart(!smart) }
                     ))
                     add(Material3SettingsItem(
                         icon = painterResource(R.drawable.fast_forward),

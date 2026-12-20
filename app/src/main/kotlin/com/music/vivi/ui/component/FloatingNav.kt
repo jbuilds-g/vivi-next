@@ -79,9 +79,7 @@ internal fun FloatingNavigationBar(
     onItemClick: (Screens, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     pureBlack: Boolean = false,
-    slimNav: Boolean = false,
     onSearchLongClick: (() -> Unit)? = null,
-    floating: Boolean,
     bottomInset: Dp = 0.dp,
     hazeState: HazeState? = null,
 ) {
@@ -94,39 +92,35 @@ internal fun FloatingNavigationBar(
     val labelStyle = MaterialTheme.typography.labelLarge
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val textWidth = if (selectedLabel == null || slimNav) 0.dp else remember(selectedLabel, labelStyle, measurer, density) {
+    val textWidth = if (selectedLabel == null) 0.dp else remember(selectedLabel, labelStyle, measurer, density) {
         with(density) { measurer.measure(selectedLabel, labelStyle, maxLines = 1).size.width.toDp() }
     }
-    val dockBackground = if (floating) Modifier else navBackdrop(container, hazeState)
-
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(dockBackground)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(bottom = bottomInset + 4.dp, start = 12.dp, end = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         BoxWithConstraints(Modifier.widthIn(max = 420.dp)) {
-            val tabSize = 48.dp
-            val padding = 4.dp
+            val padding = 6.dp
+            val labelReserve = minOf(textWidth, 40.dp) + 6.dp
+            val tabSize = ((maxWidth - padding * 2 - labelReserve) / navigationItems.size)
+                .coerceIn(48.dp, 56.dp)
             val iconsWidth = tabSize * navigationItems.size + padding * 2
             val gapCount = navigationItems.lastIndex
-            val gap = if (gapCount > 0) ((maxWidth - iconsWidth) / gapCount).coerceIn(0.dp, 6.dp) else 0.dp
+            val gap = if (gapCount > 0) {
+                ((maxWidth - iconsWidth - labelReserve) / gapCount).coerceIn(0.dp, 6.dp)
+            } else 0.dp
             val availableLabel = (maxWidth - iconsWidth - gap * gapCount - 6.dp).coerceAtLeast(0.dp)
             val labelWidth = minOf(textWidth, availableLabel)
-            val showLabel = !slimNav && selectedLabel != null && labelWidth >= minOf(textWidth, 28.dp) && labelWidth > 0.dp
+            val showLabel = labelWidth >= minOf(textWidth, 28.dp) && labelWidth > 0.dp
             val scrollTabs = iconsWidth > maxWidth
-            val capsuleBackground = if (floating) {
-                navBackdrop(container, hazeState)
-            } else {
-                Modifier.background(colors.surfaceContainerHigh.copy(alpha = if (hazeState == null) 1f else 0.5f), CircleShape)
-            }
 
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .then(capsuleBackground)
+                    .then(navBackdrop(container, hazeState))
                     .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), CircleShape)
                     .padding(padding)
                     .horizontalScroll(rememberScrollState())
@@ -140,6 +134,7 @@ internal fun FloatingNavigationBar(
                         SpringNavTab(
                             screen = screen,
                             selected = selected,
+                            tabSize = tabSize,
                             labelWidth = if (selected && showLabel) labelWidth else 0.dp,
                             scrollTabs = scrollTabs,
                             reducedMotion = reducedMotion,
@@ -171,6 +166,7 @@ private fun navBackdrop(color: Color, hazeState: HazeState?): Modifier {
 private fun SpringNavTab(
     screen: Screens,
     selected: Boolean,
+    tabSize: Dp,
     labelWidth: Dp,
     scrollTabs: Boolean,
     reducedMotion: Boolean,
@@ -188,13 +184,13 @@ private fun SpringNavTab(
 
     val expanded = labelWidth > 0.dp
     val width by animateDpAsState(
-        targetValue = if (expanded) 48.dp + 6.dp + labelWidth else 48.dp,
-        animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.72f, stiffness = 510f),
+        targetValue = if (expanded) tabSize + 6.dp + labelWidth else tabSize,
+        animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.55f, stiffness = 420f),
         label = "bottomTabWidth",
     )
     val scale by animateFloatAsState(
-        targetValue = if (pressed && !reducedMotion) 0.9f else 1f,
-        animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.60f, stiffness = 650f),
+        targetValue = if (pressed && !reducedMotion) 0.86f else 1f,
+        animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.45f, stiffness = 560f),
         label = "bottomTabPress",
     )
     val container by animateColorAsState(
@@ -206,8 +202,8 @@ private fun SpringNavTab(
 
     Box(
         modifier = Modifier
-            .width(width.coerceAtLeast(48.dp))
-            .height(48.dp)
+            .width(width.coerceAtLeast(tabSize))
+            .height(54.dp)
             .bringIntoViewRequester(bringIntoView)
             .clip(CircleShape)
             .combinedClickable(
@@ -240,9 +236,9 @@ private fun SpringNavTab(
                 painter = painterResource(if (selected) screen.iconIdActive else screen.iconIdInactive),
                 contentDescription = null,
                 tint = foreground,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(24.dp)
             )
-            if (expanded && width > 58.dp) {
+            if (expanded && width > tabSize + 10.dp) {
                 Text(
                     text = label,
                     color = foreground,
