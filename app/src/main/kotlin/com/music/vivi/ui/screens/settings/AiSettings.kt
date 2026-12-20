@@ -311,7 +311,6 @@ fun AiSettings(
     if (showDeeplApiKeyDialog) {
         TextFieldDialog(
             title = { Text("DeepL ${stringResource(R.string.ai_api_key)}") },
-                            searchKey = R.string.ai_api_key,
             icon = { Icon(painterResource(R.drawable.key), null) },
             initialTextFieldValue = TextFieldValue(text = deeplApiKey),
             onDone = {
@@ -505,6 +504,7 @@ fun AiSettings(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.key),
                             title = { Text("DeepL ${stringResource(R.string.ai_api_key)}") },
+                            searchKey = R.string.ai_api_key,
                             trailingContent = {
                                 Text(
                                     if (deeplApiKey.isNotEmpty()) 
