@@ -7,62 +7,73 @@ package com.music.vivi.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.music.vivi.R
 import com.music.vivi.ui.screens.Screens
+import com.music.vivi.ui.theme.rememberReducedMotion
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun FloatingNavigationBar(
+internal fun FloatingNavigationBar(
     navigationItems: List<Screens>,
     currentRoute: String?,
     onItemClick: (Screens, Boolean) -> Unit,
@@ -70,83 +81,70 @@ fun FloatingNavigationBar(
     pureBlack: Boolean = false,
     slimNav: Boolean = false,
     onSearchLongClick: (() -> Unit)? = null,
+    floating: Boolean,
     bottomInset: Dp = 0.dp,
-    hazeState: HazeState? = null
+    hazeState: HazeState? = null,
 ) {
-    val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-    val outlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    val blurStyle = if (hazeState != null) {
-        remember(containerColor) {
-            HazeBlurStyle {
-                blurRadius(18.dp)
-                backgroundColor(containerColor)
-                colorEffects(listOf(HazeColorEffect.tint(containerColor.copy(alpha = 0.65f))))
-            }
-        }
-    } else null
-    val pillBackgroundModifier = if (hazeState != null && blurStyle != null) {
-        Modifier
-            .clip(CircleShape)
-            .hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
-    } else {
-        Modifier.background(containerColor, shape = CircleShape)
+    if (navigationItems.isEmpty()) return
+    val colors = MaterialTheme.colorScheme
+    val container = if (pureBlack) Color.Black else colors.surfaceContainer
+    val reducedMotion = rememberReducedMotion()
+    val selectedScreen = navigationItems.firstOrNull { isRouteSelected(currentRoute, it.route) }
+    val selectedLabel = selectedScreen?.let { stringResource(it.titleId) }
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val textWidth = if (selectedLabel == null || slimNav) 0.dp else remember(selectedLabel, labelStyle, measurer, density) {
+        with(density) { measurer.measure(selectedLabel, labelStyle, maxLines = 1).size.width.toDp() }
     }
-
-    val tabWidth = if (slimNav) 56.dp else 76.dp
-    val tabSpacing = 2.dp
-    val selectedIndex = remember(currentRoute, navigationItems) {
-        navigationItems.indexOfFirst { isRouteSelected(currentRoute, it.route, navigationItems) }
-    }
-    val indicatorOffsetX by animateDpAsState(
-        targetValue = if (selectedIndex >= 0) (tabWidth + tabSpacing) * selectedIndex else 0.dp,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "floatingNavIndicatorOffset"
-    )
+    val dockBackground = if (floating) Modifier else navBackdrop(container, hazeState)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = bottomInset + 12.dp),
+            .then(dockBackground)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .padding(bottom = bottomInset + 4.dp, start = 12.dp, end = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Single floating pill with sliding M3 Expressive selection capsule
-        Box(
-            modifier = Modifier
-                .height(64.dp)
-                .then(pillBackgroundModifier)
-                .border(width = 1.dp, color = outlineColor, shape = CircleShape)
-                .padding(horizontal = 6.dp, vertical = 4.dp)
-        ) {
-            if (selectedIndex >= 0) {
-                Box(
-                    modifier = Modifier
-                        .offset { IntOffset(indicatorOffsetX.roundToPx(), 0) }
-                        .width(tabWidth)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
-                )
+        BoxWithConstraints(Modifier.widthIn(max = 420.dp)) {
+            val tabSize = 48.dp
+            val padding = 4.dp
+            val iconsWidth = tabSize * navigationItems.size + padding * 2
+            val gapCount = navigationItems.lastIndex
+            val gap = if (gapCount > 0) ((maxWidth - iconsWidth) / gapCount).coerceIn(0.dp, 6.dp) else 0.dp
+            val availableLabel = (maxWidth - iconsWidth - gap * gapCount - 6.dp).coerceAtLeast(0.dp)
+            val labelWidth = minOf(textWidth, availableLabel)
+            val showLabel = !slimNav && selectedLabel != null && labelWidth >= minOf(textWidth, 28.dp) && labelWidth > 0.dp
+            val scrollTabs = iconsWidth > maxWidth
+            val capsuleBackground = if (floating) {
+                navBackdrop(container, hazeState)
+            } else {
+                Modifier.background(colors.surfaceContainerHigh.copy(alpha = if (hazeState == null) 1f else 0.5f), CircleShape)
             }
 
             Row(
-                modifier = Modifier.fillMaxHeight(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(tabSpacing)
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .then(capsuleBackground)
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), CircleShape)
+                    .padding(padding)
+                    .horizontalScroll(rememberScrollState())
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 navigationItems.forEach { screen ->
                     key(screen.route) {
-                        val isSelected = remember(currentRoute, screen.route) {
-                            isRouteSelected(currentRoute, screen.route, navigationItems)
-                        }
-                        FloatingNavItem(
+                        val selected = screen == selectedScreen
+                        SpringNavTab(
                             screen = screen,
-                            isSelected = isSelected,
-                            onClick = { onItemClick(screen, isSelected) },
-                            slimNav = slimNav,
-                            onSearchLongClick = if (screen == Screens.Search) onSearchLongClick else null,
-                            modifier = Modifier
-                                .width(tabWidth)
-                                .fillMaxHeight()
+                            selected = selected,
+                            labelWidth = if (selected && showLabel) labelWidth else 0.dp,
+                            scrollTabs = scrollTabs,
+                            reducedMotion = reducedMotion,
+                            onClick = { onItemClick(screen, selected) },
+                            onLongClick = onSearchLongClick.takeIf { screen == Screens.Search },
                         )
                     }
                 }
@@ -155,111 +153,103 @@ fun FloatingNavigationBar(
     }
 }
 
-private fun isRouteSelected(currentRoute: String?, screenRoute: String, navigationItems: List<Screens>): Boolean {
-    if (currentRoute == null) return false
-    if (currentRoute == screenRoute) return true
-    return navigationItems.any { it.route == screenRoute } &&
-        currentRoute.startsWith("$screenRoute/")
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FloatingNavItem(
-    screen: Screens,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    slimNav: Boolean,
-    modifier: Modifier = Modifier,
-    onSearchLongClick: (() -> Unit)? = null
-) {
-    val haptics = LocalHapticFeedback.current
-    val viewConfiguration = LocalViewConfiguration.current
-    val interactionSource = remember { MutableInteractionSource() }
-
-    val isSearchItem = screen == Screens.Search && onSearchLongClick != null
-    if (isSearchItem) {
-        val currentOnClick by rememberUpdatedState(onClick)
-        val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
-        LaunchedEffect(interactionSource) {
-            var isLongClick = false
-            interactionSource.interactions.collectLatest { interaction ->
-                when (interaction) {
-                    is PressInteraction.Press -> {
-                        isLongClick = false
-                        delay(viewConfiguration.longPressTimeoutMillis)
-                        isLongClick = true
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        currentOnSearchLongClick?.invoke()
-                    }
-                    is PressInteraction.Release -> {
-                        if (!isLongClick) {
-                            currentOnClick()
-                        }
-                    }
-                    is PressInteraction.Cancel -> {
-                        isLongClick = false
-                    }
-                }
-            }
+private fun navBackdrop(color: Color, hazeState: HazeState?): Modifier {
+    if (hazeState == null) return Modifier.background(color)
+    val style = remember(color) {
+        HazeBlurStyle {
+            blurRadius(18.dp)
+            backgroundColor(color)
+            colorEffects(listOf(HazeColorEffect.tint(color.copy(alpha = 0.7f))))
         }
     }
+    return Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = style)
+}
 
-    val iconRes = when {
-        screen == Screens.Library -> R.drawable.apple_library
-        isSelected -> screen.iconIdActive
-        else -> screen.iconIdInactive
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SpringNavTab(
+    screen: Screens,
+    selected: Boolean,
+    labelWidth: Dp,
+    scrollTabs: Boolean,
+    reducedMotion: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(screen.titleId)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(selected, scrollTabs) {
+        if (selected && scrollTabs) bringIntoView.bringIntoView()
     }
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "navItemContentColor"
+
+    val expanded = labelWidth > 0.dp
+    val width by animateDpAsState(
+        targetValue = if (expanded) 48.dp + 6.dp + labelWidth else 48.dp,
+        animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.72f, stiffness = 510f),
+        label = "bottomTabWidth",
     )
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reducedMotion) 0.9f else 1f,
+        animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.60f, stiffness = 650f),
+        label = "bottomTabPress",
+    )
+    val container by animateColorAsState(
+        targetValue = colors.primaryContainer.copy(alpha = if (selected) 1f else 0f),
+        animationSpec = if (reducedMotion) snap() else tween(150),
+        label = "bottomTabContainer",
+    )
+    val foreground = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
 
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .width(width.coerceAtLeast(48.dp))
+            .height(48.dp)
+            .bringIntoViewRequester(bringIntoView)
             .clip(CircleShape)
-            .clickable(
+            .combinedClickable(
+                role = Role.Tab,
                 interactionSource = interactionSource,
-                indication = null,
-                onClick = {
-                    if (!isSearchItem) {
-                        onClick()
-                    }
-                }
-            ),
+                indication = ripple(),
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .semantics {
+                this.selected = selected
+                contentDescription = label
+            },
         contentAlignment = Alignment.Center
     ) {
-        if (slimNav) {
+        Row(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .background(container, CircleShape)
+                .padding(horizontal = 12.dp)
+                .clearAndSetSemantics {},
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = stringResource(screen.titleId),
-                tint = contentColor,
-                modifier = Modifier.size(24.dp)
+                painter = painterResource(if (selected) screen.iconIdActive else screen.iconIdInactive),
+                contentDescription = null,
+                tint = foreground,
+                modifier = Modifier.size(22.dp)
             )
-        } else {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = stringResource(screen.titleId),
-                    tint = contentColor,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.height(2.dp))
+            if (expanded && width > 58.dp) {
                 Text(
-                    text = stringResource(screen.titleId),
-                    color = contentColor,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    text = label,
+                    color = foreground,
+                    style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 6.dp),
                 )
             }
         }

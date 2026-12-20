@@ -10,14 +10,19 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -32,44 +37,46 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.music.vivi.R
 import com.music.vivi.ui.screens.settings.pendingSettingHighlightRes
-import com.music.vivi.utils.listItemShape
 import kotlinx.coroutines.delay
 
-/**
- * A group of setting items styled exactly like WeatherMaster's SettingSection:
- * - No group title header
- * - Top curve, middle flat, bottom curve per item position
- * - Uses ListItem so icons auto-align: centered on title-only, top-aligned when description present
- */
 @Composable
 fun ExpressiveSettingGroup(
     title: String? = null,
     items: List<Material3SettingsItem>,
     modifier: Modifier = Modifier,
-    itemMinHeight: Dp? = null
+    itemMinHeight: Dp? = null,
+    showNavigationArrows: Boolean = false,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         title?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp, top = 8.dp)
+                modifier = Modifier.padding(start = 8.dp, bottom = 4.dp, top = 8.dp)
+                    .semantics { heading() }
             )
         }
         items.forEachIndexed { index, item ->
-            val shape = listItemShape(index, items.size, radius = 24.dp)
+            val top = if (index == 0) 24.dp else 8.dp
+            val bottom = if (index == items.lastIndex) 24.dp else 8.dp
+            val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
             val bringIntoViewRequester = remember { BringIntoViewRequester() }
             val isSearchHighlighted = item.searchKey != null && item.searchKey == pendingSettingHighlightRes
             var pulseOn by remember { mutableStateOf(false) }
@@ -100,7 +107,7 @@ fun ExpressiveSettingGroup(
                     targetValue = if (pulseOn) {
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainer
+                        MaterialTheme.colorScheme.surfaceContainerHigh
                     },
                     animationSpec = tween(durationMillis = 200),
                     label = "settingSearchHighlight"
@@ -108,22 +115,32 @@ fun ExpressiveSettingGroup(
             ) {
                 ListItem(
                     modifier = Modifier
+                        .heightIn(min = itemMinHeight ?: 76.dp)
                         .clickable(
                             enabled = item.enabled && item.onClick != null,
+                            role = if (item.onClick != null) Role.Button else null,
                             onClick = { item.onClick?.invoke() }
                         ),
                     leadingContent = item.leadingContent
                         ?: item.icon?.let { icon ->
                             {
                                 if (item.tintIcon) {
-                                    Icon(
-                                        painter = icon,
-                                        contentDescription = null,
-                                        tint = if (!item.enabled)
-                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                        else
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    Surface(
+                                        modifier = Modifier.size(40.dp),
+                                        shape = CircleShape,
+                                        color = if (item.enabled) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painter = icon,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(22.dp),
+                                                tint = if (item.enabled) MaterialTheme.colorScheme.onPrimaryContainer
+                                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                                            )
+                                        }
+                                    }
                                 } else {
                                     Image(
                                         painter = icon,
@@ -140,7 +157,8 @@ fun ExpressiveSettingGroup(
                         },
                     headlineContent = {
                         ProvideTextStyle(
-                            MaterialTheme.typography.bodyLarge.copy(
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
                                 color = if (!item.enabled)
                                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                 else
@@ -150,7 +168,11 @@ fun ExpressiveSettingGroup(
                             item.title()
                         }
                     },
-                    supportingContent = item.description,
+                    supportingContent = item.description?.let { description ->
+                        {
+                            ProvideTextStyle(MaterialTheme.typography.bodyMedium) { description() }
+                        }
+                    },
                     trailingContent = item.trailingContent?.let { trailing ->
                         {
                             ProvideTextStyle(
@@ -174,6 +196,15 @@ fun ExpressiveSettingGroup(
                                 else
                                     MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
                                 modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    } else if (showNavigationArrows && item.onClick != null) {
+                        {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (item.enabled) 1f else 0.38f),
                             )
                         }
                     } else null,

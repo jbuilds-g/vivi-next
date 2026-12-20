@@ -1192,6 +1192,11 @@
     <string name="action_view_update">View</string>
     <string name="new_version_found">New version found</string>
     <string name="support">Support</string>
+    <string name="settings_group_account_updates">Account and updates</string>
+    <string name="settings_group_playback">Playback and appearance</string>
+    <string name="settings_group_features_privacy">Features and privacy</string>
+    <string name="settings_group_system_support">Backup and support</string>
+    <string name="settings_navigate_back">Back</string>
     <string name="support_desc">Support app development</string>
 
     <!-- SponsorBlock -->

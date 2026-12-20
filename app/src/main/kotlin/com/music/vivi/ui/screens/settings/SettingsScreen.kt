@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +45,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -115,20 +116,11 @@ fun SettingsScreen(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            text = stringResource(R.string.settings),
-            style = MaterialTheme.typography.displaySmall.copy(
-                fontWeight = FontWeight.SemiBold
-            ),
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp)
-        )
-
         val showAvatar = isLoggedIn && !accountImageUrl.isNullOrBlank()
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .height(56.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
@@ -181,7 +173,7 @@ fun SettingsScreen(
                 if (searchQuery.isNotEmpty()) {
                     androidx.compose.material3.IconButton(
                         onClick = { searchQuery = "" },
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.close),
@@ -219,7 +211,7 @@ fun SettingsScreen(
                 )
             } else {
                 ExpressiveSettingGroup(
-                    itemMinHeight = 64.dp,
+                    showNavigationArrows = true,
                     items = matches.map { item ->
                         Material3SettingsItem(
                             icon = painterResource(item.iconRes),
@@ -234,155 +226,154 @@ fun SettingsScreen(
                 )
             }
         } else {
-        // Group 1: Important / Account
-        ExpressiveSettingGroup(
-            itemMinHeight = 64.dp,
-            items = buildList {
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(if (isUpdateAvailable) R.drawable.update_alert else R.drawable.system_update_uptodate),
-                        title = { Text(stringResource(R.string.system_update)) },
-                        description = {
-                            if (isUpdateAvailable) {
-                                Text(
-                                    text = stringResource(R.string.update_available),
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            } else {
-                                Text(stringResource(R.string.app_update_uptodate))
-                            }
-                        },
-                        onClick = { navController.navigate("settings/update") }
+            ExpressiveSettingGroup(
+                title = stringResource(R.string.settings_group_account_updates),
+                showNavigationArrows = true,
+                items = buildList {
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(if (isUpdateAvailable) R.drawable.update_alert else R.drawable.system_update_uptodate),
+                            title = { Text(stringResource(R.string.system_update)) },
+                            description = {
+                                if (isUpdateAvailable) {
+                                    Text(
+                                        text = stringResource(R.string.update_available),
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                } else {
+                                    Text(stringResource(R.string.app_update_uptodate))
+                                }
+                            },
+                            onClick = { navController.navigate("settings/update") }
+                        )
                     )
-                )
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.google),
-                        title = { Text(stringResource(R.string.account)) },
-                        description = { Text(stringResource(R.string.setting_account_desc)) },
-                        onClick = { navController.navigate("settings/account") }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.google),
+                            title = { Text(stringResource(R.string.account)) },
+                            description = { Text(stringResource(R.string.setting_account_desc)) },
+                            onClick = { navController.navigate("settings/account") }
+                        )
                     )
-                )
-            }
-        )
+                }
+            )
 
-        // Group 2: Media & Player Experience
-        ExpressiveSettingGroup(
-            itemMinHeight = 64.dp,
-            items = buildList {
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.palette),
-                        title = { Text(stringResource(R.string.appearance)) },
-                        description = { Text(stringResource(R.string.setting_appearance_desc)) },
-                        onClick = { navController.navigate("settings/appearance") }
+            ExpressiveSettingGroup(
+                title = stringResource(R.string.settings_group_playback),
+                showNavigationArrows = true,
+                items = buildList {
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.palette),
+                            title = { Text(stringResource(R.string.appearance)) },
+                            description = { Text(stringResource(R.string.setting_appearance_desc)) },
+                            onClick = { navController.navigate("settings/appearance") }
+                        )
                     )
-                )
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.earbud_case),
-                        title = { Text(stringResource(R.string.player_and_audio)) },
-                        description = { Text(stringResource(R.string.setting_player_desc)) },
-                        onClick = { navController.navigate("settings/player") }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.earbud_case),
+                            title = { Text(stringResource(R.string.player_and_audio)) },
+                            description = { Text(stringResource(R.string.setting_player_desc)) },
+                            onClick = { navController.navigate("settings/player") }
+                        )
                     )
-                )
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.group),
-                        title = { Text(stringResource(R.string.listen_together)) },
-                        description = { Text(stringResource(R.string.setting_listen_together_desc)) },
-                        onClick = { navController.navigate("listen_together_from_topbar") }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.group),
+                            title = { Text(stringResource(R.string.listen_together)) },
+                            description = { Text(stringResource(R.string.setting_listen_together_desc)) },
+                            onClick = { navController.navigate("listen_together_from_topbar") }
+                        )
                     )
-                )
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.language),
-                        title = { Text(stringResource(R.string.content)) },
-                        description = { Text(stringResource(R.string.setting_content_desc)) },
-                        onClick = { navController.navigate("settings/content") }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.language),
+                            title = { Text(stringResource(R.string.content)) },
+                            description = { Text(stringResource(R.string.setting_content_desc)) },
+                            onClick = { navController.navigate("settings/content") }
+                        )
                     )
-                )
-            }
-        )
+                }
+            )
 
-        // Group 3: Features & Data
-        ExpressiveSettingGroup(
-            itemMinHeight = 64.dp,
-            items = buildList {
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.translate),
-                        title = { Text(stringResource(R.string.ai_lyrics_translation)) },
-                        description = { Text(stringResource(R.string.setting_ai_lyrics_translation_desc)) },
-                        onClick = { navController.navigate("settings/ai") }
+            ExpressiveSettingGroup(
+                title = stringResource(R.string.settings_group_features_privacy),
+                showNavigationArrows = true,
+                items = buildList {
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.translate),
+                            title = { Text(stringResource(R.string.ai_lyrics_translation)) },
+                            description = { Text(stringResource(R.string.setting_ai_lyrics_translation_desc)) },
+                            onClick = { navController.navigate("settings/ai") }
+                        )
                     )
-                )
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.security),
-                        title = { Text(stringResource(R.string.privacy)) },
-                        description = { Text(stringResource(R.string.setting_privacy_desc)) },
-                        onClick = { navController.navigate("settings/privacy") }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.security),
+                            title = { Text(stringResource(R.string.privacy)) },
+                            description = { Text(stringResource(R.string.setting_privacy_desc)) },
+                            onClick = { navController.navigate("settings/privacy") }
+                        )
                     )
-                )
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.history),
-                        title = { Text(stringResource(R.string.listening_summary)) },
-                        description = { Text(stringResource(R.string.setting_listening_summary_desc)) },
-                        onClick = { navController.navigate("settings/listening_summary") }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.history),
+                            title = { Text(stringResource(R.string.listening_summary)) },
+                            description = { Text(stringResource(R.string.setting_listening_summary_desc)) },
+                            onClick = { navController.navigate("settings/listening_summary") }
+                        )
                     )
-                )
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.storage),
-                        title = { Text(stringResource(R.string.storage)) },
-                        description = { Text(stringResource(R.string.setting_storage_desc)) },
-                        onClick = { navController.navigate("settings/storage") }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.storage),
+                            title = { Text(stringResource(R.string.storage)) },
+                            description = { Text(stringResource(R.string.setting_storage_desc)) },
+                            onClick = { navController.navigate("settings/storage") }
+                        )
                     )
-                )
-            }
-        )
+                }
+            )
 
-        // Group 4: System & Support
-        ExpressiveSettingGroup(
-            itemMinHeight = 64.dp,
-            items = buildList {
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.restore),
-                        title = { Text(stringResource(R.string.backup_restore)) },
-                        description = { Text(stringResource(R.string.setting_backup_restore_desc)) },
-                        onClick = { navController.navigate("settings/backup_restore") }
+            ExpressiveSettingGroup(
+                title = stringResource(R.string.settings_group_system_support),
+                showNavigationArrows = true,
+                items = buildList {
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.restore),
+                            title = { Text(stringResource(R.string.backup_restore)) },
+                            description = { Text(stringResource(R.string.setting_backup_restore_desc)) },
+                            onClick = { navController.navigate("settings/backup_restore") }
+                        )
                     )
-                )
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.info),
-                        title = { Text(stringResource(R.string.about)) },
-                        description = { Text(stringResource(R.string.setting_about_desc)) },
-                        onClick = { navController.navigate("settings/about") }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.info),
+                            title = { Text(stringResource(R.string.about)) },
+                            description = { Text(stringResource(R.string.setting_about_desc)) },
+                            onClick = { navController.navigate("settings/about") }
+                        )
                     )
-                )
-            }
-        )
+                }
+            )
         }
         
         Spacer(modifier = Modifier.height(50.dp))
     }
 
     TopAppBar(
-        title = {
-//            Text(stringResource(R.string.settings))
-                },
+        title = { Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge) },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         navigationIcon = {
             IconButton(
                 onClick = navController::navigateUp,
                 onLongClick = navController::backToMain
             ) {
                 Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = null
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.settings_navigate_back)
                 )
             }
         }
