@@ -37,9 +37,9 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import com.music.vivi.ui.theme.rememberReducedMotion
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.music.vivi.ui.theme.rememberReducedMotion
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -64,13 +64,19 @@ fun WavySlider(
         Stroke(width = strokeWidthPx, cap = StrokeCap.Round) 
     }
     
-    val normalizedValue = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start))
-        .coerceIn(0f, 1f)
-    
-    var isDragging by remember { mutableStateOf(false) }
-    var dragValue by remember { mutableFloatStateOf(normalizedValue) }
-    
+    val rangeStart = valueRange.start
+    val rangeEnd = valueRange.endInclusive
+    val rangeLength = rangeEnd - rangeStart
+    val canSeek = enabled && rangeLength.isFinite() && rangeLength > 0f
+    val normalizedValue = wavySliderFraction(value, rangeStart, rangeEnd)
+
+    var isDragging by remember(valueRange, canSeek) { mutableStateOf(false) }
+    var dragValue by remember(valueRange, canSeek) { mutableFloatStateOf(0f) }
     val displayValue = if (isDragging) dragValue else normalizedValue
+
+    fun seekToFraction(fraction: Float) {
+        onValueChange(rangeStart + fraction * rangeLength)
+    }
     
     val reducedMotion = rememberReducedMotion()
     val animatedAmplitude by animateFloatAsState(
@@ -94,11 +100,10 @@ fun WavySlider(
                 current = displayValue,
                 range = 0f..1f
             )
-            if (enabled) {
+            if (canSeek) {
                 setProgress { target ->
-                    val clamped = target.coerceIn(0f, 1f)
-                    val mapped = valueRange.start + clamped * (valueRange.endInclusive - valueRange.start)
-                    onValueChange(mapped)
+                    if (!target.isFinite()) return@setProgress false
+                    seekToFraction(target.coerceIn(0f, 1f))
                     onValueChangeFinished?.invoke()
                     true
                 }
@@ -107,35 +112,39 @@ fun WavySlider(
             }
         }
 
-    val interactiveModifier = if (enabled) {
+    val interactiveModifier = if (canSeek) {
         baseModifier
             .pointerInput(valueRange) {
                 detectTapGestures { offset ->
-                    val newValue = (offset.x / size.width).coerceIn(0f, 1f)
-                    val mappedValue = valueRange.start + newValue * (valueRange.endInclusive - valueRange.start)
-                    onValueChange(mappedValue)
+                    if (size.width <= 0) return@detectTapGestures
+                    seekToFraction(wavySliderFraction(offset.x, 0f, size.width.toFloat()))
                     onValueChangeFinished?.invoke()
                 }
             }
             .pointerInput(valueRange) {
                 detectHorizontalDragGestures(
                     onDragStart = { offset ->
-                        isDragging = true
-                        dragValue = (offset.x / size.width).coerceIn(0f, 1f)
-                        val mappedValue = valueRange.start + dragValue * (valueRange.endInclusive - valueRange.start)
-                        onValueChange(mappedValue)
+                        if (size.width > 0) {
+                            dragValue = wavySliderFraction(offset.x, 0f, size.width.toFloat())
+                            isDragging = true
+                            seekToFraction(dragValue)
+                        }
                     },
                     onDragEnd = {
-                        isDragging = false
-                        onValueChangeFinished?.invoke()
+                        if (isDragging) {
+                            isDragging = false
+                            onValueChangeFinished?.invoke()
+                        }
                     },
                     onDragCancel = {
                         isDragging = false
                     },
                     onHorizontalDrag = { _, dragAmount ->
-                        dragValue = (dragValue + dragAmount / size.width).coerceIn(0f, 1f)
-                        val mappedValue = valueRange.start + dragValue * (valueRange.endInclusive - valueRange.start)
-                        onValueChange(mappedValue)
+                        if (isDragging && size.width > 0) {
+                            val width = size.width.toFloat()
+                            dragValue = wavySliderFraction(dragValue * width + dragAmount, 0f, width)
+                            seekToFraction(dragValue)
+                        }
                     }
                 )
             }
@@ -173,4 +182,10 @@ fun WavySlider(
             )
         }
     }
+}
+
+internal fun wavySliderFraction(value: Float, start: Float, end: Float): Float {
+    val length = end - start
+    if (!value.isFinite() || !length.isFinite() || length <= 0f) return 0f
+    return ((value - start) / length).coerceIn(0f, 1f)
 }

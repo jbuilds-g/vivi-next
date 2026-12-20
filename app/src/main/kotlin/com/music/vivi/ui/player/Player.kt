@@ -2073,7 +2073,7 @@ fun BottomSheetPlayer(
                     } else {
                         WavySlider(
                             value = (sliderPosition ?: effectivePosition).toFloat(),
-                            valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
+                            valueRange = 0f..seekRangeEnd,
                             onValueChange = {
                                 sliderPosition = it.toLong()
                             },
