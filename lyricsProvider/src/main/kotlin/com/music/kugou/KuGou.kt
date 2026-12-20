@@ -215,6 +215,7 @@ object KuGou {
 
     private val KRC_LINE_REGEX = """^\[(\d+),(\d+)\](.*)$""".toRegex()
     private val KRC_WORD_REGEX = """<(\d+),(\d+),\d+>([^<]*)""".toRegex()
+    private val KRC_CREDIT_REGEX = """^(?:作[词詞曲]|编曲|編曲|演唱)\s*[:：]""".toRegex()
 
     internal fun decodeKrc(base64Payload: String): String? = runCatching {
         if (base64Payload.isBlank()) return null
@@ -266,7 +267,7 @@ object KuGou {
                 }
             }.trim()
 
-            if (lineText.isBlank() || lineText.matches(BANNED_REGEX)) continue
+            if (lineText.isBlank() || KRC_CREDIT_REGEX.containsMatchIn(lineText)) continue
 
             val minutes = lineStartMs / 60000
             val seconds = (lineStartMs % 60000) / 1000

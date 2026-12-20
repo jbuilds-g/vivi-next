@@ -37,8 +37,14 @@ class KuGouKrcTest {
         // Check word timestamps and range
         assertTrue(lrc.contains("<Tell :3.510:4.000|me :4.000:4.250|something :4.250:5.030|I :5.030:5.230|need :5.230:5.630|to :5.630:6.030|know:6.030:6.630>"))
         assertTrue(lrc.contains("[00:08.04]Then take my breath and never let it go"))
-        // Check that credit line with BANNED_REGEX was filtered out
+        // Check that the songwriter credit was filtered out.
         assertTrue(!lrc.contains("作词"))
+    }
+
+    @Test
+    fun testTimedLyricsCanContainColons() {
+        val lrc = KuGou.krcToWordSyncLrc("[3510,1530]<0,1530,0>Meet me at 9:00")
+        assertTrue(lrc.orEmpty().contains("[00:03.51]Meet me at 9:00"))
     }
 
     @Test
