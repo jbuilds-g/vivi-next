@@ -233,7 +233,6 @@ import com.music.vivi.constants.KeepScreenOn
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.AppleMusicFitImageKey
 import com.music.vivi.constants.PlayerBackgroundStyleKey
-import com.music.vivi.constants.MiniPlayerBackgroundStyleKey
 import com.music.vivi.constants.PlayerButtonsStyle
 import com.music.vivi.constants.PlayerButtonsStyleKey
 import com.music.vivi.constants.PlayerHorizontalPadding
@@ -377,9 +376,8 @@ fun BottomSheetPlayer(
     val playerThumbnailShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
-        defaultValue = PlayerBackgroundStyle.TONAL
+        defaultValue = PlayerBackgroundStyle.DEFAULT
     )
-    val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, PlayerBackgroundStyle.TONAL)
     val useNewMiniPlayer by rememberPreference(UseNewMiniPlayerDesignKey, true)
     val useAppleMiniPlayer by rememberPreference(UseAppleMiniPlayerKey, false)
     val reducedMotion = rememberReducedMotion()
@@ -405,7 +403,7 @@ fun BottomSheetPlayer(
     val shouldUseDarkButtonColors = remember(playerBackground, useDarkTheme) {
         when (playerBackground) {
             PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH -> true
-            PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> useDarkTheme
+            PlayerBackgroundStyle.DEFAULT -> useDarkTheme
         }
     }
 
@@ -445,7 +443,7 @@ fun BottomSheetPlayer(
                 PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH -> {
                     insetsController.isAppearanceLightStatusBars = false
                 }
-                PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> {
+                PlayerBackgroundStyle.DEFAULT -> {
                     insetsController.isAppearanceLightStatusBars = !useDarkTheme
                 }
             }
@@ -461,7 +459,7 @@ fun BottomSheetPlayer(
     }
 
     val onBackgroundColor = when (playerBackground) {
-        PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.secondary
+        PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.secondary
         else -> MaterialTheme.colorScheme.onSurface
     }
     val useBlackBackground =
@@ -694,7 +692,7 @@ fun BottomSheetPlayer(
 
     val TextBackgroundColor by animateColorAsState(
         targetValue = when (playerBackground) {
-            PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
+            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
             PlayerBackgroundStyle.BLUR -> Color.White
             PlayerBackgroundStyle.GRADIENT -> Color.White
             PlayerBackgroundStyle.GLOW_ANIMATED -> Color.White
@@ -706,7 +704,7 @@ fun BottomSheetPlayer(
 
     val icBackgroundColor by animateColorAsState(
         targetValue = when (playerBackground) {
-            PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
+            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
             PlayerBackgroundStyle.BLUR -> Color.Black
             PlayerBackgroundStyle.GRADIENT -> Color.Black
             PlayerBackgroundStyle.GLOW_ANIMATED -> Color.Black
@@ -1088,11 +1086,6 @@ fun BottomSheetPlayer(
     val canvasControlsBlocked = isCanvasActive && !showCanvasControls && !showInlineLyrics && !queueSheetState.isExpanded
 
     val artworkUrl = mediaMetadata?.thumbnailUrl
-    val tonalSurface = rememberPlaybackArtworkSurface(
-        url = artworkUrl,
-        enabled = playerBackground == PlayerBackgroundStyle.TONAL || miniPlayerBackground == PlayerBackgroundStyle.TONAL,
-        pureBlack = useBlackBackground,
-    )
     val sharedArtworkEnabled = useNewPlayerDesign && useNewMiniPlayer && !useAppleMiniPlayer &&
         LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE &&
         !reducedMotion && !hidePlayerThumbnail && !showInlineLyrics && !showInlineQueue &&
@@ -1103,7 +1096,6 @@ fun BottomSheetPlayer(
     }
     val bottomSheetBackgroundColor = when {
         useNewPlayerDesign && spotifyCanvasUrl != null -> Color.Black
-        playerBackground == PlayerBackgroundStyle.TONAL -> if (useBlackBackground) Color.Black else tonalSurface
         playerBackground == PlayerBackgroundStyle.BLUR ||
         playerBackground == PlayerBackgroundStyle.GRADIENT ||
         playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED ||
@@ -1458,7 +1450,7 @@ fun BottomSheetPlayer(
                             AndroidView<BlendView>(factory = { ctx -> BlendView(ctx) }, update = { blendView -> if (isPlaying && !reducedMotion) blendView.startRotationAnimation() else blendView.stopRotationAnimation(); blendView.setImageUrl(thumbnailUrl) }, modifier = Modifier.fillMaxSize())
                         }
                     }
-                    PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> {
+                    PlayerBackgroundStyle.DEFAULT -> {
                         // Nothing
                     }
                 }
@@ -1470,13 +1462,11 @@ fun BottomSheetPlayer(
             playerConnection.player.clearMediaItems()
         },
         collapsedContent = {
-            CompositionLocalProvider(LocalPlaybackArtworkSurface provides tonalSurface) {
-                MiniPlayer(
-                    positionState = positionState,
-                    durationState = durationState,
-                    artworkTransition = sharedArtwork,
-                )
-            }
+            MiniPlayer(
+                positionState = positionState,
+                durationState = durationState,
+                artworkTransition = sharedArtwork,
+            )
         },
         overlay = {
             if (artworkUrl != null) sharedArtwork?.Artwork(artworkUrl.resize(544, 544), thumbnailCornerRadius.dp)
@@ -2309,7 +2299,7 @@ fun BottomSheetPlayer(
                     containerColor = sideButtonContainerColor,
                     contentColor = sideButtonContentColor,
                 )
-                val centerColors = if (playerBackground == PlayerBackgroundStyle.TONAL &&
+                val centerColors = if (playerBackground == PlayerBackgroundStyle.DEFAULT &&
                     playerButtonsStyle == PlayerButtonsStyle.DEFAULT
                 ) {
                     ButtonDefaults.filledTonalButtonColors(

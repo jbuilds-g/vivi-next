@@ -248,7 +248,7 @@ fun AppearanceSettings(
     val (playerBackground, onPlayerBackgroundChange) =
         rememberEnumPreference(
             PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.TONAL,
+            defaultValue = PlayerBackgroundStyle.DEFAULT,
         )
     val (appleMusicFitImage, onAppleMusicFitImageChange) = rememberPreference(
         AppleMusicFitImageKey,
@@ -257,7 +257,7 @@ fun AppearanceSettings(
     val (miniPlayerBackground, onMiniPlayerBackgroundChange) =
         rememberEnumPreference(
             MiniPlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.TONAL,
+            defaultValue = PlayerBackgroundStyle.DEFAULT,
         )
 
     val (defaultOpenTab, onDefaultOpenTabChange) = rememberEnumPreference(
@@ -538,7 +538,6 @@ fun AppearanceSettings(
             values = availableBackgroundStyles,
             valueText = {
                 when (it) {
-                    PlayerBackgroundStyle.TONAL -> stringResource(R.string.player_artwork_tint)
                     PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
                     PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
                     PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
@@ -562,7 +561,6 @@ fun AppearanceSettings(
             values = availableMiniPlayerBackgroundStyles,
             valueText = {
                 when (it) {
-                    PlayerBackgroundStyle.TONAL -> stringResource(R.string.player_artwork_tint)
                     PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
                     PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
                     PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
@@ -1052,7 +1050,6 @@ fun AppearanceSettings(
                         description = {
                             Text(
                                 when (miniPlayerBackground) {
-                                    PlayerBackgroundStyle.TONAL -> stringResource(R.string.player_artwork_tint)
                                     PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
                                     PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
                                     PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
@@ -1127,7 +1124,6 @@ fun AppearanceSettings(
                     description = {
                         Text(
                             when (playerBackground) {
-                                PlayerBackgroundStyle.TONAL -> stringResource(R.string.player_artwork_tint)
                                 PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
                                 PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
                                 PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)

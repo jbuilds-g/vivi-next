@@ -529,7 +529,6 @@ enum class PlayerButtonsStyle {
 }
 
 enum class PlayerBackgroundStyle {
-    TONAL,
     DEFAULT,
     GRADIENT,
     BLUR,

@@ -1435,7 +1435,7 @@ private fun PlayerQueueButton(
                 when (playerBackground) {
                     PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH ->
                         Color.White
-                    PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT ->
+                    PlayerBackgroundStyle.DEFAULT ->
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 }
             }

@@ -229,7 +229,7 @@ private fun NewMiniPlayer(
         if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
     }
     
-    val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.TONAL)
+    val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.DEFAULT)
     val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
     val hazeState = LocalNavHazeState.current
     val isFrosted = frostedMiniPlayer && hazeState != null
@@ -295,14 +295,8 @@ private fun NewMiniPlayer(
     )
     
     // Memoize colors
-    val tonalSurface = LocalPlaybackArtworkSurface.current
-    val backgroundColor = when {
-        pureBlack && useDarkTheme -> Color.Black
-        miniPlayerBackground == PlayerBackgroundStyle.TONAL && tonalSurface != Color.Unspecified -> tonalSurface
-        else -> MaterialTheme.colorScheme.surfaceContainer
-    }
-    val isDynamicBackground = !isFrosted && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT &&
-        miniPlayerBackground != PlayerBackgroundStyle.TONAL
+    val backgroundColor = if (pureBlack && useDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val isDynamicBackground = !isFrosted && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
     
     val primaryColor = if (isDynamicBackground) Color.White else MaterialTheme.colorScheme.primary
     val outlineColor = if (isDynamicBackground) Color.White.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
@@ -732,13 +726,7 @@ private fun LegacyMiniPlayer(
     val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
     val hazeState = LocalNavHazeState.current
     val isFrosted = frostedMiniPlayer && hazeState != null
-    val backgroundStyle by rememberEnumPreference(MiniPlayerBackgroundStyleKey, PlayerBackgroundStyle.TONAL)
-    val artworkSurface = LocalPlaybackArtworkSurface.current
-    val legacyBgColor = when {
-        pureBlack && isSystemInDarkTheme() -> Color.Black
-        backgroundStyle == PlayerBackgroundStyle.TONAL && artworkSurface != Color.Unspecified -> artworkSurface
-        else -> MaterialTheme.colorScheme.surfaceContainer
-    }
+    val legacyBgColor = if (pureBlack && isSystemInDarkTheme()) Color.Black else MaterialTheme.colorScheme.surfaceContainer
 
     Box(
         modifier = modifier

@@ -35,7 +35,7 @@ object PlayerSliderColors {
         useDarkTheme: Boolean
     ): SliderColors {
         val inactiveTrackColor = when (playerBackground) {
-            PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> {
+            PlayerBackgroundStyle.DEFAULT -> {
                 if (useDarkTheme) {
                     MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                 } else {

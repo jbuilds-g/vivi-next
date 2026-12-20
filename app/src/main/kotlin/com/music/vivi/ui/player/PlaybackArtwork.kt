@@ -13,17 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -33,44 +29,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.palette.graphics.Palette
 import coil3.compose.AsyncImage
-import coil3.imageLoader
 import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.toBitmap
 import com.music.vivi.ui.component.BottomSheetState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-internal val LocalPlaybackArtworkSurface = staticCompositionLocalOf { Color.Unspecified }
-
-@Composable
-internal fun rememberPlaybackArtworkSurface(url: String?, enabled: Boolean, pureBlack: Boolean): Color {
-    val context = LocalContext.current
-    val base = MaterialTheme.colorScheme.surfaceContainer
-    val foreground = MaterialTheme.colorScheme.onSurface
-    val seed by produceState<Color?>(null, url, enabled, pureBlack) {
-        value = null
-        if (enabled && !pureBlack && !url.isNullOrEmpty()) {
-            val request = ImageRequest.Builder(context).data(url).size(96, 96).allowHardware(false).build()
-            val image = (context.imageLoader.execute(request) as? SuccessResult)?.image
-            value = image?.let {
-                withContext(Dispatchers.Default) {
-                    val palette = Palette.from(it.toBitmap()).maximumColorCount(8).generate()
-                    (palette.vibrantSwatch ?: palette.dominantSwatch)?.let { swatch -> Color(swatch.rgb) }
-                }
-            }
-        }
-    }
-    val artworkColor = seed ?: return base
-    val blended = lerp(base, artworkColor, 0.18f)
-    val surfaceLuma = blended.luminance()
-    val textLuma = foreground.luminance()
-    val contrast = (maxOf(surfaceLuma, textLuma) + 0.05f) / (minOf(surfaceLuma, textLuma) + 0.05f)
-    return if (contrast >= 4.5f) blended else base
-}
 
 internal class PlaybackArtworkTransition(
     private val sheet: BottomSheetState,
