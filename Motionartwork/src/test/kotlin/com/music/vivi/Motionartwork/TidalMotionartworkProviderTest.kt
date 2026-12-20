@@ -4,10 +4,8 @@
  */
 package com.music.vivi.Motionartwork
 
-import kotlinx.coroutines.runBlocking
+import com.music.vivi.Motionartwork.tidal.TidalMotionartworkProvider
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TidalMotionartworkProviderTest {
