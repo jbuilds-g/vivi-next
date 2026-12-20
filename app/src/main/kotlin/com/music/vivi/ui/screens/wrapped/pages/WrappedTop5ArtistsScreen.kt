@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.vivi.R
 import com.music.vivi.db.entities.Artist
-import com.music.vivi.ui.theme.OutfitFontFamily
+import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 import kotlinx.coroutines.delay
 
 @Composable
@@ -77,7 +77,7 @@ fun WrappedTop5ArtistsScreen(topArtists: List<Artist>, isVisible: Boolean) {
             Text(
                 text = stringResource(id = R.string.wrapped_top_5_artists_title),
                 fontSize = 34.sp,
-                fontFamily = OutfitFontFamily,
+                fontFamily = GoogleSansFlexFontFamily,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 textAlign = TextAlign.Center,
@@ -119,7 +119,7 @@ fun WrappedTop5ArtistsScreen(topArtists: List<Artist>, isVisible: Boolean) {
                                 ) {
                                     Text(
                                         text = "#1",
-                                        fontFamily = OutfitFontFamily,
+                                        fontFamily = GoogleSansFlexFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 14.sp,
                                         color = Color(0xFFFB923C)
@@ -128,7 +128,7 @@ fun WrappedTop5ArtistsScreen(topArtists: List<Artist>, isVisible: Boolean) {
                             } else {
                                 Text(
                                     text = "${index + 1}",
-                                    fontFamily = OutfitFontFamily,
+                                    fontFamily = GoogleSansFlexFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 22.sp,
                                     color = Color.White.copy(alpha = 0.6f),

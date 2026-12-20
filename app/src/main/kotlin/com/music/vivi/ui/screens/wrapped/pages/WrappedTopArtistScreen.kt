@@ -50,7 +50,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.music.vivi.R
 import com.music.vivi.db.entities.Artist
-import com.music.vivi.ui.theme.OutfitFontFamily
+import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 
 @Composable
 fun WrappedTopArtistScreen(topArtist: Artist?, isVisible: Boolean) {
@@ -77,7 +77,7 @@ fun WrappedTopArtistScreen(topArtist: Artist?, isVisible: Boolean) {
             Text(
                 text = stringResource(id = R.string.wrapped_top_artist_title),
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = OutfitFontFamily,
+                    fontFamily = GoogleSansFlexFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center
@@ -112,7 +112,7 @@ fun WrappedTopArtistScreen(topArtist: Artist?, isVisible: Boolean) {
                 ) {
                     Text(
                         text = "#1",
-                        fontFamily = OutfitFontFamily,
+                        fontFamily = GoogleSansFlexFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,
                         color = Color(0xFF090D16)
@@ -138,7 +138,7 @@ fun WrappedTopArtistScreen(topArtist: Artist?, isVisible: Boolean) {
                 ) {
                     Text(
                         text = topArtist?.artist?.name ?: stringResource(id = R.string.wrapped_no_data),
-                        fontFamily = OutfitFontFamily,
+                        fontFamily = GoogleSansFlexFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 28.sp,
                         color = Color(0xFF090D16),

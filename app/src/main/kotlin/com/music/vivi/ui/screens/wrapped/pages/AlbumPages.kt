@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.vivi.R
 import com.music.vivi.db.entities.Album
-import com.music.vivi.ui.theme.OutfitFontFamily
+import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 import com.music.vivi.ui.utils.resize
 import kotlinx.coroutines.delay
 
@@ -109,7 +109,7 @@ fun WrappedTotalAlbumsScreen(uniqueAlbumCount: Int, isVisible: Boolean) {
                     color = Color(0xFF38BDF8),
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    fontFamily = OutfitFontFamily,
+                    fontFamily = GoogleSansFlexFontFamily,
                     letterSpacing = (-3).sp
                 )
                 val textStyle = remember(uniqueAlbumCount, maxWidth) {
@@ -178,7 +178,7 @@ fun WrappedTopAlbumScreen(topAlbum: Album?, isVisible: Boolean) {
             Text(
                 text = stringResource(R.string.wrapped_top_album_title),
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = OutfitFontFamily,
+                    fontFamily = GoogleSansFlexFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center
@@ -209,7 +209,7 @@ fun WrappedTopAlbumScreen(topAlbum: Album?, isVisible: Boolean) {
                 ) {
                     Text(
                         text = "#1",
-                        fontFamily = OutfitFontFamily,
+                        fontFamily = GoogleSansFlexFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,
                         color = Color(0xFF090D16)
@@ -233,7 +233,7 @@ fun WrappedTopAlbumScreen(topAlbum: Album?, isVisible: Boolean) {
                 ) {
                     Text(
                         text = topAlbum?.title ?: stringResource(id = R.string.wrapped_no_data),
-                        fontFamily = OutfitFontFamily,
+                        fontFamily = GoogleSansFlexFontFamily,
                         fontSize = 26.sp,
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
@@ -283,7 +283,7 @@ fun WrappedTop5AlbumsScreen(topAlbums: List<Album>, isVisible: Boolean) {
             Text(
                 text = stringResource(R.string.wrapped_top_5_albums_title),
                 style = TextStyle(
-                    fontFamily = OutfitFontFamily,
+                    fontFamily = GoogleSansFlexFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp,
                     color = Color.White,
@@ -327,7 +327,7 @@ fun WrappedTop5AlbumsScreen(topAlbums: List<Album>, isVisible: Boolean) {
                                 ) {
                                     Text(
                                         text = "#1",
-                                        fontFamily = OutfitFontFamily,
+                                        fontFamily = GoogleSansFlexFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 14.sp,
                                         color = Color(0xFF38BDF8)
@@ -336,7 +336,7 @@ fun WrappedTop5AlbumsScreen(topAlbums: List<Album>, isVisible: Boolean) {
                             } else {
                                 Text(
                                     text = "${index + 1}",
-                                    fontFamily = OutfitFontFamily,
+                                    fontFamily = GoogleSansFlexFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 22.sp,
                                     color = Color.White.copy(alpha = 0.6f),

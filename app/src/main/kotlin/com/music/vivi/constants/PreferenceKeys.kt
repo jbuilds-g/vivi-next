@@ -38,10 +38,7 @@ val CustomFontExtraBoldPathKey = stringPreferencesKey("custom_font_extrabold_pat
 
 enum class AppFont(val value: String) {
     GOOGLE_SANS_FLEX("google_sans_flex"),
-    POPPINS("poppins"),
     SYSTEM("system"),
-    OUTFIT("outfit"),
-    PLUS_JAKARTA_SANS("plus_jakarta_sans"),
     CUSTOM("custom");
 
     companion object {

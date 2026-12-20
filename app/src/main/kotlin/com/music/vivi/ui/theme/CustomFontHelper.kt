@@ -440,10 +440,7 @@ fun rememberSelectedBrandFont(selectedFontValue: String): FontFamily {
     return remember(selectedFontValue, primaryPath, extraWeightPaths) {
         when (AppFont.fromValue(selectedFontValue)) {
             AppFont.GOOGLE_SANS_FLEX -> GoogleSansFlexFontFamily
-            AppFont.POPPINS -> PoppinsFontFamily
             AppFont.SYSTEM -> FontFamily.Default
-            AppFont.OUTFIT -> OutfitFontFamily
-            AppFont.PLUS_JAKARTA_SANS -> PlusJakartaSansFontFamily
             AppFont.CUSTOM -> loadCustomFontFamily(primaryPath, extraWeightPaths)
         }
     }

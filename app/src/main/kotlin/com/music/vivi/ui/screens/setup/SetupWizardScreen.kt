@@ -105,10 +105,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -125,6 +122,7 @@ import com.music.vivi.constants.LanguageCodeToName
 import com.music.vivi.constants.SYSTEM_DEFAULT
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
+import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 import com.music.vivi.ui.utils.safeOpenUri
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.utils.setAppLocale
@@ -136,19 +134,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URL
 import java.util.Locale
-
-val GoogleSansFlex = FontFamily(
-    Font(
-        resId = R.font.plus_jakarta_sans,
-        weight = FontWeight.Normal,
-        style = FontStyle.Normal,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(400),
-            FontVariation.width(100f),
-            FontVariation.Setting("ROND", 100f)
-        )
-    )
-)
 
 private fun buildWavyRingPath(
     cx: Float,
@@ -447,7 +432,7 @@ fun SetupWizardScreen(
                                     text = stringResource(R.string.setup_welcome_hi_there),
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Medium,
-                                    fontFamily = GoogleSansFlex,
+                                    fontFamily = GoogleSansFlexFontFamily,
                                     color = MaterialTheme.colorScheme.primary
                                 )
 
@@ -464,7 +449,7 @@ fun SetupWizardScreen(
                                     fontSize = 44.sp,
                                     lineHeight = 50.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = GoogleSansFlex,
+                                    fontFamily = GoogleSansFlexFontFamily,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
 
@@ -588,7 +573,7 @@ fun SetupWizardScreen(
                                         text = stringResource(R.string.setup_btn_get_started),
                                         fontSize = 22.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = GoogleSansFlex,
+                                        fontFamily = GoogleSansFlexFontFamily,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
@@ -632,14 +617,14 @@ fun SetupWizardScreen(
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.Light,
                                 lineHeight = 36.sp,
-                                fontFamily = GoogleSansFlex,
+                                fontFamily = GoogleSansFlexFontFamily,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
                                 text = stringResource(R.string.setup_permissions_highlight),
                                 fontSize = 44.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontFamily = GoogleSansFlex,
+                                fontFamily = GoogleSansFlexFontFamily,
                                 color = MaterialTheme.colorScheme.primary,
                                 lineHeight = 46.sp
                             )
@@ -815,7 +800,7 @@ fun SetupWizardScreen(
                                     text = stringResource(R.string.continue_action),
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = GoogleSansFlex,
+                                    fontFamily = GoogleSansFlexFontFamily,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
@@ -871,7 +856,7 @@ fun SetupWizardScreen(
                                 text = stringResource(R.string.setup_privacy_title),
                                 fontSize = 36.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = GoogleSansFlex,
+                                fontFamily = GoogleSansFlexFontFamily,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
 
@@ -994,7 +979,7 @@ fun SetupWizardScreen(
                                                 text = line.removePrefix("## ").trim(),
                                                 fontSize = 17.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                fontFamily = GoogleSansFlex,
+                                                fontFamily = GoogleSansFlexFontFamily,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.padding(top = 10.dp)
                                             )
@@ -1105,7 +1090,7 @@ fun SetupWizardScreen(
                                     text = stringResource(R.string.setup_btn_agree_continue),
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = GoogleSansFlex,
+                                    fontFamily = GoogleSansFlexFontFamily,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
@@ -1157,7 +1142,7 @@ fun SetupWizardScreen(
                                 text = stringResource(R.string.setup_community_title),
                                 fontSize = 36.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = GoogleSansFlex,
+                                fontFamily = GoogleSansFlexFontFamily,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
 
@@ -1178,7 +1163,7 @@ fun SetupWizardScreen(
                                             Text(
                                                 text = stringResource(R.string.github_repository),
                                                 fontWeight = FontWeight.Bold,
-                                                fontFamily = GoogleSansFlex
+                                                fontFamily = GoogleSansFlexFontFamily
                                             )
                                         },
                                         description = {
@@ -1198,7 +1183,7 @@ fun SetupWizardScreen(
                                             Text(
                                                 text = stringResource(R.string.telegram_channel),
                                                 fontWeight = FontWeight.Bold,
-                                                fontFamily = GoogleSansFlex
+                                                fontFamily = GoogleSansFlexFontFamily
                                             )
                                         },
                                         description = {
@@ -1218,7 +1203,7 @@ fun SetupWizardScreen(
                                             Text(
                                                 text = stringResource(R.string.website),
                                                 fontWeight = FontWeight.Bold,
-                                                fontFamily = GoogleSansFlex
+                                                fontFamily = GoogleSansFlexFontFamily
                                             )
                                         },
                                         description = {
@@ -1254,7 +1239,7 @@ fun SetupWizardScreen(
                                     text = stringResource(R.string.continue_action),
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = GoogleSansFlex,
+                                    fontFamily = GoogleSansFlexFontFamily,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
@@ -1296,7 +1281,7 @@ fun SetupWizardScreen(
                             text = stringResource(R.string.setup_all_set_title),
                             fontSize = 36.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = GoogleSansFlex,
+                            fontFamily = GoogleSansFlexFontFamily,
                             color = MaterialTheme.colorScheme.onBackground
                         )
 
@@ -1317,7 +1302,7 @@ fun SetupWizardScreen(
                                         Text(
                                             text = stringResource(R.string.setup_feature_seamless_title),
                                             fontWeight = FontWeight.Bold,
-                                            fontFamily = GoogleSansFlex
+                                            fontFamily = GoogleSansFlexFontFamily
                                         )
                                     },
                                     description = {
@@ -1333,7 +1318,7 @@ fun SetupWizardScreen(
                                         Text(
                                             text = stringResource(R.string.setup_feature_adfree_title),
                                             fontWeight = FontWeight.Bold,
-                                            fontFamily = GoogleSansFlex
+                                            fontFamily = GoogleSansFlexFontFamily
                                         )
                                     },
                                     description = {
@@ -1349,7 +1334,7 @@ fun SetupWizardScreen(
                                         Text(
                                             text = stringResource(R.string.setup_feature_offline_title),
                                             fontWeight = FontWeight.Bold,
-                                            fontFamily = GoogleSansFlex
+                                            fontFamily = GoogleSansFlexFontFamily
                                         )
                                     },
                                     description = {
@@ -1381,7 +1366,7 @@ fun SetupWizardScreen(
                                 text = stringResource(R.string.setup_btn_start_listening),
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontFamily = GoogleSansFlex,
+                                fontFamily = GoogleSansFlexFontFamily,
                                 modifier = Modifier.weight(1f)
                             )
                             Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
@@ -1513,7 +1498,7 @@ fun SetupWizardScreen(
                         text = stringResource(R.string.setup_btn_apply),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = GoogleSansFlex
+                        fontFamily = GoogleSansFlexFontFamily
                     )
                 }
             }

@@ -46,7 +46,7 @@ import com.music.vivi.R
 import com.music.vivi.ui.screens.wrapped.LocalWrappedManager
 import com.music.vivi.ui.screens.wrapped.PlaylistCreationState
 import com.music.vivi.ui.screens.wrapped.WrappedConstants
-import com.music.vivi.ui.theme.OutfitFontFamily
+import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
@@ -89,7 +89,7 @@ fun PlaylistPage(isVisible: Boolean = true) {
         AutoResizingText(
             text = stringResource(R.string.wrapped_playlist_ready),
             style = TextStyle(
-                fontFamily = OutfitFontFamily,
+                fontFamily = GoogleSansFlexFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 34.sp,
                 color = Color.White,
@@ -118,7 +118,7 @@ fun PlaylistPage(isVisible: Boolean = true) {
                 Text(
                     text = stringResource(R.string.wrapped_playlist_title, WrappedConstants.YEAR),
                     style = TextStyle(
-                        fontFamily = OutfitFontFamily,
+                        fontFamily = GoogleSansFlexFontFamily,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF090D16)

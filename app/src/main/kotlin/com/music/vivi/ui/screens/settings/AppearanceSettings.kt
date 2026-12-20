@@ -928,10 +928,7 @@ fun AppearanceSettings(
                         description = {
                             val fontLabel = when (AppFont.fromValue(selectedFontValue)) {
                                 AppFont.GOOGLE_SANS_FLEX -> stringResource(R.string.font_google_sans_flex)
-                                AppFont.POPPINS -> stringResource(R.string.font_poppins)
                                 AppFont.SYSTEM -> stringResource(R.string.font_system)
-                                AppFont.OUTFIT -> stringResource(R.string.font_outfit)
-                                AppFont.PLUS_JAKARTA_SANS -> stringResource(R.string.font_plus_jakarta_sans)
                                 AppFont.CUSTOM -> stringResource(R.string.font_custom)
                             }
                             Text(fontLabel)

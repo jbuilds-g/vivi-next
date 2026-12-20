@@ -23,7 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.vivi.ui.screens.wrapped.MessagePair
-import com.music.vivi.ui.theme.OutfitFontFamily
+import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 import kotlinx.coroutines.delay
 
 @Composable
@@ -56,7 +56,7 @@ fun WrappedMinutesTease(
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
                 textAlign = TextAlign.Center,
-                fontFamily = OutfitFontFamily,
+                fontFamily = GoogleSansFlexFontFamily,
                 fontWeight = FontWeight.Bold
             )
         }

@@ -36,26 +36,6 @@ val GoogleSansFlexFontFamily = variableResourceFontFamily(
     weights = (100..900 step 100).toList(),
 )
 
-// outfit.ttf supports wght 100..900
-val OutfitFontFamily = variableResourceFontFamily(
-    resId = com.music.vivi.R.font.outfit,
-    weights = listOf(100, 200, 300, 400, 500, 600, 700, 800, 900),
-)
-
-// plus_jakarta_sans.ttf supports wght 200..800
-val PlusJakartaSansFontFamily = variableResourceFontFamily(
-    resId = com.music.vivi.R.font.plus_jakarta_sans,
-    weights = listOf(200, 300, 400, 500, 600, 700, 800),
-)
-
-val PoppinsFontFamily = FontFamily(
-    Font(com.music.vivi.R.font.poppins_w300, FontWeight.Light),
-    Font(com.music.vivi.R.font.poppins_w400, FontWeight.Normal),
-    Font(com.music.vivi.R.font.poppins_w500, FontWeight.Medium),
-    Font(com.music.vivi.R.font.poppins_w600, FontWeight.SemiBold),
-    Font(com.music.vivi.R.font.poppins_w700, FontWeight.Bold)
-)
-
 // Define M3 Expressive Typography (15 baseline + 15 emphasized tokens) based on Material Design guidelines
 // https://m3.material.io/styles/typography/type-scale-tokens
 fun getTypography(brandFont: FontFamily, plainFont: FontFamily = FontFamily.Default): Typography {

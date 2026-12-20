@@ -39,7 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.vivi.R
-import com.music.vivi.ui.theme.OutfitFontFamily
+import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 
 @Composable
 fun WrappedTotalArtistsScreen(
@@ -94,7 +94,7 @@ fun WrappedTotalArtistsScreen(
                     color = Color(0xFFFB923C),
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    fontFamily = OutfitFontFamily,
+                    fontFamily = GoogleSansFlexFontFamily,
                     letterSpacing = (-3).sp
                 )
                 val textStyle = remember(uniqueArtistCount, maxWidth) {

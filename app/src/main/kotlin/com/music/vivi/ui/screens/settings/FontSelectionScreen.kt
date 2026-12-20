@@ -60,9 +60,6 @@ import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.theme.CustomFontWeightSlot
 import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
-import com.music.vivi.ui.theme.OutfitFontFamily
-import com.music.vivi.ui.theme.PlusJakartaSansFontFamily
-import com.music.vivi.ui.theme.PoppinsFontFamily
 import com.music.vivi.ui.theme.inspectFontFile
 import com.music.vivi.ui.theme.loadCustomFontFamily
 import com.music.vivi.ui.theme.rememberSelectedBrandFont
@@ -83,10 +80,11 @@ fun FontSelectionScreen(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    val (selectedFont, onSelectedFontChange) = rememberPreference(
+    val (selectedFontValue, onSelectedFontChange) = rememberPreference(
         SelectedFontKey,
         defaultValue = AppFont.GOOGLE_SANS_FLEX.value
     )
+    val selectedFont = AppFont.fromValue(selectedFontValue)
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val (customFontPath, onCustomFontPathChange) = rememberPreference(CustomFontPathKey, "")
@@ -284,7 +282,7 @@ fun FontSelectionScreen(
         }
     }
 
-    val activeFontFamily = rememberSelectedBrandFont(selectedFont)
+    val activeFontFamily = rememberSelectedBrandFont(selectedFontValue)
     val customFontPreviewFamily = remember(customFontPath, extraWeightPaths) {
         loadCustomFontFamily(customFontPath, extraWeightPaths)
     }
@@ -388,7 +386,7 @@ fun FontSelectionScreen(
                     Material3SettingsItem(
                         leadingContent = {
                             AnimatedRadioButton(
-                                selected = selectedFont == AppFont.GOOGLE_SANS_FLEX.value,
+                                selected = selectedFont == AppFont.GOOGLE_SANS_FLEX,
                                 onClick = null
                             )
                         },
@@ -413,32 +411,7 @@ fun FontSelectionScreen(
                     Material3SettingsItem(
                         leadingContent = {
                             AnimatedRadioButton(
-                                selected = selectedFont == AppFont.POPPINS.value,
-                                onClick = null
-                            )
-                        },
-                        title = {
-                            Text(
-                                text = stringResource(R.string.font_poppins),
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        },
-                        description = {
-                            Text(
-                                text = stringResource(R.string.font_poppins_desc),
-                                fontFamily = PoppinsFontFamily
-                            )
-                        },
-                        onClick = { onSelectedFontChange(AppFont.POPPINS.value) }
-                    )
-                )
-
-                add(
-                    Material3SettingsItem(
-                        leadingContent = {
-                            AnimatedRadioButton(
-                                selected = selectedFont == AppFont.SYSTEM.value,
+                                selected = selectedFont == AppFont.SYSTEM,
                                 onClick = null
                             )
                         },
@@ -458,54 +431,6 @@ fun FontSelectionScreen(
                     )
                 )
 
-                add(
-                    Material3SettingsItem(
-                        leadingContent = {
-                            AnimatedRadioButton(
-                                selected = selectedFont == AppFont.OUTFIT.value,
-                                onClick = null
-                            )
-                        },
-                        title = {
-                            Text(
-                                text = stringResource(R.string.font_outfit),
-                                fontFamily = OutfitFontFamily
-                            )
-                        },
-                        description = {
-                            Text(
-                                text = stringResource(R.string.font_outfit_desc),
-                                fontFamily = OutfitFontFamily
-                            )
-                        },
-                        onClick = { onSelectedFontChange(AppFont.OUTFIT.value) }
-                    )
-                )
-                
-                add(
-                    Material3SettingsItem(
-                        leadingContent = {
-                            AnimatedRadioButton(
-                                selected = selectedFont == AppFont.PLUS_JAKARTA_SANS.value,
-                                onClick = null
-                            )
-                        },
-                        title = {
-                            Text(
-                                text = stringResource(R.string.font_plus_jakarta_sans),
-                                fontFamily = PlusJakartaSansFontFamily
-                            )
-                        },
-                        description = {
-                            Text(
-                                text = stringResource(R.string.font_plus_jakarta_sans_desc),
-                                fontFamily = PlusJakartaSansFontFamily
-                            )
-                        },
-                        onClick = { onSelectedFontChange(AppFont.PLUS_JAKARTA_SANS.value) }
-                    )
-                )
-
                 if (customFontLoaded) {
                     val customSummary = primaryFontMeta?.wghtAxis?.takeIf { it.max > it.min }?.let { wght ->
                         stringResource(
@@ -518,7 +443,7 @@ fun FontSelectionScreen(
                         Material3SettingsItem(
                             leadingContent = {
                                 AnimatedRadioButton(
-                                    selected = selectedFont == AppFont.CUSTOM.value,
+                                    selected = selectedFont == AppFont.CUSTOM,
                                     onClick = null
                                 )
                             },
@@ -541,7 +466,7 @@ fun FontSelectionScreen(
                                         val primaryToDelete = customFontPath
                                         onCustomFontPathChange("")
                                         clearExtraStaticSlots()
-                                        if (selectedFont == AppFont.CUSTOM.value) {
+                                        if (selectedFont == AppFont.CUSTOM) {
                                             onSelectedFontChange(AppFont.GOOGLE_SANS_FLEX.value)
                                         }
                                         coroutineScope.launch(Dispatchers.IO) {
