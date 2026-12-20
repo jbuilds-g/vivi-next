@@ -56,7 +56,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
             ZipFile(archive).use { zip ->
                 val apkEntries = zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".apk") }.toList()
                 val entry = apkEntries.single()
-                require(entry.name == if (BuildConfig.CAST_AVAILABLE) "Vivi-Gms-universal-release.apk" else "Vivi-Foss-universal-release.apk")
+                require(entry.name == if (BuildConfig.CAST_AVAILABLE) "VIVIN-Gms-universal-release.apk" else "VIVIN-Foss-universal-release.apk")
                 require(entry.size in 1..MAX_UPDATE_BYTES)
                 zip.getInputStream(entry).use { input ->
                     apk.outputStream().use { output ->

@@ -77,7 +77,7 @@ jobs:
         run: |
           bash gradlew :app:assembleUniversal${{ matrix.flavor }}Debug --no-configuration-cache --console=plain
           mkdir artifacts
-          cp app/build/outputs/apk/universal${{ matrix.flavor }}/debug/*.apk artifacts/Vivi-${{ matrix.flavor }}-universal-debug.apk
+          cp app/build/outputs/apk/universal${{ matrix.flavor }}/debug/*.apk artifacts/VIVIN-${{ matrix.flavor }}-universal-debug.apk
       - name: Set shared update version code
         if: env.SIGNED_RELEASE == 'true'
         run: echo "FORK_UPDATE_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
@@ -104,8 +104,8 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: env.SIGNED_RELEASE != 'true'
         with:
-          name: Vivi-${{ matrix.flavor }}-universal-debug
-          path: artifacts/Vivi-${{ matrix.flavor }}-universal-debug.apk
+          name: VIVIN-${{ matrix.flavor }}-universal-debug
+          path: artifacts/VIVIN-${{ matrix.flavor }}-universal-debug.apk
           if-no-files-found: error
 
   sign:
@@ -133,7 +133,7 @@ jobs:
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           mkdir aligned
           apk="unsigned/universal.apk"
-          "$analyzer" manifest application-id "$apk" | grep -Fx com.vivi.vivimusic
+          "$analyzer" manifest application-id "$apk" | grep -Fx com.vivin.vivinext
           "$analyzer" manifest version-code "$apk" | grep -Fx "$FORK_UPDATE_VERSION_CODE"
           "$analyzer" manifest debuggable "$apk" | grep -Fx false
           if [[ "$FLAVOR" == Gms ]]; then
@@ -163,7 +163,7 @@ jobs:
             -alias "$KEY_ALIAS" | sha256sum | cut -d' ' -f1)
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           mkdir artifacts
-          apk="artifacts/Vivi-$FLAVOR-universal-release.apk"
+          apk="artifacts/VIVIN-$FLAVOR-universal-release.apk"
           "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --v4-signing-enabled false --out "$apk" aligned/universal.apk
@@ -173,8 +173,8 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: updater-artifact
         with:
-          name: Vivi-${{ matrix.flavor }}-universal-release-vc${{ env.FORK_UPDATE_VERSION_CODE }}
-          path: artifacts/Vivi-${{ matrix.flavor }}-universal-release.apk
+          name: VIVIN-${{ matrix.flavor }}-universal-release-vc${{ env.FORK_UPDATE_VERSION_CODE }}
+          path: artifacts/VIVIN-${{ matrix.flavor }}-universal-release.apk
           if-no-files-found: error
       - name: Verify public updater download
         env:
@@ -188,4 +188,4 @@ jobs:
             "https://nightly.link/jbuilds-g/vivi-music/actions/artifacts/$ARTIFACT_ID.zip" \
             --output update.zip
           printf '%s  update.zip\n' "$ARTIFACT_DIGEST" | sha256sum --check
-          unzip -t update.zip "Vivi-${{ matrix.flavor }}-universal-release.apk"
+          unzip -t update.zip "VIVIN-${{ matrix.flavor }}-universal-release.apk"

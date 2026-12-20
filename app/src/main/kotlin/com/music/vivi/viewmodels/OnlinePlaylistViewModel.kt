@@ -13,6 +13,7 @@ import com.music.innertube.YouTube
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.YTItem
+import com.music.innertube.models.filterExplicit
 import com.music.innertube.models.filterVideoSongs
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.db.MusicDatabase
@@ -156,6 +157,7 @@ class OnlinePlaylistViewModel @Inject constructor(
         val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
         return songs
             .distinctBy { it.id }
+            .filterExplicit(false)
             .filterVideoSongs(hideVideoSongs)
     }
 

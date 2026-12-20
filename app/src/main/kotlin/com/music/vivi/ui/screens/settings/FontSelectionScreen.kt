@@ -321,7 +321,7 @@ fun FontSelectionScreen(
                     .padding(24.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.typography_preview).uppercase(),
+                    text = stringResource(R.string.typography_preview),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,

@@ -23,7 +23,7 @@ android {
     sourceSets.getByName("main").assets.srcDir(rootProject.file("docs/privacy"))
 
     defaultConfig {
-        applicationId = "com.vivi.vivimusic"
+        applicationId = "com.vivin.vivinext"
         minSdk = 26
         targetSdk = 37
         versionCode = providers.gradleProperty("forkUpdateVersionCode").orNull?.toInt() ?: 83

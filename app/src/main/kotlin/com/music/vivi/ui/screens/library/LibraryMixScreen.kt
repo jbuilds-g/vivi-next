@@ -1477,7 +1477,7 @@ fun LibraryMixScreen(
                                     .padding(horizontal = 14.dp, vertical = 6.dp)
                             ) {
                                 Text(
-                                    text = stringResource(R.string.collection).uppercase(),
+                                    text = stringResource(R.string.collection),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

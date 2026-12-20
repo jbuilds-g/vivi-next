@@ -209,6 +209,8 @@ import com.music.vivi.playback.queues.ListQueue
 import com.music.vivi.playback.queues.Queue
 import com.music.vivi.playback.queues.YouTubeQueue
 import com.music.vivi.playback.queues.filterExplicit
+import com.music.vivi.playback.queues.isAiBlocked
+import com.music.innertube.models.AiChannelFilter
 import com.music.vivi.playback.queues.filterVideoSongs
 import com.music.vivi.utils.CoilBitmapLoader
 import com.music.vivi.utils.DiscordRPC
@@ -725,6 +727,17 @@ class MusicService :
 
         // Mark player as initialized after successful creation
         playerInitialized.value = true
+        scope.launch {
+            AiChannelFilter.active.collect { filter ->
+                if (filter != null) {
+                    for (index in player.mediaItemCount - 1 downTo 0) {
+                        if (player.getMediaItemAt(index).metadata?.isAiBlocked(filter) == true) {
+                            player.removeMediaItem(index)
+                        }
+                    }
+                }
+            }
+        }
         _playerFlow.value = player
         Timber.tag(TAG).d("Player successfully initialized")
 
@@ -1721,6 +1734,7 @@ class MusicService :
         // coroutine fill in the rest of the queue around it once resolved.
         // Requires the player to actually be playing, since the fade ramp
         // pauses while the primary player is paused.
+        val preloadItem = queue.preloadItem?.takeUnless { it.isAiBlocked() }
         val canAttemptQueueCrossfade =
             crossfadeEnabled &&
                 crossfadeManualSkipEnabled &&
@@ -1733,7 +1747,7 @@ class MusicService :
         Timber.tag(TAG).d(
             "playQueue: canAttemptQueueCrossfade=%s (preloadItem=%s crossfadeEnabled=%s manualSkip=%s isCrossfading=%s casting=%s duration=%s playbackState=%s)",
             canAttemptQueueCrossfade,
-            queue.preloadItem != null,
+            preloadItem != null,
             crossfadeEnabled,
             crossfadeManualSkipEnabled,
             isCrossfading,
@@ -1765,15 +1779,15 @@ class MusicService :
         // preload item once it resolves. Falls back to the instant preload if a
         // crossfade is already in flight or couldn't start.
         var preloadQueueCrossfadeStarted = false
-        if (canAttemptQueueCrossfade && queue.preloadItem != null) {
+        if (canAttemptQueueCrossfade && preloadItem != null) {
             preloadQueueCrossfadeStarted =
                 startQueueCrossfadeWithPreload(queue, persistShuffleAcrossQueues)
             if (!preloadQueueCrossfadeStarted && !persistShuffleAcrossQueues) {
                 player.shuffleModeEnabled = false
             }
         }
-        if (!preloadQueueCrossfadeStarted && queue.preloadItem != null) {
-            player.setMediaItem(queue.preloadItem!!.toMediaItem())
+        if (!preloadQueueCrossfadeStarted && preloadItem != null) {
+            player.setMediaItem(preloadItem.toMediaItem())
             player.prepare()
             player.playWhenReady = playWhenReady
         }
@@ -1787,7 +1801,7 @@ class MusicService :
                     }
                 }
             if (!isActive || currentQueue != queue) return@launch
-            if (queue.preloadItem != null && player.playbackState == STATE_IDLE) return@launch
+            if (preloadItem != null && player.playbackState == STATE_IDLE) return@launch
 
             val initialStatus = initialStatusResult.getOrNull()
             if (initialStatus == null || initialStatus.items.isEmpty()) {
@@ -1796,7 +1810,7 @@ class MusicService :
                     "playQueue: getInitialStatus() failed or returned 0 items — queue remaining items: %d",
                     player.mediaItemCount,
                 )
-                if (queue.preloadItem != null && player.mediaItemCount <= 1) {
+                if (preloadItem != null && player.mediaItemCount <= 1) {
                     Timber.tag(TAG).i("playQueue: Attempting seamless radio fallback for preload item")
                     startRadioSeamlessly()
                 }
@@ -1821,7 +1835,7 @@ class MusicService :
             // Full-queue crossfade path: only when there was no preload item
             // (the preload path already started its fade above). Guarding here
             // prevents a second crossfade attempt once the full queue resolves.
-            if (canAttemptQueueCrossfade && queue.preloadItem == null) {
+            if (canAttemptQueueCrossfade && preloadItem == null) {
                 Timber.tag(TAG).d(
                     "playQueue: attempting queue crossfade (items=%d targetIndex=%d)",
                     initialStatus.items.size,
@@ -1837,8 +1851,8 @@ class MusicService :
 
             if (!isActive || currentQueue != queue) return@launch
 
-            if (queue.preloadItem != null) {
-                val actualIndex = initialStatus.items.indexOfFirst { it.mediaId == queue.preloadItem!!.id }
+            if (preloadItem != null) {
+                val actualIndex = initialStatus.items.indexOfFirst { it.mediaId == preloadItem.id }
                 val targetIndex = if (actualIndex != -1) actualIndex else initialStatus.mediaItemIndex.coerceIn(0, initialStatus.items.size)
 
                 if (player.mediaItemCount > 1) {
@@ -2191,9 +2205,11 @@ class MusicService :
     }
 
     fun playNext(items: List<MediaItem>) {
+        val visibleItems = items.filterExplicit(enabled = false)
+        if (visibleItems.isEmpty()) return
         // If queue is empty or player is idle, play immediately instead
         if (player.mediaItemCount == 0 || player.playbackState == STATE_IDLE) {
-            player.setMediaItems(items)
+            player.setMediaItems(visibleItems)
             player.prepare()
             // Don't start local playback if casting
             if (castConnectionHandler?.isCasting?.value != true) {
@@ -2204,7 +2220,7 @@ class MusicService :
 
         // Remove duplicates if enabled
         if (dataStore.get(PreventDuplicateTracksInQueueKey, false)) {
-            val itemIds = items.map { it.mediaId }.toSet()
+            val itemIds = visibleItems.map { it.mediaId }.toSet()
             val indicesToRemove = mutableListOf<Int>()
             val currentIndex = player.currentMediaItemIndex
 
@@ -2224,7 +2240,7 @@ class MusicService :
         val shuffleEnabled = player.shuffleModeEnabled
 
         // Insert items immediately after the current item in the window/index space
-        player.addMediaItems(insertIndex, items)
+        player.addMediaItems(insertIndex, visibleItems)
         player.prepare()
 
         if (shuffleEnabled) {
@@ -2235,7 +2251,7 @@ class MusicService :
                 val currentIndex = player.currentMediaItemIndex
 
                 // Newly inserted indices are a contiguous range [insertIndex, insertIndex + items.size)
-                val newIndices = (insertIndex until (insertIndex + items.size)).toSet()
+                val newIndices = (insertIndex until (insertIndex + visibleItems.size)).toSet()
 
                 // Collect existing shuffle traversal order excluding current index
                 val orderAfter = mutableListOf<Int>()
@@ -2256,7 +2272,7 @@ class MusicService :
                 prevList.reverse() // preserve original forward order
 
                 // Build new shuffle order: played -> current -> newly inserted -> remaining
-                val nextBlock = (insertIndex until (insertIndex + items.size)).toList()
+                val nextBlock = (insertIndex until (insertIndex + visibleItems.size)).toList()
                 val finalOrder = IntArray(size)
                 var pos = 0
                 prevList
@@ -2309,9 +2325,11 @@ class MusicService :
     }
 
     fun addToQueue(items: List<MediaItem>) {
+        val visibleItems = items.filterExplicit(enabled = false)
+        if (visibleItems.isEmpty()) return
         // Remove duplicates if enabled
         if (dataStore.get(PreventDuplicateTracksInQueueKey, false)) {
-            val itemIds = items.map { it.mediaId }.toSet()
+            val itemIds = visibleItems.map { it.mediaId }.toSet()
             val indicesToRemove = mutableListOf<Int>()
             val currentIndex = player.currentMediaItemIndex
 
@@ -2327,7 +2345,7 @@ class MusicService :
             }
         }
 
-        player.addMediaItems(items)
+        player.addMediaItems(visibleItems)
         if (player.shuffleModeEnabled) {
             val shufflePlaylistFirst = dataStore.get(ShufflePlaylistFirstKey, false)
             applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
@@ -4124,7 +4142,7 @@ class MusicService :
         val hideVideos = dataStore.get(HideVideoSongsKey, false)
         val visible = queue.items.indices.filter { index ->
             val item = queue.items[index]
-            !(hideExplicit && item.explicit) && !(hideVideos && item.isVideoSong)
+            !item.isAiBlocked() && !(hideExplicit && item.explicit) && !(hideVideos && item.isVideoSong)
         }
         if (visible.isEmpty()) return
         val indices = IntArray(queue.items.size) { -1 }

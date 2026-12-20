@@ -5,6 +5,10 @@
 
 package com.music.vivi.extensions
 
+import com.music.innertube.models.AiChannelFilter
+import com.music.vivi.db.entities.ArtistEntity
+import com.music.vivi.db.entities.Artist
+import com.music.vivi.db.entities.LocalItem
 import com.music.vivi.db.entities.Album
 import com.music.vivi.db.entities.Playlist
 import com.music.vivi.db.entities.Song
@@ -42,13 +46,14 @@ fun <T : Any> List<T>.mergeNearbyElements(
     return mergedList
 }
 
-// Extension function to filter explicit content for local Song entities
-fun List<Song>.filterExplicit(enabled: Boolean = true) =
-    if (enabled) {
-        filter { !it.song.explicit }
-    } else {
-        this
-    }
+fun AiChannelFilter.blocks(artist: ArtistEntity) =
+    matches(artist.id, artist.name) || matches(artist.channelId, "")
+
+fun List<Song>.filterExplicit(enabled: Boolean = true): List<Song> {
+    val ai = AiChannelFilter.active.value
+    if (!enabled && ai == null) return this
+    return filterNot { (enabled && it.song.explicit) || (ai != null && it.artists.any(ai::blocks)) }
+}
 
 // Extension function to filter video songs for local Song entities
 fun List<Song>.filterVideoSongs(enabled: Boolean = true) =
@@ -59,12 +64,11 @@ fun List<Song>.filterVideoSongs(enabled: Boolean = true) =
     }
 
 // Extension function to filter explicit content for local Album entities
-fun List<Album>.filterExplicitAlbums(enabled: Boolean = true) =
-    if (enabled) {
-        filter { !it.album.explicit }
-    } else {
-        this
-    }
+fun List<Album>.filterExplicitAlbums(enabled: Boolean = true): List<Album> {
+    val ai = AiChannelFilter.active.value
+    if (!enabled && ai == null) return this
+    return filterNot { (enabled && it.album.explicit) || (ai != null && it.artists.any(ai::blocks)) }
+}
 
 // Extension function to filter YouTube Shorts playlist
 fun List<Playlist>.filterYoutubeShorts(enabled: Boolean = false) =
@@ -73,3 +77,15 @@ fun List<Playlist>.filterYoutubeShorts(enabled: Boolean = false) =
     } else {
         this
     }
+
+fun <T : LocalItem> List<T>.filterAi(ai: AiChannelFilter? = AiChannelFilter.active.value): List<T> {
+    if (ai == null) return this
+    return filterNot {
+        when (it) {
+            is Song -> it.artists.any(ai::blocks)
+            is Album -> it.artists.any(ai::blocks)
+            is Artist -> ai.blocks(it.artist)
+            else -> false
+        }
+    }
+}

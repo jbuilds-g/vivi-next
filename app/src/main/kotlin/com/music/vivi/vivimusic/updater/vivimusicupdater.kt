@@ -330,7 +330,7 @@ fun UpdateScreen(navController: NavHostController) {
                                                     return@Button
                                                 }
                                                 if (!BuildConfig.CAST_AVAILABLE) {
-                                                    saveApk.launch("Vivi-${currentStatus.build.versionCode}.apk")
+                                                    saveApk.launch("VIVIN-${currentStatus.build.versionCode}.apk")
                                                     return@Button
                                                 }
                                                 file.let {
@@ -439,7 +439,7 @@ fun UpdateScreen(navController: NavHostController) {
                     val currentStatus = status
                     if (currentStatus is ViviUpdateStatus.Available) {
                         Text(
-                            text = "VIVI MUSIC ${currentStatus.version}",
+                            text = "VIVIN ${currentStatus.version}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
@@ -529,12 +529,12 @@ fun UpdateScreen(navController: NavHostController) {
                                     ) {
                                         val rawVersion = currentStatus.version
                                         val displayVer = when {
-                                            rawVersion.startsWith("b", ignoreCase = true) -> rawVersion.uppercase()
-                                            rawVersion.startsWith("v", ignoreCase = true) -> rawVersion.uppercase()
-                                            else -> "V${rawVersion.uppercase()}"
+                                            rawVersion.startsWith("b", ignoreCase = true) -> rawVersion
+                                            rawVersion.startsWith("v", ignoreCase = true) -> rawVersion
+                                            else -> "v$rawVersion"
                                         }
                                         Text(
-                                            text = "VIVI MUSIC VERSION $displayVer",
+                                            text = "VIVIN version $displayVer",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onBackground

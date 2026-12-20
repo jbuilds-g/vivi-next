@@ -40,6 +40,7 @@ import com.music.vivi.db.entities.LocalItem
 import com.music.vivi.db.entities.Song
 import com.music.vivi.db.entities.SpeedDialItem
 import com.music.vivi.extensions.filterVideoSongs
+import com.music.vivi.extensions.filterAi
 import com.music.vivi.extensions.toEnum
 import com.music.vivi.models.SimilarRecommendation
 import com.music.vivi.ui.screens.wrapped.WrappedAudioService
@@ -461,7 +462,7 @@ class HomeViewModel @Inject constructor(
 
                 android.util.Log.d("QP_TIMING", "[Phase1] final source for combined: ${combined.size} songs")
 
-                quickPicks.value = combined.ifEmpty { relatedSongs.shuffled().take(20) }
+                quickPicks.value = combined.ifEmpty { relatedSongs.shuffled().take(20) }.filterAi()
                 android.util.Log.d("QP_TIMING", "[Phase1] quickPicks.value SET with ${quickPicks.value?.size} items — total elapsed ${System.currentTimeMillis() - t0}ms")
             }
             QuickPicks.LAST_LISTEN -> {
@@ -471,7 +472,7 @@ class HomeViewModel @Inject constructor(
 
                 if (songId != null && database.hasRelatedSongs(songId)) {
                     val tRelated = System.currentTimeMillis()
-                    quickPicks.value = database.getRelatedSongs(songId).first().filterVideoSongs(hideVideoSongs).shuffled().take(20)
+                    quickPicks.value = database.getRelatedSongs(songId).first().filterVideoSongs(hideVideoSongs).shuffled().take(20).filterAi()
                     android.util.Log.d("QP_TIMING", "[Phase1][LAST_LISTEN] relatedSongs query: ${System.currentTimeMillis() - tRelated}ms | count=${quickPicks.value?.size}")
                 } else {
                     android.util.Log.w("QP_TIMING", "[Phase1][LAST_LISTEN] no related songs found for song=${songId} — quickPicks stays null")
@@ -537,7 +538,7 @@ class HomeViewModel @Inject constructor(
         if (ytSimilarSongs.isNotEmpty()) {
             // Merge enriched network songs into the already-visible local list
             val existing = quickPicks.value.orEmpty()
-            quickPicks.value = (existing + ytSimilarSongs)
+            quickPicks.value = (existing + ytSimilarSongs).filterAi()
                 .distinctBy { it.id }
                 .shuffled()
                 .take(20)
@@ -657,7 +658,7 @@ class HomeViewModel @Inject constructor(
         android.util.Log.d("QP_TIMING", "[Phase1] getQuickPicksLocal() returned at ${System.currentTimeMillis() - t0}ms — quickPicks=${quickPicks.value?.size} items")
 
         val tForgotten = System.currentTimeMillis()
-        forgottenFavorites.value = database.forgottenFavorites().first()
+        forgottenFavorites.value = database.forgottenFavorites().first().filterAi()
             .filterVideoSongs(hideVideoSongs).shuffled().take(20)
         android.util.Log.d("QP_TIMING", "[Phase1] forgottenFavorites loaded in ${System.currentTimeMillis() - tForgotten}ms")
 
@@ -669,7 +670,7 @@ class HomeViewModel @Inject constructor(
             .filter { it.album.thumbnailUrl != null }.shuffled().take(5)
         val keepListeningArtists = database.mostPlayedArtists(fromTimeStamp).first()
             .filter { it.artist.isYouTubeArtist && it.artist.thumbnailUrl != null }.shuffled().take(5)
-        keepListening.value = (keepListeningSongs + keepListeningAlbums + keepListeningArtists).shuffled()
+        keepListening.value = (keepListeningSongs + keepListeningAlbums + keepListeningArtists).shuffled().filterAi()
         android.util.Log.d("QP_TIMING", "[Phase1] keepListening loaded in ${System.currentTimeMillis() - tKeep}ms")
 
         allLocalItems.value = (quickPicks.value.orEmpty() + forgottenFavorites.value.orEmpty() + keepListening.value.orEmpty())
@@ -901,7 +902,7 @@ class HomeViewModel @Inject constructor(
             val videos = result.summaries.find { it.title == "Videos" }?.items?.filterIsInstance<SongItem>().orEmpty()
             
             // Aggressively strip out Podcasts which YT Search often incorrectly mixes in
-            val combined = (songs + videos)
+            val combined = (songs + videos).filterExplicit(false)
                 .filter { !it.musicVideoType.toString().contains("PODCAST", ignoreCase = true) }
                 .filter { (it.duration ?: 0) < 600 } // Exclude anything longer than 10 minutes
                 .distinctBy { it.id }
@@ -1019,6 +1020,9 @@ class HomeViewModel @Inject constructor(
     }
 
     init {
+        viewModelScope.launch(Dispatchers.IO) {
+            com.music.innertube.models.AiChannelFilter.active.drop(1).collect { load() }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             announcementRepository.refreshAnnouncement(context)
         }

@@ -89,7 +89,7 @@ object DiagnosticLogCollector {
                             val endIndex = (currentIndex + 10).coerceAtMost(totalItems - 1)
                             for (i in startIndex..endIndex) {
                                 val item = player.getMediaItemAt(i)
-                                val pointer = if (i == currentIndex) " -> [*CURRENT*]" else "    "
+                                val pointer = if (i == currentIndex) " -> [Current]" else "    "
                                 val title = item.mediaMetadata.title ?: "Unknown Title"
                                 val artist = item.mediaMetadata.artist ?: "Unknown Artist"
                                 playerStateLines.add("$pointer [$i] $title - $artist (id: ${item.mediaId})")
@@ -110,14 +110,14 @@ object DiagnosticLogCollector {
             try {
                 val sb = StringBuilder()
                 sb.appendLine("==================================================")
-                sb.appendLine("       VIVIMUSIC REPAIR & DIAGNOSTIC REPORT       ")
+                sb.appendLine("       VIVIN repair and diagnostic report       ")
                 sb.appendLine("==================================================")
                 sb.appendLine("Timestamp: ${LocalDateTime.now()}")
                 sb.appendLine("App Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                 sb.appendLine("Flavor: ${BuildConfig.FLAVOR}")
                 sb.appendLine()
 
-                sb.appendLine("----------------- DEVICE & OS -----------------")
+                sb.appendLine("----------------- Device and OS -----------------")
                 sb.appendLine("Manufacturer: ${Build.MANUFACTURER}")
                 sb.appendLine("Brand: ${Build.BRAND}")
                 sb.appendLine("Model: ${Build.MODEL} (${Build.DEVICE})")
@@ -125,7 +125,7 @@ object DiagnosticLogCollector {
                 sb.appendLine("Supported ABIs: ${Build.SUPPORTED_ABIS.joinToString(", ")}")
                 sb.appendLine()
 
-                sb.appendLine("---------------- MEMORY & STORAGE --------------")
+                sb.appendLine("---------------- Memory & storage --------------")
                 val runtime = Runtime.getRuntime()
                 val maxMemoryMb = runtime.maxMemory() / (1024 * 1024)
                 val totalMemoryMb = runtime.totalMemory() / (1024 * 1024)
@@ -139,7 +139,7 @@ object DiagnosticLogCollector {
                 sb.appendLine("Internal Storage: Free ${freeSpaceMb}MB / Total ${totalSpaceMb}MB")
                 sb.appendLine()
 
-                sb.appendLine("----------- NETWORK & CONNECTIVITY -------------")
+                sb.appendLine("----------- Network & connectivity -------------")
                 try {
                     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
                     val activeNetwork = cm?.activeNetwork
@@ -173,7 +173,7 @@ object DiagnosticLogCollector {
                 }
                 sb.appendLine()
 
-                sb.appendLine("----------- SYSTEM & BATTERY RESTRICTIONS ------")
+                sb.appendLine("----------- System & battery restrictions ------")
                 try {
                     val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
                     val isIgnoringBatteryOptimizations = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: false
@@ -183,7 +183,7 @@ object DiagnosticLogCollector {
                 }
                 sb.appendLine()
 
-                sb.appendLine("----------- CONFIGURATION & ACCOUNT STATE ------")
+                sb.appendLine("----------- Configuration & account state ------")
                 try {
                     val prefs = withTimeoutOrNull(600L) { context.dataStore.data.first() }
                     val audioQuality = prefs?.get(AudioQualityKey) ?: "Auto"
@@ -206,7 +206,7 @@ object DiagnosticLogCollector {
                 }
                 sb.appendLine()
 
-                sb.appendLine("------------- PLAYBACK & SERVICE STATE ---------")
+                sb.appendLine("------------- Playback & service state ---------")
                 playerStateLines.forEach { sb.appendLine(it) }
                 sb.appendLine()
                 if (playerCache != null) {
@@ -216,7 +216,7 @@ object DiagnosticLogCollector {
                 }
                 sb.appendLine()
 
-                sb.appendLine("-------------- DATABASE SUMMARY ----------------")
+                sb.appendLine("-------------- Database summary ----------------")
                 try {
                     val db = database.openHelper.readableDatabase
                     sb.appendLine("Total Songs: ${getTableCount(db, "song")}")
@@ -238,7 +238,7 @@ object DiagnosticLogCollector {
                 }
                 sb.appendLine()
 
-                sb.appendLine("------------- REPAIR ACTIONS APPLIED -----------")
+                sb.appendLine("------------- Repair actions applied -----------")
                 sb.appendLine("[x] Flushed MusicService in-memory stream URLs, retries & failed song blacklist")
                 sb.appendLine("[x] Purged ExoPlayer SimpleCache audio chunks")
                 sb.appendLine("[x] Purged SQLite format metadata cache")
@@ -247,7 +247,7 @@ object DiagnosticLogCollector {
                 sb.appendLine("[x] Cleared search history")
                 sb.appendLine()
 
-                sb.appendLine("------------- PROCESS LOGCAT (RECENT) ----------")
+                sb.appendLine("------------- Process logcat (recent) ----------")
                 val logLines = captureProcessLogcat()
                 if (logLines.isNotEmpty()) {
                     logLines.forEach { line ->
@@ -257,7 +257,7 @@ object DiagnosticLogCollector {
                     sb.appendLine("No logcat entries available for this process.")
                 }
                 sb.appendLine()
-                sb.appendLine("================== END OF REPORT =================")
+                sb.appendLine("================== End of report =================")
 
                 val reportText = sb.toString()
                 val savedResult = saveToVivimusicFolder(context, "repairtool", fileName, reportText)

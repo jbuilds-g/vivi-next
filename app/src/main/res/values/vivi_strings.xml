@@ -246,7 +246,7 @@
     <string name="token_hidden">Tap to show token</string>
     <string name="token_shown">Tap again to copy or edit</string>
     <string name="cookies_verified">Cookies: Verified</string>
-    <string name="token_adv_login_description">This is an ADVANCED login method. As an alternative to the web portal, you may directly enter or update your login token here. For example, this can speed up logging in on multiple devices. Please note that any invalid token formats the app fails to parse will not be accepted</string>
+    <string name="token_adv_login_description">This is an advanced login method. As an alternative to the web portal, you may directly enter or update your login token here. For example, this can speed up logging in on multiple devices. Please note that any invalid token formats the app fails to parse will not be accepted</string>
     <string name="ytm_sync">Automatically sync with your YouTube Music account</string>
     <string name="yt_sync">Auto sync with account</string>
     <string name="more_content">More content</string>
@@ -403,7 +403,7 @@
     <string name="lyrics_romanize_kyrgyz">Romanize Kyrgyz lyrics</string>
     <string name="lyrics_romanize_serbian">Romanize Serbian lyrics</string>
     <string name="lyrics_romanize_bulgarian">Romanize Bulgarian lyrics</string>
-    <string name="line_by_line_option_title">EXPERIMENTAL: Detect language line by line</string>
+    <string name="line_by_line_option_title">Experimental: detect language line by line</string>
     <string name="line_by_line_option_desc">The Cyrillic language will be detected line by line instead of the entire song.</string>
     <string name="line_by_line_dialog_title">Are you sure?</string>
     <string name="line_by_line_dialog_desc">This is a hit or miss experimental feature. \n\nBy default, language is determined from the whole song, but with this option on, it will be determined line by line instead. This will allow multi-language songs to work BUT the language might not always be correct (for example if there is a Ukrainian lyric that doesn\'t contain any Ukrainian-specific letters, it might be romanized as Russian instead). \n\nIf you do not have issues, it is recommended to keep this option off.</string>
@@ -536,7 +536,7 @@
     <string name="karaoke">Karaoke</string>
     <string name="apple_music_style">Apple Music</string>
     <string name="apple_music_style_letter">Apple Music V2 (Letter by Letter)</string>
-    <string name="vivimusic_1">ViviMusic</string>
+    <string name="vivimusic_1">VIVIN</string>
     <string name="apple_music_lyrics_blur">Apple Music Lyrics Blur</string>
     <string name="apple_music_lyrics_blur_desc">Apply blur to inactive lyrics lines for a premium focus effect</string>
     <string name="apple_music_fit_image">Keep image intact</string>
@@ -577,7 +577,7 @@
     <string name="wrapped_end_playlist_saved">Playlist Saved</string>
     <string name="wrapped_logo_content_description">vivimusic Logo</string>
     <string name="wrapped_year">2025</string>
-    <string name="wrapped_ready_title">YOUR WRAPPED IS READY!</string>
+    <string name="wrapped_ready_title">Your Wrapped is ready!</string>
     <string name="wrapped_ready_subtitle">Time to see what you loved this year.</string>
     <string name="wrapped_thank_you">Thank you for listening</string>
     <string name="wrapped_special_thanks">Special thanks to Vividh for creating vivimusic</string>
@@ -586,9 +586,9 @@
     <string name="wrapped_create_playlist">Create playlist</string>
     <string name="wrapped_playlist_saved">Playlist saved</string>
     <string name="wrapped_share_card">Share card</string>
-    <string name="wrapped_card_listen_time">TOTAL LISTEN</string>
-    <string name="wrapped_card_top_artist">TOP ARTIST</string>
-    <string name="wrapped_card_top_album">TOP ALBUM</string>
+    <string name="wrapped_card_listen_time">Listening time</string>
+    <string name="wrapped_card_top_artist">Top artist</string>
+    <string name="wrapped_card_top_album">Top album</string>
 
     <!-- Equalizer UI -->
     <plurals name="profiles_count">
@@ -1053,8 +1053,8 @@
     <string name="no_playback_logs">No playback events recorded yet</string>
     <string name="show_comment_button">Show comment button</string>
     <string name="show_comment_button_description">Show a button to view comments in the player queue</string>
-    <string name="build_stable">STABLE</string>
-    <string name="build_nightly">NIGHTLY</string>
+    <string name="build_stable">Stable</string>
+    <string name="build_nightly">Nightly</string>
     <string name="jiosaavn_settings">JioSaavn Settings</string>
     <string name="jiosaavn_streaming_disabled">Disabled</string>
     <string name="jiosaavn_beta_info">JioSaavn streaming is currently in beta. Because songs are matched automatically between YouTube Music and JioSaavn, you may occasionally experience a different version, edit, or release of a song. If a matching track isn\'t available on JioSaavn, playback seamlessly falls back to YouTube Music. High-quality 320 kbps streaming and downloading are supported.</string>
@@ -1158,7 +1158,7 @@
     <string name="disabled">Disabled</string>
 
     <!-- Setup Wizard / Onboarding -->
-    <string name="setting_up_vivimusic">Setting up ViviMusic…</string>
+    <string name="setting_up_vivimusic">Setting up VIVIN…</string>
     <string name="skip">Skip</string>
 
     <!-- Data Saver -->
@@ -1173,7 +1173,7 @@
 
     <string name="tab_recommended">Recommended</string>
     <string name="tab_all_services">All services</string>
-    <string name="whats_new_title">What’s new in ViviMusic</string>
+    <string name="whats_new_title">What’s new in VIVIN</string>
     <string name="whats_new_desc">Discover new features, UI improvements, and updates</string>
     <string name="account_sync_desc_off">Sign in to sync your YouTube Music library, playlists, and recommendations</string>
     <string name="settings_for_account">Settings for account</string>
@@ -1267,7 +1267,7 @@
     <!-- Setup Wizard -->
     <string name="setup_welcome_hi_there">Hi there</string>
     <string name="setup_welcome_title">Welcome to</string>
-    <string name="setup_welcome_app_name">ViviMusic</string>
+    <string name="setup_welcome_app_name">VIVIN</string>
     <string name="setup_welcome_tagline">Stream, download and play your favourite music with zero ads.</string>
     <string name="setup_btn_get_started">Get started</string>
     <string name="setup_btn_apply">Apply</string>
@@ -1275,7 +1275,7 @@
     <string name="setup_choose_language_desc">You can change this later in settings.</string>
     <string name="setup_permissions_title">Permissions</string>
     <string name="setup_permissions_highlight">required</string>
-    <string name="setup_permissions_desc">ViviMusic needs these to keep you updated. You can change them any time in system settings.</string>
+    <string name="setup_permissions_desc">VIVIN needs these to keep you updated. You can change them any time in system settings.</string>
     <string name="setup_permission_notifications_title">Notifications</string>
     <string name="setup_permission_notifications_desc">Release alerts and app news.</string>
     <string name="setup_permission_install_title">Install unknown apps</string>
@@ -1285,7 +1285,7 @@
     <string name="setup_community_title">Join our community</string>
     <string name="setup_community_desc">Explore the source code and follow releases on GitHub.</string>
     <string name="setup_community_telegram_desc">Chat with the community and get instant updates</string>
-    <string name="setup_community_website_desc">Learn more about ViviMusic features and releases</string>
+    <string name="setup_community_website_desc">Learn more about VIVIN features and releases</string>
     <string name="setup_btn_start_listening">Start listening</string>
     <string name="setup_all_set_title">You\'re all set!</string>
     <string name="setup_all_set_desc">Everything is configured and ready. Enjoy pure, uninterrupted music.</string>
@@ -1404,4 +1404,17 @@
     <string name="vivi_backup_before_update_failed">The APK is ready, but the automatic library backup failed.</string>
     <string name="vivi_update_channel_older">This channel has an older build. A newer build will be offered when it is available.</string>
     <string name="vivi_update_rate_limited">GitHub is limiting update checks. Try again in about %1$d min.</string>
+    <string name="vivin_original_developer_name">Vividh P Ashokan</string>
+    <string name="ai_section">AI</string>
+    <string name="ai_block">Block AI-generated music</string>
+    <string name="ai_block_desc">Hide and skip matches from the high-confidence AiSList. Lists download from GitHub and refresh every four hours while the app runs. Artist names and channel IDs are checked on your device.</string>
+    <string name="ai_warnings">Include possible matches</string>
+    <string name="ai_warnings_desc">Also block artists on the medium-confidence warning list. This may hide more music by mistake.</string>
+    <string name="ai_refresh">Refresh AiSList</string>
+    <string name="ai_loading">Updating lists…</string>
+    <string name="ai_unavailable">No list available. Tap to retry.</string>
+    <string name="ai_cached">Update failed. Using saved lists. Tap to retry.</string>
+    <string name="ai_status">%1$d entries · Updated %2$s</string>
+    <string name="ai_source">About AiSList</string>
+    <string name="ai_source_desc">Community lists by Override92 (CC BY-NC 4.0). Similar names may match and some songs may be missed. No audio is analyzed.</string>
 </resources>

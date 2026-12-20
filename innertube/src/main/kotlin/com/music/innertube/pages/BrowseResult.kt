@@ -19,14 +19,14 @@ data class BrowseResult(
     )
 
     fun filterExplicit(enabled: Boolean = true) =
-        if (enabled) {
+        if (enabled || com.music.innertube.models.AiChannelFilter.active.value != null) {
             copy(
                 items =
                     items.mapNotNull {
                         it.copy(
                             items =
                                 it.items
-                                    .filterExplicit()
+                                    .filterExplicit(enabled)
                                     .ifEmpty { return@mapNotNull null },
                         )
                     },

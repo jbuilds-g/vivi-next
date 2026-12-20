@@ -165,9 +165,9 @@ data class HomePage(
     }
 
     fun filterExplicit(enabled: Boolean = true) =
-        if (enabled) {
+        if (enabled || com.music.innertube.models.AiChannelFilter.active.value != null) {
             copy(sections = sections.map {
-                it.copy(items = it.items.filterExplicit())
+                it.copy(items = it.items.filterExplicit(enabled))
             })
         } else this
 

@@ -50,13 +50,13 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" > artifacts.json
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           for flavor in Gms Foss; do
-            name="Vivi-$flavor-universal-release-vc$VERSION_CODE"
+            name="VIVIN-$flavor-universal-release-vc$VERSION_CODE"
             read -r id digest < <(jq -er --arg name "$name" \
               '.artifacts[] | select(.name == $name and (.expired | not)) | [.id, .digest] | @tsv' artifacts.json)
             archive="release_assets/$name.zip"
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$archive"
             printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check
-            apk="Vivi-$flavor-universal-release.apk"
+            apk="VIVIN-$flavor-universal-release.apk"
             unzip -p "$archive" "$apk" > "release_assets/$apk"
             [[ "$("$analyzer" manifest version-code "release_assets/$apk")" == "$VERSION_CODE" ]]
           done
@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-          version_name=$("$analyzer" manifest version-name release_assets/Vivi-Gms-universal-release.apk)
+          version_name=$("$analyzer" manifest version-name release_assets/VIVIN-Gms-universal-release.apk)
           [[ "$version_name" =~ ^[0-9]+(\.[0-9]+)*$ ]]
           tag="v$version_name-$VERSION_CODE"
           if [[ -z "${RELEASE_NOTES//[[:space:]]/}" ]]; then
@@ -79,4 +79,4 @@ jobs:
             '{version: $version, changelog: [{title: "Release notes", items: [$notes]}]}' \
             > release_assets/changelog.json
           gh release create "$tag" release_assets/* --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "VIVI Music v$version_name ($VERSION_CODE)" --notes-file release_notes.md --latest
+            --target "$GITHUB_SHA" --title "VIVIN v$version_name ($VERSION_CODE)" --notes-file release_notes.md --latest

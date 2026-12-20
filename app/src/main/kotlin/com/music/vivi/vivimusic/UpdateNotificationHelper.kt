@@ -22,7 +22,7 @@ import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
 
 object UpdateNotificationHelper {
-    const val OPEN_UPDATER = "com.vivi.vivimusic.OPEN_UPDATER"
+    const val OPEN_UPDATER = "com.vivin.vivinext.OPEN_UPDATER"
     private const val CHANNEL_ID = "updates"
     private const val NOTIFICATION_ID = 1001
 

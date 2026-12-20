@@ -22,6 +22,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import com.music.innertube.models.AiChannelFilter
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -37,7 +41,11 @@ class ChartsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val _chartsPage = MutableStateFlow<ChartsPage?>(null)
-    val chartsPage = _chartsPage.asStateFlow()
+    val chartsPage = _chartsPage.combine(AiChannelFilter.active) { page, ai ->
+        if (ai == null) page else page?.copy(sections = page.sections.map { section ->
+            section.copy(items = section.items.filterNot(ai::matches))
+        })
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()

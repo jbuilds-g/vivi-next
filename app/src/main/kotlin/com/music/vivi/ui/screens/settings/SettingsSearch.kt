@@ -261,6 +261,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.content, null, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.content_language, R.string.content, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.content_country, R.string.content, "settings/content", R.drawable.language),
+    SettingSearchItem(R.string.ai_block, R.string.content, "settings/content", R.drawable.block, "AiSList generated songs warning channels"),
     SettingSearchItem(R.string.hide_explicit, R.string.content, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.hide_video_songs, R.string.content, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.hide_youtube_shorts, R.string.content, "settings/content", R.drawable.language),

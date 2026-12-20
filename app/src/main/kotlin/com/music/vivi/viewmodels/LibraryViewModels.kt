@@ -44,6 +44,9 @@ import com.music.vivi.constants.SongSortTypeKey
 import com.music.vivi.constants.TopSize
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.extensions.filterExplicit
+import com.music.vivi.extensions.blocks
+import com.music.innertube.models.AiChannelFilter
+import kotlinx.coroutines.flow.combine
 import com.music.vivi.extensions.filterExplicitAlbums
 import com.music.vivi.extensions.filterVideoSongs
 import com.music.vivi.extensions.filterYoutubeShorts
@@ -88,6 +91,7 @@ constructor(
                     it[HideVideoSongsKey] ?: false
                 )
             }.distinctUntilChanged()
+            .combine(AiChannelFilter.active) { settings, _ -> settings }
             .flatMapLatest { (filterSort, hideExplicit, hideVideoSongs) ->
                 val (filter, sortType, descending) = filterSort
                 when (filter) {
@@ -137,6 +141,8 @@ constructor(
                 when (state.filter) {
                     ArtistFilter.LIKED -> database.artistsBookmarked(state.sortType, state.descending, state.sourceFilter)
                     ArtistFilter.LIBRARY -> database.artists(state.sortType, state.descending, state.sourceFilter)
+                }.combine(AiChannelFilter.active) { artists, ai ->
+                    if (ai == null) artists else artists.filterNot { ai.blocks(it.artist) }
                 }
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
@@ -167,6 +173,7 @@ constructor(
                     it[HideExplicitKey] ?: false
                 )
             }.distinctUntilChanged()
+            .combine(AiChannelFilter.active) { settings, _ -> settings }
             .flatMapLatest { (filterSort, hideExplicit) ->
                 val (filter, sortType, descending) = filterSort
                 when (filter) {
@@ -262,6 +269,7 @@ constructor(
                     it[HideVideoSongsKey] ?: false
                 )
             }.distinctUntilChanged()
+            .combine(AiChannelFilter.active) { settings, _ -> settings }
             .flatMapLatest { (sortDesc, hideExplicit, hideVideoSongs) ->
                 val (sortType, descending) = sortDesc
                 database.artistSongs(artistId, sortType, descending).map { it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs) }

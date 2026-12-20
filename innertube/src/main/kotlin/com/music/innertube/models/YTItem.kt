@@ -99,12 +99,11 @@ data class ArtistItem(
         get() = "https://music.youtube.com/channel/$id"
 }
 
-fun <T : YTItem> List<T>.filterExplicit(enabled: Boolean = true) =
-    if (enabled) {
-        filter { !it.explicit }
-    } else {
-        this
-    }
+fun <T : YTItem> List<T>.filterExplicit(enabled: Boolean = true): List<T> {
+    val ai = AiChannelFilter.active.value
+    if (!enabled && ai == null) return this
+    return filterNot { (enabled && it.explicit) || ai?.matches(it) == true }
+}
 
 fun <T : YTItem> List<T>.filterVideoSongs(disableVideos: Boolean = false) =
     if (disableVideos) {

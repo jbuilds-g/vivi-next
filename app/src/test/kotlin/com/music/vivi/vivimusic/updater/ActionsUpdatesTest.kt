@@ -9,7 +9,7 @@ import org.junit.Test
 class ActionsUpdatesTest {
     @Test
     fun acceptsOnlyForkReleaseAndActionsDownloadUrls() {
-        val name = "Vivi-Gms-universal-release-vc10042.zip"
+        val name = "VIVIN-Gms-universal-release-vc10042.zip"
         val stable = "https://github.com/jbuilds-g/vivi-music/releases/download/v7.0.4-10042/$name"
         assertEquals(stable, stableDownloadUrl("v7.0.4-10042", name))
         assertTrue(isForkDownloadUrl(stable))
@@ -30,12 +30,12 @@ class ActionsUpdatesTest {
 
     @Test
     fun acceptsOnlyVersionedUniversalReleaseForInstalledVariant() {
-        assertEquals(10042, updateArtifactVersion("Vivi-Foss-universal-release-vc10042", foss = true))
-        assertEquals(10043, updateArtifactVersion("Vivi-Gms-universal-release-vc10043", foss = false))
-        assertNull(updateArtifactVersion("Vivi-Foss-universal-release-vc10042", foss = false))
-        assertNull(updateArtifactVersion("Vivi-Foss-universal-debug", foss = true))
-        assertNull(updateArtifactVersion("Vivi-Foss-universal-release", foss = true))
-        assertNull(updateArtifactVersion("Vivi-Gms-arm64-v8a-release-vc10042", foss = false))
-        assertNull(updateArtifactVersion("Vivi-Gms-universal-release-vc-invalid", foss = false))
+        assertEquals(10042, updateArtifactVersion("VIVIN-Foss-universal-release-vc10042", foss = true))
+        assertEquals(10043, updateArtifactVersion("VIVIN-Gms-universal-release-vc10043", foss = false))
+        assertNull(updateArtifactVersion("VIVIN-Foss-universal-release-vc10042", foss = false))
+        assertNull(updateArtifactVersion("VIVIN-Foss-universal-debug", foss = true))
+        assertNull(updateArtifactVersion("VIVIN-Foss-universal-release", foss = true))
+        assertNull(updateArtifactVersion("VIVIN-Gms-arm64-v8a-release-vc10042", foss = false))
+        assertNull(updateArtifactVersion("VIVIN-Gms-universal-release-vc-invalid", foss = false))
     }
 }

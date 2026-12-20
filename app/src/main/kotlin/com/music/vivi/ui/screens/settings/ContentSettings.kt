@@ -799,6 +799,10 @@ fun ContentSettings(
 
         Spacer(modifier = Modifier.height(27.dp))
 
+        AiListSettings()
+
+        Spacer(modifier = Modifier.height(27.dp))
+
         ExpressiveSettingGroup(
             title = stringResource(R.string.artist_page_settings),
             items = listOf(

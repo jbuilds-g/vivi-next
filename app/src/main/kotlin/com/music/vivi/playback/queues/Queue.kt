@@ -6,6 +6,7 @@
 package com.music.vivi.playback.queues
 
 import androidx.media3.common.MediaItem
+import com.music.innertube.models.AiChannelFilter
 import com.music.vivi.extensions.metadata
 import com.music.vivi.models.MediaMetadata
 import com.music.innertube.pages.RadioChip
@@ -28,38 +29,35 @@ interface Queue {
         val mediaItemIndex: Int,
         val position: Long = 0L,
     ) {
-        fun filterExplicit(enabled: Boolean = true) =
-            if (enabled) {
-                copy(
-                    items = items.filterExplicit(),
-                )
-            } else {
-                this
+        private fun retain(visible: List<MediaItem>): Status {
+            if (visible.size == items.size) return this
+            val selected = items.getOrNull(mediaItemIndex)
+            val index = visible.indexOfFirst { it === selected }
+            // Keep the selected song and offset, or advance to the next eligible song.
+            val next = if (index >= 0) index else {
+                val kept = visible.toHashSet()
+                items.take(mediaItemIndex.coerceAtLeast(0)).count { it in kept }
+                    .takeIf { it < visible.size } ?: 0
             }
+            return copy(items = visible, mediaItemIndex = next, position = if (index >= 0) position else 0L)
+        }
 
-        fun filterVideoSongs(disableVideos: Boolean = false) =
-            if (disableVideos) {
-                copy(
-                    items = items.filterVideoSongs(true),
-                )
-            } else {
-                this
-            }
+        fun filterExplicit(enabled: Boolean = true) = retain(items.filterExplicit(enabled))
+
+        fun filterVideoSongs(disableVideos: Boolean = false) = retain(items.filterVideoSongs(disableVideos))
     }
 }
 
-fun List<MediaItem>.filterExplicit(enabled: Boolean = true) =
-    if (enabled) {
-        filterNot {
-            it.metadata?.explicit == true
-        }
-    } else {
-        this
+fun MediaMetadata.isAiBlocked(filter: AiChannelFilter? = AiChannelFilter.active.value) =
+    filter != null && artists.any { filter.matches(it.id, it.name) }
+
+fun List<MediaItem>.filterExplicit(enabled: Boolean = true): List<MediaItem> {
+    val filter = AiChannelFilter.active.value
+    if (!enabled && filter == null) return this
+    return filterNot { item ->
+        item.metadata?.let { (enabled && it.explicit) || it.isAiBlocked(filter) } == true
     }
+}
 
 fun List<MediaItem>.filterVideoSongs(disableVideos: Boolean = false) =
-    if (disableVideos) {
-        filterNot { it.metadata?.isVideoSong == true }
-    } else {
-        this
-    }
+    if (disableVideos) filterNot { it.metadata?.isVideoSong == true } else this

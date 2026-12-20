@@ -14,6 +14,9 @@ import com.music.vivi.db.MusicDatabase
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import com.music.vivi.extensions.filterAi
+import com.music.innertube.models.AiChannelFilter
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -36,6 +39,9 @@ constructor(
     val albumWithSongs =
         database
             .albumWithSongs(albumId)
+            .combine(AiChannelFilter.active) { album, ai ->
+                if (ai == null) album else album?.copy(songs = album.songs.filterAi(ai))
+            }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     var otherVersions = MutableStateFlow<List<AlbumItem>>(emptyList())
     var releasesForYou = MutableStateFlow<List<AlbumItem>>(emptyList())

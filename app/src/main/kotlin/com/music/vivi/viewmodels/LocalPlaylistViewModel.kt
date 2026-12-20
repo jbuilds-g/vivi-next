@@ -16,6 +16,8 @@ import com.music.vivi.constants.PlaylistSongSortTypeKey
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.PlaylistSong
 import com.music.vivi.extensions.reversed
+import com.music.vivi.extensions.blocks
+import com.music.innertube.models.AiChannelFilter
 import com.music.vivi.extensions.toEnum
 import com.music.vivi.utils.SyncUtils
 import com.music.vivi.utils.dataStore
@@ -50,7 +52,9 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.Lazily, null)
     val playlistSongs: StateFlow<List<PlaylistSong>> =
         combine(
-            database.playlistSongs(playlistId),
+            database.playlistSongs(playlistId).combine(AiChannelFilter.active) { songs, ai ->
+                if (ai == null) songs else songs.filterNot { it.song.artists.any(ai::blocks) }
+            },
             context.dataStore.data
                 .map {
                     Triple(

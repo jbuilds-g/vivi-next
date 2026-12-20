@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicLong
 internal const val FORK_REPOSITORY = "jbuilds-g/vivi-music"
 private const val ACTIONS_URL = "https://api.github.com/repos/$FORK_REPOSITORY/actions"
 private val stableTagPattern = Regex("v[0-9]+(?:\\.[0-9]+)*-[0-9]+")
-private val stableAssetPattern = Regex("Vivi-(?:Gms|Foss)-universal-release-vc[0-9]+\\.zip")
+private val stableAssetPattern = Regex("VIVIN-(?:Gms|Foss)-universal-release-vc[0-9]+\\.zip")
 private const val SIGNED_RUN_TITLE = "Signed Android release"
 private const val RECENT_RUN_LIMIT = 10
 private const val CATALOG_CACHE_MS = 5 * 60 * 1000L
@@ -81,7 +81,7 @@ internal fun isUpdateBuildRun(event: String, title: String): Boolean =
 
 internal fun updateArtifactVersion(name: String, foss: Boolean): Int? {
     val variant = if (foss) "Foss" else "Gms"
-    val prefix = "Vivi-$variant-universal-release-vc"
+    val prefix = "VIVIN-$variant-universal-release-vc"
     if (!name.startsWith(prefix)) return null
     return name.removePrefix(prefix).toIntOrNull()?.takeIf { it > 0 }
 }

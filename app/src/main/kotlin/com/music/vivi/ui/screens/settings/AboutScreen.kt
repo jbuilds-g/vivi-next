@@ -119,7 +119,7 @@ fun AboutScreen(navController: NavController, onBack: (() -> Unit)? = null) {
                 Material3SettingsItem(
                     leadingContent = { DeveloperAvatar("vivizzz007") },
                     title = { Text(stringResource(R.string.fork_about_upstream_developer)) },
-                    description = { Text(stringResource(R.string.developer_name)) },
+                    description = { Text(stringResource(R.string.vivin_original_developer_name)) },
                     onClick = { uriHandler.safeOpenUri(context, "https://github.com/vivizzz007") },
                     isExternalLink = true,
                 ),

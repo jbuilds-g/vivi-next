@@ -62,24 +62,24 @@ class CrashHandler private constructor(
 
         return buildString {
             appendLine("==================================================")
-            appendLine("             VIVIMUSIC CRASH REPORT               ")
+            appendLine("             VIVIN crash report               ")
             appendLine("==================================================")
             appendLine("Timestamp: ${LocalDateTime.now()}")
             appendLine("Thread: ${thread.name} (ID: ${thread.id})")
             appendLine("App Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Flavor: ${BuildConfig.FLAVOR}")
             appendLine()
-            appendLine("----------------- DEVICE & OS -----------------")
+            appendLine("----------------- Device and OS -----------------")
             appendLine("Manufacturer: ${Build.MANUFACTURER}")
             appendLine("Brand: ${Build.BRAND}")
             appendLine("Model: ${Build.MODEL} (${Build.DEVICE})")
             appendLine("Android Version: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             appendLine("Supported ABIs: ${Build.SUPPORTED_ABIS.joinToString(", ")}")
             appendLine()
-            appendLine("----------------- STACKTRACE -------------------")
+            appendLine("----------------- Stack trace -------------------")
             append(stackTrace)
             appendLine()
-            appendLine("================== END OF REPORT =================")
+            appendLine("================== End of report =================")
         }
     }
 

@@ -85,6 +85,7 @@ Configuration.Provider {
 
         // Install crash handler first
         CrashHandler.install(this)
+        applicationScope.launch(Dispatchers.IO) { com.music.vivi.utils.AiLists.observe(this@App) }
 
         // Initialize InnerTubeX stream extractor
         InnerTubeXPlayer.initialize(this)
