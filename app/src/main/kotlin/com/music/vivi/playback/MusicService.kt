@@ -54,7 +54,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR
@@ -3207,32 +3206,12 @@ class MusicService :
      * Extracts the HTTP response code from an error's cause chain.
      * Returns null if no HTTP response code is found.
      */
-    private fun getHttpResponse(error: PlaybackException): HttpDataSource.InvalidResponseCodeException? {
-        var cause: Throwable? = error.cause
-        while (cause != null) {
-            if (cause is HttpDataSource.InvalidResponseCodeException) return cause
-            cause = cause.cause
-        }
-        return null
-    }
-
-    private fun getHttpResponseCode(error: PlaybackException): Int? = getHttpResponse(error)?.responseCode
-
-    /**
-     * Checks if the error is caused by an expired/forbidden URL (HTTP 403).
-     * This typically happens when a YouTube stream URL expires.
-     */
-    private fun isExpiredUrlError(error: PlaybackException): Boolean {
-        val responseCode = getHttpResponseCode(error)
-        return responseCode == 403
-    }
-
     /**
      * Checks if the error is a Range Not Satisfiable error (HTTP 416).
      * This happens when cached data doesn't match the actual stream size.
      */
     private fun isRangeNotSatisfiableError(error: PlaybackException): Boolean {
-        val responseCode = getHttpResponseCode(error)
+        val responseCode = error.httpResponse()?.responseCode
         return responseCode == 416
     }
 
@@ -3263,7 +3242,7 @@ class MusicService :
 
     private fun isNetworkRelatedError(error: PlaybackException): Boolean {
         // Don't treat specific errors as network errors - they need special handling
-        if (isExpiredUrlError(error) || isRangeNotSatisfiableError(error) || isPageReloadError(error)) {
+        if (error.httpResponse()?.responseCode == 403 || isRangeNotSatisfiableError(error) || isPageReloadError(error)) {
             return false
         }
         return error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
@@ -3314,16 +3293,23 @@ class MusicService :
         Timber.tag(TAG).w(error, "Player error occurred for $mediaId: errorCode=${error.errorCode}, message=${error.message}")
         reportException(error)
 
-        // Check if this song has failed too many times
-        if (mediaId != null && hasExceededRetryLimit(mediaId)) {
-            Timber.tag(TAG).w("Song $mediaId has exceeded retry limit, skipping")
-            markSongAsFailed(mediaId)
+        val response = error.httpResponse()
+        val failure = classifyPlaybackFailure(
+            error, response?.responseCode, error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+        )
+        if (failure == PlaybackFailure.AGE_RESTRICTED || failure == PlaybackFailure.SIGN_IN ||
+            failure == PlaybackFailure.RATE_LIMITED
+        ) {
             handleFinalFailure()
             return
         }
 
         if (mediaId != null) {
-            val response = getHttpResponse(error)
+            if (hasExceededRetryLimit(mediaId)) {
+                markSongAsFailed(mediaId)
+                handleFinalFailure()
+                return
+            }
             val recovery = recoverSaavnStream(
                 saavnRecovery.get(), mediaId, failedClient, failedStream?.url,
                 response?.dataSpec?.uri?.toString(), response?.responseCode,
@@ -3331,9 +3317,6 @@ class MusicService :
             if (recovery != null) {
                 retryRejectedSaavn(recovery)
                 return
-            }
-            if (isNetworkConnected.value && !isNetworkRelatedError(error)) {
-                performAggressiveCacheClear(mediaId)
             }
         }
 
@@ -3357,17 +3340,17 @@ class MusicService :
             }
             isRangeNotSatisfiableError(error) -> {
                 Timber.tag(TAG).d("Range Not Satisfiable (416) detected, performing strict recovery")
-                handleRangeNotSatisfiableError(mediaId)
+                retryStreamAfterError(mediaId, restart = true)
                 return
             }
             isPageReloadError(error) -> {
                 Timber.tag(TAG).d("Page reload error detected, performing strict recovery")
-                handlePageReloadError(mediaId)
+                retryStreamAfterError(mediaId)
                 return
             }
-            isExpiredUrlError(error) -> {
-                Timber.tag(TAG).d("Expired URL (403) detected for $mediaId (client=$failedClient), refreshing stream URL")
-                handleExpiredUrlError(mediaId, failedClient)
+            response?.responseCode == 403 -> {
+                Timber.tag(TAG).d("Stream rejected (403) for $mediaId (client=$failedClient), refreshing stream URL")
+                handleRejectedStream(mediaId, failedClient)
                 return
             }
 
@@ -3382,7 +3365,7 @@ class MusicService :
         if (error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
             error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) {
             Timber.tag(TAG).d("IO error detected (${error.errorCode}), attempting recovery")
-            handleGenericIOError(mediaId)
+            retryStreamAfterError(mediaId)
             return
         }
 
@@ -3396,10 +3379,6 @@ class MusicService :
         }
     }
 
-    /**
-     * Performs aggressive cache clearing for a media item.
-     * Clears both player cache and download cache, plus URL cache.
-     */
     private fun retryRejectedSaavn(recovery: SaavnRecovery) {
         val current = player
         val item = current.currentMediaItem ?: return
@@ -3409,7 +3388,6 @@ class MusicService :
         retryJob = scope.launch {
             withContext(Dispatchers.IO) {
                 performAggressiveCacheClear(recovery.mediaId)
-                contentLengthCache.remove(recovery.mediaId)
             }
             if (player === current && current.currentMediaItem == item && current.currentMediaItemIndex == index &&
                 current.playbackState == STATE_IDLE
@@ -3422,8 +3400,8 @@ class MusicService :
     private fun performAggressiveCacheClear(mediaId: String) {
         Timber.tag(TAG).d("Performing aggressive cache clear for $mediaId")
 
-        // Clear URL cache
         songUrlCache.remove(mediaId)
+        contentLengthCache.remove(mediaId)
 
         // Clear player cache
         try {
@@ -3436,11 +3414,15 @@ class MusicService :
 
     }
 
-    fun retryCurrentStream() {
+    fun retryCurrentStream(resumePosition: Boolean = false) {
         cancelCrossfadeIfActive()
         val current = player
         val item = current.currentMediaItem ?: return
         val index = current.currentMediaItemIndex
+        val position = if (resumePosition && current.playerError?.httpResponse()?.responseCode != 416) {
+            current.currentPosition
+        } else 0L
+        resetRetryCount(item.mediaId)
 
         retryJob?.cancel()
         retryJob = scope.launch {
@@ -3449,7 +3431,7 @@ class MusicService :
             if (player !== current || current.currentMediaItem != item ||
                 current.currentMediaItemIndex != index || current.playbackState != STATE_IDLE
             ) return@launch
-            current.seekTo(0)
+            current.seekTo(position)
             current.prepare()
             current.play()
         }
@@ -3554,129 +3536,43 @@ class MusicService :
         }
     }
 
-    /**
-     * Handles Range Not Satisfiable (416) errors with strict recovery.
-     * This error occurs when cached data doesn't match the actual stream size.
-     */
-    private fun handleRangeNotSatisfiableError(mediaId: String?) {
-        if (mediaId == null) {
+    private fun retryStreamAfterError(mediaId: String?, restart: Boolean = false) {
+        val current = player
+        val item = current.currentMediaItem
+        if (mediaId == null || item == null || item.mediaId != mediaId) {
             handleFinalFailure()
             return
         }
 
+        val index = current.currentMediaItemIndex
         incrementRetryCount(mediaId)
-
         retryJob?.cancel()
         retryJob = scope.launch {
-            // Clear all caches aggressively
-            performAggressiveCacheClear(mediaId)
-
-            // Wait before retry
+            withContext(Dispatchers.IO) { performAggressiveCacheClear(mediaId) }
             delay(RETRY_DELAY_MS)
-
-            // Force re-prepare from position 0 to avoid range issues
-            val currentIndex = player.currentMediaItemIndex
-            player.seekTo(currentIndex, 0)
-            player.prepare()
-
-            Timber.tag(TAG).d("Retrying playback for $mediaId after 416 error (from position 0)")
+            // The listener can outlive a queue change or a crossfade swap.
+            if (!playerInitialized.value || player !== current || current.currentMediaItem != item ||
+                current.currentMediaItemIndex != index || current.playbackState != STATE_IDLE
+            ) return@launch
+            current.seekTo(index, if (restart) 0L else current.currentPosition)
+            current.prepare()
         }
     }
 
-    /**
-     * Handles "page needs to be reloaded" errors with strict recovery.
-     * This requires clearing decryption caches and getting fresh stream URLs.
-     */
-    private fun handlePageReloadError(mediaId: String?) {
+    private fun handleRejectedStream(mediaId: String?, failedStreamClient: String? = null) {
         if (mediaId == null) {
             handleFinalFailure()
             return
         }
 
-        incrementRetryCount(mediaId)
-
-        retryJob?.cancel()
-        retryJob = scope.launch {
-            Timber.tag(TAG).d("Handling page reload error for $mediaId")
-
-            // Clear all caches including decryption caches
-            performAggressiveCacheClear(mediaId)
-
-            // Short delay - the cipher JS is cached after the first attempt, 
-            // so the second attempt resolves quickly.
-            delay(RETRY_DELAY_MS)
-
-            // Re-prepare the player
-            val currentPosition = player.currentPosition
-            val currentIndex = player.currentMediaItemIndex
-            player.seekTo(currentIndex, currentPosition)
-            player.prepare()
-
-            Timber.tag(TAG).d("Retrying playback for $mediaId after page reload error")
-        }
-    }
-
-    /**
-     * Handles expired URL (403) errors by clearing caches and retrying.
-     */
-    private fun handleExpiredUrlError(mediaId: String?, failedStreamClient: String? = null) {
-        if (mediaId == null) {
-            handleFinalFailure()
-            return
-        }
-
-        incrementRetryCount(mediaId)
-
-        val client = failedStreamClient ?: songUrlCache[mediaId]?.clientName
-        client?.let { InnerTubeXPlayer.markStreamClientFailed(mediaId, it) }
-
-        // Clear the cached URL
-        songUrlCache.remove(mediaId)
-        Timber.tag(TAG).d("Cleared cached URL for $mediaId (client=$client)")
-
+        failedStreamClient?.let { InnerTubeXPlayer.markStreamClientFailed(mediaId, it) }
         scope.launch {
             if (InnerTubeXPlayer.refreshAfterStreamRejection()) {
                 Timber.tag(TAG).d("Player config refreshed after stream rejection")
             }
         }
 
-        retryJob?.cancel()
-        retryJob = scope.launch {
-            delay(RETRY_DELAY_MS)
-
-            // Seek to current position to force URL re-resolution
-            val currentPosition = player.currentPosition
-            val currentIndex = player.currentMediaItemIndex
-            player.seekTo(currentIndex, currentPosition)
-            player.prepare()
-
-            Timber.tag(TAG).d("Retrying playback for $mediaId after 403 error")
-        }
-    }
-
-    /**
-     * Handles generic IO errors with recovery attempt.
-     */
-    private fun handleGenericIOError(mediaId: String?) {
-        if (mediaId == null) {
-            handleFinalFailure()
-            return
-        }
-
-        incrementRetryCount(mediaId)
-
-        retryJob?.cancel()
-        retryJob = scope.launch {
-            performAggressiveCacheClear(mediaId)
-            delay(RETRY_DELAY_MS)
-
-            val currentPosition = player.currentPosition
-            val currentIndex = player.currentMediaItemIndex
-            player.seekTo(currentIndex, currentPosition)
-            player.prepare()
-
-            Timber.tag(TAG).d("Retrying playback for $mediaId after generic IO error")
-        }
+        retryStreamAfterError(mediaId)
     }
 
     /**

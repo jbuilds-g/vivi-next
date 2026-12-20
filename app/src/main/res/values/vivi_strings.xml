@@ -672,6 +672,11 @@
 
     <!-- Playback errors -->
     <string name="error_playback_failed">Playback failed</string>
+    <string name="playback_age_restricted">The music service requires age verification for this track.</string>
+    <string name="playback_sign_in">The music service requires you to sign in to play this track.</string>
+    <string name="playback_rate_limit">Too many requests. Wait a while before trying again.</string>
+    <string name="playback_server_error">The music service is having trouble. Try again in a moment.</string>
+    <string name="playback_http_error">The stream request failed. Tap Retry to request a fresh stream.</string>
     <string name="error_copied">Error info copied to clipboard</string>
     <string name="copy_error">Copy error</string>
     <string name="error_copy_hint">Copy error info to help developers debug the issue</string>

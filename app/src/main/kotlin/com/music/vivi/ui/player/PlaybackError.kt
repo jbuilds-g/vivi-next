@@ -31,34 +31,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.PlaybackException
 import com.music.vivi.R
+import com.music.vivi.playback.PlaybackFailure
+import com.music.vivi.playback.classifyPlaybackFailure
+import com.music.vivi.playback.httpResponse
+import com.music.vivi.playback.playbackCauses
 
 @Composable
 fun PlaybackError(
     error: PlaybackException,
     retry: () -> Unit,
 ) {
-    // Build detailed error info for debugging
-    val rawErrorMessage = error.cause?.cause?.message 
-        ?: error.cause?.message 
-        ?: error.message 
-        ?: stringResource(R.string.error_unknown)
-    
-    // Check if this is an age-restricted content error
-    // Age-restricted content typically returns 403 Forbidden or contains age-related messages
-    val isAgeRestricted = rawErrorMessage.contains("age", ignoreCase = true) ||
-            rawErrorMessage.contains("Sign in to confirm your age", ignoreCase = true) ||
-            rawErrorMessage.contains("LOGIN_REQUIRED", ignoreCase = true) ||
-            rawErrorMessage.contains("confirm your age", ignoreCase = true) ||
-            rawErrorMessage.contains("403", ignoreCase = true) ||
-            rawErrorMessage.contains("Response code: 403", ignoreCase = true) ||
-            error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
-    
-    val errorMessage = if (isAgeRestricted) {
-        "This app does not support playing age-restricted songs. We are working on fixing this issue."
-    } else {
-        rawErrorMessage
+    val status = error.httpResponse()?.responseCode
+    val failure = classifyPlaybackFailure(error, status, error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+    val errorMessage = when (failure) {
+        PlaybackFailure.AGE_RESTRICTED -> stringResource(R.string.playback_age_restricted)
+        PlaybackFailure.SIGN_IN -> stringResource(R.string.playback_sign_in)
+        PlaybackFailure.RATE_LIMITED -> stringResource(R.string.playback_rate_limit)
+        PlaybackFailure.SERVER -> stringResource(R.string.playback_server_error)
+        PlaybackFailure.HTTP -> stringResource(R.string.playback_http_error)
+        PlaybackFailure.OTHER -> error.playbackCauses().mapNotNull { it.message }.lastOrNull { it.isNotBlank() }
+            ?: stringResource(R.string.error_unknown)
     }
-    
+    val code = status?.let { "HTTP $it · ${error.errorCode}" }
+        ?: "${getErrorCodeName(error.errorCode)} (${error.errorCode})"
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -100,7 +96,7 @@ fun PlaybackError(
         
         // Error code
         Text(
-            text = "Code: ${getErrorCodeName(error.errorCode)} (${error.errorCode})",
+            text = code,
             style = MaterialTheme.typography.bodySmall.copy(
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp
