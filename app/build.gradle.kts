@@ -20,6 +20,7 @@ android {
     namespace = "com.music.vivi"
     compileSdk = 37
     ndkVersion = "27.0.12077973"
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("docs/privacy"))
 
     defaultConfig {
         applicationId = "com.vivi.vivimusic"

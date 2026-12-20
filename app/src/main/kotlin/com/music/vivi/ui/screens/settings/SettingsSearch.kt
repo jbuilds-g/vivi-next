@@ -343,4 +343,5 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.view_source_code, R.string.about, "settings/about", R.drawable.github),
     SettingSearchItem(R.string.fork_about_report_issue, R.string.about, "settings/about", R.drawable.info),
     SettingSearchItem(R.string.license, R.string.about, "settings/about", R.drawable.info),
+    SettingSearchItem(R.string.fork_about_font_license, R.string.about, "settings/about", R.drawable.info),
 )

@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -132,7 +134,7 @@ import com.music.vivi.vivimusic.updater.saveUpdateAvailableState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.URL
+import java.io.IOException
 import java.util.Locale
 
 private fun buildWavyRingPath(
@@ -168,6 +170,7 @@ private fun buildWavyRingPath(
     return path
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SetupWizardScreen(
     onFinished: () -> Unit,
@@ -211,23 +214,21 @@ fun SetupWizardScreen(
     var loadPrivacyFailed by remember { mutableStateOf(false) }
     var retryTrigger by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(retryTrigger) {
-        if (privacyText == null) {
+    val isPrivacyStep = currentStep == 2
+    LaunchedEffect(isPrivacyStep, retryTrigger) {
+        if (isPrivacyStep && privacyText == null) {
             isLoadingPrivacy = true
             loadPrivacyFailed = false
-            withContext(Dispatchers.IO) {
-                try {
-                    val url = URL("https://raw.githubusercontent.com/jbuilds-g/vivi-music/main/docs/privacy/PRIVACY.md")
-                    val fetched = url.openStream().bufferedReader().use { it.readText() }
-                    if (fetched.isNotBlank()) {
-                        privacyText = fetched
-                        loadPrivacyFailed = false
-                    }
-                } catch (_: Exception) {
-                    loadPrivacyFailed = true
-                } finally {
-                    isLoadingPrivacy = false
+            try {
+                val policy = withContext(Dispatchers.IO) {
+                    context.assets.open("PRIVACY.md").bufferedReader().use { it.readText() }
                 }
+                privacyText = policy.takeIf { it.isNotBlank() }
+                loadPrivacyFailed = privacyText == null
+            } catch (_: IOException) {
+                loadPrivacyFailed = true
+            } finally {
+                isLoadingPrivacy = false
             }
         }
     }
@@ -529,7 +530,10 @@ fun SetupWizardScreen(
 
                                 Spacer(Modifier.height(24.dp))
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
                                         color = MaterialTheme.colorScheme.secondaryContainer
@@ -542,17 +546,22 @@ fun SetupWizardScreen(
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )
                                     }
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer
-                                    ) {
-                                        Text(
-                                            text = "By Vividh P Ashokan",
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
+                                    listOf(
+                                        stringResource(R.string.setup_original_developer),
+                                        stringResource(R.string.setup_fork_developer),
+                                    ).forEach { credit ->
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        ) {
+                                            Text(
+                                                text = credit,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
                                     }
                                 }
 
@@ -828,13 +837,10 @@ fun SetupWizardScreen(
                 var hasScrolledToBottom by rememberSaveable { mutableStateOf(false) }
 
                 LaunchedEffect(privacyScrollState.value, privacyScrollState.maxValue, privacyText) {
-                    if (privacyText != null) {
-                        if (privacyScrollState.maxValue == 0 ||
-                            !privacyScrollState.canScrollForward ||
-                            privacyScrollState.value >= (privacyScrollState.maxValue - 40)
-                        ) {
-                            hasScrolledToBottom = true
-                        }
+                    if (privacyText != null && privacyScrollState.maxValue != Int.MAX_VALUE &&
+                        !privacyScrollState.canScrollForward
+                    ) {
+                        hasScrolledToBottom = true
                     }
                 }
 

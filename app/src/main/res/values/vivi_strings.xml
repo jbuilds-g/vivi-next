@@ -1385,6 +1385,8 @@
     <string name="fork_update_last_check">Last successful update check</string>
     <string name="fork_about_upstream_developer">Original lead developer</string>
     <string name="fork_about_developer">Fork developer</string>
+    <string name="setup_original_developer">Original by Vividh P Ashokan</string>
+    <string name="setup_fork_developer">Fork by jbuilds-g</string>
     <string name="fork_about_report_issue">Report an issue</string>
     <string name="fork_about_font_license">Google Sans Flex license</string>
     <string name="fork_update_download">Download update</string>

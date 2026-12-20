@@ -1,15 +1,13 @@
 # Privacy Policy & Terms of Service for ViviMusic
 
-*Last updated: November 2026*
-
-ViviMusic is an open-source, community-driven music client designed with a privacy-first architecture. This document explains how ViviMusic handles your data, your privacy rights, and the terms governing your use of the application.
+This build of ViviMusic is maintained by [jbuilds-g](https://github.com/jbuilds-g) and is based on [the original ViviMusic project](https://github.com/vivizzz007/vivi-music), led by Vividh P Ashokan. This policy applies to the fork. The [original project's policy](https://github.com/vivizzz007/vivi-music/blob/main/docs/privacy/PRIVACY.md) is available for reference.
 
 ---
 
 ## 1. Core Privacy Principles
 
 - **Zero Tracking**: ViviMusic contains no analytics, telemetry, user profiling, advertising SDKs, or third-party trackers.
-- **Local-Only Storage**: All your personal data—including playlists, listening history, search history, downloaded tracks, and app preferences—is stored exclusively on your device.
+- **Local Library Storage**: The app stores its local library, history, downloads, and preferences on your device. Signing in or enabling an integration can exchange relevant data with the service you choose.
 - **Direct Network Communication**: Streaming and metadata queries are sent directly from your device to official media servers. ViviMusic does not route your music streaming through intermediary proxy servers that collect or monitor your listening habits.
 
 ---
@@ -26,11 +24,12 @@ ViviMusic is an open-source, community-driven music client designed with a priva
 ### B. Network Communications
 When using ViviMusic, your device communicates with external endpoints strictly to provide application functionality:
 - **YouTube Music / Google Endpoints**: Retrieves audio streams, album art, search results, and metadata. These requests originate directly from your IP address to Google/YouTube servers.
-- **App Updates**: If "Automatic update check" is enabled, the app checks the public GitHub Releases API to notify you of newer versions.
+- **App Updates**: Automatic or manual update checks contact GitHub for this fork's releases or Actions builds, depending on the selected channel. Development downloads use Nightly Link to retrieve signed GitHub Actions archives.
+- **About and Changelog**: Opening About loads public developer avatars from GitHub. Opening Changelog retrieves release notes from the fork.
 - **Optional Integrations**:
   - **SponsorBlock**: If enabled, connects to the community SponsorBlock API to skip non-music segments.
   - **JioSaavn**: If enabled, streams audio and retrieves metadata directly from JioSaavn endpoints.
-  - **Discord RPC**: If enabled, broadcasts current playing track metadata to your local Discord client.
+  - **Discord Rich Presence**: If enabled, shares current track details with Discord to display your activity.
 
 None of these requests transmit your personal identifying information to ViviMusic developers.
 
@@ -55,7 +54,7 @@ ViviMusic requests only minimal system permissions required to operate:
 
 ## 5. Changes to This Policy
 
-Because ViviMusic is open-source, any updates to this policy will be committed directly to this file in the official repository. You can review revision histories publicly at any time.
+Setup displays the policy bundled with the installed build. You can review the current policy and its revision history in [the fork repository](https://github.com/jbuilds-g/vivi-music/blob/main/docs/privacy/PRIVACY.md).
 
 ---
 
@@ -63,4 +62,5 @@ Because ViviMusic is open-source, any updates to this policy will be committed d
 
 - **GitHub**: [GitHub](https://github.com/jbuilds-g/vivi-music)
 - **License**: [GNU GPL-3.0](https://github.com/jbuilds-g/vivi-music/blob/main/LICENSE)
-- **Author**: Vividh P Ashokan
+- **Original lead developer**: [Vividh P Ashokan](https://github.com/vivizzz007)
+- **Fork developer**: [jbuilds-g](https://github.com/jbuilds-g)
