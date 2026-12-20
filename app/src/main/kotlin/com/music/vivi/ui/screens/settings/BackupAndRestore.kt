@@ -104,6 +104,10 @@ fun BackupAndRestore(
                 viewModel.restore(context, uri)
             }
         }
+    val settingsLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.restore(context, uri, settingsOnly = true)
+        }
     val importPlaylistFromCsv =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
@@ -157,6 +161,7 @@ fun BackupAndRestore(
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.action_backup)) },
+                    description = { Text(stringResource(R.string.vivin_backup_scope)) },
                     searchKey = R.string.action_backup,
                     icon = painterResource(R.drawable.backup),
                     onClick = {
@@ -170,10 +175,20 @@ fun BackupAndRestore(
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.action_restore)) },
+                    description = { Text(stringResource(R.string.vivin_restore_scope)) },
                     searchKey = R.string.action_restore,
                     icon = painterResource(R.drawable.restore),
                     onClick = {
                         restoreLauncher.launch(arrayOf("application/octet-stream", "application/zip", "application/x-zip-compressed"))
+                    }
+                ),
+                Material3SettingsItem(
+                    title = { Text(stringResource(R.string.vivin_settings_only)) },
+                    searchKey = R.string.vivin_settings_only,
+                    description = { Text(stringResource(R.string.vivin_settings_only_desc)) },
+                    icon = painterResource(R.drawable.settings),
+                    onClick = {
+                        settingsLauncher.launch(arrayOf("application/octet-stream", "application/zip", "application/x-zip-compressed"))
                     }
                 )
             )

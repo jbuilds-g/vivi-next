@@ -58,19 +58,25 @@ class BackupRestoreViewModel @Inject constructor(
         }
     }
 
-    fun restore(context: Context, uri: Uri) =
-        restoreFromInputStream(context) { context.contentResolver.openInputStream(uri) }
+    fun restore(context: Context, uri: Uri, settingsOnly: Boolean = false) =
+        restoreFromInputStream(context, settingsOnly) { context.contentResolver.openInputStream(uri) }
 
     fun restoreFromFile(context: Context, file: java.io.File) =
         restoreFromInputStream(context) { file.inputStream() }
 
-    private fun restoreFromInputStream(context: Context, open: () -> java.io.InputStream?) =
+    private fun restoreFromInputStream(context: Context, settingsOnly: Boolean = false, open: () -> java.io.InputStream?) =
         viewModelScope.launch {
             try {
-                val settingsApplied = withContext(Dispatchers.IO) {
-                    requireNotNull(open()).use { LibraryBackup.restore(context, database, it) }
+                val result = withContext(Dispatchers.IO) {
+                    requireNotNull(open()).use { LibraryBackup.restore(context, database, it, settingsOnly) }
                 }
-                val message = if (settingsApplied) R.string.vivi_backup_restored else R.string.vivi_backup_settings_failed
+                val message = when (result) {
+                    LibraryBackup.Result.COMPLETE -> if (settingsOnly) R.string.vivin_settings_restored else R.string.vivin_full_restore
+                    LibraryBackup.Result.PARTIAL -> if (settingsOnly) R.string.vivin_settings_partial else R.string.vivin_partial_restore
+                    LibraryBackup.Result.LIBRARY_ONLY -> R.string.vivin_library_only
+                    LibraryBackup.Result.NO_SETTINGS -> R.string.vivin_no_settings
+                    LibraryBackup.Result.SETTINGS_FAILED -> if (settingsOnly) R.string.vivin_settings_failed else R.string.vivi_backup_settings_failed
+                }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             } catch (e: CancellationException) {
                 throw e

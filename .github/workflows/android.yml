@@ -61,7 +61,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavor: [Foss, Gms]
+        # Opt in only for migration builds that update the pre-rename fork.
+        flavor: &flavors ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/development' && contains(github.event.head_commit.message, '[migration-apk]') && '["Foss","Gms","MigrationGms","MigrationFoss"]' || '["Foss","Gms"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,6 +88,12 @@ jobs:
           FLAVOR: ${{ matrix.flavor }}
         run: |
           set -euo pipefail
+          if [[ "$FLAVOR" == Migration* ]]; then
+            FLAVOR="${FLAVOR#Migration}"
+            sed -i 's/applicationId = "com\.vivin\.vivinext"/applicationId = "com.vivi.vivimusic"/' app/build.gradle.kts
+            sed -i 's/com\.vivin\.vivinext/com.vivi.vivimusic/g' app/src/main/res/xml/shortcuts.xml
+            sed -i 's/>VIVIN</>Vivi Migration</' app/src/main/res/values/app_name.xml
+          fi
           bash gradlew ":app:assembleUniversal${FLAVOR}Release" \
             -PforkUnsignedRelease=true -PforkUpdateVersionCode="$FORK_UPDATE_VERSION_CODE" \
             --no-configuration-cache --console=plain --max-workers=4 -x lint
@@ -116,7 +123,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavor: [Foss, Gms]
+        flavor: *flavors
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -133,7 +140,12 @@ jobs:
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           mkdir aligned
           apk="unsigned/universal.apk"
-          "$analyzer" manifest application-id "$apk" | grep -Fx com.vivin.vivinext
+          package=com.vivin.vivinext
+          if [[ "$FLAVOR" == Migration* ]]; then
+            package=com.vivi.vivimusic
+            FLAVOR="${FLAVOR#Migration}"
+          fi
+          "$analyzer" manifest application-id "$apk" | grep -Fx "$package"
           "$analyzer" manifest version-code "$apk" | grep -Fx "$FORK_UPDATE_VERSION_CODE"
           "$analyzer" manifest debuggable "$apk" | grep -Fx false
           if [[ "$FLAVOR" == Gms ]]; then

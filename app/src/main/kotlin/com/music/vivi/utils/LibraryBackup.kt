@@ -3,13 +3,9 @@ package com.music.vivi.utils
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
-import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.music.vivi.constants.*
 import com.music.vivi.db.InternalDatabase
 import com.music.vivi.db.MusicDatabase
 import kotlinx.coroutines.CancellationException
@@ -58,10 +54,8 @@ internal object LibraryBackup {
             }
 
             val settings = stage.resolve(SETTINGS_FILE)
-            val portable = mutablePreferencesOf().apply { copyPortableFrom(context.dataStore.data.first()) }
-            if (portable.asMap().isNotEmpty()) {
-                withSettingsStore(settings) { it.updateData { portable } }
-            }
+            val portable = BackupPreferences.snapshot(context)
+            withSettingsStore(settings) { it.updateData { portable } }
             check(snapshot.length() in 1..MAX_DATABASE_BYTES)
             check(settings.length() <= MAX_SETTINGS_BYTES)
             ZipOutputStream(output.buffered()).use { zip ->
@@ -70,8 +64,14 @@ internal object LibraryBackup {
             }
         }
 
-    // A false result means the database committed but applying the preferences failed.
-    suspend fun restore(context: Context, database: MusicDatabase, input: InputStream): Boolean =
+    enum class Result { COMPLETE, PARTIAL, LIBRARY_ONLY, SETTINGS_FAILED, NO_SETTINGS }
+
+    suspend fun restore(
+        context: Context,
+        database: MusicDatabase,
+        input: InputStream,
+        settingsOnly: Boolean = false,
+    ): Result =
         withStage(context) { stage ->
             val archive = stage.resolve("import.zip")
             archive.outputStream().use { input.copyBounded(it, MAX_DATABASE_BYTES + 2 * MAX_SETTINGS_BYTES) }
@@ -83,58 +83,57 @@ internal object LibraryBackup {
                 require(entries.all { it.name == DATABASE_FILE || it.name == SETTINGS_FILE })
                 require(entries.count { it.name == DATABASE_FILE } == 1) { "Expected one database in backup" }
                 require(entries.count { it.name == SETTINGS_FILE } <= 1) { "Duplicate settings entry" }
-                zip.extract(DATABASE_FILE, snapshot, MAX_DATABASE_BYTES)
+                if (!settingsOnly) zip.extract(DATABASE_FILE, snapshot, MAX_DATABASE_BYTES)
                 if (zip.getEntry(SETTINGS_FILE) != null) zip.extract(SETTINGS_FILE, settings, MAX_SETTINGS_BYTES)
             }
             val portable = if (settings.isFile) {
-                withSettingsStore(settings) { store ->
-                    mutablePreferencesOf().apply { copyPortableFrom(store.data.first()) }
-                }
-            } else {
-                mutablePreferencesOf()
-            }
+                withSettingsStore(settings) { it.data.first() }
+            } else null
 
-            val job = coroutineContext[Job]
-            val incoming = InternalDatabase.openBackup(context, snapshot.absolutePath)
-            try {
-                val source = incoming.openHelper.writableDatabase
-                source.query("PRAGMA integrity_check").use {
-                    require(it.moveToFirst() && it.getString(0) == "ok") { "Damaged backup database" }
-                }
-                database.runInTransaction {
-                    val target = database.openHelper.writableDatabase
-                    val tables = target.libraryTables()
-                    require(tables.toSet() == source.libraryTables().toSet()) { "Incompatible backup tables" }
-                    target.execSQL("PRAGMA defer_foreign_keys=ON")
-                    // Defer constraints and remove children first so cascades cannot remove restored rows.
-                    val ordered = target.parentsFirst(tables)
-                    for (table in ordered.asReversed()) target.execSQL("DELETE FROM ${quote(table)}")
-                    for (table in ordered) {
-                        job?.ensureActive()
-                        target.copyRowsFrom(source, table, job)
-                    }
-                    target.query("PRAGMA foreign_key_check").use {
-                        require(!it.moveToFirst()) { "Invalid relationships in backup database" }
-                    }
-                    job?.ensureActive()
-                }
-            } finally {
-                incoming.close()
+            if (!settingsOnly) restoreDatabase(context, database, snapshot)
+            if (portable == null || portable.asMap().isEmpty()) {
+                return@withStage if (settingsOnly) Result.NO_SETTINGS else Result.LIBRARY_ONLY
             }
             try {
-                withContext(NonCancellable) {
-                    if (portable.asMap().isNotEmpty()) {
-                        context.dataStore.edit { it.copyPortableFrom(portable) }
-                    }
-                }
-                true
+                withContext(NonCancellable) { BackupPreferences.apply(context, portable) }
+                if (BackupPreferences.complete(portable)) Result.COMPLETE else Result.PARTIAL
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 reportException(e)
-                false
+                Result.SETTINGS_FAILED
             }
         }
+
+    private suspend fun restoreDatabase(context: Context, database: MusicDatabase, snapshot: File) {
+        val job = coroutineContext[Job]
+        val incoming = InternalDatabase.openBackup(context, snapshot.absolutePath)
+        try {
+            val source = incoming.openHelper.writableDatabase
+            source.query("PRAGMA integrity_check").use {
+                require(it.moveToFirst() && it.getString(0) == "ok") { "Damaged backup database" }
+            }
+            database.runInTransaction {
+                val target = database.openHelper.writableDatabase
+                val tables = target.libraryTables()
+                require(tables.toSet() == source.libraryTables().toSet()) { "Incompatible backup tables" }
+                target.execSQL("PRAGMA defer_foreign_keys=ON")
+                // Defer constraints and remove children first so cascades cannot remove restored rows.
+                val ordered = target.parentsFirst(tables)
+                for (table in ordered.asReversed()) target.execSQL("DELETE FROM ${quote(table)}")
+                for (table in ordered) {
+                    job?.ensureActive()
+                    target.copyRowsFrom(source, table, job)
+                }
+                target.query("PRAGMA foreign_key_check").use {
+                    require(!it.moveToFirst()) { "Invalid relationships in backup database" }
+                }
+                job?.ensureActive()
+            }
+        } finally {
+            incoming.close()
+        }
+    }
 
     private suspend fun <T> withStage(context: Context, block: suspend (File) -> T): T =
         withContext(Dispatchers.IO) {
@@ -161,35 +160,6 @@ internal object LibraryBackup {
             block(store)
         } finally {
             withContext(NonCancellable) { job.cancelAndJoin() }
-        }
-    }
-
-    private fun MutablePreferences.copyPortableFrom(source: Preferences) {
-        copyKeys(
-            source, AppLanguageKey, ContentLanguageKey, ContentCountryKey, DarkModeKey, SelectedFontKey,
-            AudioQualityKey, CrossfadeCurveKey, LyricsAnimationStyleKey, SongSortTypeKey,
-            PlaylistSongSortTypeKey, ArtistSortTypeKey, AlbumSortTypeKey,
-        )
-        copyKeys(source, SelectedThemeColorKey, PlaybackPitchKey)
-        copyKeys(source, CrossfadeDurationKey, PlaybackTempoKey)
-        copyKeys(
-            source, DynamicThemeKey, EnableHighRefreshRateKey, HideExplicitKey, HideVideoSongsKey,
-            CrossfadeEnabledKey, SmartCrossfadeKey, CrossfadeGaplessKey, CrossfadeManualSkipKey,
-            SkipSilenceKey, SkipSilenceInstantKey, LyricsRomanizeKey, LyricsRomanizeAllKey,
-            LyricsRomanizeAsMainKey, LyricsPrioritizeSyncAccuracyKey, SongSortDescendingKey,
-            PlaylistSongSortDescendingKey, ArtistSortDescendingKey, AlbumSortDescendingKey,
-        )
-    }
-
-    private inline fun <reified T : Any> MutablePreferences.copyKeys(
-        source: Preferences,
-        vararg keys: Preferences.Key<T>,
-    ) {
-        val values = source.asMap()
-        for (key in keys) {
-            val value = values[key] ?: continue
-            require(value is T) { "Invalid type for backup setting ${key.name}" }
-            this[key] = value
         }
     }
 
