@@ -13,14 +13,19 @@ class AiChannelFilter(
         val size get() = ids.size + handles.size
 
         init {
+            var expected: Int? = null
+            var entries = 0
             for (line in lines) {
                 val entry = line.trim()
+                if (entry.startsWith("@") || entry.startsWith("UC")) entries++
                 when {
+                    entry.startsWith("! Total Channels:") -> expected = entry.substringAfter(":").trim().toIntOrNull()
                     entry.startsWith("@") -> normalize(entry).takeIf { it.isNotEmpty() }?.let(handles::add)
                     entry.startsWith("UC") && entry.length == 24 -> ids.add(entry)
                 }
             }
             require(size > 0) { "No AiSList channels" }
+            require(expected == null || expected == entries) { "Incomplete AiSList download" }
         }
 
         fun contains(id: String?, handle: String) = (id != null && id in ids) || handle in handles

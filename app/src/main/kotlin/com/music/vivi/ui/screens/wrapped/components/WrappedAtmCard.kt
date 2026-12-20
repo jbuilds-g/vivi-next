@@ -117,7 +117,7 @@ fun WrappedAtmCard(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.wrapped_intro_title),
+                            text = stringResource(R.string.app_name),
                             fontFamily = GoogleSansFlexFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,

@@ -13,7 +13,8 @@ import com.music.innertube.YouTube
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.YTItem
-import com.music.innertube.models.filterExplicit
+import com.music.innertube.models.AiChannelFilter
+import kotlinx.coroutines.flow.combine
 import com.music.innertube.models.filterVideoSongs
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.db.MusicDatabase
@@ -41,7 +42,10 @@ class OnlinePlaylistViewModel @Inject constructor(
     private val playlistId = savedStateHandle.get<String>("playlistId")!!
 
     val playlist = MutableStateFlow<PlaylistItem?>(null)
-    val playlistSongs = MutableStateFlow<List<SongItem>>(emptyList())
+    private val allSongs = MutableStateFlow<List<SongItem>>(emptyList())
+    val playlistSongs = allSongs.combine(AiChannelFilter.active) { songs, filter ->
+        if (filter == null) songs else songs.filterNot(filter::matches)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val relatedItems = MutableStateFlow<List<YTItem>>(emptyList())
     val relatedTitle = MutableStateFlow<String?>(null)
 
@@ -76,7 +80,7 @@ class OnlinePlaylistViewModel @Inject constructor(
             YouTube.playlist(playlistId)
                 .onSuccess { playlistPage ->
                     playlist.value = playlistPage.playlist
-                    playlistSongs.value = applySongFilters(playlistPage.songs)
+                    allSongs.value = applySongFilters(playlistPage.songs)
                     relatedItems.value = playlistPage.related ?: emptyList()
                     relatedTitle.value = playlistPage.relatedTitle
                     continuation = playlistPage.songsContinuation
@@ -106,9 +110,9 @@ class OnlinePlaylistViewModel @Inject constructor(
 
                 YouTube.playlistContinuation(currentProactiveToken)
                     .onSuccess { playlistContinuationPage ->
-                        val currentSongs = playlistSongs.value.toMutableList()
+                        val currentSongs = allSongs.value.toMutableList()
                         currentSongs.addAll(playlistContinuationPage.songs)
-                        playlistSongs.value = applySongFilters(currentSongs)
+                        allSongs.value = applySongFilters(currentSongs)
                         currentProactiveToken = playlistContinuationPage.continuation
                         // Update the class-level continuation for manual loadMore if needed
                         this@OnlinePlaylistViewModel.continuation = currentProactiveToken 
@@ -132,9 +136,9 @@ class OnlinePlaylistViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             YouTube.playlistContinuation(tokenForManualLoad)
                 .onSuccess { playlistContinuationPage ->
-                    val currentSongs = playlistSongs.value.toMutableList()
+                    val currentSongs = allSongs.value.toMutableList()
                     currentSongs.addAll(playlistContinuationPage.songs)
-                    playlistSongs.value = applySongFilters(currentSongs)
+                    allSongs.value = applySongFilters(currentSongs)
                     continuation = playlistContinuationPage.continuation
                 }.onFailure { throwable ->
                     reportException(throwable)
@@ -157,7 +161,6 @@ class OnlinePlaylistViewModel @Inject constructor(
         val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
         return songs
             .distinctBy { it.id }
-            .filterExplicit(false)
             .filterVideoSongs(hideVideoSongs)
     }
 

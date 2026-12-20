@@ -444,7 +444,7 @@ fun SetupWizardScreen(
                                         append(stringResource(R.string.setup_welcome_title))
                                         append("\n")
                                         withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-                                            append(stringResource(R.string.setup_welcome_app_name))
+                                            append(stringResource(R.string.app_name))
                                         }
                                     },
                                     fontSize = 44.sp,

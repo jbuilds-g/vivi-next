@@ -322,8 +322,8 @@ object DiagnosticLogCollector {
         content: String
     ): String? {
         val targetRelativePaths = listOf(
-            "Download/vivimusic/$subfolder",
-            "Download/vivimusic"
+            "Download/VIVIN/$subfolder",
+            "Download/VIVIN"
         )
         var savedPath: String? = null
 
@@ -357,8 +357,8 @@ object DiagnosticLogCollector {
         try {
             val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             val subDirs = listOf(
-                File(downloadsDir, "vivimusic/$subfolder"),
-                File(downloadsDir, "vivimusic")
+                File(downloadsDir, "VIVIN/$subfolder"),
+                File(downloadsDir, "VIVIN")
             )
             for (dir in subDirs) {
                 try {

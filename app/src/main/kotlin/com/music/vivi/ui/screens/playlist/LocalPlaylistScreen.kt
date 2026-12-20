@@ -442,7 +442,9 @@ fun LocalPlaylistScreen(
 
     LaunchedEffect(reorderableState.isAnyItemDragging) {
         if (!reorderableState.isAnyItemDragging) {
-            dragInfo?.let { (from, to) ->
+            dragInfo?.let { (start, end) ->
+                val from = songs.getOrNull(start)?.map?.position ?: return@let
+                val to = songs.getOrNull(end)?.map?.position ?: return@let
                 database.transaction {
                     move(viewModel.playlistId, from, to)
                 }

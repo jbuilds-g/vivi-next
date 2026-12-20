@@ -59,7 +59,7 @@ class DiscordRPC(
         }
         if (button2Visible) {
             val resolvedText = resolveVariables(
-                button2Text.ifEmpty { "Visit vivimusic" },
+                button2Text.ifEmpty { "Visit VIVIN" },
                 song
             )
             buttonsList.add(resolvedText to "https://github.com/jbuilds-g/vivi-music")

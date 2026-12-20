@@ -28,6 +28,8 @@ import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import com.music.innertube.models.AiChannelFilter
 import kotlinx.coroutines.launch
 import java.net.URLDecoder
 import javax.inject.Inject
@@ -52,7 +54,13 @@ constructor(
 
     init {
         viewModelScope.launch {
-            filter.collect { filter ->
+            var applied = AiChannelFilter.active.value
+            filter.combine(AiChannelFilter.active) { choice, ai -> choice to ai }.collect { (filter, ai) ->
+                if (applied !== ai) {
+                    summaryPage = null
+                    viewStateMap.clear()
+                    applied = ai
+                }
                 if (filter == null) {
                     if (summaryPage == null) {
                         YouTube

@@ -25,6 +25,28 @@ class AiChannelFilterTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun rejectPartialList() {
+        Channels(sequenceOf("! Total Channels: 2", "@first"))
+    }
+
+    @Test fun explicitAndAiSettingsAreIndependent() {
+        val song = SongItem("song", "Title", listOf(Artist("Synth Unit", null)), thumbnail = "")
+        val other = song.copy(id = "other", artists = emptyList(), explicit = true)
+        val songs = listOf(song, other)
+        val previous = AiChannelFilter.active.value
+        try {
+            AiChannelFilter.active.value = AiChannelFilter(main)
+            assertTrue(songs.filterExplicit(false) == listOf(other))
+            assertTrue(songs.filterExplicit(true).isEmpty())
+            AiChannelFilter.active.value = null
+            assertTrue(songs.filterExplicit(false) === songs)
+            assertTrue(songs.filterExplicit(true) == listOf(song))
+        } finally {
+            AiChannelFilter.active.value = previous
+        }
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun rejectInvalidDownload() {
         Channels(sequenceOf("<html>error</html>", "! no entries"))
     }

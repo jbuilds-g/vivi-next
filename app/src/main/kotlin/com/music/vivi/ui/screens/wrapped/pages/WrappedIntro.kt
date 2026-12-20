@@ -152,7 +152,7 @@ fun WrappedIntro(onNext: () -> Unit) {
                 enter = fadeIn(tween(700, delayMillis = 240)) + slideInVertically(tween(700, delayMillis = 240)) { 24 }
             ) {
                 AutoResizingText(
-                    text = stringResource(id = R.string.wrapped_intro_title),
+                    text = stringResource(id = R.string.app_name),
                     style = TextStyle(
                         fontFamily = GoogleSansFlexFontFamily,
                         fontWeight = FontWeight.Bold,
