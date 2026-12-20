@@ -774,6 +774,7 @@ fun HomeScreen(
         ) {
             val horizontalLazyGridItemWidthFactor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
             val horizontalLazyGridItemWidth = maxWidth * horizontalLazyGridItemWidthFactor
+            val dailyDiscoverCardWidth = minOf(336.dp, (maxWidth - 32.dp).coerceAtLeast(1.dp))
             val quickPicksSnapLayoutInfoProvider = remember(quickPicksLazyGridState) {
                 SnapLayoutInfoProvider(
                     lazyGridState = quickPicksLazyGridState,
@@ -1345,7 +1346,7 @@ fun HomeScreen(
                                         val carouselState = rememberCarouselState { discoverList.size }
                                         HorizontalUncontainedCarousel(
                                             state = carouselState,
-                                            itemWidth = minOf(336.dp, (maxWidth - 32.dp).coerceAtLeast(1.dp)),
+                                            itemWidth = dailyDiscoverCardWidth,
                                             itemSpacing = 12.dp,
                                             contentPadding = PaddingValues(horizontal = 16.dp),
                                             modifier = Modifier

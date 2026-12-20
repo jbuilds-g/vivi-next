@@ -165,7 +165,11 @@ internal class PlaybackArtworkTransition(
                     val fraction = sheet.progress
                     val height = start.height + (end.height - start.height) * fraction
                     val width = start.width + (end.width - start.width) * fraction
-                    if (height > 0f) clipRect(right = width * size.height / height) { drawContent() }
+                    if (height > 0f) {
+                        clipRect(right = width * size.height / height) {
+                            this@drawWithContent.drawContent()
+                        }
+                    }
                 }
         )
     }
