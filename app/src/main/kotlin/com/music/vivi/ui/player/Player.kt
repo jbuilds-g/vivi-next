@@ -1989,24 +1989,25 @@ fun BottomSheetPlayer(
 
         val sliderContent: @Composable () -> Unit = {
             val effectiveSliderStyle = if (!useNewPlayerDesign) SliderStyle.THIN else sliderStyle
+            val seekRangeEnd = duration.coerceAtLeast(0L).toFloat()
             when (effectiveSliderStyle) {
                 SliderStyle.DEFAULT -> {
-                    val sliderRangeEnd = if (duration == C.TIME_UNSET) 0f else duration.toFloat()
-                    val defaultSliderState = remember(sliderRangeEnd) {
+                    val defaultSliderState = remember(seekRangeEnd) {
                         SliderState(
-                            value = (sliderPosition ?: effectivePosition).toFloat().coerceIn(0f, sliderRangeEnd),
-                            valueRange = 0f..sliderRangeEnd,
+                            value = (sliderPosition ?: effectivePosition).toFloat().coerceIn(0f, seekRangeEnd),
+                            trackRange = 0f..seekRangeEnd,
                         )
                     }
-                    LaunchedEffect(effectivePosition, sliderPosition, sliderRangeEnd) {
+                    LaunchedEffect(effectivePosition, sliderPosition, seekRangeEnd) {
                         if (sliderPosition == null) {
-                            defaultSliderState.value = effectivePosition.toFloat().coerceIn(0f, sliderRangeEnd)
+                            defaultSliderState.value = effectivePosition.toFloat().coerceIn(0f, seekRangeEnd)
                         }
                     }
                     Slider(
                         state = defaultSliderState,
                         onValueChange = {
                             if (!isListenTogetherGuest) {
+                                defaultSliderState.value = it
                                 sliderPosition = it.toLong()
                             }
                         },
@@ -2116,22 +2117,22 @@ fun BottomSheetPlayer(
                         label = "trackHeight"
                     )
 
-                    val slimRangeEnd = if (duration == C.TIME_UNSET) 0f else duration.toFloat()
-                    val slimSliderState = remember(slimRangeEnd) {
+                    val slimSliderState = remember(seekRangeEnd) {
                         SliderState(
-                            value = (sliderPosition ?: effectivePosition).toFloat().coerceIn(0f, slimRangeEnd),
-                            valueRange = 0f..slimRangeEnd,
+                            value = (sliderPosition ?: effectivePosition).toFloat().coerceIn(0f, seekRangeEnd),
+                            trackRange = 0f..seekRangeEnd,
                         )
                     }
-                    LaunchedEffect(effectivePosition, sliderPosition, slimRangeEnd) {
+                    LaunchedEffect(effectivePosition, sliderPosition, seekRangeEnd) {
                         if (sliderPosition == null) {
-                            slimSliderState.value = effectivePosition.toFloat().coerceIn(0f, slimRangeEnd)
+                            slimSliderState.value = effectivePosition.toFloat().coerceIn(0f, seekRangeEnd)
                         }
                     }
                     Slider(
                         state = slimSliderState,
                         onValueChange = {
                             if (!isListenTogetherGuest) {
+                                slimSliderState.value = it
                                 sliderPosition = it.toLong()
                             }
                         },
