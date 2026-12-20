@@ -8,7 +8,8 @@ package com.music.vivi.ui.menu
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
@@ -88,9 +89,8 @@ fun LocalPlaylistMenu(
             title = { Text(stringResource(R.string.downloading)) },
             description = { Text(stringResource(R.string.download_in_progress_desc)) },
             icon = {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp
+                CircularWavyProgressIndicator(
+                    modifier = Modifier.size(24.dp)
                 )
             },
             onClick = {
@@ -328,9 +328,8 @@ fun AutoPlaylistMenu(
             title = { Text(stringResource(R.string.downloading)) },
             description = { Text(stringResource(R.string.download_in_progress_desc)) },
             icon = {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp
+                CircularWavyProgressIndicator(
+                    modifier = Modifier.size(24.dp)
                 )
             },
             onClick = {
@@ -485,9 +484,8 @@ fun TopPlaylistMenu(
             title = { Text(stringResource(R.string.downloading)) },
             description = { Text(stringResource(R.string.download_in_progress_desc)) },
             icon = {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp
+                CircularWavyProgressIndicator(
+                    modifier = Modifier.size(24.dp)
                 )
             },
             onClick = {
@@ -567,9 +565,8 @@ fun CachePlaylistMenu(
             title = { Text(stringResource(R.string.downloading)) },
             description = { Text(stringResource(R.string.download_in_progress_desc)) },
             icon = {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp
+                CircularWavyProgressIndicator(
+                    modifier = Modifier.size(24.dp)
                 )
             },
             onClick = {

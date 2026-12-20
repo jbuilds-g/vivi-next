@@ -135,6 +135,7 @@ import com.music.vivi.playback.CastConnectionHandler
 import com.music.vivi.playback.PlayerConnection
 import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.theme.PlayerColorExtractor
+import com.music.vivi.ui.theme.rememberReducedMotion
 import com.music.vivi.ui.utils.resize
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
 import com.music.vivi.utils.rememberEnumPreference
@@ -1135,16 +1136,21 @@ internal fun MiniPlayerBackgroundLayer(
         }
         PlayerBackgroundStyle.GLOW_ANIMATED -> {
             if (gradientColors.isNotEmpty()) {
-                val infiniteTransition = rememberInfiniteTransition(label = "GlowAnimation")
-                val progress = infiniteTransition.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(20000, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart
-                    ),
-                    label = "glowProgress"
-                )
+                val reducedMotion = rememberReducedMotion()
+                val progress = if (reducedMotion) {
+                    remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                } else {
+                    val infiniteTransition = rememberInfiniteTransition(label = "GlowAnimation")
+                    infiniteTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(20000, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart
+                        ),
+                        label = "glowProgress"
+                    )
+                }
 
                 val colors = gradientColors
                 Box(

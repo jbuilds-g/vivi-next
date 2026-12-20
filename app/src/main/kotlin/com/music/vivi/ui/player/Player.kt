@@ -133,6 +133,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.produceState
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -1624,7 +1625,7 @@ fun BottomSheetPlayer(
                     ) { title ->
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleLargeEmphasized,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1990,9 +1991,20 @@ fun BottomSheetPlayer(
             val effectiveSliderStyle = if (!useNewPlayerDesign) SliderStyle.THIN else sliderStyle
             when (effectiveSliderStyle) {
                 SliderStyle.DEFAULT -> {
+                    val sliderRangeEnd = if (duration == C.TIME_UNSET) 0f else duration.toFloat()
+                    val defaultSliderState = remember(sliderRangeEnd) {
+                        SliderState(
+                            value = (sliderPosition ?: effectivePosition).toFloat().coerceIn(0f, sliderRangeEnd),
+                            valueRange = 0f..sliderRangeEnd,
+                        )
+                    }
+                    LaunchedEffect(effectivePosition, sliderPosition, sliderRangeEnd) {
+                        if (sliderPosition == null) {
+                            defaultSliderState.value = effectivePosition.toFloat().coerceIn(0f, sliderRangeEnd)
+                        }
+                    }
                     Slider(
-                        value = (sliderPosition ?: effectivePosition).toFloat(),
-                        valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
+                        state = defaultSliderState,
                         onValueChange = {
                             if (!isListenTogetherGuest) {
                                 sliderPosition = it.toLong()
@@ -2104,9 +2116,20 @@ fun BottomSheetPlayer(
                         label = "trackHeight"
                     )
 
+                    val slimRangeEnd = if (duration == C.TIME_UNSET) 0f else duration.toFloat()
+                    val slimSliderState = remember(slimRangeEnd) {
+                        SliderState(
+                            value = (sliderPosition ?: effectivePosition).toFloat().coerceIn(0f, slimRangeEnd),
+                            valueRange = 0f..slimRangeEnd,
+                        )
+                    }
+                    LaunchedEffect(effectivePosition, sliderPosition, slimRangeEnd) {
+                        if (sliderPosition == null) {
+                            slimSliderState.value = effectivePosition.toFloat().coerceIn(0f, slimRangeEnd)
+                        }
+                    }
                     Slider(
-                        value = (sliderPosition ?: effectivePosition).toFloat(),
-                        valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
+                        state = slimSliderState,
                         onValueChange = {
                             if (!isListenTogetherGuest) {
                                 sliderPosition = it.toLong()
@@ -4794,7 +4817,7 @@ fun InlineQueueView(
                         text = stringResource(R.string.sleep_timer),
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
                     )
                 }
             },

@@ -65,7 +65,7 @@ inline fun <reified T : Enum<T>> SortDropdownMenu(
     Box(modifier = modifier) {
         androidx.compose.material3.IconButton(
             onClick = { menuExpanded = true },
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 painter = painterResource(R.drawable.more_vert),

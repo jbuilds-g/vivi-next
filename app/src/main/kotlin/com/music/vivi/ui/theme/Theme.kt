@@ -114,7 +114,12 @@ fun Bitmap.extractGradientColors(): List<Color> {
 fun ColorScheme.pureBlack(apply: Boolean) =
     if (apply) copy(
         surface = Color.Black,
-        background = Color.Black
+        background = Color.Black,
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF0A0A0A),
+        surfaceContainer = Color(0xFF101010),
+        surfaceContainerHigh = Color(0xFF161616),
+        surfaceContainerHighest = Color(0xFF1C1C1C),
     ) else this
 
 val ColorSaver = object : Saver<Color, Int> {

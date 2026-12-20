@@ -32,6 +32,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import com.music.vivi.ui.theme.rememberReducedMotion
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -66,8 +72,9 @@ fun WavySlider(
     
     val displayValue = if (isDragging) dragValue else normalizedValue
     
+    val reducedMotion = rememberReducedMotion()
     val animatedAmplitude by animateFloatAsState(
-        targetValue = if (isPlaying) 1f else 0f,
+        targetValue = if (isPlaying && !reducedMotion) 1f else 0f,
         animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
         label = "amplitude"
     )
@@ -82,6 +89,23 @@ fun WavySlider(
     val baseModifier = modifier
         .fillMaxWidth()
         .height(containerHeight)
+        .semantics(mergeDescendants = true) {
+            progressBarRangeInfo = ProgressBarRangeInfo(
+                current = displayValue,
+                range = 0f..1f
+            )
+            if (enabled) {
+                setProgress { target ->
+                    val clamped = target.coerceIn(0f, 1f)
+                    val mapped = valueRange.start + clamped * (valueRange.endInclusive - valueRange.start)
+                    onValueChange(mapped)
+                    onValueChangeFinished?.invoke()
+                    true
+                }
+            } else {
+                disabled()
+            }
+        }
 
     val interactiveModifier = if (enabled) {
         baseModifier
