@@ -57,13 +57,8 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import com.music.vivi.constants.LastSeenStarPromptVersionKey
-import com.music.vivi.constants.HasStarredRepoKey
-import com.music.vivi.ui.component.ActionPromptDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -239,9 +234,7 @@ import timber.log.Timber
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
-import com.music.vivi.github.GitHubViewModel
 import javax.inject.Inject
-import androidx.activity.viewModels
 import androidx.compose.material3.LocalContentColor
 
 @Suppress("DEPRECATION", "ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
@@ -264,7 +257,6 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var listenTogetherManager: com.music.vivi.listentogether.ListenTogetherManager
 
-    private val gitHubViewModel: GitHubViewModel by viewModels()
 
     private lateinit var navController: NavHostController
     private var pendingIntent: Intent? = null
@@ -494,10 +486,6 @@ class MainActivity : ComponentActivity() {
         val initialSetupCompleted = remember { dataStore.get(SetupWizardCompletedKey, false) }
         val (isSetupCompleted, onSetupCompletedChange) = rememberPreference(SetupWizardCompletedKey, defaultValue = initialSetupCompleted)
 
-        val (lastSeenStarPromptVersion, setLastSeenStarPromptVersion) = rememberPreference(LastSeenStarPromptVersionKey, "")
-        val (hasStarredRepo) = rememberPreference(HasStarredRepoKey, false)
-        val uriHandler = LocalUriHandler.current
-        val currentVersion = BuildConfig.VERSION_NAME
 
 
         val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -560,14 +548,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        val gitHubViewModel: GitHubViewModel = hiltViewModel()
-        val isStarred by gitHubViewModel.isStarred.collectAsState()
-        val showThankYouDialog by gitHubViewModel.showThankYouDialog.collectAsState()
-
-        LaunchedEffect(Unit) {
-            gitHubViewModel.checkStarStatus(this@MainActivity)
-        }
-
         val (densityScale) = rememberPreference(DensityScaleKey, defaultValue = 1.0f)
         val (enableLandscapeScaling) = rememberPreference(EnableLandscapeScalingKey, defaultValue = true)
         val systemDensity = LocalDensity.current
@@ -595,102 +575,6 @@ class MainActivity : ComponentActivity() {
             pureBlack = pureBlack,
             themeColor = themeColor,
         ) {
-            if (isSetupCompleted && lastSeenStarPromptVersion.isNotEmpty() && lastSeenStarPromptVersion != currentVersion && !hasStarredRepo && !isStarred) {
-                ActionPromptDialog(
-                    title = "Support ViviMusic \u2B50",
-                    onDismiss = { setLastSeenStarPromptVersion(currentVersion) },
-                    onConfirm = {
-                        setLastSeenStarPromptVersion(currentVersion)
-                        uriHandler.openUri("https://github.com/vivizzz007/vivi-music")
-                    },
-                    onCancel = { setLastSeenStarPromptVersion(currentVersion) },
-                    content = {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Text(
-                                text = "If you enjoy using ViviMusic, would you consider starring our repository on GitHub?",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "It takes just a second and helps keep our open-source project alive and growing!",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                )
-            }
-
-            if (isSetupCompleted && showThankYouDialog) {
-                ActionPromptDialog(
-                    title = "Thank You!",
-                    onDismiss = { gitHubViewModel.dismissThankYouDialog() },
-                    onConfirm = { gitHubViewModel.dismissThankYouDialog() },
-                    content = {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Text(
-                                text = "Thank you so much for your support! \u2764\uFE0F",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = "Starring the repository helps us grow and keep the project alive. Enjoy the music!",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val btnModifier = Modifier.size(44.dp)
-                                val btnColors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                )
-                                val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
-                                
-                                IconButton(
-                                    onClick = { uriHandler.openUri("https://ko-fi.com/vivizzz007") },
-                                    modifier = btnModifier,
-                                    colors = btnColors
-                                ) {
-                                    Icon(painter = painterResource(R.drawable.buymeacoffee), contentDescription = "Buy Me A Coffee", tint = iconTint)
-                                }
-                                IconButton(
-                                    onClick = { uriHandler.openUri("https://paypal.me/vivizzz007") },
-                                    modifier = btnModifier,
-                                    colors = btnColors
-                                ) {
-                                    Icon(painter = painterResource(R.drawable.paypal), contentDescription = "PayPal", tint = iconTint)
-                                }
-                                IconButton(
-                                    onClick = { uriHandler.openUri("upi://pay?pa=vivizzz007@upi") },
-                                    modifier = btnModifier,
-                                    colors = btnColors
-                                ) {
-                                    Icon(painter = painterResource(R.drawable.currency_rupee_upi), contentDescription = "UPI", tint = iconTint)
-                                }
-                            }
-                        }
-                    }
-                )
-            }
-
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1509,7 +1393,6 @@ class MainActivity : ComponentActivity() {
                 ) {
                     SetupWizardScreen(
                         onFinished = {
-                            setLastSeenStarPromptVersion(currentVersion)
                             onSetupCompletedChange(true)
                         }
                     )

@@ -337,12 +337,10 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.import_csv, R.string.backup_restore, "settings/backup_restore", R.drawable.restore),
 
     SettingSearchItem(R.string.about, null, "settings/about", R.drawable.info),
-    SettingSearchItem(R.string.support, R.string.about, "settings/about", R.drawable.info, "donate paypal upi kofi ko-fi"),
-    SettingSearchItem(R.string.website, R.string.about, "settings/about", R.drawable.info),
-    SettingSearchItem(R.string.telegram_channel, R.string.about, "settings/about", R.drawable.info),
     SettingSearchItem(R.string.installed_date_title, R.string.about, "settings/about", R.drawable.info),
     SettingSearchItem(R.string.version_code, R.string.about, "settings/about", R.drawable.info),
     SettingSearchItem(R.string.relaunch_setup_wizard, R.string.about, "settings/about", R.drawable.info),
+    SettingSearchItem(R.string.view_source_code, R.string.about, "settings/about", R.drawable.github),
+    SettingSearchItem(R.string.fork_about_report_issue, R.string.about, "settings/about", R.drawable.info),
     SettingSearchItem(R.string.license, R.string.about, "settings/about", R.drawable.info),
-    SettingSearchItem(R.string.github_stars, R.string.about, "settings/about", R.drawable.info),
 )

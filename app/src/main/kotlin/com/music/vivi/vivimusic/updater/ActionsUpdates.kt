@@ -17,7 +17,10 @@ import android.os.SystemClock
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
-private const val ACTIONS_URL = "https://api.github.com/repos/jbuilds-g/vivi-music/actions"
+internal const val FORK_REPOSITORY = "jbuilds-g/vivi-music"
+private const val ACTIONS_URL = "https://api.github.com/repos/$FORK_REPOSITORY/actions"
+private val stableTagPattern = Regex("v[0-9]+(?:\\.[0-9]+)*-[0-9]+")
+private val stableAssetPattern = Regex("Vivi-(?:Gms|Foss)-universal-release-vc[0-9]+\\.zip")
 private const val SIGNED_RUN_TITLE = "Signed Android release"
 private const val RECENT_RUN_LIMIT = 10
 private const val CATALOG_CACHE_MS = 5 * 60 * 1000L
@@ -42,19 +45,36 @@ enum class UpdateChannel(val branch: String) {
 }
 
 data class ActionsUpdate(
-    val artifactId: Long,
+    val downloadUrl: String,
     val versionCode: Int,
     val size: Long,
     val digest: String,
     val title: String,
     val date: String,
     val channel: UpdateChannel,
-) {
-    val downloadUrl: String get() = artifactDownloadUrl(artifactId)
-}
+    val releaseTag: String? = null,
+    val releaseNotes: String? = null,
+)
 
 internal fun artifactDownloadUrl(id: Long): String =
-    "https://nightly.link/jbuilds-g/vivi-music/actions/artifacts/$id.zip"
+    "https://nightly.link/$FORK_REPOSITORY/actions/artifacts/$id.zip"
+
+internal fun stableDownloadUrl(tag: String, asset: String): String? =
+    if (stableTagPattern.matches(tag) && stableAssetPattern.matches(asset)) {
+        "https://github.com/$FORK_REPOSITORY/releases/download/$tag/$asset"
+    } else null
+
+internal fun isForkDownloadUrl(url: String): Boolean {
+    val actionsPrefix = "https://nightly.link/$FORK_REPOSITORY/actions/artifacts/"
+    if (url.startsWith(actionsPrefix)) {
+        val id = url.removePrefix(actionsPrefix).removeSuffix(".zip").toLongOrNull()
+        return id != null && id > 0 && url == artifactDownloadUrl(id)
+    }
+    val releasePrefix = "https://github.com/$FORK_REPOSITORY/releases/download/"
+    if (!url.startsWith(releasePrefix)) return false
+    val path = url.removePrefix(releasePrefix).split("/")
+    return path.size == 2 && url == stableDownloadUrl(path[0], path[1])
+}
 
 internal fun isUpdateBuildRun(event: String, title: String): Boolean =
     event == "push" || (event == "workflow_dispatch" && title == SIGNED_RUN_TITLE)
@@ -91,6 +111,8 @@ private fun readGitHubJson(url: String): JSONObject {
 }
 
 private fun latestBuild(channel: UpdateChannel, foss: Boolean): ActionsUpdate? {
+    if (channel == UpdateChannel.MAIN) return latestStableRelease(foss)
+
     val runs = readGitHubJson(
         "$ACTIONS_URL/workflows/android.yml/runs?branch=${channel.branch}&status=success&per_page=$RECENT_RUN_LIMIT"
     ).getJSONArray("workflow_runs")
@@ -113,7 +135,7 @@ private fun latestBuild(channel: UpdateChannel, foss: Boolean): ActionsUpdate? {
                 !digest.matches(Regex("[0-9a-f]{64}"))
             ) continue
             return ActionsUpdate(
-                artifactId = artifact.getLong("id"),
+                downloadUrl = artifactDownloadUrl(artifact.getLong("id")),
                 versionCode = version,
                 size = artifact.getLong("size_in_bytes"),
                 digest = digest,
@@ -122,6 +144,42 @@ private fun latestBuild(channel: UpdateChannel, foss: Boolean): ActionsUpdate? {
                 channel = channel,
             )
         }
+    }
+    return null
+}
+
+private fun latestStableRelease(foss: Boolean): ActionsUpdate? {
+    val release = try {
+        readGitHubJson("https://api.github.com/repos/$FORK_REPOSITORY/releases/latest")
+    } catch (error: CatalogHttpError) {
+        if (error.status == 404) return null
+        throw error
+    }
+    if (release.optBoolean("draft") || release.optBoolean("prerelease")) return null
+    val tag = release.getString("tag_name")
+    val assets = release.getJSONArray("assets")
+    for (index in 0 until assets.length()) {
+        val asset = assets.getJSONObject(index)
+        val name = asset.getString("name")
+        if (!name.endsWith(".zip")) continue
+        val version = updateArtifactVersion(name.removeSuffix(".zip"), foss) ?: continue
+        if (tag.substringAfterLast('-').toIntOrNull() != version) continue
+        val downloadUrl = stableDownloadUrl(tag, name) ?: continue
+        val digest = asset.optString("digest").removePrefix("sha256:")
+        if (asset.optString("state") != "uploaded" || asset.optLong("size") <= 0 ||
+            !digest.matches(Regex("[0-9a-f]{64}"))
+        ) continue
+        return ActionsUpdate(
+            downloadUrl = downloadUrl,
+            versionCode = version,
+            size = asset.getLong("size"),
+            digest = digest,
+            title = release.optString("name", tag),
+            date = release.getString("published_at"),
+            channel = UpdateChannel.MAIN,
+            releaseTag = tag,
+            releaseNotes = release.optString("body").takeIf { it.isNotBlank() },
+        )
     }
     return null
 }
@@ -176,7 +234,7 @@ suspend fun checkForUpdate(
     } catch (e: CatalogRateLimited) {
         if (getUpdateChannel(context) == channel) onRateLimited(e.retryInSeconds) else onChannelChanged()
     } catch (e: Exception) {
-        Log.e("UpdateCheck", "Could not check Actions builds for ${channel.branch}", e)
+        Log.e("UpdateCheck", "Could not check for updates on ${channel.branch}", e)
         if (getUpdateChannel(context) == channel) onError() else onChannelChanged()
     }
 }

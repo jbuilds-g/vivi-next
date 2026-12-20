@@ -1,36 +1,25 @@
 <div align="center">
-  <a href="https://vivimusic.mkmdevilmi.workers.dev/">
+  <a href="https://github.com/jbuilds-g/vivi-music">
     <img src="assets/Banner/NEW%20BANNER%201.png" alt="VIVI Music — Free & Open Source Material 3 Expressive Music Player" width="100%" />
   </a>
 
   <h1>VIVI Music</h1>
   <p><strong>More Than Just Music — Your Ultimate Audio Experience</strong></p>
+  <p>Maintained by <a href="https://github.com/jbuilds-g">jbuilds-g</a>, based on <a href="https://github.com/vivizzz007/vivi-music">VIVI Music by Vividh P Ashokan</a>.</p>
   <p><em>This fork uses AI to help write and modify code.</em></p>
 
   <p align="center">
-    <a href="https://github.com/vivizzz007/vivi-music/releases">
-      <img src="https://img.shields.io/github/v/release/vivizzz007/vivi-music?label=Download&style=for-the-badge&color=4CAF50" alt="Download Latest">
+    <a href="https://github.com/jbuilds-g/vivi-music/releases">
+      <img src="https://img.shields.io/github/v/release/jbuilds-g/vivi-music?label=Download&style=for-the-badge&color=4CAF50" alt="Download Latest">
     </a>
-    <a href="https://github.com/vivizzz007/vivi-music/releases">
-      <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/vivizzz007/vivi-music/main/.github/badges/downloads.json&style=for-the-badge" alt="Downloads">
+    <a href="https://github.com/jbuilds-g/vivi-music/releases">
+      <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jbuilds-g/vivi-music/main/.github/badges/downloads.json&style=for-the-badge" alt="Downloads">
     </a>
     <a href="LICENSE">
-      <img src="https://img.shields.io/github/license/vivizzz007/vivi-music?style=for-the-badge" alt="License">
-    </a>
-    <a href="https://ko-fi.com/vividhpashokan">
-      <img src="https://img.shields.io/badge/Support-Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi">
+      <img src="https://img.shields.io/github/license/jbuilds-g/vivi-music?style=for-the-badge" alt="License">
     </a>
   </p>
 
-  <p align="center">
-    <a href="https://trendshift.io/repositories/17110?utm_source=repository-badge&utm_medium=badge&utm_campaign=badge-repository-17110" target="_blank" rel="noopener noreferrer">
-      <img src="https://trendshift.io/api/badge/repositories/17110" alt="vivizzz007/vivi-music | Trendshift" width="250" height="55" />
-    </a>
-  </p>
-  <p align="center">
-    <a href="https://trendshift.io/repositories/17110?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-17110" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/17110/daily?language=Kotlin" alt="vivizzz007/vivi-music Daily | Trendshift" width="250" height="55" /></a>
-    <a href="https://trendshift.io/repositories/17110?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-17110" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/17110/weekly?language=Kotlin" alt="vivizzz007/vivi-music Weekly | Trendshift" width="250" height="55" /></a>
-  </p>
 </div>
 
 ---
@@ -42,6 +31,13 @@
 > **Your music, your aesthetic — only with VIVI.**
 
 ---
+
+## Downloads
+
+- [Stable releases](https://github.com/jbuilds-g/vivi-music/releases) when published.
+- [Development builds](https://github.com/jbuilds-g/vivi-music/actions/workflows/android.yml?query=branch%3Adevelopment). Choose the signed GMS or FOSS release artifact from a successful run.
+
+To move from upstream Vivi Music, export a backup from **Backup and restore** in the original app and import the ZIP in the fork. The backup carries the library and portable preferences. Sign in again and recreate offline downloads in the receiving install.
 
 ## 📸 Visual Showcase
 
@@ -83,10 +79,8 @@
 
 | Channel | About | Link |
 | :--- | :--- | :---: |
-| **✈️ Telegram** | Chat with fellow music lovers, get support & stay updated | [![Telegram](https://img.shields.io/badge/Join%20Now-2CA5E0?style=flat-square&logo=telegram&logoColor=white)](https://t.me/+Nen-QpiY0tk1OTE9) |
-| **🐛 Bug Reports** | Found something broken? Open a GitHub issue | [![Report Bug](https://img.shields.io/badge/Report-EA4335?style=flat-square&logo=github&logoColor=white)](https://github.com/vivizzz007/vivi-music/issues) |
-| **💡 Discussions** | Share ideas, request features & spark conversations | [![Discussions](https://img.shields.io/badge/Discuss-6e40c9?style=flat-square&logo=github&logoColor=white)](https://github.com/vivizzz007/vivi-music/discussions) |
-| **💖 Support** | Help keep VIVI Music active, clean, and ad-free | [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-F16061?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/vividhpashokan) |
+| **🐛 Bug Reports** | Found something broken? Open a GitHub issue | [![Report Bug](https://img.shields.io/badge/Report-EA4335?style=flat-square&logo=github&logoColor=white)](https://github.com/jbuilds-g/vivi-music/issues) |
+| **💡 Discussions** | Share ideas, request features & spark conversations | [![Discussions](https://img.shields.io/badge/Discuss-6e40c9?style=flat-square&logo=github&logoColor=white)](https://github.com/jbuilds-g/vivi-music/discussions) |
 
 ---
 
@@ -127,5 +121,4 @@ VIVI Music is built upon the foundation of amazing open-source projects and deve
 
 <div align="center">
   <p><strong>Made with ❤️ for music lovers everywhere</strong></p>
-  <p>⭐ Star this repo if you enjoy VIVI Music!</p>
 </div>

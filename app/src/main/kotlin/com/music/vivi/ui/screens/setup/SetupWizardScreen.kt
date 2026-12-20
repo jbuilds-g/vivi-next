@@ -217,7 +217,7 @@ fun SetupWizardScreen(
             loadPrivacyFailed = false
             withContext(Dispatchers.IO) {
                 try {
-                    val url = URL("https://raw.githubusercontent.com/vivizzz007/vivi-music/main/docs/privacy/PRIVACY.md")
+                    val url = URL("https://raw.githubusercontent.com/jbuilds-g/vivi-music/main/docs/privacy/PRIVACY.md")
                     val fetched = url.openStream().bufferedReader().use { it.readText() }
                     if (fetched.isNotBlank()) {
                         privacyText = fetched
@@ -1173,47 +1173,7 @@ fun SetupWizardScreen(
                                             )
                                         },
                                         onClick = {
-                                            uriHandler.safeOpenUri(context, "https://github.com/vivizzz007/vivi-music")
-                                        },
-                                        isExternalLink = true
-                                    ),
-                                    Material3SettingsItem(
-                                        icon = painterResource(R.drawable.telegram),
-                                        title = {
-                                            Text(
-                                                text = stringResource(R.string.telegram_channel),
-                                                fontWeight = FontWeight.Bold,
-                                                fontFamily = GoogleSansFlexFontFamily
-                                            )
-                                        },
-                                        description = {
-                                            Text(
-                                                text = stringResource(R.string.setup_community_telegram_desc),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        },
-                                        onClick = {
-                                            uriHandler.safeOpenUri(context, "https://t.me/vivimusicapp")
-                                        },
-                                        isExternalLink = true
-                                    ),
-                                    Material3SettingsItem(
-                                        icon = painterResource(R.drawable.web_link),
-                                        title = {
-                                            Text(
-                                                text = stringResource(R.string.website),
-                                                fontWeight = FontWeight.Bold,
-                                                fontFamily = GoogleSansFlexFontFamily
-                                            )
-                                        },
-                                        description = {
-                                            Text(
-                                                text = stringResource(R.string.setup_community_website_desc),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        },
-                                        onClick = {
-                                            uriHandler.safeOpenUri(context, "https://vivimusic.mkmdevilmi.workers.dev/")
+                                            uriHandler.safeOpenUri(context, "https://github.com/jbuilds-g/vivi-music")
                                         },
                                         isExternalLink = true
                                     )

@@ -59,7 +59,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.music.vivi.BuildConfig
+import com.music.vivi.vivimusic.updater.FORK_REPOSITORY
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.vivimusic.updater.ChangelogSection
@@ -88,8 +87,8 @@ import com.music.vivi.vivimusic.updater.SDUIBlock
 import com.music.vivi.vivimusic.updater.RenderSDUIBlock
 import com.music.vivi.vivimusic.updater.parseSDUIBlock
 import com.music.vivi.vivimusic.updater.parseMarkdownAndUrls
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -105,22 +104,19 @@ import java.util.Locale
 fun ChangelogScreen(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
-    versionTag: String = "v${BuildConfig.VERSION_NAME}"
 ) {
     val context = LocalContext.current
     var changelogSections by remember { mutableStateOf<List<ChangelogSection>>(emptyList()) }
     var updateImage by remember { mutableStateOf<String?>(null) }
     var updateDescription by remember { mutableStateOf<String?>(null) }
     var updateWarning by remember { mutableStateOf<String?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
+    var isLoading by remember { mutableStateOf(false) }
     var hasError by remember { mutableStateOf(false) }
     var showingCached by remember { mutableStateOf(false) }
-    val coroutineScope = rememberCoroutineScope()
 
-    var currentVersionTag by remember { mutableStateOf(versionTag) }
-    var availableReleases by remember { mutableStateOf<List<ReleaseMetadata>>(
-        listOf(ReleaseMetadata(versionTag, versionTag, context.getString(R.string.current), null))
-    ) }
+    var currentVersionTag by remember { mutableStateOf("") }
+    var availableReleases by remember { mutableStateOf<List<ReleaseMetadata>>(emptyList()) }
+    var refreshCount by remember { mutableStateOf(0) }
     var isFetchingOldReleases by remember { mutableStateOf(false) }
 
     val pullToRefreshState = rememberPullToRefreshState()
@@ -179,135 +175,80 @@ fun ChangelogScreen(
         return CachedChangelogData(sections, imageUrl?.takeIf { it.isNotBlank() }, desc?.takeIf { it.isNotBlank() }, warning?.takeIf { it.isNotBlank() })
     }
 
-    fun fetchChangelog(tag: String) {
+    LaunchedEffect(refreshCount) {
+        isFetchingOldReleases = true
+        hasError = false
+        try {
+            availableReleases = withContext(Dispatchers.IO) {
+                val releases = JSONArray(readChangelogUrl("https://api.github.com/repos/$FORK_REPOSITORY/releases"))
+                buildList {
+                    val formatter = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault())
+                    for (index in 0 until releases.length()) {
+                        val release = releases.getJSONObject(index)
+                        if (release.optBoolean("draft") || release.optBoolean("prerelease")) continue
+                        val tag = release.getString("tag_name")
+                        if (!Regex("v[0-9]+(?:\\.[0-9]+)*-[0-9]+").matches(tag)) continue
+                        val assets = release.getJSONArray("assets")
+                        if ((0 until assets.length()).none {
+                                assets.getJSONObject(it).optString("name") == "changelog.json"
+                            }) continue
+                        val date = release.optString("published_at")
+                        val displayDate = runCatching { ZonedDateTime.parse(date).format(formatter) }.getOrDefault(date)
+                        add(ReleaseMetadata(tag, release.optString("name", tag), displayDate, null))
+                    }
+                }
+            }
+            if (availableReleases.none { it.tagName == currentVersionTag }) {
+                currentVersionTag = availableReleases.firstOrNull()?.tagName.orEmpty()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("ChangelogScreen", "Could not load fork releases", e)
+            hasError = availableReleases.isEmpty()
+        } finally {
+            isFetchingOldReleases = false
+        }
+    }
+
+    LaunchedEffect(currentVersionTag, refreshCount, isFetchingOldReleases) {
+        val tag = currentVersionTag
+        if (tag.isEmpty() || isFetchingOldReleases) return@LaunchedEffect
         isLoading = true
         hasError = false
-        coroutineScope.launch(Dispatchers.IO) {
-            try {
-                var cachedText: String? = null
+        try {
+            val (data, cached) = withContext(Dispatchers.IO) {
+                val cache = File(context.filesDir, "fork_changelog_$tag.json")
                 try {
-                    val cacheFile = File(context.filesDir, "changelog_cache_$tag.json")
-                    if (cacheFile.exists()) cachedText = cacheFile.readText()
-                } catch (e: Exception) { }
-
-                if (cachedText != null) {
-                    val parsed = parseChangelogJson(JSONObject(cachedText))
-                    withContext(Dispatchers.Main) {
-                        changelogSections = parsed.sections
-                        updateImage = parsed.image
-                        updateDescription = parsed.description
-                        updateWarning = parsed.warning
-                        isLoading = false
-                        showingCached = true
-                    }
-                } else {
-                    val changelogUrl = URL("https://github.com/vivizzz007/vivi-music/releases/download/$tag/changelog.json")
-                    val connection = changelogUrl.openConnection() as HttpURLConnection
-                    connection.setRequestProperty("User-Agent", "ViviMusic-Changelog-App")
-                    connection.setRequestProperty("Accept", "application/json")
-                    
-                    if (connection.responseCode == 200) {
-                        val changelogJson = connection.inputStream.bufferedReader().use { it.readText() }
-                        try {
-                            val cacheFile = File(context.filesDir, "changelog_cache_$tag.json")
-                            cacheFile.writeText(changelogJson)
-                        } catch (e: Exception) { }
-                        
-                        val parsed = parseChangelogJson(JSONObject(changelogJson))
-                        withContext(Dispatchers.Main) {
-                            changelogSections = parsed.sections
-                            updateImage = parsed.image
-                            updateDescription = parsed.description
-                            updateWarning = parsed.warning
-                            isLoading = false
-                            hasError = false
-                            showingCached = false
-                        }
-                    } else {
-                        Log.e("ChangelogScreen", "HTTP Error ${connection.responseCode} for $tag")
-                        withContext(Dispatchers.Main) { hasError = true; isLoading = false }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e("ChangelogScreen", "Error fetching changelog: ${e.message}")
-                withContext(Dispatchers.Main) {
-                    hasError = true
-                    isLoading = false
+                    val body = readChangelogUrl("https://github.com/$FORK_REPOSITORY/releases/download/$tag/changelog.json")
+                    val parsed = parseChangelogJson(JSONObject(body))
+                    runCatching { cache.writeText(body) }
+                    parsed to false
+                } catch (e: Exception) {
+                    if (e is CancellationException || !cache.isFile) throw e
+                    parseChangelogJson(JSONObject(cache.readText())) to true
                 }
             }
+            changelogSections = data.sections
+            updateImage = data.image
+            updateDescription = data.description
+            updateWarning = data.warning
+            showingCached = cached
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("ChangelogScreen", "Could not load fork release notes for $tag", e)
+            hasError = true
+        } finally {
+            isLoading = false
         }
-    }
-
-    fun fetchOldReleases() {
-        if (isFetchingOldReleases) return
-        isFetchingOldReleases = true
-        coroutineScope.launch(Dispatchers.IO) {
-            try {
-                val releasesUrl = URL("https://api.github.com/repos/vivizzz007/vivi-music/releases")
-                val connection = releasesUrl.openConnection() as HttpURLConnection
-                connection.setRequestProperty("User-Agent", "ViviMusic-Changelog-App")
-                connection.setRequestProperty("Accept", "application/vnd.github+json")
-                
-                if (connection.responseCode == 200) {
-                    val json = connection.inputStream.bufferedReader().use { it.readText() }
-                    val array = JSONArray(json)
-                    val list = mutableListOf<ReleaseMetadata>()
-                    val outputFormatter = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault())
-
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    val tagName = obj.getString("tag_name")
-                    if (!tagName.startsWith("v", ignoreCase = true)) continue
-
-                    val name = obj.optString("name", tagName)
-                    val publishedAt = obj.getString("published_at")
-                    val formattedDate = try {
-                        ZonedDateTime.parse(publishedAt).format(outputFormatter)
-                    } catch (e: Exception) { publishedAt }
-
-                    val assets = obj.getJSONArray("assets")
-                    var changelogUrl: String? = null
-                    for (j in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(j)
-                        if (asset.getString("name") == "changelog.json") {
-                            changelogUrl = asset.getString("browser_download_url")
-                            break
-                        }
-                    }
-
-                    if (changelogUrl != null) {
-                        list.add(ReleaseMetadata(tagName, name, formattedDate, null))
-                    }
-                }
-                    withContext(Dispatchers.Main) {
-                        val currentVersion = ReleaseMetadata(versionTag, versionTag, context.getString(R.string.current), null)
-                        availableReleases = (listOf(currentVersion) + list).distinctBy { it.tagName }
-                        isFetchingOldReleases = false
-                    }
-                } else {
-                    Log.e("ChangelogScreen", "GitHub API Error ${connection.responseCode}")
-                    withContext(Dispatchers.Main) { isFetchingOldReleases = false }
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) { isFetchingOldReleases = false }
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        fetchOldReleases()
-    }
-
-    LaunchedEffect(currentVersionTag) {
-        cleanupOldChangelogCache(context, currentVersionTag)
-        fetchChangelog(currentVersionTag)
     }
 
     Scaffold(
         modifier = Modifier.pullToRefresh(
             state = pullToRefreshState,
             isRefreshing = isRefreshing,
-            onRefresh = { fetchChangelog(currentVersionTag) }
+            onRefresh = { refreshCount++ }
         ),
         topBar = {
             TopAppBar(
@@ -379,12 +320,18 @@ fun ChangelogScreen(
                     }
                 }
 
-                if (hasError && !isLoading) {
+                if (hasError && !isRefreshing) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(painterResource(R.drawable.error), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(48.dp))
                             Spacer(Modifier.height(16.dp))
                             Text(stringResource(R.string.error_loading_changelog), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                } else if (availableReleases.isEmpty()) {
+                    if (!isRefreshing) {
+                        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                            Text(stringResource(R.string.fork_changelog_no_releases))
                         }
                     }
                 } else {
@@ -569,10 +516,15 @@ fun ChangelogScreen(
 data class ReleaseMetadata(val tagName: String, val name: String, val date: String, val imageUrl: String?)
 data class CachedChangelogData(val sections: List<ChangelogSection>, val image: String?, val description: String?, val warning: String?)
 
-private fun cleanupOldChangelogCache(context: Context, currentVersionTag: String) {
+private fun readChangelogUrl(url: String): String {
+    val connection = URL(url).openConnection() as HttpURLConnection
     try {
-        context.filesDir.listFiles { file -> file.name.startsWith("changelog_cache_") && file.name.endsWith(".json") }?.forEach { file ->
-            if (file.name != "changelog_cache_$currentVersionTag.json") file.delete()
-        }
-    } catch (e: Exception) { Log.e("ChangelogCache", "Error cleaning up cache", e) }
+        connection.connectTimeout = 10000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("Accept", "application/json")
+        check(connection.responseCode == HttpURLConnection.HTTP_OK)
+        return connection.inputStream.bufferedReader().use { it.readText() }
+    } finally {
+        connection.disconnect()
+    }
 }

@@ -213,8 +213,10 @@ fun UpdateScreen(navController: NavHostController) {
                     saveUpdateAvailableState(context, build != null)
                     status = if (build != null) {
                         ViviUpdateStatus.Available(
-                            version = "${build.channel.branch} #${build.versionCode}",
-                            changelog = emptyList(),
+                            version = build.releaseTag ?: "Development #${build.versionCode}",
+                            changelog = build.releaseNotes?.let {
+                                listOf(ChangelogSection(context.getString(R.string.changelog_title), listOf(it)))
+                            }.orEmpty(),
                             size = String.format("%.1f", build.size / (1024.0 * 1024.0)),
                             releaseDate = formatGitHubDate(build.date),
                             description = build.title.takeIf { it.isNotBlank() },
@@ -227,7 +229,10 @@ fun UpdateScreen(navController: NavHostController) {
                 },
                 onNoBuild = {
                     saveUpdateAvailableState(context, false)
-                    status = ViviUpdateStatus.Error(context.getString(R.string.fork_update_no_build))
+                    status = ViviUpdateStatus.Error(context.getString(
+                        if (getUpdateChannel(context) == UpdateChannel.MAIN) R.string.fork_update_no_stable_release
+                        else R.string.fork_update_no_build
+                    ))
                 },
                 onError = {
                     status = ViviUpdateStatus.Error(context.getString(R.string.cant_check_updates))
@@ -350,7 +355,7 @@ fun UpdateScreen(navController: NavHostController) {
                                                 val build = currentStatus.build
                                                 val downloadRequest = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
                                                     .setInputData(workDataOf(
-                                                        "artifact_id" to build.artifactId,
+                                                        "download_url" to build.downloadUrl,
                                                         "version_code" to build.versionCode,
                                                         "size" to build.size,
                                                         "digest" to build.digest,
@@ -518,7 +523,6 @@ fun UpdateScreen(navController: NavHostController) {
                                 }
 
                                 is ViviUpdateStatus.NoUpdate -> {
-                                    val checkTime = remember { LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) }
                                     Column(
                                         horizontalAlignment = Alignment.Start,
                                         modifier = Modifier.fillMaxWidth()
@@ -541,26 +545,12 @@ fun UpdateScreen(navController: NavHostController) {
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                        Spacer(modifier = Modifier.height(24.dp))
-                                        Text(
-                                            text = "Last successful check for update:",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = checkTime,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onBackground
-                                        )
-                                        Spacer(modifier = Modifier.height(24.dp))
-                                        Text(
-                                            text = "\"Donations help make project development & updates faster!\"",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            fontStyle = FontStyle.Italic
-                                        )
+                                        val lastChecked = getLastCheckedTime(context)
+                                        if (lastChecked.isNotBlank()) {
+                                            Spacer(Modifier.height(16.dp))
+                                            Text(stringResource(R.string.fork_update_last_check), style = MaterialTheme.typography.bodyMedium)
+                                            Text(lastChecked, style = MaterialTheme.typography.titleMedium)
+                                        }
                                     }
                                 }
 

@@ -8,6 +8,19 @@ import org.junit.Test
 
 class ActionsUpdatesTest {
     @Test
+    fun acceptsOnlyForkReleaseAndActionsDownloadUrls() {
+        val name = "Vivi-Gms-universal-release-vc10042.zip"
+        val stable = "https://github.com/jbuilds-g/vivi-music/releases/download/v7.0.4-10042/$name"
+        assertEquals(stable, stableDownloadUrl("v7.0.4-10042", name))
+        assertTrue(isForkDownloadUrl(stable))
+        assertTrue(isForkDownloadUrl(artifactDownloadUrl(123)))
+        assertFalse(isForkDownloadUrl(stable.replace("jbuilds-g", "vivizzz007")))
+        assertFalse(isForkDownloadUrl("$stable?redirect=1"))
+        assertNull(stableDownloadUrl("../v7.0.4-10042", name))
+        assertNull(stableDownloadUrl("v7.0.4-10042", "vivi.apk"))
+    }
+
+    @Test
     fun acceptsPushAndSignedDispatchRuns() {
         assertTrue(isUpdateBuildRun("push", "Fix playback"))
         assertTrue(isUpdateBuildRun("workflow_dispatch", "Signed Android release"))

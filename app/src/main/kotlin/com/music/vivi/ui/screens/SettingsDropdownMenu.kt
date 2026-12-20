@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -37,12 +36,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import com.music.innertube.utils.parseCookieString
-import com.music.vivi.BuildConfig
 import com.music.vivi.R
 import com.music.vivi.constants.AccountEmailKey
 import com.music.vivi.constants.InnerTubeCookieKey
-import com.music.vivi.constants.HasStarredRepoKey
-import com.music.vivi.github.GitHubViewModel
 import com.music.vivi.utils.rememberPreference
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -63,10 +59,8 @@ fun SettingsDropdownMenu(
     onDismissRequest: () -> Unit,
     onNavigate: (String) -> Unit,
     homeViewModel: HomeViewModel,
-    gitHubViewModel: GitHubViewModel = hiltViewModel(),
     accountSettingsViewModel: AccountSettingsViewModel = hiltViewModel(),
 ) {
-    val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     
     var isUpdateAvailable by remember { mutableStateOf(getUpdateAvailableState(context)) }
@@ -75,11 +69,9 @@ fun SettingsDropdownMenu(
         innerTubeCookie.isNotEmpty() && "SAPISID" in parseCookieString(innerTubeCookie)
     }
 
-    val isStarred by gitHubViewModel.isStarred.collectAsState()
     LaunchedEffect(expanded) {
         if (expanded) {
             isUpdateAvailable = getUpdateAvailableState(context)
-            gitHubViewModel.checkStarStatus(context)
         }
     }
 
@@ -109,19 +101,6 @@ fun SettingsDropdownMenu(
         ExpressiveConnectedButtonGroup(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             items = listOf(
-                ExpressiveConnectedButtonItem(
-                    onClick = {
-                        gitHubViewModel.toggleStar(context) {
-                            uriHandler.openUri("https://github.com/vivizzz007/vivi-music")
-                        }
-                    },
-                ) {
-                    Icon(
-                        painter = painterResource(if (isStarred) R.drawable.star else R.drawable.star_border),
-                        contentDescription = "Star Repo",
-                        tint = if (isStarred) Color(0xFFFFD700) else LocalContentColor.current,
-                    )
-                },
                 ExpressiveConnectedButtonItem(
                     onClick = {
                         onDismissRequest()
@@ -157,12 +136,7 @@ fun SettingsDropdownMenu(
                 ExpressiveConnectedButtonItem(
                     onClick = {
                         onDismissRequest()
-                        val targetApkName = if (BuildConfig.FLAVOR.contains("foss", ignoreCase = true)) {
-                            "izzydroid-universal-foss-release.apk"
-                        } else {
-                            "vivi.apk"
-                        }
-                        val shareUrl = "https://github.com/vivizzz007/vivi-music/releases/latest/download/$targetApkName"
+                        val shareUrl = "https://github.com/jbuilds-g/vivi-music#downloads"
                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
                             putExtra(Intent.EXTRA_TEXT, shareUrl)
                             type = "text/plain"

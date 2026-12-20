@@ -173,7 +173,7 @@ fun BackupAndRestore(
                     searchKey = R.string.action_restore,
                     icon = painterResource(R.drawable.restore),
                     onClick = {
-                        restoreLauncher.launch(arrayOf("application/octet-stream"))
+                        restoreLauncher.launch(arrayOf("application/octet-stream", "application/zip", "application/x-zip-compressed"))
                     }
                 )
             )

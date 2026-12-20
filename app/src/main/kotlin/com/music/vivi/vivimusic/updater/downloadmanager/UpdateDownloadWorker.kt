@@ -19,6 +19,7 @@ import com.music.vivi.utils.AutoBackupHelper
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
 import com.music.vivi.vivimusic.updater.artifactDownloadUrl
+import com.music.vivi.vivimusic.updater.isForkDownloadUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -36,11 +37,12 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
     CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val artifactId = inputData.getLong("artifact_id", 0)
+        val downloadUrl = inputData.getString("download_url")
+            ?: inputData.getLong("artifact_id", 0).takeIf { it > 0 }?.let(::artifactDownloadUrl)
         val versionCode = inputData.getInt("version_code", 0)
         val size = inputData.getLong("size", 0)
         val digest = inputData.getString("digest")
-        if (artifactId <= 0 || versionCode <= BuildConfig.VERSION_CODE || size !in 1..MAX_UPDATE_BYTES ||
+        if (downloadUrl == null || !isForkDownloadUrl(downloadUrl) || versionCode <= BuildConfig.VERSION_CODE || size !in 1..MAX_UPDATE_BYTES ||
             digest == null || !digest.matches(Regex("[0-9a-f]{64}"))
         ) return@withContext Result.failure()
 
@@ -50,7 +52,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         val apk = File(downloadDir, "vivi-update-$id.apk")
         var verified = false
         try {
-            downloadArchive(artifactId, archive, size, digest)
+            downloadArchive(downloadUrl, archive, size, digest)
             ZipFile(archive).use { zip ->
                 val apkEntries = zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".apk") }.toList()
                 val entry = apkEntries.single()
@@ -96,8 +98,8 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         }
     }
 
-    private suspend fun downloadArchive(artifactId: Long, target: File, size: Long, digest: String) {
-        val connection = URL(artifactDownloadUrl(artifactId)).openConnection() as HttpURLConnection
+    private suspend fun downloadArchive(downloadUrl: String, target: File, size: Long, digest: String) {
+        val connection = URL(downloadUrl).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 15000
             connection.readTimeout = 30000

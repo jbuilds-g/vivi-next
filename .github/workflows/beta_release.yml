@@ -186,13 +186,13 @@ jobs:
           features = []
           fixes = []
           description = None
-          image_url = "https://raw.githubusercontent.com/vivizzz007/vivi-music/main/assets/bannerofficial.png"
+          image_url = "https://raw.githubusercontent.com/jbuilds-g/vivi-music/main/assets/bannerofficial.png"
           for ext in ["png", "jpg"]:
               found = False
               for prefix in ["b", "v", ""]:
                   potential_file = f"NEW-UI/update/{prefix}{version_name}.{ext}"
                   if os.path.exists(potential_file):
-                      image_url = f"https://raw.githubusercontent.com/vivizzz007/vivi-music/main/NEW-UI/update/{prefix}{version_name}.{ext}"
+                      image_url = f"https://raw.githubusercontent.com/jbuilds-g/vivi-music/main/NEW-UI/update/{prefix}{version_name}.{ext}"
                       found = True
                       break
               if found:
@@ -253,15 +253,6 @@ jobs:
                   "items": fixes
               })
               
-          changelog_sections.append({
-              "title": "Support",
-              "items": [
-                  "Support development on Ko-fi: https://ko-fi.com/vividhpashokan",
-                  "Support via UPI: vividhpashokan@axl",
-                  "Support via PayPal: https://www.paypal.me/vividhpashokan"
-              ]
-          })
-              
           data = {
               "version": version_name,
               "description": description,
@@ -288,7 +279,6 @@ jobs:
           else
             echo "Release b$VERSION_NAME" > release_notes.txt
           fi
-          echo -e "\n\n☕ Support development on Ko-fi: https://ko-fi.com/vividhpashokan\n💸 Support via UPI: vividhpashokan@axl\n💳 Support via PayPal: https://www.paypal.me/vividhpashokan" >> release_notes.txt
           
           gh release create "b$VERSION_NAME" release_assets/* \
             --title "VIVI-GITHUB-DROID b$VERSION_NAME" \
