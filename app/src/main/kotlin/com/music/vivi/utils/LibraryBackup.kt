@@ -1,10 +1,8 @@
 package com.music.vivi.utils
 
-import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteDatabase.CONFLICT_ABORT
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -258,23 +256,31 @@ internal object LibraryBackup {
 
     private fun SupportSQLiteDatabase.copyRowsFrom(source: SupportSQLiteDatabase, table: String, job: Job?) {
         source.query("SELECT * FROM ${quote(table)}").use { rows ->
-            val row = ContentValues(rows.columnCount)
-            val columns = rows.columnNames
-            while (rows.moveToNext()) {
-                job?.ensureActive()
-                row.clear()
-                for ((index, name) in columns.withIndex()) {
-                    when (rows.getType(index)) {
-                        Cursor.FIELD_TYPE_NULL -> row.putNull(name)
-                        Cursor.FIELD_TYPE_INTEGER -> row.put(name, rows.getLong(index))
-                        Cursor.FIELD_TYPE_FLOAT -> row.put(name, rows.getDouble(index))
-                        Cursor.FIELD_TYPE_STRING -> row.put(name, rows.getString(index))
-                        Cursor.FIELD_TYPE_BLOB -> row.put(name, rows.getBlob(index))
+            compileStatement(insertSql(table, rows.columnNames)).use { statement ->
+                while (rows.moveToNext()) {
+                    job?.ensureActive()
+                    for (column in 0 until rows.columnCount) {
+                        val parameter = column + 1
+                        when (rows.getType(column)) {
+                            Cursor.FIELD_TYPE_NULL -> statement.bindNull(parameter)
+                            Cursor.FIELD_TYPE_INTEGER -> statement.bindLong(parameter, rows.getLong(column))
+                            Cursor.FIELD_TYPE_FLOAT -> statement.bindDouble(parameter, rows.getDouble(column))
+                            Cursor.FIELD_TYPE_STRING -> statement.bindString(parameter, rows.getString(column))
+                            Cursor.FIELD_TYPE_BLOB -> statement.bindBlob(parameter, rows.getBlob(column))
+                            else -> error("Unexpected SQLite type in $table")
+                        }
                     }
+                    statement.execute()
                 }
-                check(insert(table, CONFLICT_ABORT, row) != -1L) { "Could not restore table $table" }
             }
         }
+    }
+
+    // Android's ContentValues insert leaves identifiers like "index" and "order" unquoted.
+    internal fun insertSql(table: String, columns: Array<out String>): String {
+        val names = columns.joinToString(transform = ::quote)
+        val parameters = columns.joinToString { "?" }
+        return "INSERT OR ABORT INTO ${quote(table)} ($names) VALUES ($parameters)"
     }
 
     private fun quote(name: String): String = "\"${name.replace("\"", "\"\"")}\""

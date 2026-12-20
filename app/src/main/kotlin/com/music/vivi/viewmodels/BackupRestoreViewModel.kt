@@ -76,7 +76,15 @@ class BackupRestoreViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 reportException(e)
-                Toast.makeText(context, R.string.restore_failed, Toast.LENGTH_SHORT).show()
+                val message = when (e) {
+                    is SecurityException, is java.io.FileNotFoundException -> R.string.vivin_restore_access
+                    is android.database.sqlite.SQLiteFullException -> R.string.vivin_restore_space
+                    is java.util.zip.ZipException -> R.string.vivin_restore_archive
+                    is android.database.sqlite.SQLiteException -> R.string.vivin_restore_database
+                    is IllegalArgumentException, is IllegalStateException -> R.string.vivin_restore_incompatible
+                    else -> R.string.restore_failed
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }
 
