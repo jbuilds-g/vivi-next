@@ -1395,6 +1395,9 @@
     <string name="fork_about_report_issue">Report an issue</string>
     <string name="fork_about_font_license">Google Sans Flex license</string>
     <string name="fork_update_download">Download update</string>
+    <string name="updater_http_failure">Download failed (HTTP %1$d). Check for updates again.</string>
+    <string name="updater_verification_failure">The update could not be verified. Installation stopped.</string>
+    <string name="updater_transfer_failure">Could not save the update. Check your connection and free space.</string>
     <string name="fork_update_save_apk">Save APK</string>
     <string name="fork_update_apk_saved">APK saved. Open it from Files to install the update.</string>
     <string name="update_channel_stable">Stable</string>

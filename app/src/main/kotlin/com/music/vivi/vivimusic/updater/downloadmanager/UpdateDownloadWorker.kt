@@ -18,6 +18,14 @@ import com.music.vivi.constants.AutoBackupEnabledKey
 import com.music.vivi.utils.AutoBackupHelper
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
+import com.music.vivi.vivimusic.updater.DownloadHttpError
+import com.music.vivi.vivimusic.updater.FORK_REPOSITORY
+import com.music.vivi.vivimusic.updater.currentRepository
+import com.music.vivi.vivimusic.updater.downloadRetryDelayMs
+import com.music.vivi.vivimusic.updater.runDownloadUrl
+import java.io.EOFException
+import java.io.IOException
+import kotlinx.coroutines.delay
 import com.music.vivi.vivimusic.updater.artifactDownloadUrl
 import com.music.vivi.vivimusic.updater.isForkDownloadUrl
 import kotlinx.coroutines.CancellationException
@@ -38,11 +46,11 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val downloadUrl = inputData.getString("download_url")
-            ?: inputData.getLong("artifact_id", 0).takeIf { it > 0 }?.let(::artifactDownloadUrl)
+            ?: inputData.getLong("artifact_id", 0).takeIf { it > 0 }?.let { artifactDownloadUrl(it) }
         val versionCode = inputData.getInt("version_code", 0)
         val size = inputData.getLong("size", 0)
         val digest = inputData.getString("digest")
-        if (downloadUrl == null || !isForkDownloadUrl(downloadUrl) || versionCode <= BuildConfig.VERSION_CODE || size !in 1..MAX_UPDATE_BYTES ||
+        if (downloadUrl == null || versionCode <= BuildConfig.VERSION_CODE || size !in 1..MAX_UPDATE_BYTES ||
             digest == null || !digest.matches(Regex("[0-9a-f]{64}"))
         ) return@withContext Result.failure()
 
@@ -52,7 +60,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         val apk = File(downloadDir, "vivi-update-$id.apk")
         var verified = false
         try {
-            downloadArchive(downloadUrl, archive, size, digest)
+            downloadWithRetry(downloadUrl, archive, versionCode, size, digest)
             ZipFile(archive).use { zip ->
                 val apkEntries = zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".apk") }.toList()
                 val entry = apkEntries.single()
@@ -91,10 +99,39 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
             throw e
         } catch (e: Exception) {
             Timber.tag("UpdateDownloadWorker").e(e, "Could not download or verify the update")
-            Result.failure()
+            val reason = when (e) {
+                is DownloadHttpError -> "http"
+                is IllegalArgumentException, is java.util.zip.ZipException -> "verification"
+                is IOException -> "transfer"
+                else -> "unknown"
+            }
+            Result.failure(workDataOf("reason" to reason, "http_status" to ((e as? DownloadHttpError)?.status ?: 0)))
         } finally {
             archive.delete()
             if (!verified) apk.delete()
+        }
+    }
+
+    private suspend fun downloadWithRetry(url: String, target: File, version: Int, size: Long, digest: String) {
+        val repository = if (isForkDownloadUrl(url)) FORK_REPOSITORY else currentRepository()
+        require(isForkDownloadUrl(url, repository))
+        val runId = inputData.getLong("run_id", 0L)
+        val alternate = if (runId > 0 && url.startsWith("https://nightly.link/")) {
+            runDownloadUrl(repository, runId, version, foss = !BuildConfig.CAST_AVAILABLE)
+        } else null
+        var attempt = 0
+        while (true) {
+            val source = if (attempt == 1 && alternate != null) alternate else url
+            try {
+                downloadArchive(source, target, size, digest)
+                return
+            } catch (e: IOException) {
+                kotlin.coroutines.coroutineContext.ensureActive()
+                val wait = downloadRetryDelayMs(e, attempt, alternate != null) ?: throw e
+                attempt++
+                setProgress(workDataOf("progress" to 0f))
+                delay(wait)
+            }
         }
     }
 
@@ -103,7 +140,10 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         try {
             connection.connectTimeout = 15000
             connection.readTimeout = 30000
-            require(connection.responseCode == HttpURLConnection.HTTP_OK)
+            connection.useCaches = false
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            val status = connection.responseCode
+            if (status != HttpURLConnection.HTTP_OK) throw DownloadHttpError(status, connection.getHeaderField("Retry-After"))
             val hash = MessageDigest.getInstance("SHA-256")
             var bytes = 0L
             connection.inputStream.use { input ->
@@ -126,7 +166,8 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
                     }
                 }
             }
-            require(bytes == size && hash.digest().joinToString("") { "%02x".format(it) } == digest)
+            if (bytes != size) throw EOFException("Incomplete update archive")
+            require(hash.digest().joinToString("") { "%02x".format(it) } == digest)
         } finally {
             connection.disconnect()
         }

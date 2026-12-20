@@ -171,7 +171,10 @@ fun UpdateScreen(navController: NavHostController) {
         downloadProgress = 0f
         val liveData = WorkManager.getInstance(context).getWorkInfosForUniqueWorkLiveData("update_download")
         val observer = Observer<List<WorkInfo>> { workInfos ->
-            val workInfo = workInfos?.firstOrNull { downloadUrl != null && downloadUrl in it.tags }
+            val matching = workInfos.orEmpty().filter { downloadUrl != null && downloadUrl in it.tags }
+            val workInfo = matching.firstOrNull { !it.state.isFinished }
+                ?: matching.firstOrNull { it.state == WorkInfo.State.SUCCEEDED }
+                ?: matching.firstOrNull()
                 ?: return@Observer
             isDownloading = !workInfo.state.isFinished
             downloadProgress = workInfo.progress.getFloat("progress", 0f)
@@ -180,7 +183,13 @@ fun UpdateScreen(navController: NavHostController) {
             backupFailed = workInfo.outputData.getBoolean("backup_failed", false)
             if (workInfo.state == WorkInfo.State.FAILED) {
                 scope.launch {
-                    snackbarHostState.showSnackbar(context.getString(R.string.download_failed))
+                    val message = when (workInfo.outputData.getString("reason")) {
+                        "http" -> context.getString(R.string.updater_http_failure, workInfo.outputData.getInt("http_status", 0))
+                        "verification" -> context.getString(R.string.updater_verification_failure)
+                        "transfer" -> context.getString(R.string.updater_transfer_failure)
+                        else -> context.getString(R.string.download_failed)
+                    }
+                    snackbarHostState.showSnackbar(message)
                 }
             }
         }
@@ -356,6 +365,7 @@ fun UpdateScreen(navController: NavHostController) {
                                                 val downloadRequest = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
                                                     .setInputData(workDataOf(
                                                         "download_url" to build.downloadUrl,
+                                                        "run_id" to (build.runId ?: 0L),
                                                         "version_code" to build.versionCode,
                                                         "size" to build.size,
                                                         "digest" to build.digest,

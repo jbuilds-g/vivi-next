@@ -55,7 +55,7 @@ jobs:
         run: bash gradlew :app:lintUniversalFossDebug --no-configuration-cache --console=plain
 
   build:
-    if: github.event_name != 'pull_request' && github.repository == 'jbuilds-g/vivi-next'
+    if: github.event_name != 'pull_request' && github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g'
     name: Build ${{ matrix.flavor }} ${{ (github.event_name == 'push' || inputs.signed_release) && 'release' || 'debug' }}
     runs-on: ubuntu-latest
     strategy:
@@ -117,7 +117,7 @@ jobs:
 
   sign:
     needs: [test, build]
-    if: (github.event_name == 'push' || inputs.signed_release) && github.repository == 'jbuilds-g/vivi-next' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development')
+    if: (github.event_name == 'push' || inputs.signed_release) && github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development')
     name: Sign ${{ matrix.flavor }} release
     runs-on: ubuntu-latest
     strategy:
@@ -197,7 +197,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/vivi-update-check"
           cd "$RUNNER_TEMP/vivi-update-check"
           curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 120 \
-            "https://nightly.link/jbuilds-g/vivi-next/actions/artifacts/$ARTIFACT_ID.zip" \
+            "https://nightly.link/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID.zip" \
             --output update.zip
           printf '%s  update.zip\n' "$ARTIFACT_DIGEST" | sha256sum --check
           unzip -t update.zip "VIVIN-${{ matrix.flavor }}-universal-release.apk"
+          name="VIVIN-${{ matrix.flavor }}-universal-release-vc$FORK_UPDATE_VERSION_CODE"
+          if curl --fail --silent --show-error --location --max-time 90 \
+            "https://nightly.link/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/$name.zip" \
+            --output fallback.zip; then
+            printf '%s  fallback.zip\n' "$ARTIFACT_DIGEST" | sha256sum --check
+          else
+            echo "::warning::Secondary download route is unavailable"
+          fi

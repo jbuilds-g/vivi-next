@@ -18,7 +18,10 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
 internal const val FORK_REPOSITORY = "jbuilds-g/vivi-next"
-private const val ACTIONS_URL = "https://api.github.com/repos/$FORK_REPOSITORY/actions"
+private const val REPOSITORY_ID = 1499991494L
+private const val REPOSITORY_API = "https://api.github.com/repositories/$REPOSITORY_ID"
+private const val ACTIONS_URL = "$REPOSITORY_API/actions"
+private val repositoryPattern = Regex("jbuilds-g/[A-Za-z0-9_][A-Za-z0-9_.-]*")
 private val stableTagPattern = Regex("v[0-9]+(?:\\.[0-9]+)*-[0-9]+")
 private val stableAssetPattern = Regex("VIVIN-(?:Gms|Foss)-universal-release-vc[0-9]+\\.zip")
 private const val SIGNED_RUN_TITLE = "Signed Android release"
@@ -54,26 +57,43 @@ data class ActionsUpdate(
     val channel: UpdateChannel,
     val releaseTag: String? = null,
     val releaseNotes: String? = null,
+    val runId: Long? = null,
 )
 
-internal fun artifactDownloadUrl(id: Long): String =
-    "https://nightly.link/$FORK_REPOSITORY/actions/artifacts/$id.zip"
+internal fun verifiedRepository(id: Long, name: String): String {
+    require(id == REPOSITORY_ID && repositoryPattern.matches(name))
+    return name
+}
 
-internal fun stableDownloadUrl(tag: String, asset: String): String? =
+private fun JSONObject.verifiedName() = verifiedRepository(getLong("id"), getString("full_name"))
+
+internal fun currentRepository() = readGitHubJson(REPOSITORY_API).verifiedName()
+
+internal fun artifactDownloadUrl(id: Long, repository: String = FORK_REPOSITORY): String =
+    "https://nightly.link/$repository/actions/artifacts/$id.zip"
+
+internal fun runDownloadUrl(repository: String, runId: Long, version: Int, foss: Boolean): String {
+    require(repositoryPattern.matches(repository) && runId > 0 && version > 0)
+    val flavor = if (foss) "Foss" else "Gms"
+    return "https://nightly.link/$repository/actions/runs/$runId/VIVIN-$flavor-universal-release-vc$version.zip"
+}
+
+internal fun stableDownloadUrl(tag: String, asset: String, repository: String = FORK_REPOSITORY): String? =
     if (stableTagPattern.matches(tag) && stableAssetPattern.matches(asset)) {
-        "https://github.com/$FORK_REPOSITORY/releases/download/$tag/$asset"
+        "https://github.com/$repository/releases/download/$tag/$asset"
     } else null
 
-internal fun isForkDownloadUrl(url: String): Boolean {
-    val actionsPrefix = "https://nightly.link/$FORK_REPOSITORY/actions/artifacts/"
+internal fun isForkDownloadUrl(url: String, repository: String = FORK_REPOSITORY): Boolean {
+    if (!repositoryPattern.matches(repository)) return false
+    val actionsPrefix = "https://nightly.link/$repository/actions/artifacts/"
     if (url.startsWith(actionsPrefix)) {
         val id = url.removePrefix(actionsPrefix).removeSuffix(".zip").toLongOrNull()
-        return id != null && id > 0 && url == artifactDownloadUrl(id)
+        return id != null && id > 0 && url == artifactDownloadUrl(id, repository)
     }
-    val releasePrefix = "https://github.com/$FORK_REPOSITORY/releases/download/"
+    val releasePrefix = "https://github.com/$repository/releases/download/"
     if (!url.startsWith(releasePrefix)) return false
     val path = url.removePrefix(releasePrefix).split("/")
-    return path.size == 2 && url == stableDownloadUrl(path[0], path[1])
+    return path.size == 2 && url == stableDownloadUrl(path[0], path[1], repository)
 }
 
 internal fun isUpdateBuildRun(event: String, title: String): Boolean =
@@ -135,7 +155,8 @@ private fun latestBuild(channel: UpdateChannel, foss: Boolean): ActionsUpdate? {
                 !digest.matches(Regex("[0-9a-f]{64}"))
             ) continue
             return ActionsUpdate(
-                downloadUrl = artifactDownloadUrl(artifact.getLong("id")),
+                downloadUrl = artifactDownloadUrl(artifact.getLong("id"), run.getJSONObject("repository").verifiedName()),
+                runId = runId,
                 versionCode = version,
                 size = artifact.getLong("size_in_bytes"),
                 digest = digest,
@@ -150,7 +171,7 @@ private fun latestBuild(channel: UpdateChannel, foss: Boolean): ActionsUpdate? {
 
 private fun latestStableRelease(foss: Boolean): ActionsUpdate? {
     val release = try {
-        readGitHubJson("https://api.github.com/repos/$FORK_REPOSITORY/releases/latest")
+        readGitHubJson("$REPOSITORY_API/releases/latest")
     } catch (error: CatalogHttpError) {
         if (error.status == 404) return null
         throw error
@@ -164,7 +185,8 @@ private fun latestStableRelease(foss: Boolean): ActionsUpdate? {
         if (!name.endsWith(".zip")) continue
         val version = updateArtifactVersion(name.removeSuffix(".zip"), foss) ?: continue
         if (tag.substringAfterLast('-').toIntOrNull() != version) continue
-        val downloadUrl = stableDownloadUrl(tag, name) ?: continue
+        val downloadUrl = asset.optString("browser_download_url")
+        if (downloadUrl != stableDownloadUrl(tag, name) && downloadUrl != stableDownloadUrl(tag, name, currentRepository())) continue
         val digest = asset.optString("digest").removePrefix("sha256:")
         if (asset.optString("state") != "uploaded" || asset.optLong("size") <= 0 ||
             !digest.matches(Regex("[0-9a-f]{64}"))

@@ -39,4 +39,25 @@ class ActionsUpdatesTest {
         assertNull(updateArtifactVersion("VIVIN-Gms-arm64-v8a-release-vc10042", foss = false))
         assertNull(updateArtifactVersion("VIVIN-Gms-universal-release-vc-invalid", foss = false))
     }
+
+    @Test
+    fun followsRenamesOnlyForTheOriginalRepositoryIdAndOwner() {
+        val renamed = verifiedRepository(1499991494L, "jbuilds-g/renamed")
+        val url = artifactDownloadUrl(17390903787L, renamed)
+        assertTrue(isForkDownloadUrl(url, renamed))
+        assertFalse(isForkDownloadUrl(url))
+        assertFalse(isForkDownloadUrl("$url?redirect=1", renamed))
+        assertTrue(runCatching { verifiedRepository(42L, renamed) }.isFailure)
+        assertTrue(runCatching { verifiedRepository(1499991494L, "other/renamed") }.isFailure)
+        assertTrue(runCatching { verifiedRepository(1499991494L, "jbuilds-g/../other") }.isFailure)
+    }
+
+    @Test
+    fun fallbackNamesTheExactRunBuildAndFlavor() {
+        val prefix = "https://nightly.link/jbuilds-g/vivi-next/actions/runs/50686333065/"
+        assertEquals(prefix + "VIVIN-Gms-universal-release-vc10040.zip",
+            runDownloadUrl(FORK_REPOSITORY, 50686333065L, 10040, false))
+        assertEquals(prefix + "VIVIN-Foss-universal-release-vc10040.zip",
+            runDownloadUrl(FORK_REPOSITORY, 50686333065L, 10040, true))
+    }
 }
