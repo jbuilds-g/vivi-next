@@ -17,7 +17,7 @@ import android.os.SystemClock
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
-internal const val FORK_REPOSITORY = "jbuilds-g/vivi-music"
+internal const val FORK_REPOSITORY = "jbuilds-g/vivi-next"
 private const val ACTIONS_URL = "https://api.github.com/repos/$FORK_REPOSITORY/actions"
 private val stableTagPattern = Regex("v[0-9]+(?:\\.[0-9]+)*-[0-9]+")
 private val stableAssetPattern = Regex("VIVIN-(?:Gms|Foss)-universal-release-vc[0-9]+\\.zip")

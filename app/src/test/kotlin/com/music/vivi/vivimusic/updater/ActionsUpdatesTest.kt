@@ -10,9 +10,10 @@ class ActionsUpdatesTest {
     @Test
     fun acceptsOnlyForkReleaseAndActionsDownloadUrls() {
         val name = "VIVIN-Gms-universal-release-vc10042.zip"
-        val stable = "https://github.com/jbuilds-g/vivi-music/releases/download/v7.0.4-10042/$name"
+        val stable = "https://github.com/jbuilds-g/vivi-next/releases/download/v7.0.4-10042/$name"
         assertEquals(stable, stableDownloadUrl("v7.0.4-10042", name))
         assertTrue(isForkDownloadUrl(stable))
+        assertEquals("https://nightly.link/jbuilds-g/vivi-next/actions/artifacts/123.zip", artifactDownloadUrl(123))
         assertTrue(isForkDownloadUrl(artifactDownloadUrl(123)))
         assertFalse(isForkDownloadUrl(stable.replace("jbuilds-g", "vivizzz007")))
         assertFalse(isForkDownloadUrl("$stable?redirect=1"))
