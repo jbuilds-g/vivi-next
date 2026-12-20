@@ -1398,7 +1398,7 @@
     <string name="update_preferences_manual">Manual</string>
     <string name="update_preferences_automatic">Automatic</string>
     <string name="vivi_playlist_create_uncertain">Could not confirm playlist creation. Check your online playlists before trying again.</string>
-    <string name="vivi_backup_restored">Library restored</string>
+    <string name="vivi_backup_restored">Backup restored</string>
     <string name="vivin_restore_access">Cannot read this backup. Select it again using the file picker.</string>
     <string name="vivin_restore_space">Not enough storage to restore the library. Free up space and try again.</string>
     <string name="vivin_restore_archive">Cannot open the backup archive. Select the original backup file without extracting it.</string>
@@ -1422,15 +1422,6 @@
     <string name="ai_status">%1$d entries · Updated %2$s</string>
     <string name="ai_source">About AiSList</string>
     <string name="ai_source_desc">Community lists by Override92 (CC BY-NC 4.0). Similar names may match and some songs may be missed. No audio is analyzed.</string>
-    <string name="vivin_backup_scope">Save your library and preferences. Sign-ins, API keys, custom servers, imported font files and downloads stay on this device.</string>
+    <string name="vivin_backup_scope">Save your library and settings together.</string>
     <string name="vivin_restore_scope">Replace your library and restore the settings in the backup.</string>
-    <string name="vivin_settings_only">Restore settings only</string>
-    <string name="vivin_settings_only_desc">Apply preferences from a trusted backup without replacing your library.</string>
-    <string name="vivin_settings_restored">Settings restored. Restart the app to apply all changes.</string>
-    <string name="vivin_full_restore">Library and settings restored. Restart the app to apply all changes.</string>
-    <string name="vivin_settings_partial">Restored the preferences present in this older backup. Other settings are unchanged.</string>
-    <string name="vivin_partial_restore">Library restored. Only preferences saved in this older backup were applied.</string>
-    <string name="vivin_library_only">Library restored. This backup contains no settings.</string>
-    <string name="vivin_no_settings">This backup contains no settings.</string>
-    <string name="vivin_settings_failed">Some settings could not be applied. Your library is unchanged.</string>
 </resources>

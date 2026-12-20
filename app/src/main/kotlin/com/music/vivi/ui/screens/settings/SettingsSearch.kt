@@ -334,7 +334,6 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.backup_before_update, R.string.autobackup_settings, "settings/backup_restore/autobackup", R.drawable.restore),
     SettingSearchItem(R.string.action_backup, R.string.backup_restore, "settings/backup_restore", R.drawable.restore),
     SettingSearchItem(R.string.action_restore, R.string.backup_restore, "settings/backup_restore", R.drawable.restore),
-    SettingSearchItem(R.string.vivin_settings_only, R.string.backup_restore, "settings/backup_restore", R.drawable.settings),
     SettingSearchItem(R.string.import_online, R.string.backup_restore, "settings/backup_restore", R.drawable.restore, "spotify"),
     SettingSearchItem(R.string.import_csv, R.string.backup_restore, "settings/backup_restore", R.drawable.restore),
 

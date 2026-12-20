@@ -104,10 +104,6 @@ fun BackupAndRestore(
                 viewModel.restore(context, uri)
             }
         }
-    val settingsLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) viewModel.restore(context, uri, settingsOnly = true)
-        }
     val importPlaylistFromCsv =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
@@ -180,15 +176,6 @@ fun BackupAndRestore(
                     icon = painterResource(R.drawable.restore),
                     onClick = {
                         restoreLauncher.launch(arrayOf("application/octet-stream", "application/zip", "application/x-zip-compressed"))
-                    }
-                ),
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.vivin_settings_only)) },
-                    searchKey = R.string.vivin_settings_only,
-                    description = { Text(stringResource(R.string.vivin_settings_only_desc)) },
-                    icon = painterResource(R.drawable.settings),
-                    onClick = {
-                        settingsLauncher.launch(arrayOf("application/octet-stream", "application/zip", "application/x-zip-compressed"))
                     }
                 )
             )

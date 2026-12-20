@@ -57,20 +57,19 @@ internal object LibraryBackup {
             val portable = BackupPreferences.snapshot(context)
             withSettingsStore(settings) { it.updateData { portable } }
             check(snapshot.length() in 1..MAX_DATABASE_BYTES)
-            check(settings.length() <= MAX_SETTINGS_BYTES)
+            check(settings.length() in 1..MAX_SETTINGS_BYTES)
             ZipOutputStream(output.buffered()).use { zip ->
                 zip.add(snapshot)
-                if (settings.isFile) zip.add(settings)
+                zip.add(settings)
             }
         }
 
-    enum class Result { COMPLETE, PARTIAL, LIBRARY_ONLY, SETTINGS_FAILED, NO_SETTINGS }
+    enum class Result { RESTORED, SETTINGS_FAILED }
 
     suspend fun restore(
         context: Context,
         database: MusicDatabase,
         input: InputStream,
-        settingsOnly: Boolean = false,
     ): Result =
         withStage(context) { stage ->
             val archive = stage.resolve("import.zip")
@@ -83,20 +82,20 @@ internal object LibraryBackup {
                 require(entries.all { it.name == DATABASE_FILE || it.name == SETTINGS_FILE })
                 require(entries.count { it.name == DATABASE_FILE } == 1) { "Expected one database in backup" }
                 require(entries.count { it.name == SETTINGS_FILE } <= 1) { "Duplicate settings entry" }
-                if (!settingsOnly) zip.extract(DATABASE_FILE, snapshot, MAX_DATABASE_BYTES)
+                zip.extract(DATABASE_FILE, snapshot, MAX_DATABASE_BYTES)
                 if (zip.getEntry(SETTINGS_FILE) != null) zip.extract(SETTINGS_FILE, settings, MAX_SETTINGS_BYTES)
             }
             val portable = if (settings.isFile) {
                 withSettingsStore(settings) { it.data.first() }
             } else null
 
-            if (!settingsOnly) restoreDatabase(context, database, snapshot)
+            restoreDatabase(context, database, snapshot)
             if (portable == null || portable.asMap().isEmpty()) {
-                return@withStage if (settingsOnly) Result.NO_SETTINGS else Result.LIBRARY_ONLY
+                return@withStage Result.RESTORED
             }
             try {
                 withContext(NonCancellable) { BackupPreferences.apply(context, portable) }
-                if (BackupPreferences.complete(portable)) Result.COMPLETE else Result.PARTIAL
+                Result.RESTORED
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
