@@ -117,14 +117,6 @@
 -dontwarn com.google.re2j.**
 
 ##──────────────────────────────────────────────────────────────────────────────
-## 13. Vibra Fingerprint (native JNI)
-##──────────────────────────────────────────────────────────────────────────────
--keep class com.music.vivi.recognition.VibraSignature { *; }
--keepclassmembers class com.music.vivi.recognition.VibraSignature {
-    native <methods>;
-}
-
-##──────────────────────────────────────────────────────────────────────────────
 ## 15. Shazam Models
 ##──────────────────────────────────────────────────────────────────────────────
 -keep class com.music.shazamkit.models.** { *; }
@@ -139,13 +131,10 @@
 ##──────────────────────────────────────────────────────────────────────────────
 ## 16. Listen Together
 ##──────────────────────────────────────────────────────────────────────────────
--keep class com.music.vivi.listentogether.** { *; }
--keepclassmembers class com.music.vivi.listentogether.** { *; }
--keepclassmembers class com.music.vivi.listentogether.** {
-    *** Companion;
-}
--keepclasseswithmembers class com.music.vivi.listentogether.** {
-    kotlinx.serialization.KSerializer serializer(...);
+-keep @kotlinx.serialization.Serializable class com.music.vivi.listentogether.** { *; }
+# Protobuf Lite resolves generated fields by name.
+-keepclassmembers class com.music.vivi.listentogether.proto.** extends com.google.protobuf.GeneratedMessageLite {
+    <fields>;
 }
 
 

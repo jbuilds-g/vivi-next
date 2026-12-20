@@ -1,14 +1,27 @@
 name: Android CI
+run-name: ${{ inputs.signed_release && 'Signed Android release' || github.event.head_commit.message || 'Android CI' }}
 
 on:
   push:
     branches: [development, main]
+    paths-ignore: ['.github/badges/**']
   pull_request:
     branches: [development, main]
   workflow_dispatch:
+    inputs:
+      signed_release:
+        description: Build signed APKs for the updater
+        type: boolean
+        default: false
+      expected_sha:
+        description: Commit SHA expected by the upstream sync
+        type: string
 
 permissions:
   contents: read
+
+env:
+  SIGNED_RELEASE: ${{ github.event_name == 'push' || inputs.signed_release }}
 
 jobs:
   test:
@@ -24,17 +37,26 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - uses: ./.github/actions/setup-fftw
+      - name: Check requested commit
+        if: inputs.expected_sha != ''
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::error::The branch changed before the requested build started"
+            exit 1
+          fi
       - name: Run unit tests
-        run: bash gradlew :app:testUniversalFossDebugUnitTest --no-configuration-cache --console=plain
+        run: |
+          bash gradlew :app:testUniversalFossDebugUnitTest :lyricsProvider:testDebugUnitTest \
+            :innertube:testDebugUnitTest :Motionartwork:test --no-configuration-cache --console=plain
       - name: Lint pull request
         if: github.event_name == 'pull_request'
         run: bash gradlew :app:lintUniversalFossDebug --no-configuration-cache --console=plain
 
   build:
-    needs: test
     if: github.event_name != 'pull_request' && github.repository == 'jbuilds-g/vivi-music'
-    name: Build ${{ matrix.flavor }} ${{ github.event_name == 'push' && 'release' || 'debug' }}
+    name: Build ${{ matrix.flavor }} ${{ (github.event_name == 'push' || inputs.signed_release) && 'release' || 'debug' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -50,48 +72,45 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - uses: ./.github/actions/setup-fftw
       - name: Build debug APK on manual runs
-        if: github.event_name == 'workflow_dispatch'
+        if: env.SIGNED_RELEASE != 'true'
         run: |
           bash gradlew :app:assembleUniversal${{ matrix.flavor }}Debug --no-configuration-cache --console=plain
           mkdir artifacts
           cp app/build/outputs/apk/universal${{ matrix.flavor }}/debug/*.apk artifacts/Vivi-${{ matrix.flavor }}-universal-debug.apk
       - name: Set shared update version code
-        if: github.event_name == 'push'
+        if: env.SIGNED_RELEASE == 'true'
         run: echo "FORK_UPDATE_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-      - name: Build unsigned release APKs
-        if: github.event_name == 'push'
+      - name: Build unsigned universal APK
+        if: env.SIGNED_RELEASE == 'true'
         env:
           FLAVOR: ${{ matrix.flavor }}
         run: |
           set -euo pipefail
-          bash gradlew ":app:assembleUniversal${FLAVOR}Release" -PsplitReleaseApks=true \
+          bash gradlew ":app:assembleUniversal${FLAVOR}Release" \
             -PforkUnsignedRelease=true -PforkUpdateVersionCode="$FORK_UPDATE_VERSION_CODE" \
             --no-configuration-cache --console=plain --max-workers=4 -x lint
           dir="app/build/outputs/apk/universal${FLAVOR}/release"
           mkdir unsigned
-          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
-            file=$(jq -er --arg abi "$abi" '.elements[] | select((.filters[0].value // "universal") == $abi) | .outputFile' "$dir/output-metadata.json")
-            cp "$dir/$file" "unsigned/$abi.apk"
-          done
+          file=$(jq -er '.elements | if length == 1 then .[0].outputFile else error("Expected one universal APK") end' "$dir/output-metadata.json")
+          cp "$dir/$file" unsigned/universal.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: github.event_name == 'push'
+        if: env.SIGNED_RELEASE == 'true'
         with:
           name: unsigned-release-${{ matrix.flavor }}
-          path: unsigned/*.apk
+          path: unsigned/universal.apk
           retention-days: 1
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: github.event_name == 'workflow_dispatch'
+        if: env.SIGNED_RELEASE != 'true'
         with:
           name: Vivi-${{ matrix.flavor }}-universal-debug
           path: artifacts/Vivi-${{ matrix.flavor }}-universal-debug.apk
           if-no-files-found: error
 
   sign:
-    needs: build
-    if: github.event_name == 'push' && github.repository == 'jbuilds-g/vivi-music' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development')
+    needs: [test, build]
+    if: (github.event_name == 'push' || inputs.signed_release) && github.repository == 'jbuilds-g/vivi-music' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development')
     name: Sign ${{ matrix.flavor }} release
     runs-on: ubuntu-latest
     strategy:
@@ -105,24 +124,27 @@ jobs:
           path: unsigned
       - name: Set shared update version code
         run: echo "FORK_UPDATE_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-      - name: Check APKs and align before signing
+      - name: Check APK and align before signing
+        env:
+          FLAVOR: ${{ matrix.flavor }}
         run: |
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           mkdir aligned
-          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
-            apk="unsigned/$abi.apk"
-            "$analyzer" manifest application-id "$apk" | grep -Fx com.vivi.vivimusic
-            "$analyzer" manifest version-code "$apk" | grep -Fx "$FORK_UPDATE_VERSION_CODE"
-            "$analyzer" manifest debuggable "$apk" | grep -Fx false
-            if "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then
-              echo "::error::Signing expects unsigned APKs"
-              exit 1
-            fi
-            "$tools/zipalign" -P 16 -f 4 "$apk" "aligned/$abi.apk"
-          done
-      - name: Sign APKs and verify the certificate
+          apk="unsigned/universal.apk"
+          "$analyzer" manifest application-id "$apk" | grep -Fx com.vivi.vivimusic
+          "$analyzer" manifest version-code "$apk" | grep -Fx "$FORK_UPDATE_VERSION_CODE"
+          "$analyzer" manifest debuggable "$apk" | grep -Fx false
+          if [[ "$FLAVOR" == Gms ]]; then
+            "$analyzer" manifest print "$apk" | grep -F 'com.music.vivi.cast.CastOptionsProvider'
+          fi
+          if "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then
+            echo "::error::Signing expects an unsigned APK"
+            exit 1
+          fi
+          "$tools/zipalign" -P 16 -f 4 "$apk" aligned/universal.apk
+      - name: Sign APK and verify the certificate
         env:
           FLAVOR: ${{ matrix.flavor }}
           KEYSTORE: ${{ secrets.KEYSTORE }}
@@ -141,30 +163,13 @@ jobs:
             -alias "$KEY_ALIAS" | sha256sum | cut -d' ' -f1)
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           mkdir artifacts
-          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
-            apk="artifacts/Vivi-$FLAVOR-$abi-release.apk"
-            "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS"   \
-            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD   \
-            --v4-signing-enabled false --out "$apk" "aligned/$abi.apk"
-            actual=$("$signer" verify --print-certs "$apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
-            [[ "$actual" == "$expected" ]] || { echo "::error::Unexpected signer for $abi"; exit 1; }
-            echo "Verified $abi release with certificate SHA-256 $actual"
-          done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: Vivi-${{ matrix.flavor }}-arm64-v8a
-          path: artifacts/Vivi-${{ matrix.flavor }}-arm64-v8a-release.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: Vivi-${{ matrix.flavor }}-armeabi-v7a
-          path: artifacts/Vivi-${{ matrix.flavor }}-armeabi-v7a-release.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: Vivi-${{ matrix.flavor }}-x86_64
-          path: artifacts/Vivi-${{ matrix.flavor }}-x86_64-release.apk
-          if-no-files-found: error
+          apk="artifacts/Vivi-$FLAVOR-universal-release.apk"
+          "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --v4-signing-enabled false --out "$apk" aligned/universal.apk
+          actual=$("$signer" verify --print-certs "$apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
+          [[ "$actual" == "$expected" ]] || { echo "::error::Unexpected signer"; exit 1; }
+          echo "Verified $FLAVOR release with certificate SHA-256 $actual"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: updater-artifact
         with:
@@ -172,7 +177,6 @@ jobs:
           path: artifacts/Vivi-${{ matrix.flavor }}-universal-release.apk
           if-no-files-found: error
       - name: Verify public updater download
-        if: github.event_name == 'push'
         env:
           ARTIFACT_ID: ${{ steps.updater-artifact.outputs.artifact-id }}
           ARTIFACT_DIGEST: ${{ steps.updater-artifact.outputs.artifact-digest }}

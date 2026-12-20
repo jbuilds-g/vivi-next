@@ -18,6 +18,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
 private const val ACTIONS_URL = "https://api.github.com/repos/jbuilds-g/vivi-music/actions"
+private const val SIGNED_RUN_TITLE = "Signed Android release"
 private const val RECENT_RUN_LIMIT = 10
 private const val CATALOG_CACHE_MS = 5 * 60 * 1000L
 private data class CachedBuild(val build: ActionsUpdate?, val checkedAt: Long)
@@ -55,6 +56,9 @@ data class ActionsUpdate(
 internal fun artifactDownloadUrl(id: Long): String =
     "https://nightly.link/jbuilds-g/vivi-music/actions/artifacts/$id.zip"
 
+internal fun isUpdateBuildRun(event: String, title: String): Boolean =
+    event == "push" || (event == "workflow_dispatch" && title == SIGNED_RUN_TITLE)
+
 internal fun updateArtifactVersion(name: String, foss: Boolean): Int? {
     val variant = if (foss) "Foss" else "Gms"
     val prefix = "Vivi-$variant-universal-release-vc"
@@ -88,10 +92,12 @@ private fun readGitHubJson(url: String): JSONObject {
 
 private fun latestBuild(channel: UpdateChannel, foss: Boolean): ActionsUpdate? {
     val runs = readGitHubJson(
-        "$ACTIONS_URL/workflows/android.yml/runs?branch=${channel.branch}&event=push&status=success&per_page=$RECENT_RUN_LIMIT"
+        "$ACTIONS_URL/workflows/android.yml/runs?branch=${channel.branch}&status=success&per_page=$RECENT_RUN_LIMIT"
     ).getJSONArray("workflow_runs")
     for (index in 0 until runs.length()) {
         val run = runs.getJSONObject(index)
+        val title = run.optString("display_title")
+        if (!isUpdateBuildRun(run.optString("event"), title)) continue
         val runId = run.getLong("id")
         val artifacts = try {
             readGitHubJson("$ACTIONS_URL/runs/$runId/artifacts").getJSONArray("artifacts")
@@ -111,7 +117,7 @@ private fun latestBuild(channel: UpdateChannel, foss: Boolean): ActionsUpdate? {
                 versionCode = version,
                 size = artifact.getLong("size_in_bytes"),
                 digest = digest,
-                title = run.optString("display_title"),
+                title = title,
                 date = artifact.getString("created_at"),
                 channel = channel,
             )

@@ -9,7 +9,7 @@ jobs:
   build_nightly:
     name: Build Universal GMS Release
     runs-on: ubuntu-latest
-    if: github.actor != 'dependabot[bot]'
+    if: github.actor != 'dependabot[bot]' && github.repository != 'jbuilds-g/vivi-music'
 
     steps:
       - uses: actions/checkout@v4

@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: sync-upstream-into-development
@@ -22,6 +23,7 @@ jobs:
           ref: development
           fetch-depth: 0
       - name: Merge upstream main into development
+        id: merge
         run: |
           set -euo pipefail
           git fetch --no-tags https://github.com/vivizzz007/vivi-music.git refs/heads/main
@@ -29,10 +31,24 @@ jobs:
             echo "Development already contains upstream main."
             exit 0
           fi
+          before=$(git rev-parse HEAD)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if ! git merge --no-edit FETCH_HEAD; then
             echo "::error::Upstream main could not be merged. Resolve the merge on development and push it to the fork."
             exit 1
           fi
+          if ! git diff --quiet "$before" HEAD -- .github/workflows .github/actions; then
+            echo "::error::Upstream changes to GitHub Actions require review before merging into development."
+            exit 1
+          fi
           git push origin HEAD:refs/heads/development
+          if ! git diff --quiet "$before" HEAD -- . ':(exclude,glob).github/badges/**'; then
+            echo "build_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Request signed Development build
+        if: steps.merge.outputs.build_sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_SHA: ${{ steps.merge.outputs.build_sha }}
+        run: gh workflow run android.yml --repo "$GITHUB_REPOSITORY" --ref development -f signed_release=true -f expected_sha="$BUILD_SHA"

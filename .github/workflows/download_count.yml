@@ -14,6 +14,7 @@ jobs:
   update_downloads:
     name: Count All APK Downloads
     runs-on: ubuntu-latest
+    if: github.event_name != 'schedule' || github.repository != 'jbuilds-g/vivi-music'
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

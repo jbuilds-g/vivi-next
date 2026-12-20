@@ -1,10 +1,20 @@
 package com.music.vivi.vivimusic.updater
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ActionsUpdatesTest {
+    @Test
+    fun acceptsPushAndSignedDispatchRuns() {
+        assertTrue(isUpdateBuildRun("push", "Fix playback"))
+        assertTrue(isUpdateBuildRun("workflow_dispatch", "Signed Android release"))
+        assertFalse(isUpdateBuildRun("workflow_dispatch", "Android CI"))
+        assertFalse(isUpdateBuildRun("pull_request", "Signed Android release"))
+    }
+
     @Test
     fun acceptsOnlyVersionedUniversalReleaseForInstalledVariant() {
         assertEquals(10042, updateArtifactVersion("Vivi-Foss-universal-release-vc10042", foss = true))
