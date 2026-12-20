@@ -13,7 +13,7 @@
       <img src="https://img.shields.io/github/v/release/jbuilds-g/vivi-music?label=Download&style=for-the-badge&color=4CAF50" alt="Download Latest">
     </a>
     <a href="https://github.com/jbuilds-g/vivi-music/releases">
-      <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jbuilds-g/vivi-music/main/.github/badges/downloads.json&style=for-the-badge" alt="Downloads">
+      <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jbuilds-g/vivi-music/main/.github/badges/fork-downloads.json&style=for-the-badge" alt="Fork release APK downloads">
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/github/license/jbuilds-g/vivi-music?style=for-the-badge" alt="License">
@@ -108,6 +108,7 @@ Contributions are welcome — whether it's bug reports, feature requests, or cod
 
 VIVI Music is built upon the foundation of amazing open-source projects and developers:
 
+- **[Original VIVI Music](https://github.com/vivizzz007/vivi-music)** — The upstream project created by [Vividh P Ashokan](https://github.com/vivizzz007) and its contributors.
 - **[Mostafa Alagamy](https://github.com/mostafaalagamy)** — Creator of [Metrolist](https://github.com/mostafaalagamy/Metrolist), the project that inspired VIVI Music.
 - **[@Zemer](https://github.com/ZemerTeam/zemer-cipher)** — For inventing the new playback method.
 - **[AM-Lyrics](https://github.com/binimum/am-lyrics)** — Synced TTML lyrics integration from Binimum.

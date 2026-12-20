@@ -14,7 +14,7 @@ jobs:
   update_downloads:
     name: Count All APK Downloads
     runs-on: ubuntu-latest
-    if: github.event_name != 'schedule' || github.repository != 'jbuilds-g/vivi-music'
+    if: github.repository == 'jbuilds-g/vivi-music' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -23,16 +23,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TOTAL=$(gh api "/repos/${{ github.repository }}/releases?per_page=100" --paginate \
-            | jq -s '[.[][].assets[] | select(.name | ascii_downcase | endswith(".apk")) | .download_count] | add // 0')
+          set -euo pipefail
+          TOTAL=$(gh api "/repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            | jq -s '[.[][] | select(.draft | not) | .assets[] | select(.name | ascii_downcase | endswith(".apk")) | .download_count] | add // 0')
           FORMATTED=$(python3 -c "print(f'{int($TOTAL):,}')")
           echo "Total APK downloads: $FORMATTED ($TOTAL)"
 
           mkdir -p .github/badges
-          cat <<EOF > .github/badges/downloads.json
+          cat <<EOF > .github/badges/fork-downloads.json
           {
             "schemaVersion": 1,
-            "label": "downloads",
+            "label": "release APK downloads",
             "message": "$FORMATTED",
             "color": "blue"
           }
@@ -42,7 +43,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add .github/badges/downloads.json
+          git add .github/badges/fork-downloads.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(badge): update APK download count [skip ci]"
             git push
