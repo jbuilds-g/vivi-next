@@ -488,7 +488,7 @@ fun SearchScreen(
                                     ) {
                                         Text(
                                             text = stringResource(R.string.suggestions),
-                                            style = MaterialTheme.typography.titleLarge,
+                                            style = MaterialTheme.typography.headlineSmallEmphasized,
                                             color = Color.Transparent,
                                             modifier = Modifier.background(
                                                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
@@ -527,7 +527,7 @@ fun SearchScreen(
                                     ) {
                                         Text(
                                             text = stringResource(R.string.suggestions),
-                                            style = MaterialTheme.typography.titleLarge,
+                                            style = MaterialTheme.typography.headlineSmallEmphasized,
                                         )
                                     }
 

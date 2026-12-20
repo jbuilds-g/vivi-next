@@ -176,10 +176,11 @@ class ProgressState(
 }
 
 @Composable
-fun MiniPlayer(
+internal fun MiniPlayer(
     positionState: MutableLongState,
     durationState: MutableLongState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    artworkTransition: PlaybackArtworkTransition? = null,
 ) {
     val useNewMiniPlayerDesign by rememberPreference(UseNewMiniPlayerDesignKey, true)
     val useAppleMiniPlayer by rememberPreference(UseAppleMiniPlayerKey, false)
@@ -195,7 +196,8 @@ fun MiniPlayer(
     } else if (useNewMiniPlayerDesign) {
         NewMiniPlayer(
             progressState = progressState,
-            modifier = modifier
+            modifier = modifier,
+            artworkTransition = artworkTransition,
         )
     } else {
         Box(modifier = modifier.fillMaxWidth()) {
@@ -214,7 +216,8 @@ fun MiniPlayer(
 @Composable
 private fun NewMiniPlayer(
     progressState: ProgressState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    artworkTransition: PlaybackArtworkTransition?,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     
@@ -226,7 +229,7 @@ private fun NewMiniPlayer(
         if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
     }
     
-    val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.DEFAULT)
+    val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.TONAL)
     val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
     val hazeState = LocalNavHazeState.current
     val isFrosted = frostedMiniPlayer && hazeState != null
@@ -292,8 +295,14 @@ private fun NewMiniPlayer(
     )
     
     // Memoize colors
-    val backgroundColor = if (pureBlack && useDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-    val isDynamicBackground = !isFrosted && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
+    val tonalSurface = LocalPlaybackArtworkSurface.current
+    val backgroundColor = when {
+        pureBlack && useDarkTheme -> Color.Black
+        miniPlayerBackground == PlayerBackgroundStyle.TONAL && tonalSurface != Color.Unspecified -> tonalSurface
+        else -> MaterialTheme.colorScheme.surfaceContainer
+    }
+    val isDynamicBackground = !isFrosted && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT &&
+        miniPlayerBackground != PlayerBackgroundStyle.TONAL
     
     val primaryColor = if (isDynamicBackground) Color.White else MaterialTheme.colorScheme.primary
     val outlineColor = if (isDynamicBackground) Color.White.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
@@ -416,7 +425,8 @@ private fun NewMiniPlayer(
                     mediaMetadata = mediaMetadata,
                     primaryColor = primaryColor,
                     outlineColor = outlineColor,
-                    listenTogetherManager = listenTogetherManager
+                    listenTogetherManager = listenTogetherManager,
+                    artworkTransition = artworkTransition,
                 )
 
                 Spacer(modifier = Modifier.width(16.dp))
@@ -426,7 +436,8 @@ private fun NewMiniPlayer(
                     mediaMetadata = mediaMetadata,
                     onSurfaceColor = onSurfaceColor,
                     errorColor = errorColor,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    artworkTransition = artworkTransition,
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -493,7 +504,8 @@ private fun NewMiniPlayerPlayButton(
     mediaMetadata: MediaMetadata?,
     primaryColor: Color,
     outlineColor: Color,
-    listenTogetherManager: ListenTogetherManager?
+    listenTogetherManager: ListenTogetherManager?,
+    artworkTransition: PlaybackArtworkTransition?,
 ) {
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val castIsPlaying by castHandler?.castIsPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
@@ -574,7 +586,7 @@ private fun NewMiniPlayerPlayButton(
                     onError = {
                         Timber.e("[Thumbnail] MiniPlayer play-button FAILED: url=${metadata.thumbnailUrl} | error=${it.result.throwable}")
                     },
-                    modifier = Modifier.fillMaxSize().clip(CircleShape)
+                    modifier = Modifier.fillMaxSize().playbackArtworkAnchor(artworkTransition, expanded = false).clip(CircleShape)
                 )
             }
 
@@ -608,7 +620,8 @@ private fun NewMiniPlayerSongInfo(
     mediaMetadata: MediaMetadata?,
     onSurfaceColor: Color,
     errorColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    artworkTransition: PlaybackArtworkTransition?,
 ) {
     val error by LocalPlayerConnection.current?.error?.collectAsState() ?: remember { mutableStateOf(null) }
     
@@ -620,11 +633,11 @@ private fun NewMiniPlayerSongInfo(
             Text(
                 text = metadata.title,
                 color = onSurfaceColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleSmallEmphasized,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
+                modifier = Modifier.playbackTitleAnchor(artworkTransition, expanded = false)
+                    .basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
             )
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -719,7 +732,13 @@ private fun LegacyMiniPlayer(
     val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
     val hazeState = LocalNavHazeState.current
     val isFrosted = frostedMiniPlayer && hazeState != null
-    val legacyBgColor = if (pureBlack && isSystemInDarkTheme()) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val backgroundStyle by rememberEnumPreference(MiniPlayerBackgroundStyleKey, PlayerBackgroundStyle.TONAL)
+    val artworkSurface = LocalPlaybackArtworkSurface.current
+    val legacyBgColor = when {
+        pureBlack && isSystemInDarkTheme() -> Color.Black
+        backgroundStyle == PlayerBackgroundStyle.TONAL && artworkSurface != Color.Unspecified -> artworkSurface
+        else -> MaterialTheme.colorScheme.surfaceContainer
+    }
 
     Box(
         modifier = modifier
@@ -1116,6 +1135,7 @@ internal fun MiniPlayerBackgroundLayer(
     isPlaying: Boolean = true
 ) {
     val context = LocalContext.current
+    val reducedMotion = rememberReducedMotion()
     
     when (style) {
         PlayerBackgroundStyle.BLUR -> {
@@ -1136,7 +1156,6 @@ internal fun MiniPlayerBackgroundLayer(
         }
         PlayerBackgroundStyle.GLOW_ANIMATED -> {
             if (gradientColors.isNotEmpty()) {
-                val reducedMotion = rememberReducedMotion()
                 val progress = if (reducedMotion) {
                     remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
                 } else {
@@ -1203,7 +1222,7 @@ internal fun MiniPlayerBackgroundLayer(
         }
         PlayerBackgroundStyle.LIVE_MESH -> {
             val thumbnailUrl = mediaMetadata?.thumbnailUrl
-            AndroidView<BlendView>(factory = { ctx -> BlendView(ctx, isMiniPlayer = true).apply { setBlurRadius(BlendView.SHALLOW_BLUR_RADIUS) } }, update = { blendView -> if (isPlaying) blendView.startRotationAnimation() else blendView.stopRotationAnimation(); blendView.setImageUrl(thumbnailUrl) }, modifier = Modifier.fillMaxSize())
+            AndroidView<BlendView>(factory = { ctx -> BlendView(ctx, isMiniPlayer = true).apply { setBlurRadius(BlendView.SHALLOW_BLUR_RADIUS) } }, update = { blendView -> if (isPlaying && !reducedMotion) blendView.startRotationAnimation() else blendView.stopRotationAnimation(); blendView.setImageUrl(thumbnailUrl) }, modifier = Modifier.fillMaxSize())
         }
         else -> {}
     }

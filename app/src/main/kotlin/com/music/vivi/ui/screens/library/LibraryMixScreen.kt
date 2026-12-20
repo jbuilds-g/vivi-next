@@ -814,11 +814,11 @@ fun LibraryMixScreen(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(38.dp)
+                                            .height(48.dp)
                                             .clip(chipShape)
                                             .background(
-                                                if (selected) MaterialTheme.colorScheme.primaryContainer
-                                                else MaterialTheme.colorScheme.surfaceContainerHigh
+                                                if (selected) MaterialTheme.colorScheme.secondaryContainer
+                                                else MaterialTheme.colorScheme.surfaceContainer
                                             )
                                             .clickable { activeFilter = filterType }
                                             .padding(horizontal = 8.dp)
@@ -832,7 +832,7 @@ fun LibraryMixScreen(
                                             },
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                            color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                                             else MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis

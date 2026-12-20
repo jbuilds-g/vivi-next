@@ -128,6 +128,7 @@ import com.music.vivi.constants.ListItemHeight
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.QueueEditLockKey
 import com.music.vivi.constants.ShowCommentButtonKey
+import com.music.vivi.constants.DefaultUseNewPlayerDesign
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.extensions.metadata
 import com.music.vivi.extensions.move
@@ -318,7 +319,7 @@ fun Queue(
 
     val (useNewPlayerDesign, onUseNewPlayerDesignChange) = rememberPreference(
         UseNewPlayerDesignKey,
-        defaultValue = false
+        defaultValue = DefaultUseNewPlayerDesign
     )
     val (showCommentButton) = rememberPreference(
         ShowCommentButtonKey,
@@ -1434,7 +1435,7 @@ private fun PlayerQueueButton(
                 when (playerBackground) {
                     PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH ->
                         Color.White
-                    PlayerBackgroundStyle.DEFAULT ->
+                    PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT ->
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 }
             }

@@ -5,7 +5,7 @@
 
 package com.music.vivi.ui.component
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,7 +46,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.music.vivi.constants.NavigationBarAnimationSpec
+import com.music.vivi.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlin.math.pow
 
@@ -61,9 +65,12 @@ fun BottomSheet(
     onDismiss: (() -> Unit)? = null,
     collapsedContent: @Composable BoxScope.() -> Unit,
     isExpandable: Boolean = true,
+    overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
+    val reducedMotion = rememberReducedMotion()
+    var backInProgress by remember(state) { mutableStateOf(false) }
     
     Box(
         modifier = modifier
@@ -105,13 +112,28 @@ fun BottomSheet(
                 )
             }
             .graphicsLayer {
-                val cornerRadius = if (!state.isExpanded) 16.dp.toPx() else 0f
+                val cornerRadius = 24.dp.toPx() * (1f - state.progress.coerceIn(0f, 1f))
                 shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
                 clip = true
             }
     ) {
-        if (!state.isCollapsed && !state.isDismissed) {
-            BackHandler(onBack = state::collapseSoft)
+        PredictiveBackHandler(enabled = backInProgress || (!state.isCollapsed && !state.isDismissed)) { events ->
+            val initial = state.value
+            backInProgress = true
+            try {
+                events.collect { event ->
+                    if (!reducedMotion) {
+                        val fraction = event.progress.coerceIn(0f, 0.999f)
+                        state.previewBack(initial + (state.collapsedBound - initial) * fraction)
+                    }
+                }
+                state.collapseSoft()
+            } catch (cancelled: CancellationException) {
+                if (!reducedMotion) state.restoreBack(initial)
+                throw cancelled
+            } finally {
+                backInProgress = false
+            }
         }
 
         // main content
@@ -140,6 +162,7 @@ fun BottomSheet(
                 content = collapsedContent,
             )
         }
+        overlay()
     }
 }
 
@@ -172,7 +195,16 @@ class BottomSheetState(
     }
 
     val progress by derivedStateOf {
-        1f - (animatable.upperBound!! - animatable.value) / (animatable.upperBound!! - collapsedBound)
+        val distance = expandedBound - collapsedBound
+        if (distance > 0.dp) (animatable.value - collapsedBound) / distance else 0f
+    }
+
+    internal suspend fun previewBack(value: Dp) {
+        animatable.snapTo(value)
+    }
+
+    internal fun restoreBack(value: Dp) {
+        coroutineScope.launch { animatable.animateTo(value, spring(stiffness = Spring.StiffnessLow)) }
     }
 
     fun collapse(animationSpec: AnimationSpec<Dp>) {

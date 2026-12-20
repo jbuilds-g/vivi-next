@@ -5,28 +5,42 @@
 
 package com.music.vivi.ui.theme
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
-/**
- * Returns true when Android's system "Remove animations" setting
- * (ANIMATOR_DURATION_SCALE == 0f) is active.
- */
+internal val LocalReducedMotion = staticCompositionLocalOf { false }
+
 @Composable
-fun rememberReducedMotion(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        val scale = try {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f
-            )
-        } catch (_: Exception) {
-            1f
+fun rememberReducedMotion(): Boolean = LocalReducedMotion.current
+
+@Composable
+internal fun rememberSystemReducedMotion(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    val setting = Settings.Global.ANIMATOR_DURATION_SCALE
+    fun isReduced() = runCatching { Settings.Global.getFloat(resolver, setting, 1f) == 0f }
+        .getOrDefault(false)
+    var reduced by remember(resolver) { mutableStateOf(isReduced()) }
+    DisposableEffect(resolver) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reduced = isReduced()
+            }
         }
-        scale == 0f
+        val registered = runCatching {
+            resolver.registerContentObserver(Settings.Global.getUriFor(setting), false, observer)
+        }.isSuccess
+        reduced = isReduced()
+        onDispose { if (registered) resolver.unregisterContentObserver(observer) }
     }
+    return reduced
 }

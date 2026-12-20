@@ -169,6 +169,9 @@
     <string name="general_settings">General settings</string>
 
     <string name="player_background_style">Player background style</string>
+    <string name="player_artwork_tint">Artwork tint</string>
+    <string name="player_previous_track">Previous track</string>
+    <string name="player_next_track">Next track</string>
     <string name="player_background_solid">Solid</string>
     <string name="follow_theme">Follow theme</string>
     <string name="gradient">Gradient</string>

@@ -13,6 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.WideNavigationRail
@@ -245,6 +246,11 @@ fun AppNavigationBar(
                 
                 NavigationBarItem(
                     selected = isSelected,
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
                     onClick = { 
                         if (!isSearchItem) {
                             onItemClick(screen, isSelected)
@@ -262,6 +268,7 @@ fun AppNavigationBar(
                         {
                             Text(
                                 text = stringResource(screen.titleId),
+                                style = MaterialTheme.typography.labelMediumEmphasized,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

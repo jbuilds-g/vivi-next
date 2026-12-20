@@ -207,6 +207,7 @@ import com.music.vivi.constants.LyricsRomanizeSerbianKey
 import com.music.vivi.constants.LyricsRomanizeUkrainianKey
 import com.music.vivi.constants.LyricsScrollKey
 import com.music.vivi.constants.LyricsTextPositionKey
+import com.music.vivi.constants.DefaultUseNewPlayerDesign
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.OpenRouterApiKey
@@ -344,9 +345,9 @@ fun Lyrics(
 
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
-        defaultValue = PlayerBackgroundStyle.LIVE_MESH
+        defaultValue = PlayerBackgroundStyle.TONAL
     )
-    val (useNewPlayerDesign) = rememberPreference(UseNewPlayerDesignKey, defaultValue = false)
+    val (useNewPlayerDesign) = rememberPreference(UseNewPlayerDesignKey, defaultValue = DefaultUseNewPlayerDesign)
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val anchorRatio = when {
         isLandscape -> 0.5f
@@ -487,14 +488,14 @@ fun Lyrics(
 
     // Use Material 3 expressive accents and keep glow/text colors unified
     val expressiveAccent = when (playerBackground) {
-        PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.primary
+        PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.primary
         PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH -> {
             // For animated or processed backgrounds, always use light colors regardless of theme
             Color.White
         }
     }
     val textColor = expressiveAccent
-    val providerTextColor = if (playerBackground == PlayerBackgroundStyle.DEFAULT) {
+    val providerTextColor = if (playerBackground == PlayerBackgroundStyle.DEFAULT || playerBackground == PlayerBackgroundStyle.TONAL) {
         MaterialTheme.colorScheme.onSurface
     } else {
         Color.White

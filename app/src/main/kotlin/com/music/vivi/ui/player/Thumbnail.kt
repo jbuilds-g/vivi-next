@@ -101,10 +101,12 @@ import com.music.vivi.constants.PlayerThumbnailShadowElevationKey
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.PlayerBackgroundStyleKey
 import com.music.vivi.constants.PlayerHorizontalPadding
+import com.music.vivi.constants.DefaultUseNewPlayerDesign
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.constants.RotatingThumbnailKey
 import com.music.vivi.constants.SeekExtraSeconds
 import com.music.vivi.constants.SwipeThumbnailKey
+import com.music.vivi.constants.DefaultPlayerArtworkCornerRadius
 import com.music.vivi.constants.ThumbnailCornerRadiusKey
 import com.music.vivi.constants.ThumbnailCornerRadius
 import com.music.vivi.listentogether.RoomRole
@@ -122,6 +124,7 @@ import kotlinx.serialization.json.Json
 import com.music.vivi.Motionartwork.normalizeForComparison
 import com.music.vivi.extensions.metadata
 import com.music.vivi.ui.utils.resize
+import com.music.vivi.ui.theme.rememberReducedMotion
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.utils.isWifiConnected
@@ -236,7 +239,7 @@ private fun getMediaItems(
 @Composable
 private fun getTextColor(playerBackground: PlayerBackgroundStyle): Color {
     return when (playerBackground) {
-        PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
+        PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
         PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH -> Color.White
     }
 }
@@ -328,12 +331,13 @@ object MotionartworkPlaybackCache {
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-fun Thumbnail(
+internal fun Thumbnail(
     sliderPositionProvider: () -> Long?,
     modifier: Modifier = Modifier,
     isPlayerExpanded: () -> Boolean = { true },
     isLandscape: Boolean = false,
     isListenTogetherGuest: Boolean = false,
+    artworkTransition: PlaybackArtworkTransition? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val context = LocalContext.current
@@ -349,16 +353,16 @@ fun Thumbnail(
 
     // Preferences - computed once
     // Disable swipe for Listen Together guests
-    val (useNewPlayerDesign) = rememberPreference(UseNewPlayerDesignKey, false)
+    val (useNewPlayerDesign) = rememberPreference(UseNewPlayerDesignKey, DefaultUseNewPlayerDesign)
     val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
     val swipeThumbnail = swipeThumbnailPref && !isListenTogetherGuest
     val hidePlayerThumbnail by rememberPreference(HidePlayerThumbnailKey, false)
     val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
-        defaultValue = PlayerBackgroundStyle.LIVE_MESH
+        defaultValue = PlayerBackgroundStyle.TONAL
     )
-    val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
+    val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = DefaultPlayerArtworkCornerRadius)
     
     // Pre-calculate text color based on background style
     val textBackgroundColor = getTextColor(playerBackground)
@@ -558,7 +562,8 @@ fun Thumbnail(
                                 currentMediaId = mediaMetadata?.id,
                                 currentMediaThumbnail = mediaMetadata?.thumbnailUrl,
                                 playerBackground = playerBackground,
-                                useNewPlayerDesign = useNewPlayerDesign
+                                useNewPlayerDesign = useNewPlayerDesign,
+                                artworkTransition = artworkTransition,
                             )
                         }
                     }
@@ -672,25 +677,28 @@ private fun ThumbnailItem(
     currentMediaThumbnail: String? = null,
     playerBackground: PlayerBackgroundStyle = PlayerBackgroundStyle.DEFAULT,
     useNewPlayerDesign: Boolean = false,
+    artworkTransition: PlaybackArtworkTransition? = null,
     modifier: Modifier = Modifier,
 ) {
     val rotatingThumbnailPref by rememberPreference(RotatingThumbnailKey, defaultValue = false)
     val rotatingThumbnail = useNewPlayerDesign && rotatingThumbnailPref
+    val reducedMotion = rememberReducedMotion()
     val showPlayerThumbnailShadow by rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = false)
     val playerThumbnailShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val isCurrentItem = item.mediaId == currentMediaId
     
-    val infiniteTransition = rememberInfiniteTransition(label = "ThumbnailRotation")
-    val rotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = if (isPlaying && rotatingThumbnail && isCurrentItem) 360f else 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(20000, easing = LinearEasing),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
-        ),
-        label = "Rotation"
-    )
+    val rotation = if (isPlaying && rotatingThumbnail && isCurrentItem && !reducedMotion) {
+        rememberInfiniteTransition(label = "ThumbnailRotation").animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(20000, easing = LinearEasing),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Restart
+            ),
+            label = "Rotation"
+        ).value
+    } else 0f
 
     val incrementalSeekSkipEnabled by rememberPreference(SeekExtraSeconds, defaultValue = false)
     var skipMultiplier by remember { mutableIntStateOf(1) }
@@ -802,11 +810,15 @@ private fun ThumbnailItem(
 
                     ThumbnailImage(
                         artworkUri = artworkUriToUse?.resize(1200, 1200),
-                        cropArtwork = cropAlbumArt
+                        cropArtwork = cropAlbumArt,
+                        modifier = Modifier.playbackArtworkAnchor(
+                            artworkTransition?.takeIf { isCurrentItem && !rotatingThumbnail },
+                            expanded = true,
+                        ),
                     )
                 }
 
-                if (canvasThumbnailAnimation && item.mediaId == currentMediaId && !rotatingThumbnail && playerBackground != PlayerBackgroundStyle.APPLE_MUSIC && (!canvasLoadOnlyWifi || isWifiConnected(context))) {
+                if (canvasThumbnailAnimation && !reducedMotion && item.mediaId == currentMediaId && !rotatingThumbnail && playerBackground != PlayerBackgroundStyle.APPLE_MUSIC && (!canvasLoadOnlyWifi || isWifiConnected(context))) {
                 val (motionartworkSource) = rememberEnumPreference(MotionartworkSourceKey, defaultValue = MotionartworkSource.AUTO)
                 val albumTitle = item.mediaMetadata.albumTitle?.toString()
                 var canvasArtwork by remember(item.mediaId, albumTitle) { mutableStateOf<Motionartwork?>(null) }

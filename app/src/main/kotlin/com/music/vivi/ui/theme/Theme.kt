@@ -15,6 +15,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
@@ -81,7 +82,9 @@ fun vivimusicTheme(
         colorScheme = colorScheme,
         typography = typography, // Use the dynamically configured typography
         motionScheme = MotionScheme.expressive(),
-        content = content
+        content = {
+            CompositionLocalProvider(LocalReducedMotion provides rememberSystemReducedMotion(), content = content)
+        }
     )
 }
 

@@ -233,6 +233,7 @@ import com.music.vivi.constants.KeepScreenOn
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.AppleMusicFitImageKey
 import com.music.vivi.constants.PlayerBackgroundStyleKey
+import com.music.vivi.constants.MiniPlayerBackgroundStyleKey
 import com.music.vivi.constants.PlayerButtonsStyle
 import com.music.vivi.constants.PlayerButtonsStyleKey
 import com.music.vivi.constants.PlayerHorizontalPadding
@@ -243,8 +244,10 @@ import com.music.vivi.constants.SliderStyleKey
 import com.music.vivi.constants.SquigglySliderKey
 import com.music.vivi.constants.SwipeLyricsKey
 import com.music.vivi.constants.ThumbnailCornerRadius
+import com.music.vivi.constants.DefaultPlayerArtworkCornerRadius
 import com.music.vivi.constants.ThumbnailCornerRadiusKey
 import com.music.vivi.constants.SwipeThumbnailKey
+import com.music.vivi.constants.DefaultUseNewPlayerDesign
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.db.entities.LyricsEntity
 import com.music.vivi.extensions.SwipeGesture
@@ -275,8 +278,10 @@ import com.music.vivi.ui.menu.OldPlayerMenu
 import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.theme.PlayerColorExtractor
 import com.music.vivi.ui.theme.PlayerSliderColors
+import com.music.vivi.ui.theme.rememberReducedMotion
 import com.music.vivi.ui.utils.ShowMediaInfo
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
+import com.music.vivi.ui.utils.resize
 import com.music.vivi.ui.utils.ShowOffsetDialog
 import com.music.vivi.utils.makeTimeString
 import com.music.vivi.utils.rememberEnumPreference
@@ -360,18 +365,20 @@ fun BottomSheetPlayer(
 
     val (useNewPlayerDesign, onUseNewPlayerDesignChange) = rememberPreference(
         UseNewPlayerDesignKey,
-        defaultValue = false
+        defaultValue = DefaultUseNewPlayerDesign
     )
     val (hidePlayerThumbnail, onHidePlayerThumbnailChange) = rememberPreference(HidePlayerThumbnailKey, false)
     val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
     val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
-    val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
+    val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = DefaultPlayerArtworkCornerRadius)
     val showPlayerThumbnailShadow by rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = false)
     val playerThumbnailShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
-        defaultValue = PlayerBackgroundStyle.LIVE_MESH
+        defaultValue = PlayerBackgroundStyle.TONAL
     )
+    val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, PlayerBackgroundStyle.TONAL)
+    val reducedMotion = rememberReducedMotion()
     val appleMusicFitImage by rememberPreference(AppleMusicFitImageKey, defaultValue = false)
     val playerButtonsStyle by rememberEnumPreference(
         key = PlayerButtonsStyleKey,
@@ -384,15 +391,17 @@ fun BottomSheetPlayer(
         if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
     }
 
-    val enableCanvas by rememberPreference(CanvasThumbnailAnimationKey, true)
+    val canvasPreference by rememberPreference(CanvasThumbnailAnimationKey, true)
+    val enableCanvas = canvasPreference && !reducedMotion
     val (motionartworkSource) = rememberEnumPreference(MotionartworkSourceKey, defaultValue = MotionartworkSource.AUTO)
     val canvasLoadOnlyWifi by rememberPreference(CanvasLoadOnlyWifiKey, defaultValue = false)
-    val spotifyCanvasEnabled by rememberPreference(SpotifyCanvasEnabledKey, false)
+    val spotifyCanvasPreference by rememberPreference(SpotifyCanvasEnabledKey, false)
+    val spotifyCanvasEnabled = spotifyCanvasPreference && !reducedMotion
 
     val shouldUseDarkButtonColors = remember(playerBackground, useDarkTheme) {
         when (playerBackground) {
             PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH -> true
-            PlayerBackgroundStyle.DEFAULT -> useDarkTheme
+            PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> useDarkTheme
         }
     }
 
@@ -432,7 +441,7 @@ fun BottomSheetPlayer(
                 PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH -> {
                     insetsController.isAppearanceLightStatusBars = false
                 }
-                PlayerBackgroundStyle.DEFAULT -> {
+                PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> {
                     insetsController.isAppearanceLightStatusBars = !useDarkTheme
                 }
             }
@@ -448,7 +457,7 @@ fun BottomSheetPlayer(
     }
 
     val onBackgroundColor = when (playerBackground) {
-        PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.secondary
+        PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.secondary
         else -> MaterialTheme.colorScheme.onSurface
     }
     val useBlackBackground =
@@ -681,7 +690,7 @@ fun BottomSheetPlayer(
 
     val TextBackgroundColor by animateColorAsState(
         targetValue = when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
+            PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
             PlayerBackgroundStyle.BLUR -> Color.White
             PlayerBackgroundStyle.GRADIENT -> Color.White
             PlayerBackgroundStyle.GLOW_ANIMATED -> Color.White
@@ -693,7 +702,7 @@ fun BottomSheetPlayer(
 
     val icBackgroundColor by animateColorAsState(
         targetValue = when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
+            PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
             PlayerBackgroundStyle.BLUR -> Color.Black
             PlayerBackgroundStyle.GRADIENT -> Color.Black
             PlayerBackgroundStyle.GLOW_ANIMATED -> Color.Black
@@ -1056,7 +1065,7 @@ fun BottomSheetPlayer(
         initialAnchor = if (useNewPlayerDesign) 1 else 0
     )
 
-    val isCanvasActive = useNewPlayerDesign && spotifyCanvasUrl != null
+    val isCanvasActive = useNewPlayerDesign && !reducedMotion && spotifyCanvasUrl != null
     var showCanvasControls by rememberSaveable(mediaMetadata?.id, isCanvasActive) { mutableStateOf(true) }
 
     LaunchedEffect(isCanvasActive, showCanvasControls, isPlaying, showInlineLyrics, sliderPosition) {
@@ -1074,8 +1083,23 @@ fun BottomSheetPlayer(
     // True when canvas controls are fully hidden — used to block touch events on faded controls
     val canvasControlsBlocked = isCanvasActive && !showCanvasControls && !showInlineLyrics && !queueSheetState.isExpanded
 
+    val artworkUrl = mediaMetadata?.thumbnailUrl
+    val tonalSurface = rememberPlaybackArtworkSurface(
+        url = artworkUrl,
+        enabled = playerBackground == PlayerBackgroundStyle.TONAL || miniPlayerBackground == PlayerBackgroundStyle.TONAL,
+        pureBlack = useBlackBackground,
+    )
+    val sharedArtworkEnabled = useNewPlayerDesign &&
+        LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE &&
+        !reducedMotion && !hidePlayerThumbnail && !showInlineLyrics && !showInlineQueue &&
+        spotifyCanvasUrl == null && playerBackground != PlayerBackgroundStyle.APPLE_MUSIC &&
+        !artworkUrl.isNullOrEmpty()
+    val sharedArtwork = remember(state, artworkUrl, sharedArtworkEnabled) {
+        if (sharedArtworkEnabled) PlaybackArtworkTransition(state) else null
+    }
     val bottomSheetBackgroundColor = when {
         useNewPlayerDesign && spotifyCanvasUrl != null -> Color.Black
+        playerBackground == PlayerBackgroundStyle.TONAL -> tonalSurface
         playerBackground == PlayerBackgroundStyle.BLUR ||
         playerBackground == PlayerBackgroundStyle.GRADIENT ||
         playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED ||
@@ -1180,18 +1204,16 @@ fun BottomSheetPlayer(
                             label = "GlowAnimatedContent"
                         ) { colors ->
                             if (colors.isNotEmpty()) {
-                                val infiniteTransition =
-                                    rememberInfiniteTransition(label = "GlowAnimation")
-
-                                val progress by infiniteTransition.animateFloat(
-                                    initialValue = 0f,
-                                    targetValue = 1f,
-                                    animationSpec = infiniteRepeatable(
-                                        animation = tween(20000, easing = LinearEasing),
-                                        repeatMode = RepeatMode.Restart
-                                    ),
-                                    label = "glowProgress"
-                                )
+                                val progress = if (reducedMotion) 0f else
+                                    rememberInfiniteTransition(label = "GlowAnimation").animateFloat(
+                                        initialValue = 0f,
+                                        targetValue = 1f,
+                                        animationSpec = infiniteRepeatable(
+                                            animation = tween(20000, easing = LinearEasing),
+                                            repeatMode = RepeatMode.Restart
+                                        ),
+                                        label = "glowProgress"
+                                    ).value
 
                                 fun rotatedColorAt(index: Int): Color {
                                     val size = colors.size
@@ -1429,10 +1451,10 @@ fun BottomSheetPlayer(
                     PlayerBackgroundStyle.LIVE_MESH -> {
                         if (backgroundAlpha > 0.01f) {
                             val thumbnailUrl = mediaMetadata?.thumbnailUrl
-                            AndroidView<BlendView>(factory = { ctx -> BlendView(ctx) }, update = { blendView -> if (isPlaying) blendView.startRotationAnimation() else blendView.stopRotationAnimation(); blendView.setImageUrl(thumbnailUrl) }, modifier = Modifier.fillMaxSize())
+                            AndroidView<BlendView>(factory = { ctx -> BlendView(ctx) }, update = { blendView -> if (isPlaying && !reducedMotion) blendView.startRotationAnimation() else blendView.stopRotationAnimation(); blendView.setImageUrl(thumbnailUrl) }, modifier = Modifier.fillMaxSize())
                         }
                     }
-                    PlayerBackgroundStyle.DEFAULT -> {
+                    PlayerBackgroundStyle.TONAL, PlayerBackgroundStyle.DEFAULT -> {
                         // Nothing
                     }
                 }
@@ -1444,10 +1466,17 @@ fun BottomSheetPlayer(
             playerConnection.player.clearMediaItems()
         },
         collapsedContent = {
-            MiniPlayer(
-                positionState = positionState,
-                durationState = durationState
-            )
+            CompositionLocalProvider(LocalPlaybackArtworkSurface provides tonalSurface) {
+                MiniPlayer(
+                    positionState = positionState,
+                    durationState = durationState,
+                    artworkTransition = sharedArtwork,
+                )
+            }
+        },
+        overlay = {
+            if (artworkUrl != null) sharedArtwork?.Artwork(artworkUrl.resize(544, 544), thumbnailCornerRadius.dp)
+            mediaMetadata?.let { sharedArtwork?.Title(it.title, TextBackgroundColor) }
         },
     ) {
         val density = LocalDensity.current
@@ -1625,13 +1654,15 @@ fun BottomSheetPlayer(
                     ) { title ->
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleLargeEmphasized,
+                            style = if (useNewPlayerDesign) MaterialTheme.typography.headlineSmallEmphasized
+                                else MaterialTheme.typography.titleLargeEmphasized,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             color = TextBackgroundColor,
                             modifier =
                             Modifier
+                                .playbackTitleAnchor(sharedArtwork?.takeIf { title == mediaMetadata.title }, expanded = true)
                                 .basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp)
                                 .combinedClickable(
                                     enabled = controlsHeaderAlpha > 0.5f,
@@ -2249,7 +2280,7 @@ fun BottomSheetPlayer(
                 val isPlayPausePressed by playPauseInteractionSource.collectIsPressedAsState()
 
                 val playPauseWeight by animateFloatAsState(
-                    targetValue = if (isPlayPausePressed) 2.0f else 1.7f,
+                    targetValue = if (!reducedMotion && isPlayPausePressed) 1.7f else 1.55f,
                     animationSpec = spring(
                         dampingRatio = 0.8f,
                         stiffness = 400f
@@ -2257,26 +2288,9 @@ fun BottomSheetPlayer(
                     label = "playPauseWeight"
                 )
 
-                val backButtonWeight by animateFloatAsState(
-                    targetValue = if (isPlayPausePressed) 0.45f else 0.6f,
-                    animationSpec = spring(
-                        dampingRatio = 0.8f,
-                        stiffness = 400f
-                    ),
-                    label = "backButtonWeight"
-                )
-
-                val nextButtonWeight by animateFloatAsState(
-                    targetValue = if (isPlayPausePressed) 0.45f else 0.6f,
-                    animationSpec = spring(
-                        dampingRatio = 0.8f,
-                        stiffness = 400f
-                    ),
-                    label = "nextButtonWeight"
-                )
-
                 val controlHeight = 68.dp
-                val sideShape = remember { RoundedCornerShape(controlHeight / 2) }
+                val previousShape = RoundedCornerShape(topStart = 34.dp, topEnd = 18.dp, bottomStart = 34.dp, bottomEnd = 18.dp)
+                val nextShape = RoundedCornerShape(topStart = 18.dp, topEnd = 34.dp, bottomStart = 18.dp, bottomEnd = 34.dp)
                 val playCornerRadius by animateDpAsState(
                     targetValue = if (effectiveIsPlaying) 20.dp else controlHeight / 2,
                     animationSpec = spring(
@@ -2292,29 +2306,29 @@ fun BottomSheetPlayer(
                     contentColor = sideButtonContentColor,
                 )
                 val centerColors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = textButtonColor,
-                    contentColor = iconButtonColor,
+                    containerColor = if (playerBackground == PlayerBackgroundStyle.TONAL) MaterialTheme.colorScheme.primary else textButtonColor,
+                    contentColor = if (playerBackground == PlayerBackgroundStyle.TONAL) MaterialTheme.colorScheme.onPrimary else iconButtonColor,
                 )
 
                 FilledTonalButton(
                     onClick = playerConnection::seekToPrevious,
                     enabled = canSkipPrevious && !isListenTogetherGuest,
-                    shape = sideShape,
+                    shape = previousShape,
                     interactionSource = backInteractionSource,
                     colors = sideColors,
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier
                         .height(controlHeight)
-                        .weight(backButtonWeight)
+                        .weight(0.8f)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.skip_previous),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.player_previous_track),
                         modifier = Modifier.size(32.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
                 FilledTonalButton(
                     onClick = {
@@ -2396,22 +2410,22 @@ fun BottomSheetPlayer(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
                 FilledTonalButton(
                     onClick = playerConnection::seekToNext,
                     enabled = canSkipNext && !isListenTogetherGuest,
-                    shape = sideShape,
+                    shape = nextShape,
                     interactionSource = nextInteractionSource,
                     colors = sideColors,
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier
                         .height(controlHeight)
-                        .weight(nextButtonWeight)
+                        .weight(0.8f)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.skip_next),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.player_next_track),
                         modifier = Modifier.size(32.dp)
                     )
                 }
@@ -3328,7 +3342,8 @@ fun BottomSheetPlayer(
                                         sliderPositionProvider = sliderPositionProvider,
                                         modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection),
                                         isPlayerExpanded = isExpandedProvider,
-                                        isListenTogetherGuest = isListenTogetherGuest
+                                        isListenTogetherGuest = isListenTogetherGuest,
+                                        artworkTransition = sharedArtwork,
                                     )
                                 }
                             }

@@ -84,7 +84,7 @@ fun AppleMiniPlayer(
         if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
     }
     
-    val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.DEFAULT)
+    val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.TONAL)
     val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
     val hazeState = LocalNavHazeState.current
     val isFrosted = frostedMiniPlayer && hazeState != null
@@ -145,8 +145,14 @@ fun AppleMiniPlayer(
     )
     
     // Memoize colors
-    val backgroundColor = if (pureBlack && useDarkTheme) Color.Black else MaterialTheme.colorScheme.surface
-    val isDynamicBackground = !isFrosted && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
+    val tonalSurface = LocalPlaybackArtworkSurface.current
+    val backgroundColor = when {
+        pureBlack && useDarkTheme -> Color.Black
+        miniPlayerBackground == PlayerBackgroundStyle.TONAL && tonalSurface != Color.Unspecified -> tonalSurface
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val isDynamicBackground = !isFrosted && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT &&
+        miniPlayerBackground != PlayerBackgroundStyle.TONAL
     
     val primaryColor = if (isDynamicBackground) Color.White else MaterialTheme.colorScheme.primary
     val outlineColor = if (isDynamicBackground) Color.White.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline

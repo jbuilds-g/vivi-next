@@ -106,9 +106,11 @@ import com.music.vivi.constants.SwipeThumbnailKey
 import com.music.vivi.constants.SwipeLyricsKey
 import com.music.vivi.constants.SwipeToRemoveSongKey
 import com.music.vivi.constants.SwipeToSongKey
+import com.music.vivi.constants.DefaultPlayerArtworkCornerRadius
 import com.music.vivi.constants.ThumbnailCornerRadiusKey
 import com.music.vivi.constants.UseAppleMiniPlayerKey
 import com.music.vivi.constants.UseNewMiniPlayerDesignKey
+import com.music.vivi.constants.DefaultUseNewPlayerDesign
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.constants.UseExpressiveAlbumDesignKey
 import com.music.vivi.constants.ExpressiveSongAlbumImageKey
@@ -191,7 +193,7 @@ fun AppearanceSettings(
 
     val (useNewPlayerDesign, onUseNewPlayerDesignChange) = rememberPreference(
         UseNewPlayerDesignKey,
-        defaultValue = false
+        defaultValue = DefaultUseNewPlayerDesign
     )
     
     val currentPlayerDesign = remember(useNewPlayerDesign) {
@@ -246,7 +248,7 @@ fun AppearanceSettings(
     val (playerBackground, onPlayerBackgroundChange) =
         rememberEnumPreference(
             PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.LIVE_MESH,
+            defaultValue = PlayerBackgroundStyle.TONAL,
         )
     val (appleMusicFitImage, onAppleMusicFitImageChange) = rememberPreference(
         AppleMusicFitImageKey,
@@ -255,7 +257,7 @@ fun AppearanceSettings(
     val (miniPlayerBackground, onMiniPlayerBackgroundChange) =
         rememberEnumPreference(
             MiniPlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.DEFAULT,
+            defaultValue = PlayerBackgroundStyle.TONAL,
         )
 
     val (defaultOpenTab, onDefaultOpenTabChange) = rememberEnumPreference(
@@ -536,6 +538,7 @@ fun AppearanceSettings(
             values = availableBackgroundStyles,
             valueText = {
                 when (it) {
+                    PlayerBackgroundStyle.TONAL -> stringResource(R.string.player_artwork_tint)
                     PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
                     PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
                     PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
@@ -559,6 +562,7 @@ fun AppearanceSettings(
             values = availableMiniPlayerBackgroundStyles,
             valueText = {
                 when (it) {
+                    PlayerBackgroundStyle.TONAL -> stringResource(R.string.player_artwork_tint)
                     PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
                     PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
                     PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
@@ -1048,6 +1052,7 @@ fun AppearanceSettings(
                         description = {
                             Text(
                                 when (miniPlayerBackground) {
+                                    PlayerBackgroundStyle.TONAL -> stringResource(R.string.player_artwork_tint)
                                     PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
                                     PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
                                     PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
@@ -1092,7 +1097,7 @@ fun AppearanceSettings(
 
         val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) = rememberPreference(
             ThumbnailCornerRadiusKey,
-            defaultValue = 3f
+            defaultValue = DefaultPlayerArtworkCornerRadius
         )
         
         var showSensitivityDialog by rememberSaveable { mutableStateOf(false) }
@@ -1122,6 +1127,7 @@ fun AppearanceSettings(
                     description = {
                         Text(
                             when (playerBackground) {
+                                PlayerBackgroundStyle.TONAL -> stringResource(R.string.player_artwork_tint)
                                 PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
                                 PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
                                 PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)

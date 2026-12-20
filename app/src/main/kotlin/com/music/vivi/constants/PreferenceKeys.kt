@@ -75,6 +75,7 @@ val SliderStyleKey = stringPreferencesKey("sliderStyle")
 val SquigglySliderKey = booleanPreferencesKey("squigglySlider")
 val SwipeToSongKey = booleanPreferencesKey("SwipeToSong")
 val SwipeToRemoveSongKey = booleanPreferencesKey("SwipeToRemoveSong")
+const val DefaultUseNewPlayerDesign = true
 val UseNewPlayerDesignKey= booleanPreferencesKey("useNewPlayerDesign")
 val UseExpressiveAlbumDesignKey = booleanPreferencesKey("useExpressiveAlbumDesign")
 val ExpressiveSongAlbumImageKey = booleanPreferencesKey("expressiveSongAlbumImage")
@@ -84,6 +85,7 @@ val HidePlayerThumbnailKey = booleanPreferencesKey("hidePlayerThumbnail")
 val HidePlayerStatusBarKey = booleanPreferencesKey("hidePlayerStatusBar")
 val ShowPlayerThumbnailShadowKey = booleanPreferencesKey("showPlayerThumbnailShadow")
 val PlayerThumbnailShadowElevationKey = floatPreferencesKey("playerThumbnailShadowElevation")
+const val DefaultPlayerArtworkCornerRadius = 20f
 val ThumbnailCornerRadiusKey = floatPreferencesKey("thumbnailCornerRadius")
 val CropAlbumArtKey = booleanPreferencesKey("cropAlbumArt")
 val SeekExtraSeconds = booleanPreferencesKey("seekExtraSeconds")
@@ -527,6 +529,7 @@ enum class PlayerButtonsStyle {
 }
 
 enum class PlayerBackgroundStyle {
+    TONAL,
     DEFAULT,
     GRADIENT,
     BLUR,

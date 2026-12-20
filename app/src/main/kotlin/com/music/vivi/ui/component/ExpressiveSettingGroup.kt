@@ -63,13 +63,13 @@ fun ExpressiveSettingGroup(
         title?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp, top = 8.dp)
             )
         }
         items.forEachIndexed { index, item ->
-            val shape = listItemShape(index, items.size)
+            val shape = listItemShape(index, items.size, radius = 24.dp)
             val bringIntoViewRequester = remember { BringIntoViewRequester() }
             val isSearchHighlighted = item.searchKey != null && item.searchKey == pendingSettingHighlightRes
             var pulseOn by remember { mutableStateOf(false) }
@@ -99,10 +99,8 @@ fun ExpressiveSettingGroup(
                 color = animateColorAsState(
                     targetValue = if (pulseOn) {
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                    } else if (androidx.compose.foundation.isSystemInDarkTheme()) {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                     } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        MaterialTheme.colorScheme.surfaceContainer
                     },
                     animationSpec = tween(durationMillis = 200),
                     label = "settingSearchHighlight"

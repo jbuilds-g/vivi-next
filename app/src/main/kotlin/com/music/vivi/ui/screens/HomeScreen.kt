@@ -227,7 +227,7 @@ fun DailyDiscoverCard(
     Card(
         modifier = modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -244,9 +244,9 @@ fun DailyDiscoverCard(
                 }
             ),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(28.dp)
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             var currentThumbnailUrl by remember(dailyDiscover.recommendation.thumbnail) {
@@ -1345,8 +1345,8 @@ fun HomeScreen(
                                         val carouselState = rememberCarouselState { discoverList.size }
                                         HorizontalUncontainedCarousel(
                                             state = carouselState,
-                                            itemWidth = 320.dp,
-                                            itemSpacing = 8.dp,
+                                            itemWidth = minOf(336.dp, (maxWidth - 32.dp).coerceAtLeast(1.dp)),
+                                            itemSpacing = 12.dp,
                                             contentPadding = PaddingValues(horizontal = 16.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
