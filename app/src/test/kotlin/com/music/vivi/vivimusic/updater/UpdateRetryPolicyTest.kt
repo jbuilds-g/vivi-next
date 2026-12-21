@@ -23,21 +23,19 @@ class UpdateRetryPolicyTest {
     }
 
     @Test
-    fun missingArtifactsOnlyRetryOnAnAlternateRoute() {
-        val missing = DownloadHttpError(404, null)
-        assertEquals(1000L, downloadRetryDelayMs(missing, 0, true))
-        assertNull(downloadRetryDelayMs(missing, 0, false))
-        assertNull(downloadRetryDelayMs(missing, 1, true))
+    fun missingAssetsRequireAFreshUpdateCheck() {
+        assertNull(downloadRetryDelayMs(DownloadHttpError(404, null), 0))
+        assertNull(downloadRetryDelayMs(DownloadHttpError(410, null), 0))
     }
 
     @Test
     fun retriesTemporaryFailuresWithinLimits() {
-        assertEquals(1000L, downloadRetryDelayMs(java.net.SocketTimeoutException(), 0, false))
-        assertEquals(3000L, downloadRetryDelayMs(java.io.EOFException(), 1, false))
-        assertEquals(3000L, downloadRetryDelayMs(DownloadHttpError(503, null), 1, true))
-        assertNull(downloadRetryDelayMs(DownloadHttpError(503, null), 2, true))
-        assertEquals(5000L, downloadRetryDelayMs(DownloadHttpError(429, "5"), 0, true))
-        assertNull(downloadRetryDelayMs(DownloadHttpError(429, "3600"), 0, true))
-        assertNull(downloadRetryDelayMs(java.io.IOException("disk full"), 0, true))
+        assertEquals(1000L, downloadRetryDelayMs(java.net.SocketTimeoutException(), 0))
+        assertEquals(3000L, downloadRetryDelayMs(java.io.EOFException(), 1))
+        assertEquals(3000L, downloadRetryDelayMs(DownloadHttpError(503, null), 1))
+        assertNull(downloadRetryDelayMs(DownloadHttpError(503, null), 2))
+        assertEquals(5000L, downloadRetryDelayMs(DownloadHttpError(429, "5"), 0))
+        assertNull(downloadRetryDelayMs(DownloadHttpError(429, "3600"), 0))
+        assertNull(downloadRetryDelayMs(java.io.IOException("disk full"), 0))
     }
 }

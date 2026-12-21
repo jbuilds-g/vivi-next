@@ -22,13 +22,11 @@ import com.music.vivi.vivimusic.updater.DownloadHttpError
 import com.music.vivi.vivimusic.updater.FORK_REPOSITORY
 import com.music.vivi.vivimusic.updater.currentRepository
 import com.music.vivi.vivimusic.updater.downloadRetryDelayMs
-import com.music.vivi.vivimusic.updater.runDownloadUrl
 import java.io.EOFException
 import java.io.IOException
 import kotlinx.coroutines.delay
-import com.music.vivi.vivimusic.updater.artifactDownloadUrl
 import com.music.vivi.vivimusic.updater.isForkDownloadUrl
-import com.music.vivi.vivimusic.updater.stableReleaseAssetVersion
+import com.music.vivi.vivimusic.updater.releaseAssetVersion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -47,7 +45,6 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val downloadUrl = inputData.getString("download_url")
-            ?: inputData.getLong("artifact_id", 0).takeIf { it > 0 }?.let { artifactDownloadUrl(it) }
         val versionCode = inputData.getInt("version_code", 0)
         val size = inputData.getLong("size", 0)
         val digest = inputData.getString("digest")
@@ -64,10 +61,10 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
             if (downloadUrl.endsWith(".apk")) {
                 val tag = downloadUrl.substringBeforeLast('/').substringAfterLast('/')
                 val name = downloadUrl.substringAfterLast('/')
-                require(stableReleaseAssetVersion(tag, name, foss = !BuildConfig.CAST_AVAILABLE) == versionCode)
-                downloadWithRetry(downloadUrl, apk, versionCode, size, digest)
+                require(releaseAssetVersion(tag, name, foss = !BuildConfig.CAST_AVAILABLE) == versionCode)
+                downloadWithRetry(downloadUrl, apk, size, digest)
             } else {
-                downloadWithRetry(downloadUrl, archive, versionCode, size, digest)
+                downloadWithRetry(downloadUrl, archive, size, digest)
                 ZipFile(archive).use { zip ->
                     val apkEntries = zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".apk") }.toList()
                     val entry = apkEntries.single()
@@ -120,22 +117,17 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         }
     }
 
-    private suspend fun downloadWithRetry(url: String, target: File, version: Int, size: Long, digest: String) {
+    private suspend fun downloadWithRetry(url: String, target: File, size: Long, digest: String) {
         val repository = if (isForkDownloadUrl(url)) FORK_REPOSITORY else currentRepository()
         require(isForkDownloadUrl(url, repository))
-        val runId = inputData.getLong("run_id", 0L)
-        val alternate = if (runId > 0 && url.startsWith("https://nightly.link/")) {
-            runDownloadUrl(repository, runId, version, foss = !BuildConfig.CAST_AVAILABLE)
-        } else null
         var attempt = 0
         while (true) {
-            val source = if (attempt == 1 && alternate != null) alternate else url
             try {
-                downloadFile(source, target, size, digest)
+                downloadFile(url, target, size, digest)
                 return
             } catch (e: IOException) {
                 kotlin.coroutines.coroutineContext.ensureActive()
-                val wait = downloadRetryDelayMs(e, attempt, alternate != null) ?: throw e
+                val wait = downloadRetryDelayMs(e, attempt) ?: throw e
                 attempt++
                 setProgress(workDataOf("progress" to 0f))
                 delay(wait)

@@ -16,8 +16,8 @@ Requires **Android 8.0 or newer**.
 
 | Channel | Download |
 | --- | --- |
-| Stable | [GitHub Releases](https://github.com/jbuilds-g/vivi-next/releases) |
-| Development | [GitHub Actions](https://github.com/jbuilds-g/vivi-next/actions/workflows/android.yml?query=branch%3Adevelopment) |
+| Stable | [Latest stable release](https://github.com/jbuilds-g/vivi-next/releases/latest) |
+| Development | [Development prerelease](https://github.com/jbuilds-g/vivi-next/releases/tag/development-build) |
 
 Choose the signed **GMS** APK for Google Play Services integration, including Google Cast, or the **FOSS** APK for a build without Google Play Services. Development builds may contain unfinished features.
 

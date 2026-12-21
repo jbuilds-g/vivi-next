@@ -20,12 +20,11 @@ import java.util.concurrent.atomic.AtomicLong
 internal const val FORK_REPOSITORY = "jbuilds-g/vivi-next"
 private const val REPOSITORY_ID = 1499991494L
 internal const val REPOSITORY_API = "https://api.github.com/repositories/$REPOSITORY_ID"
-private const val ACTIONS_URL = "$REPOSITORY_API/actions"
+internal const val DEVELOPMENT_RELEASE_TAG = "development-build"
 private val repositoryPattern = Regex("jbuilds-g/[A-Za-z0-9_][A-Za-z0-9_.-]*")
 private val stableTagPattern = Regex("v[0-9]+(?:\\.[0-9]+)*(?:-[0-9]+)?")
 private val stableAssetPattern = Regex("VIVIN-(?:Gms|Foss)-universal-release-vc[0-9]+\\.(?:apk|zip)")
-private const val SIGNED_RUN_TITLE = "Signed Android release"
-private const val RECENT_RUN_LIMIT = 10
+private val developmentTitlePattern = Regex("VIVIN Development #([0-9]+)")
 private const val CATALOG_CACHE_MS = 5 * 60 * 1000L
 private data class CachedBuild(val build: ActionsUpdate?, val checkedAt: Long)
 private val catalogScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -57,7 +56,6 @@ data class ActionsUpdate(
     val channel: UpdateChannel,
     val releaseTag: String? = null,
     val releaseNotes: String? = null,
-    val runId: Long? = null,
 )
 
 internal fun verifiedRepository(id: Long, name: String): String {
@@ -68,15 +66,6 @@ internal fun verifiedRepository(id: Long, name: String): String {
 private fun JSONObject.verifiedName() = verifiedRepository(getLong("id"), getString("full_name"))
 
 internal fun currentRepository() = readGitHubJson(REPOSITORY_API).verifiedName()
-
-internal fun artifactDownloadUrl(id: Long, repository: String = FORK_REPOSITORY): String =
-    "https://nightly.link/$repository/actions/artifacts/$id.zip"
-
-internal fun runDownloadUrl(repository: String, runId: Long, version: Int, foss: Boolean): String {
-    require(repositoryPattern.matches(repository) && runId > 0 && version > 0)
-    val flavor = if (foss) "Foss" else "Gms"
-    return "https://nightly.link/$repository/actions/runs/$runId/VIVIN-$flavor-universal-release-vc$version.zip"
-}
 
 internal fun isStableReleaseTag(tag: String): Boolean = stableTagPattern.matches(tag)
 
@@ -91,28 +80,27 @@ internal fun stableReleaseAssetVersion(tag: String, asset: String, foss: Boolean
     return version
 }
 
-internal fun stableDownloadUrl(tag: String, asset: String, repository: String = FORK_REPOSITORY): String? =
+internal fun releaseAssetVersion(tag: String, asset: String, foss: Boolean): Int? =
+    if (tag == DEVELOPMENT_RELEASE_TAG) {
+        if (stableAssetPattern.matches(asset) && asset.endsWith(".apk")) {
+            updateArtifactVersion(asset.removeSuffix(".apk"), foss)
+        } else null
+    } else stableReleaseAssetVersion(tag, asset, foss)
+
+internal fun releaseDownloadUrl(tag: String, asset: String, repository: String = FORK_REPOSITORY): String? =
     if (repositoryPattern.matches(repository) &&
-        stableReleaseAssetVersion(tag, asset, foss = asset.startsWith("VIVIN-Foss-")) != null
+        releaseAssetVersion(tag, asset, foss = asset.startsWith("VIVIN-Foss-")) != null
     ) {
         "https://github.com/$repository/releases/download/$tag/$asset"
     } else null
 
 internal fun isForkDownloadUrl(url: String, repository: String = FORK_REPOSITORY): Boolean {
     if (!repositoryPattern.matches(repository)) return false
-    val actionsPrefix = "https://nightly.link/$repository/actions/artifacts/"
-    if (url.startsWith(actionsPrefix)) {
-        val id = url.removePrefix(actionsPrefix).removeSuffix(".zip").toLongOrNull()
-        return id != null && id > 0 && url == artifactDownloadUrl(id, repository)
-    }
     val releasePrefix = "https://github.com/$repository/releases/download/"
     if (!url.startsWith(releasePrefix)) return false
     val path = url.removePrefix(releasePrefix).split("/")
-    return path.size == 2 && url == stableDownloadUrl(path[0], path[1], repository)
+    return path.size == 2 && url == releaseDownloadUrl(path[0], path[1], repository)
 }
-
-internal fun isUpdateBuildRun(event: String, title: String): Boolean =
-    event == "push" || (event == "workflow_dispatch" && title == SIGNED_RUN_TITLE)
 
 internal fun updateArtifactVersion(name: String, foss: Boolean): Int? {
     val variant = if (foss) "Foss" else "Gms"
@@ -146,60 +134,43 @@ private fun readGitHubJson(url: String): JSONObject {
 }
 
 private fun latestBuild(channel: UpdateChannel, foss: Boolean): ActionsUpdate? {
-    if (channel == UpdateChannel.MAIN) return latestStableRelease(foss)
-
-    val runs = readGitHubJson(
-        "$ACTIONS_URL/workflows/android.yml/runs?branch=${channel.branch}&status=success&per_page=$RECENT_RUN_LIMIT"
-    ).getJSONArray("workflow_runs")
-    for (index in 0 until runs.length()) {
-        val run = runs.getJSONObject(index)
-        val title = run.optString("display_title")
-        if (!isUpdateBuildRun(run.optString("event"), title)) continue
-        val runId = run.getLong("id")
-        val artifacts = try {
-            readGitHubJson("$ACTIONS_URL/runs/$runId/artifacts").getJSONArray("artifacts")
-        } catch (error: CatalogHttpError) {
-            if (error.status == 404 || error.status == 410) continue
-            throw error
-        }
-        for (artifactIndex in 0 until artifacts.length()) {
-            val artifact = artifacts.getJSONObject(artifactIndex)
-            val version = updateArtifactVersion(artifact.getString("name"), foss) ?: continue
-            val digest = artifact.optString("digest").removePrefix("sha256:")
-            if (artifact.getBoolean("expired") || artifact.optLong("size_in_bytes") <= 0 ||
-                !digest.matches(Regex("[0-9a-f]{64}"))
-            ) continue
-            return ActionsUpdate(
-                downloadUrl = artifactDownloadUrl(artifact.getLong("id"), run.getJSONObject("repository").verifiedName()),
-                runId = runId,
-                versionCode = version,
-                size = artifact.getLong("size_in_bytes"),
-                digest = digest,
-                title = title,
-                date = artifact.getString("created_at"),
-                channel = channel,
-            )
-        }
-    }
-    return null
-}
-
-private fun latestStableRelease(foss: Boolean): ActionsUpdate? {
+    val endpoint = if (channel == UpdateChannel.MAIN) "latest" else "tags/$DEVELOPMENT_RELEASE_TAG"
     val release = try {
-        readGitHubJson("$REPOSITORY_API/releases/latest")
+        readGitHubJson("$REPOSITORY_API/releases/$endpoint")
     } catch (error: CatalogHttpError) {
         if (error.status == 404) return null
         throw error
     }
-    if (release.optBoolean("draft") || release.optBoolean("prerelease")) return null
+    return parseUpdateRelease(release, channel, foss)
+}
+
+internal fun parseUpdateRelease(
+    release: JSONObject,
+    channel: UpdateChannel,
+    foss: Boolean,
+    resolveRepository: () -> String = ::currentRepository,
+): ActionsUpdate? {
+    if (release.optBoolean("draft")) return null
     val tag = release.getString("tag_name")
+    val development = channel == UpdateChannel.DEVELOPMENT
+    if (release.optBoolean("prerelease") != development) return null
+    if (if (development) tag != DEVELOPMENT_RELEASE_TAG else !isStableReleaseTag(tag)) return null
+
+    // CI updates the release title only after both new APKs are uploaded.
+    val publishedVersion = if (development) {
+        developmentTitlePattern.matchEntire(release.optString("name"))
+            ?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 } ?: return null
+    } else null
+    val notes = if (release.isNull("body")) "" else release.optString("body")
     val assets = release.getJSONArray("assets")
+    val repository by lazy { resolveRepository() }
     for (index in 0 until assets.length()) {
         val asset = assets.getJSONObject(index)
         val name = asset.getString("name")
-        val version = stableReleaseAssetVersion(tag, name, foss) ?: continue
+        val version = releaseAssetVersion(tag, name, foss) ?: continue
+        if (publishedVersion != null && version != publishedVersion) continue
         val downloadUrl = asset.optString("browser_download_url")
-        if (downloadUrl != stableDownloadUrl(tag, name) && downloadUrl != stableDownloadUrl(tag, name, currentRepository())) continue
+        if (downloadUrl != releaseDownloadUrl(tag, name) && downloadUrl != releaseDownloadUrl(tag, name, repository)) continue
         val digest = asset.optString("digest").removePrefix("sha256:")
         if (asset.optString("state") != "uploaded" || asset.optLong("size") <= 0 ||
             !digest.matches(Regex("[0-9a-f]{64}"))
@@ -209,11 +180,11 @@ private fun latestStableRelease(foss: Boolean): ActionsUpdate? {
             versionCode = version,
             size = asset.getLong("size"),
             digest = digest,
-            title = release.optString("name", tag),
-            date = release.getString("published_at"),
-            channel = UpdateChannel.MAIN,
-            releaseTag = tag,
-            releaseNotes = if (release.isNull("body")) null else release.optString("body").takeIf { it.isNotBlank() },
+            title = if (development) notes.lineSequence().firstOrNull().orEmpty() else release.optString("name", tag),
+            date = if (development) asset.getString("updated_at") else release.getString("published_at"),
+            channel = channel,
+            releaseTag = tag.takeUnless { development },
+            releaseNotes = (if (development) notes.substringAfter('\n', "").trim() else notes).takeIf { it.isNotBlank() },
         )
     }
     return null

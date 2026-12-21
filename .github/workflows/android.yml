@@ -197,7 +197,7 @@ jobs:
           name: VIVIN-${{ matrix.flavor }}-universal-release-vc${{ env.FORK_UPDATE_VERSION_CODE }}
           path: artifacts/VIVIN-${{ matrix.flavor }}-universal-release.apk
           if-no-files-found: error
-      - name: Verify signed archive and check public download routes
+      - name: Verify signed GitHub archive
         env:
           ARTIFACT_ID: ${{ steps.updater-artifact.outputs.artifact-id }}
           ARTIFACT_DIGEST: ${{ steps.updater-artifact.outputs.artifact-digest }}
@@ -206,14 +206,89 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/vivi-update-check"
           cd "$RUNNER_TEMP/vivi-update-check"
-          name="VIVIN-${{ matrix.flavor }}-universal-release-vc$FORK_UPDATE_VERSION_CODE"
-          base="https://nightly.link/$GITHUB_REPOSITORY/actions"
-          if ! curl --fail --silent --show-error --location --retry 2 --max-time 90 \
-            "$base/artifacts/$ARTIFACT_ID.zip" --output update.zip && \
-            ! curl --fail --silent --show-error --location --max-time 90 \
-            "$base/runs/$GITHUB_RUN_ID/$name.zip" --output update.zip; then
-            echo "::warning::Public relay unavailable. Verifying the original GitHub artifact directly."
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > update.zip
-          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > update.zip
           printf '%s  update.zip\n' "$ARTIFACT_DIGEST" | sha256sum --check
           unzip -t update.zip "VIVIN-${{ matrix.flavor }}-universal-release.apk"
+          unzip -p update.zip "VIVIN-${{ matrix.flavor }}-universal-release.apk" | cmp - "$GITHUB_WORKSPACE/artifacts/VIVIN-${{ matrix.flavor }}-universal-release.apk"
+
+  publish-development:
+    name: Publish rolling Development prerelease
+    needs: sign
+    if: github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g' && github.ref == 'refs/heads/development'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: vivin-development-publish
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publish verified development APKs
+        run: |
+          set -euo pipefail
+          tag=development-build
+          version=$((10000 + GITHUB_RUN_NUMBER))
+          title="VIVIN Development #$version"
+          api="repos/$GITHUB_REPOSITORY"
+          release=$(gh api "$api/releases?per_page=100" --paginate | jq -sc --arg tag "$tag" '[.[][] | select(.tag_name == $tag)] | first // empty')
+          if [[ -n "$release" ]]; then
+            jq -e '.prerelease and (.immutable != true)' <<< "$release" >/dev/null
+            published=$(jq -r '.name' <<< "$release")
+            [[ "$published" =~ ^VIVIN\ Development\ \#([0-9]+)$ ]]
+            previous=${BASH_REMATCH[1]}
+            if [[ "$previous" -gt "$version" ]] || { [[ "$previous" -eq "$version" ]] && jq -e '.draft | not' <<< "$release" >/dev/null; }; then
+              echo "Development build #$previous is already published or staged."
+              exit 0
+            fi
+          fi
+
+          mkdir release_assets
+          gh api "$api/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate | jq -s '[.[].artifacts[]]' > artifacts.json
+          for flavor in Gms Foss; do
+            name="VIVIN-$flavor-universal-release-vc$version"
+            read -r id digest < <(jq -er --arg name "$name" \
+              '.[] | select(.name == $name and (.expired | not)) | [.id, .digest] | @tsv' artifacts.json)
+            archive="$RUNNER_TEMP/$name.zip"
+            gh api "$api/actions/artifacts/$id/zip" > "$archive"
+            printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check
+            unzip -p "$archive" "VIVIN-$flavor-universal-release.apk" > "release_assets/$name.apk"
+            rm "$archive"
+          done
+          gh api "$api/commits/$GITHUB_SHA" --jq '.commit.message' > notes.md
+
+          if [[ -z "$release" ]]; then
+            # The draft is not discoverable by the updater until both APKs are ready.
+            release_id=$(gh api --method POST "$api/releases" -f tag_name="$tag" \
+              -f target_commitish="$GITHUB_SHA" -f name="$title" -F draft=true -F prerelease=true --jq '.id')
+          else
+            release_id=$(jq -er '.id' <<< "$release")
+          fi
+          gh release upload "$tag" release_assets/*.apk --repo "$GITHUB_REPOSITORY" --clobber
+
+          uploaded=$(gh api "$api/releases/$release_id")
+          for apk in release_assets/*.apk; do
+            name=${apk##*/}
+            digest=$(sha256sum "$apk" | cut -d' ' -f1)
+            size=$(stat -c %s "$apk")
+            jq -e --arg name "$name" --arg digest "sha256:$digest" --argjson size "$size" \
+              'any(.assets[]; .name == $name and .state == "uploaded" and .digest == $digest and .size == $size)' <<< "$uploaded" >/dev/null
+          done
+
+          # Move only the rolling development tag so its source archives match the APKs.
+          ref=$(gh api "$api/git/matching-refs/tags/$tag" | jq -c --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref)')
+          if [[ -n "$ref" ]]; then
+            jq -e '.object.type == "commit"' <<< "$ref" >/dev/null
+            if [[ "$(jq -r '.object.sha' <<< "$ref")" != "$GITHUB_SHA" ]]; then
+              gh api --method PATCH "$api/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            fi
+          fi
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$title" --notes-file notes.md --prerelease --draft=false --latest=false
+
+          # Remove only superseded development APKs after publishing the new version.
+          while IFS= read -r asset_id; do
+            gh api --method DELETE "$api/releases/assets/$asset_id"
+          done < <(jq -r --arg suffix "-vc$version.apk" \
+            '.assets[] | select(.name | test("^VIVIN-(Gms|Foss)-universal-release-vc[0-9]+\\.apk$") and (endswith($suffix) | not)) | .id' <<< "$uploaded")
