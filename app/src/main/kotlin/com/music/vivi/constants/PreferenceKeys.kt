@@ -5,6 +5,8 @@
 
 package com.music.vivi.constants
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -17,9 +19,22 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 import com.music.innertube.models.IpVersion
+import com.music.vivi.R
 
 val SetupWizardCompletedKey = booleanPreferencesKey("setup_wizard_completed")
 val EnableDynamicIconKey = booleanPreferencesKey("enableDynamicIcon")
+val AppIconKey = stringPreferencesKey("app_icon")
+
+enum class AppIcon(
+    val aliasName: String,
+    @DrawableRes val previewRes: Int,
+    @StringRes val labelRes: Int
+) {
+    DEFAULT("com.music.vivi.MainActivityDefault", R.drawable.icon, R.string.app_icon_default),
+    IOS("com.music.vivi.MainActivityIos", R.drawable.appicon_ios, R.string.app_icon_ios),
+    XMAS("com.music.vivi.MainActivityXmas", R.drawable.appicon_xmas, R.string.app_icon_xmas),
+    XMAS_COLOUR("com.music.vivi.MainActivityXmasColour", R.drawable.appicon_xmascolour, R.string.app_icon_xmas_colour);
+}
 val EnableHighRefreshRateKey = booleanPreferencesKey("enableHighRefreshRate")
 val GitHubAccessTokenKey = stringPreferencesKey("gitHubAccessToken")
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
@@ -125,6 +140,8 @@ val EnableUnisonKey = booleanPreferencesKey("enableUnison")
 val EnableBiniLyricsKey = booleanPreferencesKey("enableBiniLyrics")
 val AiListKey = booleanPreferencesKey("aiListEnabled")
 val AiWarningsKey = booleanPreferencesKey("aiIncludeWarnings")
+val EnableLyricsifyKey = booleanPreferencesKey("enableLyricsify")
+val LyricsifySessionKey = stringPreferencesKey("lyricsifySession")
 val HideExplicitKey = booleanPreferencesKey("hideExplicit")
 val HideVideoSongsKey = booleanPreferencesKey("hideVideoSongs")
 val HideYoutubeShortsKey = booleanPreferencesKey("hideYoutubeShorts")
@@ -317,6 +334,13 @@ val LastFMUseSendLikes = booleanPreferencesKey("lastfmUseSendLikes")
 val ScrobbleDelayPercentKey = floatPreferencesKey("scrobbleDelayPercent")
 val ScrobbleMinSongDurationKey = intPreferencesKey("scrobbleMinSongDuration")
 val ScrobbleDelaySecondsKey = intPreferencesKey("scrobbleDelaySeconds")
+
+val EnableListenBrainzScrobblingKey = booleanPreferencesKey("listenbrainzScrobblingEnable")
+val ListenBrainzTokenKey = stringPreferencesKey("listenbrainzToken")
+val ListenBrainzUsernameKey = stringPreferencesKey("listenbrainzUsername")
+val ListenBrainzApiUrlKey = stringPreferencesKey("listenbrainzApiUrl")
+val ListenBrainzUseNowPlayingKey = booleanPreferencesKey("listenbrainzUseNowPlaying")
+val ListenBrainzUseSendLikesKey = booleanPreferencesKey("listenbrainzUseSendLikes")
 
 val ChipSortTypeKey = stringPreferencesKey("chipSortType")
 val SongSortTypeKey = stringPreferencesKey("songSortType")
@@ -519,6 +543,7 @@ enum class PreferredLyricsProvider {
     UNISON,
     SPOTIFY,
     BINI_LYRICS,
+    LYRICSIFY,
     LRC_RED,
     YOUTUBE_SUBTITLE,
     YOUTUBE_MUSIC
@@ -545,6 +570,7 @@ val HistoryDuration = floatPreferencesKey("historyDuration")
 val PlayerButtonsStyleKey = stringPreferencesKey("player_buttons_style")
 val PlayerBackgroundStyleKey = stringPreferencesKey("playerBackgroundStyle")
 val AppleMusicFitImageKey = booleanPreferencesKey("appleMusicFitImage")
+val HideOldPlayerVolumeSliderKey = booleanPreferencesKey("hideOldPlayerVolumeSlider")
 val MiniPlayerBackgroundStyleKey = stringPreferencesKey("miniPlayerBackgroundStyle")
 val ShowLyricsKey = booleanPreferencesKey("showLyrics")
 val SwipeLyricsKey = booleanPreferencesKey("swipeLyrics")
@@ -572,6 +598,7 @@ val LyricsRomanizeAsMainKey = booleanPreferencesKey("lyricsRomanizeAsMain")
 val LyricsRomanizeCyrillicByLineKey = booleanPreferencesKey("lyricsRomanizeCyrillicByLine")
 val LyricsRomanizeKey = booleanPreferencesKey("lyricsRomanize")
 val TranslateLyricsKey = booleanPreferencesKey("translateLyrics")
+val AutoTranslateLyricsKey = booleanPreferencesKey("autoTranslateLyrics")
 val LyricsPrioritizeSyncAccuracyKey = booleanPreferencesKey("lyricsPrioritizeSyncAccuracy")
 val OpenRouterApiKey = stringPreferencesKey("openRouterApiKey")
 val AiProviderKey = stringPreferencesKey("aiProvider")

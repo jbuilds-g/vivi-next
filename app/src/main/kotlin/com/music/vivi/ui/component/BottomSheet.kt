@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import com.music.vivi.constants.NavigationBarAnimationSpec
 import com.music.vivi.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -137,7 +136,7 @@ fun BottomSheet(
         }
 
         // main content
-        if (!state.isCollapsed) {
+        if (!state.isCollapsed && !state.isDismissed) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -358,11 +357,19 @@ fun rememberBottomSheetState(
         mutableIntStateOf(initialAnchor)
     }
     val animatable = remember {
-        Animatable(0.dp, Dp.VectorConverter)
+        val initialValue = when (previousAnchor) {
+            expandedAnchor -> expandedBound
+            collapsedAnchor -> collapsedBound
+            dismissedAnchor -> dismissedBound
+            else -> error("Unknown BottomSheet anchor")
+        }
+        Animatable(initialValue, Dp.VectorConverter).apply {
+            updateBounds(dismissedBound.coerceAtMost(expandedBound), expandedBound)
+        }
     }
 
     return remember(dismissedBound, expandedBound, collapsedBound, coroutineScope) {
-        val initialValue = when (previousAnchor) {
+        val targetValue = when (previousAnchor) {
             expandedAnchor -> expandedBound
             collapsedAnchor -> collapsedBound
             dismissedAnchor -> dismissedBound
@@ -370,8 +377,10 @@ fun rememberBottomSheetState(
         }
 
         animatable.updateBounds(dismissedBound.coerceAtMost(expandedBound), expandedBound)
-        coroutineScope.launch {
-            animatable.animateTo(initialValue, NavigationBarAnimationSpec)
+        if (animatable.value != targetValue) {
+            coroutineScope.launch {
+                animatable.snapTo(targetValue)
+            }
         }
 
         BottomSheetState(
