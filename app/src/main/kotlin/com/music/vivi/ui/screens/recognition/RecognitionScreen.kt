@@ -12,8 +12,12 @@
 package com.music.vivi.ui.screens.recognition
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -175,6 +179,10 @@ fun RecognitionScreen(
         }
     }
 
+    fun tryGoogleSongSearch() {
+        openGoogleSongSearch(context)
+    }
+
     fun saveToHistory(result: RecognitionResult) {
         if (lastSavedTrackId == result.trackId) return
         lastSavedTrackId = result.trackId
@@ -301,6 +309,7 @@ fun RecognitionScreen(
             when (status) {
                 is RecognitionStatus.Ready -> ReadyState(
                     onStartRecognition = ::startRecognition,
+                    onGoogleSongSearch = ::tryGoogleSongSearch,
                     isLandscape = isLandscape
                 )
 
@@ -329,6 +338,7 @@ fun RecognitionScreen(
                     message = status.message,
                     onCancel = ::resetToReady,
                     onTryAgain = ::startRecognition,
+                    onGoogleSongSearch = ::tryGoogleSongSearch,
                     isLandscape = isLandscape
                 )
 
@@ -339,10 +349,48 @@ fun RecognitionScreen(
                     message = status.message,
                     onCancel = ::resetToReady,
                     onTryAgain = ::startRecognition,
+                    onGoogleSongSearch = ::tryGoogleSongSearch,
                     isLandscape = isLandscape
                 )
             }
         }
+    }
+}
+
+private const val GOOGLE_APP_PACKAGE = "com.google.android.googlequicksearchbox"
+
+private fun openGoogleSongSearch(context: Context) {
+    fun launch(intent: Intent): Boolean = try {
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    // shortcut: Google's Song Search action is undocumented; fall back to the Google app if it changes.
+    if (launch(Intent("com.google.android.googlequicksearchbox.MUSIC_SEARCH").setPackage(GOOGLE_APP_PACKAGE))) return
+
+    val appIntent = context.packageManager.getLaunchIntentForPackage(GOOGLE_APP_PACKAGE)
+    val message = if (appIntent != null && launch(appIntent)) {
+        R.string.google_song_search_fallback
+    } else {
+        R.string.google_song_search_unavailable
+    }
+    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+}
+
+@Composable
+private fun GoogleSongSearchButton(onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(R.drawable.open_in_new_icon),
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize)
+        )
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(R.string.try_google_song_search))
     }
 }
 
@@ -405,6 +453,7 @@ private fun ScreenHeading(
 @Composable
 private fun ReadyState(
     onStartRecognition: () -> Unit,
+    onGoogleSongSearch: () -> Unit,
     isLandscape: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
@@ -450,7 +499,8 @@ private fun ReadyState(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
             ) {
@@ -471,6 +521,7 @@ private fun ReadyState(
                         textAlign = TextAlign.Center
                     )
                 }
+                GoogleSongSearchButton(onClick = onGoogleSongSearch)
             }
         }
     } else {
@@ -527,7 +578,12 @@ private fun ReadyState(
                 }
             }
 
-            Spacer(Modifier.height(88.dp))
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                GoogleSongSearchButton(onClick = onGoogleSongSearch)
+            }
         }
     }
 }
@@ -1324,6 +1380,7 @@ private fun MessageState(
     message: String,
     onCancel: () -> Unit,
     onTryAgain: () -> Unit,
+    onGoogleSongSearch: () -> Unit,
     isLandscape: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
@@ -1355,7 +1412,8 @@ private fun MessageState(
             Column(
                 modifier = Modifier
                     .weight(1.1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
             ) {
@@ -1422,11 +1480,12 @@ private fun MessageState(
                         )
                     }
                 }
+                GoogleSongSearchButton(onClick = onGoogleSongSearch)
             }
         }
     } else {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
         ) {
@@ -1504,6 +1563,7 @@ private fun MessageState(
                     )
                 }
             }
+            GoogleSongSearchButton(onClick = onGoogleSongSearch)
         }
     }
 }

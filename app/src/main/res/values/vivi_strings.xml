@@ -946,6 +946,9 @@
     <string name="hold_to_recognize">Hold search icon to recognize music</string>
     <string name="play_on_app">Play on VIVIN</string>
     <string name="recognized_track">Recognized Track</string>
+    <string name="try_google_song_search">Try Google\'s song search</string>
+    <string name="google_song_search_fallback">Tap the microphone, then Search a song in the Google app.</string>
+    <string name="google_song_search_unavailable">Google Song Search is unavailable. Install or enable the Google app.</string>
 
     <!-- CSV Import Strings -->
     <string name="map_csv_columns">Map CSV Columns</string>
