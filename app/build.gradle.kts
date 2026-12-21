@@ -327,5 +327,7 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
 
     testImplementation(libs.junit)
+    // JVM unit tests need a working org.json implementation.
+    testImplementation("org.json:json:20250517")
 }
 
