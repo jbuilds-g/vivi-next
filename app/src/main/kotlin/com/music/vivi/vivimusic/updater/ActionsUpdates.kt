@@ -19,11 +19,11 @@ import java.util.concurrent.atomic.AtomicLong
 
 internal const val FORK_REPOSITORY = "jbuilds-g/vivi-next"
 private const val REPOSITORY_ID = 1499991494L
-private const val REPOSITORY_API = "https://api.github.com/repositories/$REPOSITORY_ID"
+internal const val REPOSITORY_API = "https://api.github.com/repositories/$REPOSITORY_ID"
 private const val ACTIONS_URL = "$REPOSITORY_API/actions"
 private val repositoryPattern = Regex("jbuilds-g/[A-Za-z0-9_][A-Za-z0-9_.-]*")
-private val stableTagPattern = Regex("v[0-9]+(?:\\.[0-9]+)*-[0-9]+")
-private val stableAssetPattern = Regex("VIVIN-(?:Gms|Foss)-universal-release-vc[0-9]+\\.zip")
+private val stableTagPattern = Regex("v[0-9]+(?:\\.[0-9]+)*(?:-[0-9]+)?")
+private val stableAssetPattern = Regex("VIVIN-(?:Gms|Foss)-universal-release-vc[0-9]+\\.(?:apk|zip)")
 private const val SIGNED_RUN_TITLE = "Signed Android release"
 private const val RECENT_RUN_LIMIT = 10
 private const val CATALOG_CACHE_MS = 5 * 60 * 1000L
@@ -78,8 +78,23 @@ internal fun runDownloadUrl(repository: String, runId: Long, version: Int, foss:
     return "https://nightly.link/$repository/actions/runs/$runId/VIVIN-$flavor-universal-release-vc$version.zip"
 }
 
+internal fun isStableReleaseTag(tag: String): Boolean = stableTagPattern.matches(tag)
+
+internal fun stableReleaseAssetVersion(tag: String, asset: String, foss: Boolean): Int? {
+    if (!isStableReleaseTag(tag) || !stableAssetPattern.matches(asset)) return null
+    val version = updateArtifactVersion(asset.substringBeforeLast('.'), foss) ?: return null
+    val legacyCode = if ('-' in tag) {
+        tag.substringAfterLast('-').toIntOrNull() ?: return null
+    } else null
+    if (legacyCode != null && legacyCode != version) return null
+    if (asset.endsWith(".zip") && legacyCode == null) return null
+    return version
+}
+
 internal fun stableDownloadUrl(tag: String, asset: String, repository: String = FORK_REPOSITORY): String? =
-    if (stableTagPattern.matches(tag) && stableAssetPattern.matches(asset)) {
+    if (repositoryPattern.matches(repository) &&
+        stableReleaseAssetVersion(tag, asset, foss = asset.startsWith("VIVIN-Foss-")) != null
+    ) {
         "https://github.com/$repository/releases/download/$tag/$asset"
     } else null
 
@@ -182,9 +197,7 @@ private fun latestStableRelease(foss: Boolean): ActionsUpdate? {
     for (index in 0 until assets.length()) {
         val asset = assets.getJSONObject(index)
         val name = asset.getString("name")
-        if (!name.endsWith(".zip")) continue
-        val version = updateArtifactVersion(name.removeSuffix(".zip"), foss) ?: continue
-        if (tag.substringAfterLast('-').toIntOrNull() != version) continue
+        val version = stableReleaseAssetVersion(tag, name, foss) ?: continue
         val downloadUrl = asset.optString("browser_download_url")
         if (downloadUrl != stableDownloadUrl(tag, name) && downloadUrl != stableDownloadUrl(tag, name, currentRepository())) continue
         val digest = asset.optString("digest").removePrefix("sha256:")
@@ -200,7 +213,7 @@ private fun latestStableRelease(foss: Boolean): ActionsUpdate? {
             date = release.getString("published_at"),
             channel = UpdateChannel.MAIN,
             releaseTag = tag,
-            releaseNotes = release.optString("body").takeIf { it.isNotBlank() },
+            releaseNotes = if (release.isNull("body")) null else release.optString("body").takeIf { it.isNotBlank() },
         )
     }
     return null

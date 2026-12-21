@@ -8,9 +8,9 @@ on:
         type: string
         required: true
       release_description:
-        description: 'Release description (Markdown; use literal \n for line breaks in the web form)'
+        description: 'Initial Markdown description (optional; edit the GitHub draft before publishing)'
         type: string
-        required: true
+        required: false
 
 permissions:
   actions: read
@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Publish signed Stable release
+    name: Prepare signed Stable release
     if: github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
@@ -45,7 +45,7 @@ jobs:
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
           echo "version_code=$((10000 + run_number))" >> "$GITHUB_OUTPUT"
 
-      - name: Stage signed APKs and verified updater archives
+      - name: Stage verified signed APKs
         env:
           RUN_ID: ${{ steps.build.outputs.run_id }}
           VERSION_CODE: ${{ steps.build.outputs.version_code }}
@@ -58,23 +58,30 @@ jobs:
             name="VIVIN-$flavor-universal-release-vc$VERSION_CODE"
             read -r id digest < <(jq -er --arg name "$name" \
               '.artifacts[] | select(.name == $name and (.expired | not)) | [.id, .digest] | @tsv' artifacts.json)
-            archive="release_assets/$name.zip"
+            archive="$RUNNER_TEMP/$name.zip"
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$archive"
             printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check
-            apk="VIVIN-$flavor-universal-release.apk"
-            unzip -p "$archive" "$apk" > "release_assets/$apk"
+            apk="$name.apk"
+            unzip -p "$archive" "VIVIN-$flavor-universal-release.apk" > "release_assets/$apk"
             [[ "$("$analyzer" manifest version-code "release_assets/$apk")" == "$VERSION_CODE" ]]
+            rm "$archive"
           done
 
-      - name: Publish release and changelog
+      - name: Create editable draft release
         env:
           VERSION_CODE: ${{ steps.build.outputs.version_code }}
         run: |
           set -euo pipefail
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-          version_name=$("$analyzer" manifest version-name release_assets/VIVIN-Gms-universal-release.apk)
+          version_name=$("$analyzer" manifest version-name "release_assets/VIVIN-Gms-universal-release-vc$VERSION_CODE.apk")
           [[ "$version_name" =~ ^[0-9]+(\.[0-9]+)*$ ]]
-          tag="v$version_name-$VERSION_CODE"
+          [[ "$("$analyzer" manifest version-name "release_assets/VIVIN-Foss-universal-release-vc$VERSION_CODE.apk")" == "$version_name" ]]
+          tag="v$version_name"
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag")
+          if jq -e --arg ref "refs/tags/$tag" 'any(.[]; .ref == $ref)' <<< "$refs" >/dev/null; then
+            echo "::error::Release tag $tag already exists. Use a new app version for the next release."
+            exit 1
+          fi
           if [[ -z "${RELEASE_TITLE//[[:space:]]/}" || "$RELEASE_TITLE" == *$'\n'* || "$RELEASE_TITLE" == *$'\r'* ]]; then
             echo "::error::Enter a single-line release title."
             exit 1
@@ -83,13 +90,6 @@ jobs:
           if [[ "$RELEASE_DESCRIPTION" != *$'\n'* ]]; then
             RELEASE_DESCRIPTION="${RELEASE_DESCRIPTION//\\n/$'\n'}"
           fi
-          if [[ -z "${RELEASE_DESCRIPTION//[[:space:]]/}" ]]; then
-            echo "::error::Enter a release description for the app changelog."
-            exit 1
-          fi
           printf '%s\n' "$RELEASE_DESCRIPTION" > release_notes.md
-          jq -n --arg version "$version_name" --rawfile notes release_notes.md \
-            '{version: $version, changelog: [{title: "", items: ($notes | split("\n") | map(sub("\r$"; "") | select(test("[^[:space:]]")) | sub("^[[:space:]]*[-*+][[:space:]]+"; "")))}]}' \
-            > release_assets/changelog.json
           gh release create "$tag" release_assets/* --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "$RELEASE_TITLE" --notes-file release_notes.md --latest
+            --target "$GITHUB_SHA" --title "$RELEASE_TITLE" --notes-file release_notes.md --draft

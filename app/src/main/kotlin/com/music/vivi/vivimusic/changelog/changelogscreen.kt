@@ -6,13 +6,12 @@ package com.music.vivi.vivimusic.changelog
 
 
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import android.util.AtomicFile
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,11 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -62,42 +57,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
-import com.music.vivi.vivimusic.updater.FORK_REPOSITORY
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
-import com.music.vivi.vivimusic.updater.ChangelogSection
-import com.music.vivi.vivimusic.updater.SDUIBlock
-import com.music.vivi.vivimusic.updater.RenderSDUIBlock
-import com.music.vivi.vivimusic.updater.parseSDUIBlock
 import com.music.vivi.vivimusic.updater.parseMarkdownAndUrls
+import com.music.vivi.vivimusic.updater.REPOSITORY_API
+import com.music.vivi.vivimusic.updater.isStableReleaseTag
+import com.music.vivi.vivimusic.updater.parseReleaseNotes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -106,98 +87,50 @@ fun ChangelogScreen(
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val context = LocalContext.current
-    var changelogSections by remember { mutableStateOf<List<ChangelogSection>>(emptyList()) }
-    var updateImage by remember { mutableStateOf<String?>(null) }
-    var updateDescription by remember { mutableStateOf<String?>(null) }
-    var updateWarning by remember { mutableStateOf<String?>(null) }
-    var isLoading by remember { mutableStateOf(false) }
     var hasError by remember { mutableStateOf(false) }
     var showingCached by remember { mutableStateOf(false) }
-
     var currentVersionTag by remember { mutableStateOf("") }
     var availableReleases by remember { mutableStateOf<List<ReleaseMetadata>>(emptyList()) }
     var refreshCount by remember { mutableStateOf(0) }
-    var isFetchingOldReleases by remember { mutableStateOf(false) }
+    var isFetchingOldReleases by remember { mutableStateOf(true) }
 
+    val selectedRelease = availableReleases.firstOrNull { it.tagName == currentVersionTag }
+    val changelogSections = remember(selectedRelease?.body) { parseReleaseNotes(selectedRelease?.body.orEmpty()) }
     val pullToRefreshState = rememberPullToRefreshState()
-    val isRefreshing = isLoading || isFetchingOldReleases
+    val isRefreshing = isFetchingOldReleases
 
     val scaleFraction = {
         if (isRefreshing) 1f
         else LinearOutSlowInEasing.transform(pullToRefreshState.distanceFraction).coerceIn(0f, 1f)
     }
 
-    fun parseChangelogJson(changelogData: JSONObject): CachedChangelogData {
-        val desc = changelogData.optString("description", null)
-        val imageUrl = changelogData.optString("image", null)
-        val warning = changelogData.optString("warning", null)
-        val changelogArray = changelogData.optJSONArray("changelog")
-        
-        val sections = mutableListOf<ChangelogSection>()
-        if (changelogArray != null) {
-            for (i in 0 until changelogArray.length()) {
-                val sectionObj = changelogArray.optJSONObject(i)
-                if (sectionObj != null) {
-                    val title = sectionObj.optString("title", "")
-                    val secDesc = sectionObj.optString("description").takeIf { it.isNotBlank() }
-                    val itemsArray = sectionObj.optJSONArray("items")
-                    val items = mutableListOf<String>()
-                    if (itemsArray != null) {
-                        for (j in 0 until itemsArray.length()) {
-                            items.add(itemsArray.getString(j))
-                        }
-                    }
-                    val blocksArray = sectionObj.optJSONArray("blocks")
-                    var blocksList: List<SDUIBlock>? = null
-                    if (blocksArray != null) {
-                        val sduiList = mutableListOf<SDUIBlock>()
-                        for (j in 0 until blocksArray.length()) {
-                            sduiList.add(parseSDUIBlock(blocksArray.getJSONObject(j)))
-                        }
-                        blocksList = sduiList
-                    }
-                    if (title.isNotBlank() || items.isNotEmpty() || !secDesc.isNullOrBlank() || !blocksList.isNullOrEmpty()) {
-                        sections.add(ChangelogSection(title, items, secDesc, blocksList))
-                    }
-                } else {
-                    val item = changelogArray.optString(i, "")
-                    if (item.isNotBlank()) {
-                        if (sections.isEmpty() || sections[0].title.isNotBlank()) {
-                            sections.add(0, ChangelogSection("", mutableListOf()))
-                        }
-                        val updatedList = sections[0].items.toMutableList()
-                        updatedList.add(item)
-                        sections[0] = sections[0].copy(items = updatedList)
-                    }
-                }
-            }
-        }
-        return CachedChangelogData(sections, imageUrl?.takeIf { it.isNotBlank() }, desc?.takeIf { it.isNotBlank() }, warning?.takeIf { it.isNotBlank() })
-    }
-
     LaunchedEffect(refreshCount) {
         isFetchingOldReleases = true
         hasError = false
         try {
-            availableReleases = withContext(Dispatchers.IO) {
-                val releases = JSONArray(readChangelogUrl("https://api.github.com/repos/$FORK_REPOSITORY/releases"))
-                buildList {
-                    val formatter = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault())
-                    for (index in 0 until releases.length()) {
-                        val release = releases.getJSONObject(index)
-                        if (release.optBoolean("draft") || release.optBoolean("prerelease")) continue
-                        val tag = release.getString("tag_name")
-                        if (!Regex("v[0-9]+(?:\\.[0-9]+)*-[0-9]+").matches(tag)) continue
-                        val assets = release.getJSONArray("assets")
-                        if ((0 until assets.length()).none {
-                                assets.getJSONObject(it).optString("name") == "changelog.json"
-                            }) continue
-                        val date = release.optString("published_at")
-                        val displayDate = runCatching { ZonedDateTime.parse(date).format(formatter) }.getOrDefault(date)
-                        add(ReleaseMetadata(tag, release.optString("name", tag), displayDate, null))
+            val (releases, cached) = withContext(Dispatchers.IO) {
+                val cache = AtomicFile(File(context.filesDir, "fork_release_bodies.json"))
+                try {
+                    val body = readChangelogUrl("$REPOSITORY_API/releases")
+                    val parsed = parseReleases(body)
+                    runCatching {
+                        val output = cache.startWrite()
+                        try {
+                            output.write(body.toByteArray(Charsets.UTF_8))
+                            cache.finishWrite(output)
+                        } catch (e: Exception) {
+                            cache.failWrite(output)
+                            throw e
+                        }
                     }
+                    parsed to false
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    parseReleases(cache.readFully().toString(Charsets.UTF_8)) to true
                 }
             }
+            availableReleases = releases
+            showingCached = cached
             if (availableReleases.none { it.tagName == currentVersionTag }) {
                 currentVersionTag = availableReleases.firstOrNull()?.tagName.orEmpty()
             }
@@ -206,41 +139,9 @@ fun ChangelogScreen(
         } catch (e: Exception) {
             Log.e("ChangelogScreen", "Could not load fork releases", e)
             hasError = availableReleases.isEmpty()
+            showingCached = availableReleases.isNotEmpty()
         } finally {
             isFetchingOldReleases = false
-        }
-    }
-
-    LaunchedEffect(currentVersionTag, refreshCount, isFetchingOldReleases) {
-        val tag = currentVersionTag
-        if (tag.isEmpty() || isFetchingOldReleases) return@LaunchedEffect
-        isLoading = true
-        hasError = false
-        try {
-            val (data, cached) = withContext(Dispatchers.IO) {
-                val cache = File(context.filesDir, "fork_changelog_$tag.json")
-                try {
-                    val body = readChangelogUrl("https://github.com/$FORK_REPOSITORY/releases/download/$tag/changelog.json")
-                    val parsed = parseChangelogJson(JSONObject(body))
-                    runCatching { cache.writeText(body) }
-                    parsed to false
-                } catch (e: Exception) {
-                    if (e is CancellationException || !cache.isFile) throw e
-                    parseChangelogJson(JSONObject(cache.readText())) to true
-                }
-            }
-            changelogSections = data.sections
-            updateImage = data.image
-            updateDescription = data.description
-            updateWarning = data.warning
-            showingCached = cached
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e("ChangelogScreen", "Could not load fork release notes for $tag", e)
-            hasError = true
-        } finally {
-            isLoading = false
         }
     }
 
@@ -302,7 +203,7 @@ fun ChangelogScreen(
                                     modifier = Modifier.semantics { role = Role.RadioButton }
                                 ) {
                                     Text(
-                                        text = release.tagName,
+                                        text = release.tagName.substringBefore('-'),
                                         style = MaterialTheme.typography.labelLarge
                                     )
                                 }
@@ -340,7 +241,7 @@ fun ChangelogScreen(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                     ) {
-                        if (isLoading && availableReleases.isEmpty()) {
+                        if (isRefreshing && availableReleases.isEmpty()) {
                             // Show nothing or a small loader while initial releases are fetching
                         } else {
                             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -350,7 +251,7 @@ fun ChangelogScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = currentVersionTag,
+                                        text = currentVersionTag.substringBefore('-'),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
@@ -362,34 +263,6 @@ fun ChangelogScreen(
                                     }
                                 }
                                 
-                                updateImage?.let { imageUrl ->
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    AsyncImage(
-                                        model = imageUrl,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp)),
-                                        contentScale = ContentScale.FillWidth
-                                    )
-                                }
-
-                                updateDescription?.let { desc ->
-                                    Spacer(Modifier.height(16.dp))
-                                    val primaryColor = MaterialTheme.colorScheme.primary
-                                    val annotatedDesc = desc.trim().parseMarkdownAndUrls(primaryColor)
-                                    ClickableText(
-                                        text = annotatedDesc,
-                                        onClick = { offset ->
-                                            annotatedDesc.getStringAnnotations("URL", offset, offset).firstOrNull()?.let {
-                                                ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(it.item)), null)
-                                            }
-                                        },
-                                        style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-
                                 if (changelogSections.isNotEmpty()) {
                                     changelogSections.forEach { section ->
                                         if (section.title.isNotBlank()) {
@@ -458,39 +331,9 @@ fun ChangelogScreen(
                                             }
                                         }
                                         
-                                        section.blocks?.filter { b ->
-                                            when (b.type) {
-                                                "image", "video" -> !b.url.isNullOrBlank()
-                                                "row", "column" -> !b.children.isNullOrEmpty()
-                                                else -> true
-                                            }
-                                        }?.forEach { block ->
-                                            Spacer(modifier = Modifier.height(12.dp))
-                                            RenderSDUIBlock(block = block)
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                        }
                                     }
                                 }
 
-                                updateWarning?.let { warning ->
-                                    Spacer(Modifier.height(24.dp))
-                                    Surface(color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f), shape = RoundedCornerShape(12.dp)) {
-                                        Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            Icon(painterResource(R.drawable.error), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
-                                            val annotatedWarning = warning.trim().parseMarkdownAndUrls(MaterialTheme.colorScheme.error)
-                                            ClickableText(
-                                                text = annotatedWarning,
-                                                onClick = { offset ->
-                                                    annotatedWarning.getStringAnnotations("URL", offset, offset).firstOrNull()?.let {
-                                                        ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(it.item)), null)
-                                                    }
-                                                },
-                                                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onErrorContainer)
-                                            )
-                                        }
-                                    }
-                                }
-                                
                                 Spacer(Modifier.height(32.dp))
                             }
                         }
@@ -513,15 +356,26 @@ fun ChangelogScreen(
     }
 }
 
-data class ReleaseMetadata(val tagName: String, val name: String, val date: String, val imageUrl: String?)
-data class CachedChangelogData(val sections: List<ChangelogSection>, val image: String?, val description: String?, val warning: String?)
+private data class ReleaseMetadata(val tagName: String, val body: String)
+
+private fun parseReleases(body: String): List<ReleaseMetadata> = buildList {
+    val releases = JSONArray(body)
+    for (index in 0 until releases.length()) {
+        val release = releases.optJSONObject(index) ?: continue
+        if (release.optBoolean("draft") || release.optBoolean("prerelease")) continue
+        val tag = release.optString("tag_name")
+        if (!isStableReleaseTag(tag)) continue
+        add(ReleaseMetadata(tag, if (release.isNull("body")) "" else release.optString("body")))
+    }
+}
 
 private fun readChangelogUrl(url: String): String {
     val connection = URL(url).openConnection() as HttpURLConnection
     try {
         connection.connectTimeout = 10000
         connection.readTimeout = 15000
-        connection.setRequestProperty("Accept", "application/json")
+        connection.useCaches = false
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
         check(connection.responseCode == HttpURLConnection.HTTP_OK)
         return connection.inputStream.bufferedReader().use { it.readText() }
     } finally {

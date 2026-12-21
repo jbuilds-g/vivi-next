@@ -222,10 +222,8 @@ fun UpdateScreen(navController: NavHostController) {
                     saveUpdateAvailableState(context, build != null)
                     status = if (build != null) {
                         ViviUpdateStatus.Available(
-                            version = build.releaseTag ?: "Development #${build.versionCode}",
-                            changelog = build.releaseNotes?.let {
-                                listOf(ChangelogSection(context.getString(R.string.changelog_title), listOf(it)))
-                            }.orEmpty(),
+                            version = build.releaseTag?.substringBefore('-') ?: "Development #${build.versionCode}",
+                            changelog = parseReleaseNotes(build.releaseNotes.orEmpty()),
                             size = String.format("%.1f", build.size / (1024.0 * 1024.0)),
                             releaseDate = formatGitHubDate(build.date),
                             description = build.title.takeIf { it.isNotBlank() },

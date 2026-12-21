@@ -28,6 +28,7 @@ import java.io.IOException
 import kotlinx.coroutines.delay
 import com.music.vivi.vivimusic.updater.artifactDownloadUrl
 import com.music.vivi.vivimusic.updater.isForkDownloadUrl
+import com.music.vivi.vivimusic.updater.stableReleaseAssetVersion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -60,25 +61,32 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         val apk = File(downloadDir, "vivi-update-$id.apk")
         var verified = false
         try {
-            downloadWithRetry(downloadUrl, archive, versionCode, size, digest)
-            ZipFile(archive).use { zip ->
-                val apkEntries = zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".apk") }.toList()
-                val entry = apkEntries.single()
-                require(entry.name == if (BuildConfig.CAST_AVAILABLE) "VIVIN-Gms-universal-release.apk" else "VIVIN-Foss-universal-release.apk")
-                require(entry.size in 1..MAX_UPDATE_BYTES)
-                zip.getInputStream(entry).use { input ->
-                    apk.outputStream().use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        var bytes = 0L
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            bytes += read
-                            require(bytes <= entry.size)
-                            output.write(buffer, 0, read)
+            if (downloadUrl.endsWith(".apk")) {
+                val tag = downloadUrl.substringBeforeLast('/').substringAfterLast('/')
+                val name = downloadUrl.substringAfterLast('/')
+                require(stableReleaseAssetVersion(tag, name, foss = !BuildConfig.CAST_AVAILABLE) == versionCode)
+                downloadWithRetry(downloadUrl, apk, versionCode, size, digest)
+            } else {
+                downloadWithRetry(downloadUrl, archive, versionCode, size, digest)
+                ZipFile(archive).use { zip ->
+                    val apkEntries = zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".apk") }.toList()
+                    val entry = apkEntries.single()
+                    require(entry.name == if (BuildConfig.CAST_AVAILABLE) "VIVIN-Gms-universal-release.apk" else "VIVIN-Foss-universal-release.apk")
+                    require(entry.size in 1..MAX_UPDATE_BYTES)
+                    zip.getInputStream(entry).use { input ->
+                        apk.outputStream().use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            var bytes = 0L
+                            while (true) {
+                                coroutineContext.ensureActive()
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                bytes += read
+                                require(bytes <= entry.size)
+                                output.write(buffer, 0, read)
+                            }
+                            require(bytes == entry.size)
                         }
-                        require(bytes == entry.size)
                     }
                 }
             }
@@ -123,7 +131,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         while (true) {
             val source = if (attempt == 1 && alternate != null) alternate else url
             try {
-                downloadArchive(source, target, size, digest)
+                downloadFile(source, target, size, digest)
                 return
             } catch (e: IOException) {
                 kotlin.coroutines.coroutineContext.ensureActive()
@@ -135,7 +143,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         }
     }
 
-    private suspend fun downloadArchive(downloadUrl: String, target: File, size: Long, digest: String) {
+    private suspend fun downloadFile(downloadUrl: String, target: File, size: Long, digest: String) {
         val connection = URL(downloadUrl).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 15000
@@ -166,7 +174,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
                     }
                 }
             }
-            if (bytes != size) throw EOFException("Incomplete update archive")
+            if (bytes != size) throw EOFException("Incomplete update download")
             require(hash.digest().joinToString("") { "%02x".format(it) } == digest)
         } finally {
             connection.disconnect()
