@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 
 import androidx.compose.runtime.Composable
@@ -41,13 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
 import com.music.innertube.models.MediaInfo
@@ -73,8 +73,6 @@ fun ShowMediaInfo(videoId: String) {
     val playerConnection = LocalPlayerConnection.current
     val context = LocalContext.current
 
-    val clipboardManager = LocalClipboard.current
-
     LaunchedEffect(Unit, videoId) {
         info = YouTube.getMediaInfo(videoId).getOrNull()
     }
@@ -95,9 +93,8 @@ fun ShowMediaInfo(videoId: String) {
             .background(MaterialTheme.colorScheme.background)
             .padding(bottom = windowInsets.asPaddingValues().calculateBottomPadding())
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header: "Song Info" title + Done button
         item {
             Text(
                 text = stringResource(R.string.song_info),
@@ -107,7 +104,6 @@ fun ShowMediaInfo(videoId: String) {
             )
         }
 
-        // Large Album Art Card
         item {
             Box(
                 modifier = Modifier
@@ -128,35 +124,25 @@ fun ShowMediaInfo(videoId: String) {
             }
         }
 
-        // Info Grid
         if (song != null || info != null) {
             item {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
-                ) {
-                    // Row 1: Title / Artist
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        InfoItem(
-                            label = stringResource(R.string.song_info_title_label),
-                            value = song?.title ?: info?.title ?: stringResource(R.string.unknown),
-                            modifier = Modifier.weight(1f)
-                        )
-                        InfoItem(
-                            label = stringResource(R.string.artist),
-                            value = song?.artists?.joinToString { it.name }
-                                ?: info?.author
-                                ?: stringResource(R.string.unknown),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                MediaInfoCard {
+                    InfoItem(
+                        label = stringResource(R.string.song_info_title_label),
+                        value = song?.title ?: info?.title ?: stringResource(R.string.unknown),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    InfoItem(
+                        label = stringResource(R.string.artist),
+                        value = song?.artists?.joinToString { it.name }
+                            ?: info?.author
+                            ?: stringResource(R.string.unknown),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                    // Row 2: Duration / Media ID
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val duration = song?.song?.duration?.let { totalSeconds ->
                             val minutes = totalSeconds / 60
@@ -174,11 +160,14 @@ fun ShowMediaInfo(videoId: String) {
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
+            }
 
-                    // Row 3: Views / Likes
+            item {
+                MediaInfoCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val viewCount = info?.viewCount?.toInt()?.let { shortNumberFormatter(it) } ?: "N/A"
                         InfoItem(
@@ -194,10 +183,9 @@ fun ShowMediaInfo(videoId: String) {
                         )
                     }
 
-                    // Row 4: Dislikes / Subscribers
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         InfoItem(
                             label = stringResource(R.string.dislikes),
@@ -210,11 +198,14 @@ fun ShowMediaInfo(videoId: String) {
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
+            }
 
-                    // Row 5: Itag / Loudness
+            item {
+                MediaInfoCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         InfoItem(
                             label = stringResource(R.string.song_info_itag_label),
@@ -228,10 +219,9 @@ fun ShowMediaInfo(videoId: String) {
                         )
                     }
 
-                    // Row 6: Format / Bitrate
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         InfoItem(
                             label = stringResource(R.string.mime_type),
@@ -245,10 +235,9 @@ fun ShowMediaInfo(videoId: String) {
                         )
                     }
 
-                    // Row 7: Codecs / Sample Rate
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         InfoItem(
                             label = stringResource(R.string.codecs),
@@ -262,10 +251,9 @@ fun ShowMediaInfo(videoId: String) {
                         )
                     }
 
-                    // Row 8: File Size / Volume
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         InfoItem(
                             label = stringResource(R.string.file_size),
@@ -285,32 +273,33 @@ fun ShowMediaInfo(videoId: String) {
                 }
             }
 
-            // Description (full width at bottom)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.description),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (info == null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(100.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            LoadingIndicator()
-                        }
-                    } else {
+                MediaInfoCard {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Text(
-                            text = info?.description ?: stringResource(R.string.song_info_no_description),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onBackground
+                            text = stringResource(R.string.description),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        if (info == null) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(100.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                LoadingIndicator()
+                            }
+                        } else {
+                            Text(
+                                text = info?.description ?: stringResource(R.string.song_info_no_description),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }
@@ -318,17 +307,20 @@ fun ShowMediaInfo(videoId: String) {
         } else {
             // Loading state before song/info data arrives
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ShimmerHost {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextPlaceholder()
-                            TextPlaceholder()
-                            TextPlaceholder()
+                MediaInfoCard {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .padding(12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ShimmerHost {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextPlaceholder()
+                                TextPlaceholder()
+                                TextPlaceholder()
+                            }
                         }
                     }
                 }
@@ -342,6 +334,21 @@ fun ShowMediaInfo(videoId: String) {
 }
 
 @Composable
+private fun MediaInfoCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
 fun InfoItem(
     label: String,
     value: String,
@@ -350,21 +357,19 @@ fun InfoItem(
     val context = LocalContext.current
     Column(
         modifier = modifier
-            .padding(end = 8.dp)
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.medium)
             .clickable {
                 val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText(label, value))
                 Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
-            },
+            }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp
-            ),
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
@@ -372,7 +377,7 @@ fun InfoItem(
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.SemiBold
             ),
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

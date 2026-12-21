@@ -49,6 +49,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.material3.Icon
@@ -1847,12 +1849,12 @@ fun BoxScope.OverlayPlayButton(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = ActiveBoxAlpha))
+                .background(MaterialTheme.colorScheme.secondaryContainer)
         ) {
             Icon(
                 painter = painterResource(R.drawable.play),
                 contentDescription = null,
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -1905,18 +1907,13 @@ fun BoxScope.AlbumPlayButton(
             .align(Alignment.BottomEnd)
             .padding(8.dp)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = ActiveBoxAlpha))
-                .clickable(onClick = onClick)
+        FilledIconButton(
+            onClick = onClick,
+            shapes = IconButtonDefaults.shapes()
         ) {
             Icon(
                 painter = painterResource(R.drawable.play),
-                contentDescription = stringResource(R.string.play),
-                tint = Color.White
+                contentDescription = stringResource(R.string.play)
             )
         }
     }

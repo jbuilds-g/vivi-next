@@ -404,7 +404,10 @@ fun AlbumScreen(
                                 playerConnection.playQueue(LocalAlbumRadio(currentAlbum))
                             }
                         },
-                        shape = CircleShape,
+                        shapes = androidx.compose.material3.ButtonDefaults.shapes(
+                            shape = CircleShape,
+                            pressedShape = RoundedCornerShape(12.dp)
+                        ),
                         modifier = Modifier.height(44.dp).weight(1f),
                     ) {
                         Icon(
@@ -979,7 +982,10 @@ fun AlbumScreen(
                                             )
                                         }
                                     },
-                                    shape = CircleShape,
+                                    shapes = androidx.compose.material3.ButtonDefaults.shapes(
+                                        shape = CircleShape,
+                                        pressedShape = RoundedCornerShape(12.dp)
+                                    ),
                                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary

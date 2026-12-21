@@ -47,9 +47,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -1464,7 +1467,7 @@ fun LocalPlaylistHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Play Button
-            TextButton(
+            Button(
                 onClick = {
                     playerConnection.playQueue(
                         ListQueue(
@@ -1476,11 +1479,11 @@ fun LocalPlaylistHeader(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp),
-                shape = CircleShape,
-                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                shapes = ButtonDefaults.shapes(
+                    shape = CircleShape,
+                    pressedShape = RoundedCornerShape(12.dp)
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.play),
@@ -1496,7 +1499,7 @@ fun LocalPlaylistHeader(
             }
 
             // Shuffle Button
-            TextButton(
+            FilledTonalButton(
                 onClick = {
                     playerConnection.playQueue(
                         ListQueue(
@@ -1508,11 +1511,11 @@ fun LocalPlaylistHeader(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp),
-                shape = CircleShape,
-                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                shapes = ButtonDefaults.shapes(
+                    shape = CircleShape,
+                    pressedShape = RoundedCornerShape(12.dp)
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.shuffle),

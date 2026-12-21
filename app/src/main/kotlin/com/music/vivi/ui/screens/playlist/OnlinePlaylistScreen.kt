@@ -445,7 +445,10 @@ fun OnlinePlaylistScreen(
                                             playerConnection.playQueue(queue)
                                         }
                                     },
-                                    shape = CircleShape,
+                                    shapes = ButtonDefaults.shapes(
+                                        shape = CircleShape,
+                                        pressedShape = RoundedCornerShape(12.dp)
+                                    ),
                                     modifier = Modifier.height(44.dp).weight(1f),
                                 ) {
                                     Icon(
@@ -1266,35 +1269,37 @@ private fun OnlinePlaylistHeader(
                 }
 
                 // Play Button (Large Pill-Shaped Capsule)
-                Box(
+                Button(
                     modifier = Modifier
                         .height(52.dp)
-                        .weight(1.5f)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
-                        .clickable {
-                            if (songs.isNotEmpty()) {
-                                val isRadio = playlist.id.startsWith("RD") || playlist.id.startsWith("VLRD") 
-                                val queue = if (isRadio) {
-                                    YouTubeQueue(
-                                        endpoint = WatchEndpoint(
-                                            videoId = songs.firstOrNull()?.id,
-                                            playlistId = playlist.id
-                                        ),
-                                        preloadItem = songs.firstOrNull()?.toMediaMetadata()
-                                    )
-                                } else {
-                                    YouTubePlaylistQueue(
-                                        playlistId = playlist.id,
-                                        playlistTitle = playlist.title,
-                                        initialSongs = songs,
-                                        initialContinuation = continuation
-                                    )
-                                }
-                                playerConnection.playQueue(queue)
+                        .weight(1.5f),
+                    shapes = ButtonDefaults.shapes(
+                        shape = CircleShape,
+                        pressedShape = RoundedCornerShape(12.dp)
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    onClick = {
+                        if (songs.isNotEmpty()) {
+                            val isRadio = playlist.id.startsWith("RD") || playlist.id.startsWith("VLRD")
+                            val queue = if (isRadio) {
+                                YouTubeQueue(
+                                    endpoint = WatchEndpoint(
+                                        videoId = songs.firstOrNull()?.id,
+                                        playlistId = playlist.id
+                                    ),
+                                    preloadItem = songs.firstOrNull()?.toMediaMetadata()
+                                )
+                            } else {
+                                YouTubePlaylistQueue(
+                                    playlistId = playlist.id,
+                                    playlistTitle = playlist.title,
+                                    initialSongs = songs,
+                                    initialContinuation = continuation
+                                )
                             }
-                        },
-                    contentAlignment = Alignment.Center
+                            playerConnection.playQueue(queue)
+                        }
+                    }
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.Center,
