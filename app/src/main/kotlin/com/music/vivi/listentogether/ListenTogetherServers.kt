@@ -7,6 +7,7 @@ package com.music.vivi.listentogether
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.Request
 
 @Serializable
 data class ListenTogetherServer(
@@ -44,4 +45,11 @@ object ListenTogetherServers {
         get() = servers.first().url
 
     fun findByUrl(url: String): ListenTogetherServer? = servers.firstOrNull { it.url == url }
+
+    fun webSocketRequest(url: String): Request? {
+        val trimmed = url.trim()
+        if (!trimmed.startsWith("ws://", ignoreCase = true) &&
+            !trimmed.startsWith("wss://", ignoreCase = true)) return null
+        return runCatching { Request.Builder().url(trimmed).build() }.getOrNull()
+    }
 }

@@ -66,6 +66,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
@@ -76,6 +77,7 @@ import com.music.vivi.constants.ListenTogetherSmartResyncKey
 import com.music.vivi.constants.ListenTogetherSyncVolumeKey
 import com.music.vivi.constants.ListenTogetherUsernameKey
 import com.music.vivi.constants.ListenTogetherAvatarIndexKey
+import com.music.vivi.listentogether.ConnectionState
 import com.music.vivi.listentogether.ListenTogetherEvent
 import com.music.vivi.listentogether.ListenTogetherServer
 import com.music.vivi.listentogether.ListenTogetherServers
@@ -88,9 +90,11 @@ import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.utils.backToMain
+import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.ListenTogetherViewModel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 val ListenTogetherAvatarList = listOf(
     R.drawable.person,
@@ -127,7 +131,7 @@ fun ListenTogetherSettings(
     val blockedUsernames by viewModel.blockedUsernames.collectAsState()
     
     val servers = remember { ListenTogetherServers.servers }
-    var serverUrl by rememberPreference(ListenTogetherServerUrlKey, ListenTogetherServers.defaultServerUrl)
+    val serverUrl by rememberPreference(ListenTogetherServerUrlKey, ListenTogetherServers.defaultServerUrl)
     var username by rememberPreference(ListenTogetherUsernameKey, "")
     var avatarIndex by rememberPreference(ListenTogetherAvatarIndexKey, 0)
     var autoApproval by rememberPreference(ListenTogetherAutoApprovalKey, false)
@@ -175,19 +179,28 @@ fun ListenTogetherSettings(
         }
     }
     
+    val canChangeServer = roomState == null &&
+        connectionState != ConnectionState.CONNECTING && connectionState != ConnectionState.RECONNECTING
+
+    fun selectServer(url: String) {
+        if (url != serverUrl) {
+            coroutineScope.launch {
+                viewModel.disconnect()
+                context.dataStore.edit { it[ListenTogetherServerUrlKey] = url }
+                showServerUrlDialog = false
+            }
+        } else {
+            showServerUrlDialog = false
+        }
+    }
+
     // Dialogs
-    if (showServerUrlDialog) {
+    if (showServerUrlDialog && canChangeServer) {
         ServerChooserDialog(
             servers = servers,
             currentUrl = serverUrl,
-            onSelect = { server ->
-                serverUrl = server.url
-                showServerUrlDialog = false
-            },
-            onUseCustom = { customUrl ->
-                serverUrl = customUrl
-                showServerUrlDialog = false
-            },
+            onSelect = { selectServer(it.url) },
+            onUseCustom = ::selectServer,
             onDismiss = { showServerUrlDialog = false }
         )
     }
@@ -425,6 +438,7 @@ fun ListenTogetherSettings(
                     icon = painterResource(R.drawable.cloud),
                     title = { Text(stringResource(R.string.listen_together_server_url)) },
                     searchKey = R.string.listen_together_server_url,
+                    enabled = canChangeServer,
                     description = {
                         Text(
                             selectedServer?.let { server ->
@@ -637,6 +651,9 @@ private fun ServerChooserDialog(
 ) {
     var customUrl by rememberSaveable(currentUrl) { mutableStateOf(currentUrl) }
     val trimmedCustomUrl = customUrl.trim()
+    val validCustomUrl = remember(trimmedCustomUrl) {
+        ListenTogetherServers.webSocketRequest(trimmedCustomUrl) != null
+    }
 
     DefaultDialog(
         onDismiss = onDismiss,
@@ -716,6 +733,8 @@ private fun ServerChooserDialog(
                 value = customUrl,
                 onValueChange = { customUrl = it },
                 label = { Text(stringResource(R.string.listen_together_server_url)) },
+                placeholder = { Text("wss://example.com") },
+                isError = trimmedCustomUrl.isNotEmpty() && !validCustomUrl,
                 leadingIcon = {
                     Icon(painterResource(R.drawable.link), contentDescription = null)
                 },
@@ -724,7 +743,7 @@ private fun ServerChooserDialog(
             )
             Button(
                 onClick = { onUseCustom(trimmedCustomUrl) },
-                enabled = trimmedCustomUrl.isNotBlank(),
+                enabled = validCustomUrl,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {

@@ -47,7 +47,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
@@ -426,15 +425,8 @@ class ListenTogetherClient @Inject constructor(
         }
     }
 
-    private fun getServerUrl(): String {
-        val savedUrl = context.dataStore.get(ListenTogetherServerUrlKey, DEFAULT_SERVER_URL)
-        // If the saved URL is no longer in our list (e.g. Meowery was removed), revert to ViviMusic default
-        return if (ListenTogetherServers.findByUrl(savedUrl) != null) {
-            savedUrl
-        } else {
-            DEFAULT_SERVER_URL
-        }
-    }
+    private fun getServerUrl(): String =
+        context.dataStore.get(ListenTogetherServerUrlKey, DEFAULT_SERVER_URL)
     
     /**
      * Calculate exponential backoff delay with jitter
@@ -484,19 +476,24 @@ class ListenTogetherClient @Inject constructor(
 
         val isReconnectingSession = sessionToken != null || _roomState.value != null || _connectionState.value == ConnectionState.RECONNECTING
         _connectionState.value = if (isReconnectingSession) ConnectionState.RECONNECTING else ConnectionState.CONNECTING
-        val serverUrl = getServerUrl()
-        log(LogLevel.INFO, "Connecting to server", serverUrl)
+        val request = ListenTogetherServers.webSocketRequest(getServerUrl())
+        if (request == null) {
+            val error = "Invalid Listen Together server URL (use ws:// or wss://)"
+            log(LogLevel.ERROR, error)
+            pendingAction = null
+            _connectionState.value = ConnectionState.ERROR
+            scope.launch { _events.emit(ListenTogetherEvent.ConnectionError(error)) }
+            return
+        }
+        log(LogLevel.INFO, "Connecting to server", request.url.redact())
 
         // Custom Node.js servers expect JSON without compression
         codec.format = MessageFormat.JSON
         codec.compressionEnabled = false
 
-        val request = Request.Builder()
-            .url(serverUrl)
-            .build()
-
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (this@ListenTogetherClient.webSocket !== webSocket) return
                 log(LogLevel.INFO, "Connected to server")
                 _connectionState.value = ConnectionState.CONNECTED
                 reconnectAttempts = 0
@@ -513,11 +510,13 @@ class ListenTogetherClient @Inject constructor(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                if (this@ListenTogetherClient.webSocket !== webSocket) return
                 // Handle text messages (JSON - DEPRECATED)
                 handleMessage(text.toByteArray())
             }
             
             override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
+                if (this@ListenTogetherClient.webSocket !== webSocket) return
                 // Handle binary messages (Protobuf)
                 handleMessage(bytes.toByteArray())
             }
@@ -528,11 +527,13 @@ class ListenTogetherClient @Inject constructor(
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (this@ListenTogetherClient.webSocket !== webSocket) return
                 log(LogLevel.INFO, "Connection closed", "Code: $code, Reason: $reason")
                 handleDisconnect()
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (this@ListenTogetherClient.webSocket !== webSocket) return
                 log(LogLevel.ERROR, "Connection failure", t.message)
                 handleConnectionFailure(t)
             }
