@@ -771,6 +771,7 @@
     <string name="listen_together_notification_channel_desc">Notifications for Listen Together events</string>
     <string name="listen_together_room_created">Room created: %s</string>
     <string name="listen_together_cannot_edit_username_in_room">Cannot edit username while in a room</string>
+    <string name="listen_together_leave_before_joining">Leave your current room before joining another.</string>
     <string name="waiting_for_approval">Waiting for approval from host</string>
     <string name="invalid_room_code">Invalid room code</string>
     <string name="join_request_denied">Join request denied</string>

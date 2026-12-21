@@ -130,10 +130,12 @@ import com.music.vivi.constants.AppBarHeight
 import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.ListenTogetherAvatarIndexKey
 import com.music.vivi.constants.ListenTogetherInTopBarKey
+import com.music.vivi.constants.ListenTogetherServerUrlKey
 import com.music.vivi.constants.ListenTogetherUsernameKey
 import com.music.vivi.listentogether.ConnectionState
 import com.music.vivi.listentogether.JoinRequestPayload
 import com.music.vivi.listentogether.ListenTogetherEvent
+import com.music.vivi.listentogether.ListenTogetherServers
 import com.music.vivi.listentogether.SuggestionReceivedPayload
 import com.music.vivi.listentogether.UserInfo
 import com.music.vivi.ui.component.DefaultDialog
@@ -238,6 +240,7 @@ fun ListenTogetherScreen(
     val shouldShowTopBar = showTopBar || (listenTogetherInTopBar && !floatingNav)
 
     var savedUsername by rememberPreference(ListenTogetherUsernameKey, "")
+    val serverUrl by rememberPreference(ListenTogetherServerUrlKey, ListenTogetherServers.defaultServerUrl)
     var avatarIndex by rememberPreference(ListenTogetherAvatarIndexKey, 0)
     val roomCodeInput by viewModel.roomCodeInput.collectAsState()
     val usernameInput by viewModel.usernameInput.collectAsState()
@@ -445,7 +448,7 @@ fun ListenTogetherScreen(
                         copyToClipboard(
                             context,
                             "Listen Together Link",
-                            "https://vivimusic-listen-together.onrender.com/listen?code=${room.roomCode}"
+                            ListenTogetherServers.invitationUrl(serverUrl, room.roomCode)
                         )
                     },
                     onOpenChat = { navController.navigate("listen_together/chat") }

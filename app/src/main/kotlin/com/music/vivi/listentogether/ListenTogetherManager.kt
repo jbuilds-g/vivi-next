@@ -1491,9 +1491,9 @@ class ListenTogetherManager @Inject constructor(
     /**
      * Join an existing room
      */
-    fun joinRoom(roomCode: String, username: String) {
+    fun joinRoom(roomCode: String, username: String, serverUrlOverride: String? = null) {
         Timber.tag(TAG).d("Joining room $roomCode as $username")
-        client.joinRoom(roomCode, username)
+        client.joinRoom(roomCode, username, serverUrlOverride)
     }
 
     /**

@@ -32,4 +32,24 @@ class ListenTogetherServersTest {
             assertNull(ListenTogetherServers.webSocketRequest(it))
         }
     }
+
+    @Test
+    fun invitationLinksUseMatchingEnvironment() {
+        val production = "vivin-sync.jbuilds.workers.dev"
+        val development = "vivin-sync-development.jbuilds.workers.dev"
+        assertEquals("wss://$production", ListenTogetherServers.defaultServerUrl)
+        for (host in listOf(production, development)) {
+            assertEquals("wss://$host", ListenTogetherServers.serverForInviteHost(host))
+            assertEquals(
+                "https://$host/listen?code=ABCD2345",
+                ListenTogetherServers.invitationUrl("wss://$host", "ABCD2345")
+            )
+        }
+        assertNull(ListenTogetherServers.serverForInviteHost("example.com"))
+        assertNull(ListenTogetherServers.serverForInviteHost("$production.example.com"))
+        assertEquals(
+            "vivimusic://listen?code=ABCD2345",
+            ListenTogetherServers.invitationUrl("wss://example.com", "ABCD2345")
+        )
+    }
 }

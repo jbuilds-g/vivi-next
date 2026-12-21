@@ -89,7 +89,8 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="https" />
-                <data android:host="vivimusic-listen-together.onrender.com" />
+                <data android:host="vivin-sync.jbuilds.workers.dev" />
+                <data android:host="vivin-sync-development.jbuilds.workers.dev" />
                 <data android:pathPrefix="/listen" />
             </intent-filter>
 

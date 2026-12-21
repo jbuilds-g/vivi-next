@@ -460,7 +460,7 @@ class ListenTogetherClient @Inject constructor(
     /**
      * Connect to the Listen Together server
      */
-    fun connect() {
+    fun connect(serverUrlOverride: String? = null) {
         if (_connectionState.value == ConnectionState.CONNECTED) {
             log(LogLevel.WARNING, "Already connected")
             return
@@ -476,7 +476,7 @@ class ListenTogetherClient @Inject constructor(
 
         val isReconnectingSession = sessionToken != null || _roomState.value != null || _connectionState.value == ConnectionState.RECONNECTING
         _connectionState.value = if (isReconnectingSession) ConnectionState.RECONNECTING else ConnectionState.CONNECTING
-        val request = ListenTogetherServers.webSocketRequest(getServerUrl())
+        val request = ListenTogetherServers.webSocketRequest(serverUrlOverride ?: getServerUrl())
         if (request == null) {
             val error = "Invalid Listen Together server URL (use ws:// or wss://)"
             log(LogLevel.ERROR, error)
@@ -1269,7 +1269,7 @@ class ListenTogetherClient @Inject constructor(
      * Join an existing room.
      * If not connected, will queue the action and connect first.
      */
-    fun joinRoom(roomCode: String, username: String) {
+    fun joinRoom(roomCode: String, username: String, serverUrlOverride: String? = null) {
         // Clear any existing session to ensure we join the new room instead of reconnecting
         clearPersistedSession()
         sessionToken = null
@@ -1284,9 +1284,9 @@ class ListenTogetherClient @Inject constructor(
         } else {
             log(LogLevel.INFO, "Not connected, queueing join room action")
             pendingAction = PendingAction.JoinRoom(roomCode, username)
-            if (_connectionState.value == ConnectionState.DISCONNECTED || 
+            if (_connectionState.value == ConnectionState.DISCONNECTED ||
                 _connectionState.value == ConnectionState.ERROR) {
-                connect()
+                connect(serverUrlOverride)
             }
             // If CONNECTING or RECONNECTING, the action will be executed when connected
         }

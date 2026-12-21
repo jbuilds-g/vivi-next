@@ -19,6 +19,8 @@ import android.os.Bundle
 import android.os.IBinder
 import android.view.View
 import android.view.WindowManager
+import android.widget.Toast
+import androidx.datastore.preferences.core.edit
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
@@ -149,7 +151,9 @@ import com.music.vivi.constants.EnableHighRefreshRateKey
 import com.music.vivi.constants.EnableLandscapeScalingKey
 import com.music.vivi.constants.EnableSettingsPopupKey
 import com.music.vivi.constants.ListenTogetherInTopBarKey
+import com.music.vivi.constants.ListenTogetherServerUrlKey
 import com.music.vivi.constants.ListenTogetherUsernameKey
+import com.music.vivi.listentogether.ListenTogetherServers
 import com.music.vivi.constants.MiniPlayerBottomSpacing
 import com.music.vivi.constants.MiniPlayerHeight
 import com.music.vivi.constants.NavigationBarHeight
@@ -1435,13 +1439,35 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(Intent.EXTRA_TEXT)
         val coroutineScope = lifecycle.coroutineScope
 
-        val listenCode = uri.getQueryParameter("code")
-            ?: uri.getQueryParameter("room")
-            ?: uri.pathSegments.getOrNull(1)
-        val isListenLink = uri.pathSegments.firstOrNull() == "listen" || uri.host?.equals("listen", ignoreCase = true) == true
-        if (!listenCode.isNullOrBlank() && isListenLink) {
-            val username = dataStore.get(ListenTogetherUsernameKey, "").ifBlank { "Guest" }
-            listenTogetherManager.joinRoom(listenCode, username)
+        val httpsInvite = uri.scheme == "https" && uri.pathSegments.firstOrNull() == "listen" &&
+            ListenTogetherServers.serverForInviteHost(uri.host) != null
+        val appInvite = uri.scheme == "vivimusic" && uri.host == "listen"
+        if (httpsInvite || appInvite) {
+            val listenCode = (uri.getQueryParameter("code")
+                ?: uri.getQueryParameter("room")
+                ?: uri.pathSegments.getOrNull(1))?.uppercase(Locale.ROOT) ?: return
+            if (!listenCode.matches(Regex("[A-Z0-9]{8}"))) return
+
+            val inviteHost = if (httpsInvite) uri.host else uri.getQueryParameter("server")
+            val inviteServer = ListenTogetherServers.serverForInviteHost(inviteHost)
+            if (inviteHost != null && inviteServer == null) return
+
+            navController.navigate(Screens.ListenTogether.route) { launchSingleTop = true }
+            coroutineScope.launch {
+                val currentRoom = listenTogetherManager.roomState.value
+                if (currentRoom != null) {
+                    if (currentRoom.roomCode != listenCode) {
+                        Toast.makeText(this@MainActivity, R.string.listen_together_leave_before_joining, Toast.LENGTH_SHORT).show()
+                    }
+                    return@launch
+                }
+                if (inviteServer != null) {
+                    listenTogetherManager.disconnect()
+                    dataStore.edit { it[ListenTogetherServerUrlKey] = inviteServer }
+                }
+                val username = dataStore.get(ListenTogetherUsernameKey, "").ifBlank { "Guest" }
+                listenTogetherManager.joinRoom(listenCode, username, inviteServer)
+            }
             return
         }
 

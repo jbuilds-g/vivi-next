@@ -8,6 +8,7 @@ package com.music.vivi.listentogether
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.Request
+import java.net.URLEncoder
 
 @Serializable
 data class ListenTogetherServer(
@@ -18,19 +19,16 @@ data class ListenTogetherServer(
 )
 
 object ListenTogetherServers {
+    private const val PRODUCTION_HOST = "vivin-sync.jbuilds.workers.dev"
+    private const val DEVELOPMENT_HOST = "vivin-sync-development.jbuilds.workers.dev"
+
     private const val ServersJson = """
         [
           {
-            "name": "Hugging Face Sync",
-            "url": "wss://devilmi-vivi-music-listen-together.hf.space",
+            "name": "VIVIN Sync",
+            "url": "wss://$PRODUCTION_HOST",
             "location": "Global",
-            "operator": "VIVIDH"
-          },
-          {
-            "name": "ViviMusic Sync Server",
-            "url": "wss://vivimusic-listen-together.onrender.com",
-            "location": "USA",
-            "operator": "Vividh"
+            "operator": "JBuilds"
           }
         ]
     """
@@ -45,6 +43,24 @@ object ListenTogetherServers {
         get() = servers.first().url
 
     fun findByUrl(url: String): ListenTogetherServer? = servers.firstOrNull { it.url == url }
+
+    // Only our verified hosts can select a server through an invitation.
+    fun serverForInviteHost(host: String?): String? = when (host?.lowercase()) {
+        PRODUCTION_HOST -> "wss://$PRODUCTION_HOST"
+        DEVELOPMENT_HOST -> "wss://$DEVELOPMENT_HOST"
+        else -> null
+    }
+
+    fun invitationUrl(serverUrl: String, roomCode: String): String {
+        val code = URLEncoder.encode(roomCode, "UTF-8")
+        val url = webSocketRequest(serverUrl)?.url
+        return if (url != null && url.isHttps && url.port == 443 &&
+            url.encodedPath == "/" && serverForInviteHost(url.host) != null) {
+            "https://${url.host}/listen?code=$code"
+        } else {
+            "vivimusic://listen?code=$code"
+        }
+    }
 
     fun webSocketRequest(url: String): Request? {
         val trimmed = url.trim()
