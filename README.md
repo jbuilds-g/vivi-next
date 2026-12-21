@@ -29,7 +29,7 @@ Export a backup from **Backup and restore** in the original app, then restore th
 ## Features
 
 <details>
-<summary><strong>Playback &amp; audio</strong></summary>
+<summary><img src=".github/readme/icons/playback.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Playback &amp; audio</strong></summary>
 
 | Feature | Description |
 | --- | --- |
@@ -47,7 +47,7 @@ Export a backup from **Backup and restore** in the original app, then restore th
 </details>
 
 <details>
-<summary><strong>Discovery, library &amp; queue</strong></summary>
+<summary><img src=".github/readme/icons/library.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Discovery, library &amp; queue</strong></summary>
 
 | Feature | Description |
 | --- | --- |
@@ -64,7 +64,7 @@ Export a backup from **Backup and restore** in the original app, then restore th
 </details>
 
 <details>
-<summary><strong>Lyrics</strong></summary>
+<summary><img src=".github/readme/icons/lyrics.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Lyrics</strong></summary>
 
 | Feature | Description |
 | --- | --- |
@@ -78,7 +78,7 @@ Export a backup from **Backup and restore** in the original app, then restore th
 </details>
 
 <details>
-<summary><strong>Appearance &amp; player customization</strong></summary>
+<summary><img src=".github/readme/icons/appearance.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Appearance &amp; player customization</strong></summary>
 
 | Feature | Description |
 | --- | --- |
@@ -95,7 +95,7 @@ Export a backup from **Backup and restore** in the original app, then restore th
 </details>
 
 <details>
-<summary><strong>Motion artwork &amp; visual effects</strong></summary>
+<summary><img src=".github/readme/icons/motion.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Motion artwork &amp; visual effects</strong></summary>
 
 | Feature | Description |
 | --- | --- |
@@ -107,7 +107,7 @@ Export a backup from **Backup and restore** in the original app, then restore th
 </details>
 
 <details>
-<summary><strong>Accounts &amp; integrations</strong></summary>
+<summary><img src=".github/readme/icons/integrations.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Accounts &amp; integrations</strong></summary>
 
 | Feature | Description |
 | --- | --- |
@@ -123,7 +123,7 @@ Export a backup from **Backup and restore** in the original app, then restore th
 </details>
 
 <details>
-<summary><strong>Recognition, statistics &amp; widgets</strong></summary>
+<summary><img src=".github/readme/icons/statistics.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Recognition, statistics &amp; widgets</strong></summary>
 
 | Feature | Description |
 | --- | --- |
@@ -136,7 +136,7 @@ Export a backup from **Backup and restore** in the original app, then restore th
 </details>
 
 <details>
-<summary><strong>Offline, backup &amp; updates</strong></summary>
+<summary><img src=".github/readme/icons/offline.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Offline, backup &amp; updates</strong></summary>
 
 | Feature | Description |
 | --- | --- |
@@ -150,7 +150,7 @@ Export a backup from **Backup and restore** in the original app, then restore th
 </details>
 
 <details>
-<summary><strong>Content controls &amp; privacy</strong></summary>
+<summary><img src=".github/readme/icons/privacy.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Content controls &amp; privacy</strong></summary>
 
 | Feature | Description |
 | --- | --- |
