@@ -22,7 +22,7 @@ Choose the signed **GMS** APK for Google Play Services integration, including Go
 <details>
 <summary><strong>Moving from Vivi Music</strong></summary>
 
-Export a backup from **Backup and restore** in the original app, then restore the ZIP in VIVIN. Your library and compatible preferences can be transferred. Sign in again and download your offline music in the new installation.
+Export a backup from **Backup and restore** in the original app, then restore the `.backup` file in VIVIN. Your library and compatible preferences can be transferred. Sign in again and download your offline music in the new installation.
 
 </details>
 
