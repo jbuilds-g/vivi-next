@@ -93,7 +93,7 @@ fun RomanizationSettings(
             title = stringResource(R.string.general),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.translate),
+                    icon = painterResource(R.drawable.romanize_all),
                     title = { Text(stringResource(R.string.lyrics_romanize_all)) },
                     description = { Text(stringResource(R.string.lyrics_romanize_all_desc)) },
                     trailingContent = {
@@ -107,7 +107,7 @@ fun RomanizationSettings(
                     descriptionBelow = true
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
+                    icon = painterResource(R.drawable.romanized_text),
                     title = { Text(stringResource(R.string.lyrics_romanize_as_main)) },
                     trailingContent = {
                         ModernSwitch(

@@ -137,7 +137,7 @@ fun PrivacySettings(
             title = stringResource(R.string.listen_history),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.history),
+                    icon = painterResource(R.drawable.history_pause),
                     title = { Text(stringResource(R.string.pause_listen_history)) },
                     searchKey = R.string.pause_listen_history,
                     trailingContent = {
@@ -175,7 +175,7 @@ fun PrivacySettings(
                     onClick = { onPauseSearchHistoryChange(!pauseSearchHistory) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_all),
+                    icon = painterResource(R.drawable.search_clear),
                     title = { Text(stringResource(R.string.clear_search_history)) },
                     searchKey = R.string.clear_search_history,
                     onClick = { showClearSearchHistoryDialog = true }

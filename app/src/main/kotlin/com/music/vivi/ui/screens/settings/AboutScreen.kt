@@ -154,7 +154,7 @@ fun AboutScreen(navController: NavController, onBack: (() -> Unit)? = null) {
                     isExternalLink = true,
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.license_vivi),
+                    icon = painterResource(R.drawable.font_license),
                     title = { Text(stringResource(R.string.fork_about_font_license)) },
                     searchKey = R.string.fork_about_font_license,
                     onClick = {
@@ -174,7 +174,7 @@ fun AboutScreen(navController: NavController, onBack: (() -> Unit)? = null) {
                     trailingContent = { Text(installedDate) },
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.info),
+                    icon = painterResource(R.drawable.label),
                     title = { Text(stringResource(R.string.version_code)) },
                     searchKey = R.string.version_code,
                     trailingContent = { Text(BuildConfig.VERSION_CODE.toString()) },

@@ -189,7 +189,7 @@ fun BackupAndRestore(
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.import_online)) },
                     searchKey = R.string.import_online,
-                    icon = painterResource(R.drawable.playlist_add),
+                    icon = painterResource(R.drawable.playlist_import_online),
                     onClick = {
                         importM3uLauncherOnline.launch(arrayOf("audio/*"))
                     }
@@ -197,7 +197,7 @@ fun BackupAndRestore(
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.import_csv)) },
                     searchKey = R.string.import_csv,
-                    icon = painterResource(R.drawable.playlist_add),
+                    icon = painterResource(R.drawable.playlist_import_csv),
                     onClick = {
                         importPlaylistFromCsv.launch(arrayOf("text/csv", "text/comma-separated-values", "application/csv", "text/plain"))
                     }

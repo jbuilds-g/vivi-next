@@ -920,7 +920,7 @@ fun ContentSettings(
                     onClick = { onHideExplicitChange(!hideExplicit) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.slow_motion_video),
+                    icon = painterResource(R.drawable.video_off),
                     title = { Text(stringResource(R.string.hide_video_songs)) },
                     searchKey = R.string.hide_video_songs,
                     trailingContent = {
@@ -933,7 +933,7 @@ fun ContentSettings(
                 ),
 
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.hide_image),
+                    icon = painterResource(R.drawable.shorts_off),
                     title = { Text(stringResource(R.string.hide_youtube_shorts)) },
                     searchKey = R.string.hide_youtube_shorts,
                     trailingContent = {
@@ -970,7 +970,7 @@ fun ContentSettings(
             title = stringResource(R.string.artist_page_settings),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.info),
+                    icon = painterResource(R.drawable.artist_description),
                     title = { Text(stringResource(R.string.show_artist_description)) },
                     searchKey = R.string.show_artist_description,
                     trailingContent = {
@@ -982,7 +982,7 @@ fun ContentSettings(
                     onClick = { onShowArtistDescriptionChange(!showArtistDescription) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.person),
+                    icon = painterResource(R.drawable.subscribe),
                     title = { Text(stringResource(R.string.show_artist_subscriber_count)) },
                     searchKey = R.string.show_artist_subscriber_count,
                     trailingContent = {
@@ -994,7 +994,7 @@ fun ContentSettings(
                     onClick = { onShowArtistSubscriberCountChange(!showArtistSubscriberCount) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.person),
+                    icon = painterResource(R.drawable.headphones),
                     title = { Text(stringResource(R.string.show_artist_monthly_listeners)) },
                     searchKey = R.string.show_artist_monthly_listeners,
                     trailingContent = {
@@ -1006,7 +1006,7 @@ fun ContentSettings(
                     onClick = { onShowMonthlyListenersChange(!showMonthlyListeners) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.slow_motion_video),
+                    icon = painterResource(R.drawable.artist_video),
                     title = { Text(stringResource(R.string.show_artist_background_video)) },
                     searchKey = R.string.show_artist_background_video,
                     description = { Text(stringResource(R.string.show_artist_background_video_desc)) },
@@ -1047,7 +1047,7 @@ fun ContentSettings(
             items = listOf(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.language),
+                        icon = painterResource(R.drawable.app_language),
                         title = { Text(stringResource(R.string.app_language)) },
                         searchKey = R.string.app_language,
                         onClick = {
@@ -1061,7 +1061,7 @@ fun ContentSettings(
                     )
                 } else {
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.language),
+                        icon = painterResource(R.drawable.app_language),
                         title = { Text(stringResource(R.string.app_language)) },
                         searchKey = R.string.app_language,
                         description = {
@@ -1097,7 +1097,7 @@ fun ContentSettings(
                 ))
                 add(
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.network_node),
+                        icon = painterResource(R.drawable.adaptive_stream),
                         title = { Text(stringResource(R.string.adaptive_network_streaming)) },
                         description = { Text(stringResource(R.string.adaptive_network_streaming_desc)) },
                         searchKey = R.string.adaptive_network_streaming,
@@ -1375,14 +1375,14 @@ fun ContentSettings(
                     onClick = { onEnableYouTubeLyricsChange(!enableYouTubeLyrics) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
+                    icon = painterResource(R.drawable.drag_handle),
                     title = { Text(stringResource(R.string.lyrics_provider_priority)) },
                     searchKey = R.string.lyrics_provider_priority,
                     description = { Text(stringResource(R.string.lyrics_provider_priority_desc)) },
                     onClick = { showProviderPriorityDialog = true }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
+                    icon = painterResource(R.drawable.lyrics_sync),
                     title = { Text(stringResource(R.string.lyrics_prioritize_sync_accuracy)) },
                     searchKey = R.string.lyrics_prioritize_sync_accuracy,
                     description = { Text(stringResource(R.string.lyrics_prioritize_sync_accuracy_desc)) },
@@ -1396,7 +1396,7 @@ fun ContentSettings(
                 ),
 
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.language_korean_latin),
+                    icon = painterResource(R.drawable.romanize),
                     title = { Text(stringResource(R.string.lyrics_romanization)) },
                     searchKey = R.string.lyrics_romanization,
                     onClick = { navController.navigate("settings/content/romanization") }
@@ -1437,7 +1437,7 @@ fun ContentSettings(
             title = stringResource(R.string.misc),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.shuffle),
+                    icon = painterResource(R.drawable.randomize_layout),
                     title = { Text(stringResource(R.string.randomize_home_order)) },
                     searchKey = R.string.randomize_home_order,
                     description = { Text(stringResource(R.string.randomize_home_order_desc)) },
@@ -1450,7 +1450,7 @@ fun ContentSettings(
                     onClick = { onRandomizeHomeOrderChange(!randomizeHomeOrder) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.trending_up),
+                    icon = painterResource(R.drawable.stats),
                     title = { Text(stringResource(R.string.top_length)) },
                     searchKey = R.string.top_length,
                     description = { Text(lengthTop) },

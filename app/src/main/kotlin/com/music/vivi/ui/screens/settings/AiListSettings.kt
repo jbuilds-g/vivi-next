@@ -66,7 +66,7 @@ internal fun AiListSettings() {
                 onClick = { AiLists.refresh() },
             ),
             Material3SettingsItem(
-                icon = painterResource(R.drawable.info),
+                icon = painterResource(R.drawable.web_link),
                 title = { Text(stringResource(R.string.ai_source)) },
                 description = { Text(stringResource(R.string.ai_source_desc)) },
                 isExternalLink = true,

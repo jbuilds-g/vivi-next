@@ -437,7 +437,7 @@ fun ListenTogetherSettings(
                     onClick = { showServerUrlDialog = true }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.person),
+                    icon = painterResource(R.drawable.blocked_person),
                     title = { Text(stringResource(R.string.listen_together_blocked_users)) },
                     searchKey = R.string.listen_together_blocked_users,
                     description = {
@@ -470,7 +470,7 @@ fun ListenTogetherSettings(
                     onClick = { if (roomState == null || role != RoomRole.GUEST) autoApproval = !autoApproval }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.volume_up),
+                    icon = painterResource(R.drawable.volume_sync),
                     title = { Text(stringResource(R.string.listen_together_sync_volume)) },
                     searchKey = R.string.listen_together_sync_volume,
                     description = {
@@ -500,7 +500,7 @@ fun ListenTogetherSettings(
                     onClick = { smartResync = !smartResync }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.bug_report),
+                    icon = painterResource(R.drawable.terminal),
                     title = { Text(stringResource(R.string.listen_together_view_logs)) },
                     searchKey = R.string.listen_together_view_logs,
                     description = {

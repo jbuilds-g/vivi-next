@@ -313,7 +313,7 @@ fun UpdateSettings(
         ExpressiveSettingGroup(
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.history),
+                    icon = painterResource(R.drawable.changelog_paper),
                     title = { Text(stringResource(R.string.changelog)) },
                     searchKey = R.string.changelog,
                     description = { Text(stringResource(R.string.view_version_history)) },

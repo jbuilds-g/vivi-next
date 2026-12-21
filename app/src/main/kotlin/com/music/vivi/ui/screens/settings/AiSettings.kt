@@ -565,7 +565,7 @@ fun AiSettings(
                     )
                     add(
                         Material3SettingsItem(
-                            icon = painterResource(R.drawable.tune),
+                            icon = painterResource(R.drawable.text_formality),
                             title = { Text(stringResource(R.string.ai_deepl_formality)) },
                             searchKey = R.string.ai_deepl_formality,
                             trailingContent = {
@@ -624,7 +624,7 @@ fun AiSettings(
                 if (aiProvider != "DeepL") {
                     add(
                         Material3SettingsItem(
-                            icon = painterResource(R.drawable.translate),
+                            icon = painterResource(R.drawable.translation_mode),
                             title = { Text(stringResource(R.string.ai_translation_mode)) },
                             searchKey = R.string.ai_translation_mode,
                             description = {
@@ -655,7 +655,7 @@ fun AiSettings(
                 }
                 add(
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.language),
+                        icon = painterResource(R.drawable.language_target),
                         title = { Text(stringResource(R.string.ai_target_language)) },
                         searchKey = R.string.ai_target_language,
                         trailingContent = { Text(LanguageCodeToName[translateLanguage] ?: translateLanguage) },
@@ -665,7 +665,7 @@ fun AiSettings(
                 )
                 add(
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.translate),
+                        icon = painterResource(R.drawable.auto_translate),
                         title = { Text(stringResource(R.string.ai_auto_translate_lyrics)) },
                         searchKey = R.string.ai_auto_translate_lyrics,
                         description = { Text(stringResource(R.string.ai_auto_translate_lyrics_desc)) },

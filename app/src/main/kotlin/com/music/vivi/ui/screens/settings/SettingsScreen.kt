@@ -288,7 +288,7 @@ fun SettingsScreen(
                     )
                     add(
                         Material3SettingsItem(
-                            icon = painterResource(R.drawable.language),
+                            icon = painterResource(R.drawable.library_music),
                             title = { Text(stringResource(R.string.content)) },
                             description = { Text(stringResource(R.string.setting_content_desc)) },
                             onClick = { navController.navigate("settings/content") }

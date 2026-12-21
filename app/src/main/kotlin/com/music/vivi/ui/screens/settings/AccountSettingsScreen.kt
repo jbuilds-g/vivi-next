@@ -240,7 +240,7 @@ fun AccountSettingsScreen(
                             }
                         ),
                         Material3SettingsItem(
-                            icon = painterResource(R.drawable.cached),
+                            icon = painterResource(R.drawable.cloud_sync),
                             title = { Text(stringResource(R.string.yt_sync)) },
                             searchKey = R.string.yt_sync,
                             trailingContent = {

@@ -339,7 +339,7 @@ fun PlayerSettings(
             title = stringResource(R.string.player),
             items = buildList {
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.graphic_eq),
+                    icon = painterResource(R.drawable.high_quality),
                     title = { Text(stringResource(R.string.audio_quality)) },
                     searchKey = R.string.audio_quality,
                     description = {
@@ -355,7 +355,7 @@ fun PlayerSettings(
                 ))
                 // JioSaavn settings navigation
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.graphic_eq),
+                    icon = painterResource(R.drawable.music_note),
                     title = { Text(stringResource(R.string.jiosaavn_settings)) },
                     searchKey = R.string.jiosaavn_settings,
                     description = {
@@ -371,7 +371,7 @@ fun PlayerSettings(
                 ))
                 // SponsorBlock settings navigation
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.fast_forward),
+                    icon = painterResource(R.drawable.sponsor_skip),
                     title = { Text(stringResource(R.string.sponsorblock)) },
                     searchKey = R.string.sponsorblock,
                     description = {
@@ -405,7 +405,7 @@ fun PlayerSettings(
                 ))
                 val canUseSpotifyCanvas = useNewPlayerDesign && isSpotifyLoggedIn
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.canvas_art),
+                    icon = painterResource(R.drawable.spotify_canvas),
                     title = { Text(stringResource(R.string.enable_spotify_canvas)) },
                     searchKey = R.string.enable_spotify_canvas,
                     description = { Text(stringResource(R.string.enable_spotify_canvas_desc)) },
@@ -422,7 +422,7 @@ fun PlayerSettings(
                     } else null
                 ))
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.linear_scale),
+                    icon = painterResource(R.drawable.crossfade),
                     title = { Text(stringResource(R.string.crossfade)) },
                     searchKey = R.string.crossfade,
                     description = { Text(stringResource(R.string.crossfade_desc)) },
@@ -449,7 +449,7 @@ fun PlayerSettings(
                 ))
                 if (crossfadeEnabled) {
                     add(Material3SettingsItem(
-                        icon = painterResource(R.drawable.graphic_eq),
+                        icon = painterResource(R.drawable.smart_crossfade),
                         title = { Text(stringResource(R.string.smart_crossfade)) },
                         searchKey = R.string.smart_crossfade,
                         description = { Text(stringResource(R.string.smart_crossfade_desc)) },
@@ -478,7 +478,7 @@ fun PlayerSettings(
                         }
                     ))
                     add(Material3SettingsItem(
-                        icon = painterResource(R.drawable.linear_scale),
+                        icon = painterResource(R.drawable.fade_curve),
                         title = { Text(stringResource(R.string.crossfade_curve)) },
                         searchKey = R.string.crossfade_curve,
                         description = {
@@ -501,7 +501,7 @@ fun PlayerSettings(
                         onClick = { showCrossfadeCurveDialog = true }
                     ))
                     add(Material3SettingsItem(
-                        icon = painterResource(R.drawable.album),
+                        icon = painterResource(R.drawable.gapless_tracks),
                         title = { Text(stringResource(R.string.crossfade_gapless)) },
                         searchKey = R.string.crossfade_gapless,
                         description = { Text(stringResource(R.string.crossfade_gapless_desc)) },
@@ -514,7 +514,7 @@ fun PlayerSettings(
                         onClick = { onCrossfadeGaplessChange(!crossfadeGapless) }
                     ))
                     add(Material3SettingsItem(
-                        icon = painterResource(R.drawable.fast_forward),
+                        icon = painterResource(R.drawable.crossfade_skip),
                         title = { Text(stringResource(R.string.crossfade_manual_skip)) },
                         searchKey = R.string.crossfade_manual_skip,
                         description = { Text(stringResource(R.string.crossfade_manual_skip_desc)) },
@@ -528,7 +528,7 @@ fun PlayerSettings(
                     ))
                 }
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.history),
+                    icon = painterResource(R.drawable.history_timer),
                     title = { Text(stringResource(R.string.history_duration)) },
                     searchKey = R.string.history_duration,
                     description = {
@@ -543,7 +543,7 @@ fun PlayerSettings(
                     }
                 ))
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.fast_forward),
+                    icon = painterResource(R.drawable.skip_silence),
                     title = { Text(stringResource(R.string.skip_silence)) },
                     searchKey = R.string.skip_silence,
                     description = { Text(stringResource(R.string.skip_silence_desc)) },
@@ -556,7 +556,7 @@ fun PlayerSettings(
                     onClick = { onSkipSilenceChange(!skipSilence) }
                 ))
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.skip_next),
+                    icon = painterResource(R.drawable.instant_silence),
                     title = { Text(stringResource(R.string.skip_silence_instant)) },
                     searchKey = R.string.skip_silence_instant,
                     enabled = skipSilence,
@@ -583,7 +583,7 @@ fun PlayerSettings(
                     onClick = { onAudioNormalizationChange(!audioNormalization) }
                 ))
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.graphic_eq),
+                    icon = painterResource(R.drawable.audio_chip),
                     title = { Text(stringResource(R.string.audio_offload)) },
                     searchKey = R.string.audio_offload,
                     enabled = !crossfadeEnabled,
@@ -603,7 +603,7 @@ fun PlayerSettings(
                     onClick = { if (!crossfadeEnabled) onAudioOffloadChange(!audioOffload) }
                 ))
                 add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.graphic_eq),
+                    icon = painterResource(R.drawable.audio_speed),
                     title = { Text(stringResource(R.string.audio_track_playback_params)) },
                     searchKey = R.string.audio_track_playback_params,
                     description = { Text(stringResource(R.string.audio_track_playback_params_description)) },
@@ -738,7 +738,7 @@ fun PlayerSettings(
                     onClick = { onPersistentShuffleAcrossQueuesChange(!persistentShuffleAcrossQueues) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.shuffle),
+                    icon = painterResource(R.drawable.shuffle_repeat),
                     title = { Text(stringResource(R.string.remember_shuffle_and_repeat)) },
                     searchKey = R.string.remember_shuffle_and_repeat,
                     description = { Text(stringResource(R.string.remember_shuffle_and_repeat_desc)) },
@@ -751,7 +751,7 @@ fun PlayerSettings(
                     onClick = { onRememberShuffleAndRepeatChange(!rememberShuffleAndRepeat) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.shuffle),
+                    icon = painterResource(R.drawable.playlist_shuffle),
                     title = { Text(stringResource(R.string.shuffle_playlist_first)) },
                     searchKey = R.string.shuffle_playlist_first,
                     description = { Text(stringResource(R.string.shuffle_playlist_first_desc)) },
@@ -764,7 +764,7 @@ fun PlayerSettings(
                     onClick = { onShufflePlaylistFirstChange(!shufflePlaylistFirst) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.queue_music),
+                    icon = painterResource(R.drawable.unique_queue),
                     title = { Text(stringResource(R.string.prevent_duplicate_tracks_in_queue)) },
                     searchKey = R.string.prevent_duplicate_tracks_in_queue,
                     description = { Text(stringResource(R.string.prevent_duplicate_tracks_in_queue_desc)) },
@@ -777,7 +777,7 @@ fun PlayerSettings(
                     onClick = { onPreventDuplicateTracksInQueueChange(!preventDuplicateTracksInQueue) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.skip_next),
+                    icon = painterResource(R.drawable.skip_error),
                     title = { Text(stringResource(R.string.auto_skip_next_on_error)) },
                     searchKey = R.string.auto_skip_next_on_error,
                     description = { Text(stringResource(R.string.auto_skip_next_on_error_desc)) },
@@ -798,7 +798,7 @@ fun PlayerSettings(
             title = stringResource(R.string.misc),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_all),
+                    icon = painterResource(R.drawable.stop_on_close),
                     title = { Text(stringResource(R.string.stop_music_on_task_clear)) },
                     searchKey = R.string.stop_music_on_task_clear,
                     trailingContent = {
@@ -834,7 +834,7 @@ fun PlayerSettings(
                     onClick = { onResumeOnBluetoothConnectChange(!resumeOnBluetoothConnect) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.screenshot),
+                    icon = painterResource(R.drawable.screen_awake),
                     title = { Text(stringResource(R.string.keep_screen_on_when_player_is_expanded)) },
                     searchKey = R.string.keep_screen_on_when_player_is_expanded,
                     description = { Text(stringResource(R.string.keep_screen_on_when_player_is_expanded_desc)) },

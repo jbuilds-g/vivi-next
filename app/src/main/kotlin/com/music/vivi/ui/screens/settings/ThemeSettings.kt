@@ -341,7 +341,7 @@ fun ThemeControls(
             items = buildList {
                 add(
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.image),
+                        icon = painterResource(R.drawable.app_icon_settings),
                         title = { Text(stringResource(R.string.app_icon)) },
                         searchKey = R.string.app_icon,
                         descriptionBelow = true,
@@ -375,7 +375,7 @@ fun ThemeControls(
 
                 add(
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.routine_theme),
+                        icon = painterResource(R.drawable.contrast),
                         title = { Text(stringResource(R.string.theme_mode)) },
                         searchKey = R.string.theme_mode,
                         descriptionBelow = true,
@@ -453,7 +453,7 @@ fun ThemeControls(
 
                 add(
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.contrast),
+                        icon = painterResource(R.drawable.dark_display),
                         title = { Text(stringResource(R.string.cd_pure_black_mode)) },
                         searchKey = R.string.cd_pure_black_mode,
                         enabled = isDarkTheme,

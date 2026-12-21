@@ -380,7 +380,7 @@ fun StorageSettings(
             title = stringResource(R.string.storage),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.storage),
+                    icon = painterResource(R.drawable.downloaded_music),
                     title = { Text(stringResource(R.string.downloaded_songs)) },
                     searchKey = R.string.downloaded_songs,
                     trailingContent = {
@@ -388,7 +388,7 @@ fun StorageSettings(
                     }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_all),
+                    icon = painterResource(R.drawable.clear_downloads),
                     title = { Text(stringResource(R.string.clear_all_downloads)) },
                     searchKey = R.string.clear_all_downloads,
                     onClick = {
@@ -402,7 +402,7 @@ fun StorageSettings(
             title = stringResource(R.string.song_cache),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.cached),
+                    icon = painterResource(R.drawable.audio_cache),
                     title = { Text(stringResource(R.string.max_song_cache_size)) },
                     searchKey = R.string.max_song_cache_size,
                     description = {
@@ -460,7 +460,7 @@ fun StorageSettings(
                     }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_all),
+                    icon = painterResource(R.drawable.clear_audio_cache),
                     title = { Text(stringResource(R.string.clear_song_cache)) },
                     searchKey = R.string.clear_song_cache,
                     onClick = {
@@ -473,7 +473,7 @@ fun StorageSettings(
             title = stringResource(R.string.spotify_canvas_cache),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.cached),
+                    icon = painterResource(R.drawable.canvas_cache),
                     title = { Text(stringResource(R.string.max_spotify_canvas_cache_size)) },
                     searchKey = R.string.max_spotify_canvas_cache_size,
                     description = {
@@ -514,7 +514,7 @@ fun StorageSettings(
                     }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_all),
+                    icon = painterResource(R.drawable.clear_canvas_cache),
                     title = { Text(stringResource(R.string.clear_spotify_canvas_cache)) },
                     searchKey = R.string.clear_spotify_canvas_cache,
                     onClick = { clearSpotifyCanvasCacheDialog = true }
@@ -526,7 +526,7 @@ fun StorageSettings(
             title = stringResource(R.string.motion_artwork_cache),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.cached),
+                    icon = painterResource(R.drawable.motion_cache),
                     title = { Text(stringResource(R.string.max_motion_artwork_cache_size)) },
                     searchKey = R.string.max_motion_artwork_cache_size,
                     description = {
@@ -571,7 +571,7 @@ fun StorageSettings(
                     }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_all),
+                    icon = painterResource(R.drawable.clear_motion_cache),
                     title = { Text(stringResource(R.string.clear_motion_artwork_cache)) },
                     searchKey = R.string.clear_motion_artwork_cache,
                     onClick = { clearMotionArtworkCacheDialog = true }
@@ -583,7 +583,7 @@ fun StorageSettings(
             title = stringResource(R.string.image_cache),
             items = listOf(
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.manage_search),
+                    icon = painterResource(R.drawable.image_cache),
                     title = { Text(stringResource(R.string.max_image_cache_size)) },
                     searchKey = R.string.max_image_cache_size,
                     description = {
@@ -632,7 +632,7 @@ fun StorageSettings(
                     }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_all),
+                    icon = painterResource(R.drawable.clear_image_cache),
                     title = { Text(stringResource(R.string.clear_image_cache)) },
                     searchKey = R.string.clear_image_cache,
                     onClick = {
