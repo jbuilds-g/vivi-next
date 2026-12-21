@@ -3,8 +3,12 @@ name: Production Release Build
 on:
   workflow_dispatch:
     inputs:
-      release_notes:
-        description: Release notes shown in GitHub and in the app
+      release_title:
+        description: Release title
+        type: string
+        required: true
+      release_description:
+        description: 'Release description (Markdown; use literal \n for line breaks in the web form)'
         type: string
         required: true
 
@@ -23,7 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_NOTES: ${{ inputs.release_notes }}
+      RELEASE_TITLE: ${{ inputs.release_title }}
+      RELEASE_DESCRIPTION: ${{ inputs.release_description }}
     steps:
       - name: Find signed CI build for this commit
         id: build
@@ -70,13 +75,21 @@ jobs:
           version_name=$("$analyzer" manifest version-name release_assets/VIVIN-Gms-universal-release.apk)
           [[ "$version_name" =~ ^[0-9]+(\.[0-9]+)*$ ]]
           tag="v$version_name-$VERSION_CODE"
-          if [[ -z "${RELEASE_NOTES//[[:space:]]/}" ]]; then
-            echo "::error::Enter release notes for the app changelog."
+          if [[ -z "${RELEASE_TITLE//[[:space:]]/}" || "$RELEASE_TITLE" == *$'\n'* || "$RELEASE_TITLE" == *$'\r'* ]]; then
+            echo "::error::Enter a single-line release title."
             exit 1
           fi
-          printf '%s\n' "$RELEASE_NOTES" > release_notes.md
+          # The web dispatch form is single-line; CLI/API callers can supply raw Markdown.
+          if [[ "$RELEASE_DESCRIPTION" != *$'\n'* ]]; then
+            RELEASE_DESCRIPTION="${RELEASE_DESCRIPTION//\\n/$'\n'}"
+          fi
+          if [[ -z "${RELEASE_DESCRIPTION//[[:space:]]/}" ]]; then
+            echo "::error::Enter a release description for the app changelog."
+            exit 1
+          fi
+          printf '%s\n' "$RELEASE_DESCRIPTION" > release_notes.md
           jq -n --arg version "$version_name" --rawfile notes release_notes.md \
-            '{version: $version, changelog: [{title: "Release notes", items: [$notes]}]}' \
+            '{version: $version, changelog: [{title: "", items: ($notes | split("\n") | map(sub("\r$"; "") | select(test("[^[:space:]]")) | sub("^[[:space:]]*[-*+][[:space:]]+"; "")))}]}' \
             > release_assets/changelog.json
           gh release create "$tag" release_assets/* --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "VIVIN v$version_name ($VERSION_CODE)" --notes-file release_notes.md --latest
+            --target "$GITHUB_SHA" --title "$RELEASE_TITLE" --notes-file release_notes.md --latest
