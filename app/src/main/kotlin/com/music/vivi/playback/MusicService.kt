@@ -387,6 +387,7 @@ class MusicService :
     private var playQueueJob: Job? = null
 
     val currentMediaMetadata = MutableStateFlow<MediaMetadata?>(null)
+    private val sponsorBlockPlaying = MutableStateFlow(false)
     private val currentSong =
         currentMediaMetadata
             .flatMapLatest { mediaMetadata ->
@@ -723,6 +724,7 @@ class MusicService :
         )
         playerSettings = cachedPreferences ?: emptyPreferences()
         player = createExoPlayer()
+        sponsorBlockPlaying.value = player.isPlaying
         player.addListener(this@MusicService)
         sleepTimer = SleepTimer(scope, player)
         player.addListener(sleepTimer)
@@ -1080,7 +1082,13 @@ class MusicService :
                 sponsorBlockJob = scope.launch {
                     val skippedUuids = mutableSetOf<String>()
                     while (isActive) {
-                        if (player.isPlaying) {
+                        // Wait for the playback callback instead of waking four times a second while paused.
+                        if (!sponsorBlockPlaying.value) sponsorBlockPlaying.first { it }
+                        if (!player.isPlaying) {
+                            sponsorBlockPlaying.value = false
+                            continue
+                        }
+                        if (player.currentMetadata?.id == metadata.id) {
                             val currentPos = player.currentPosition
                             val segmentToSkip = segments.find { segment ->
                                 currentPos >= segment.startMs && currentPos < (segment.endMs - 300) && !skippedUuids.contains(segment.uuid)
@@ -1319,6 +1327,7 @@ class MusicService :
         previous.removeListener(this)
         previous.removeListener(sleepTimer)
         player = replacement
+        sponsorBlockPlaying.value = replacement.isPlaying
         sleepTimer.player = replacement
         replacement.repeatMode = repeatMode
         replacement.shuffleModeEnabled = shuffle
@@ -2987,6 +2996,7 @@ class MusicService :
         }
 
         if (player === this.player && events.containsAny(Player.EVENT_IS_PLAYING_CHANGED)) {
+            sponsorBlockPlaying.value = player.isPlaying
             updateQueueCheckpointTimer()
         }
         if (player === this.player && events.containsAny(
@@ -5039,6 +5049,7 @@ class MusicService :
         playerSilenceProcessors[newPlayer]?.meter = null
         fadingPlayer = oldPlayer
         player = newPlayer
+        sponsorBlockPlaying.value = newPlayer.isPlaying
         secondaryPlayer = null
 
         // Audio normalization handover:

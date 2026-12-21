@@ -19,7 +19,7 @@ concurrency:
 jobs:
   publish:
     name: Publish signed Stable release
-    if: github.repository == 'jbuilds-g/vivi-music' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

@@ -140,7 +140,7 @@ fun AutoBackupSettings(
 
         // Description text
         Text(
-            text = stringResource(R.string.automatic_backup_desc),
+            text = stringResource(R.string.automatic_backup_desc) + "\n\n" + stringResource(R.string.vivin_auto_backup_scope),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 24.dp, top = 16.dp)
@@ -320,6 +320,7 @@ fun AutoBackupSettings(
             }
         )
     }
+    RestoreBackupPasswordDialog(viewModel)
 }
 
 private fun parseBackupFilename(file: File, context: Context): Pair<String, String> {

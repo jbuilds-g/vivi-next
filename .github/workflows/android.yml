@@ -50,9 +50,15 @@ jobs:
         run: |
           bash gradlew :app:testUniversalFossDebugUnitTest :lyricsProvider:testDebugUnitTest \
             :innertube:testDebugUnitTest :Motionartwork:test --no-configuration-cache --console=plain
-      - name: Lint pull request
-        if: github.event_name == 'pull_request'
-        run: bash gradlew :app:lintUniversalFossDebug --no-configuration-cache --console=plain
+      - name: Lint GMS and FOSS
+        run: bash gradlew :app:lintUniversalFossDebug :app:lintUniversalGmsDebug --no-configuration-cache --console=plain
+      - name: Upload lint reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-lint-reports
+          path: app/build/reports/lint-results-*
+          if-no-files-found: warn
 
   build:
     if: github.event_name != 'pull_request' && github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g'

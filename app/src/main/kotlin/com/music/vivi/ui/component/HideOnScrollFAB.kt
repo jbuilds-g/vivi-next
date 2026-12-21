@@ -44,11 +44,13 @@ fun BoxScope.HideOnScrollFAB(
     visible: Boolean = true,
     lazyListState: LazyListState,
     @DrawableRes icon: Int,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     onRecognitionClick: (() -> Unit)? = null,
 ) {
+    val scrollingUp = lazyListState.isScrollingUp()
     AnimatedVisibility(
-        visible = visible && lazyListState.isScrollingUp(),
+        visible = visible && (onClick != null || onRecognitionClick != null) &&
+            (!lazyListState.isScrollInProgress || scrollingUp),
         enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
             fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
@@ -68,12 +70,11 @@ fun BoxScope.HideOnScrollFAB(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(16.dp)
         ) {
-            if (onRecognitionClick != null) {
+            if (onRecognitionClick != null && onClick != null) {
                 SmallFloatingActionButton(
                     onClick = onRecognitionClick,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.music_recognize),
@@ -83,13 +84,18 @@ fun BoxScope.HideOnScrollFAB(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
             }
-            FloatingActionButton(
-                onClick = onClick,
-            ) {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                )
+            val primaryAction = onClick ?: onRecognitionClick
+            if (primaryAction != null) {
+                FloatingActionButton(onClick = primaryAction) {
+                    Icon(
+                        painter = painterResource(if (onClick == null) R.drawable.music_recognize else icon),
+                        contentDescription = when {
+                            onClick == null -> stringResource(R.string.recognize_music)
+                            icon == R.drawable.shuffle -> stringResource(R.string.shuffle)
+                            else -> null
+                        },
+                    )
+                }
             }
         }
     }

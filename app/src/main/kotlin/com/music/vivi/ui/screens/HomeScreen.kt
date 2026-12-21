@@ -125,7 +125,6 @@ import com.music.innertube.models.YTItem
 import com.music.innertube.utils.completed
 import com.music.innertube.utils.parseCookieString
 import com.music.innertube.YouTube
-import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.GridItemSize
 import com.music.vivi.constants.GridItemsSizeKey
 import com.music.vivi.constants.GridThumbnailHeight
@@ -147,6 +146,8 @@ import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.models.toMediaMetadata
 import com.music.vivi.playback.queues.ListQueue
 import com.music.vivi.playback.queues.LocalAlbumRadio
+import com.music.vivi.playback.queues.Queue
+import com.music.vivi.playback.queues.homeShuffleEndpoint
 import com.music.vivi.playback.queues.YouTubeAlbumRadio
 import com.music.vivi.playback.queues.YouTubeQueue
 import com.music.vivi.R
@@ -347,6 +348,7 @@ fun HomeScreen(
     val menuState = LocalMenuState.current
     val bottomSheetPageState = LocalBottomSheetPageState.current
     val database = LocalDatabase.current
+    val context = LocalContext.current
     val playerConnection = LocalPlayerConnection.current
     if (playerConnection == null) {
         ShimmerHost(modifier = Modifier.fillMaxSize()) {
@@ -384,6 +386,7 @@ fun HomeScreen(
 
     val allLocalItems by viewModel.allLocalItems.collectAsState()
     val allYtItems by viewModel.allYtItems.collectAsState()
+    val shuffleYtItems = remember(allYtItems) { allYtItems.filter { it.homeShuffleEndpoint() != null } }
     val speedDialItems by viewModel.speedDialItems.collectAsState()
     val pinnedSpeedDialItems by viewModel.pinnedSpeedDialItems.collectAsState()
     val selectedChip by viewModel.selectedChip.collectAsState()
@@ -401,7 +404,6 @@ fun HomeScreen(
     val accountImageUrl by viewModel.accountImageUrl.collectAsState()
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
     val (randomizeHomeOrder) = rememberPreference(RandomizeHomeOrderKey, true)
-    val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
 
     val shouldShowWrappedCard by viewModel.showWrappedCard.collectAsState()
     val announcement by viewModel.announcement.collectAsState()
@@ -1841,51 +1843,48 @@ fun HomeScreen(
             }
 
             HideOnScrollFAB(
-                visible = allLocalItems.isNotEmpty() || allYtItems.isNotEmpty(),
                 lazyListState = lazylistState,
                 icon = R.drawable.shuffle,
-                onClick = {
-                    val local = when {
-                        allLocalItems.isNotEmpty() && allYtItems.isNotEmpty() -> Random.nextFloat() < 0.5
-                        allLocalItems.isNotEmpty() -> true
-                        else -> false
-                    }
-                    scope.launch(Dispatchers.Main) {
-                        if (local) {
-                            when (val luckyItem = allLocalItems.random()) {
-                                is Song -> playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata()))
-                                is Album -> {
-                                    val albumWithSongs = withContext(Dispatchers.IO) {
-                                        database.albumWithSongs(luckyItem.id).first()
-                                    }
-                                    albumWithSongs?.let {
-                                        playerConnection.playQueue(LocalAlbumRadio(it))
-                                    }
-                                }
-                                is Artist -> {}
-                                is Playlist -> {}
-                            }
-                        } else {
-                            when (val luckyItem = allYtItems.random()) {
-                                is SongItem -> playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata()))
-                                is AlbumItem -> playerConnection.playQueue(YouTubeAlbumRadio(luckyItem.playlistId))
-                                is ArtistItem -> luckyItem.radioEndpoint?.let {
-                                    playerConnection.playQueue(YouTubeQueue(it))
-                                }
-                                is PlaylistItem -> luckyItem.playEndpoint?.let {
-                                    playerConnection.playQueue(YouTubeQueue(it))
-                                }
-                            }
-                        }
-                    }
-                },
-                onRecognitionClick = if (!floatingNav) {
+                onClick = if (allLocalItems.isNotEmpty() || shuffleYtItems.isNotEmpty()) {
                     {
-                        navController.navigate("recognition") {
-                            launchSingleTop = true
+                        val localItems = allLocalItems
+                        val onlineItems = shuffleYtItems
+                        scope.launch {
+                            suspend fun localQueue(): Queue? {
+                                for (item in localItems.shuffled()) {
+                                    val queue = when (item) {
+                                        is Song -> YouTubeQueue.radio(item.toMediaMetadata())
+                                        is Album -> withContext(Dispatchers.IO) {
+                                            database.albumWithSongs(item.id).first()
+                                                ?.takeIf { it.songs.isNotEmpty() }?.let { LocalAlbumRadio(it) }
+                                        }
+                                        else -> null
+                                    }
+                                    if (queue != null) return queue
+                                }
+                                return null
+                            }
+                            fun onlineQueue(): Queue? = when (val item = onlineItems.randomOrNull()) {
+                                is SongItem -> YouTubeQueue.radio(item.toMediaMetadata())
+                                is AlbumItem -> YouTubeAlbumRadio(item.playlistId)
+                                is ArtistItem, is PlaylistItem -> item.homeShuffleEndpoint()?.let { YouTubeQueue(it) }
+                                null -> null
+                            }
+                            val preferLocal = localItems.isNotEmpty() && (onlineItems.isEmpty() || Random.nextBoolean())
+                            val queue = if (preferLocal) localQueue() ?: onlineQueue() else onlineQueue() ?: localQueue()
+                            if (queue != null) {
+                                playerConnection.playQueue(queue)
+                            } else {
+                                snackbarHostState.showSnackbar(context.getString(R.string.vivin_no_shuffle_items))
+                            }
                         }
                     }
                 } else null,
+                onRecognitionClick = {
+                    navController.navigate("recognition") {
+                        launchSingleTop = true
+                    }
+                },
             )
         }
 

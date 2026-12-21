@@ -5,14 +5,14 @@
   <p><em>This fork uses AI to help write and modify code.</em></p>
 
   <p align="center">
-    <a href="https://github.com/jbuilds-g/vivi-music/releases">
-      <img src="https://img.shields.io/github/v/release/jbuilds-g/vivi-music?label=Download&style=for-the-badge&color=4CAF50" alt="Download Latest">
+    <a href="https://github.com/jbuilds-g/vivi-next/releases">
+      <img src="https://img.shields.io/github/v/release/jbuilds-g/vivi-next?label=Download&style=for-the-badge&color=4CAF50" alt="Download Latest">
     </a>
-    <a href="https://github.com/jbuilds-g/vivi-music/releases">
-      <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jbuilds-g/vivi-music/main/.github/badges/fork-downloads.json&style=for-the-badge" alt="Fork release APK downloads">
+    <a href="https://github.com/jbuilds-g/vivi-next/releases">
+      <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jbuilds-g/vivi-next/main/.github/badges/fork-downloads.json&style=for-the-badge" alt="Fork release APK downloads">
     </a>
     <a href="LICENSE">
-      <img src="https://img.shields.io/github/license/jbuilds-g/vivi-music?style=for-the-badge" alt="License">
+      <img src="https://img.shields.io/github/license/jbuilds-g/vivi-next?style=for-the-badge" alt="License">
     </a>
   </p>
 
@@ -30,8 +30,8 @@
 
 ## Downloads
 
-- [Stable releases](https://github.com/jbuilds-g/vivi-music/releases) when published.
-- [Development builds](https://github.com/jbuilds-g/vivi-music/actions/workflows/android.yml?query=branch%3Adevelopment). Choose the signed GMS or FOSS release artifact from a successful run.
+- [Stable releases](https://github.com/jbuilds-g/vivi-next/releases) when published.
+- [Development builds](https://github.com/jbuilds-g/vivi-next/actions/workflows/android.yml?query=branch%3Adevelopment). Choose the signed GMS or FOSS release artifact from a successful run.
 
 **Settings → Content → AI** lets you hide and skip music from channels on [Override92’s AiSList](https://aisloplist.com/) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Matching runs locally using channel IDs and artist names. Similar names can cause false positives, especially with the optional warning list. This feature does not analyze audio.
 
@@ -77,8 +77,8 @@ To move from upstream Vivi Music, export a backup from **Backup and restore** in
 
 | Channel | About | Link |
 | :--- | :--- | :---: |
-| **🐛 Bug Reports** | Found something broken? Open a GitHub issue | [![Report Bug](https://img.shields.io/badge/Report-EA4335?style=flat-square&logo=github&logoColor=white)](https://github.com/jbuilds-g/vivi-music/issues) |
-| **💡 Discussions** | Share ideas, request features & spark conversations | [![Discussions](https://img.shields.io/badge/Discuss-6e40c9?style=flat-square&logo=github&logoColor=white)](https://github.com/jbuilds-g/vivi-music/discussions) |
+| **🐛 Bug Reports** | Found something broken? Open a GitHub issue | [![Report Bug](https://img.shields.io/badge/Report-EA4335?style=flat-square&logo=github&logoColor=white)](https://github.com/jbuilds-g/vivi-next/issues) |
+| **💡 Discussions** | Share ideas, request features & spark conversations | [![Discussions](https://img.shields.io/badge/Discuss-6e40c9?style=flat-square&logo=github&logoColor=white)](https://github.com/jbuilds-g/vivi-next/discussions) |
 
 ---
 

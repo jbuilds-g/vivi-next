@@ -1455,8 +1455,21 @@
     <string name="ai_status">%1$d entries · Updated %2$s</string>
     <string name="ai_source">About AiSList</string>
     <string name="ai_source_desc">Community lists by Override92 (CC BY-NC 4.0). Similar names may match and some songs may be missed. No audio is analyzed.</string>
-    <string name="vivin_backup_scope">Save your library and settings together.</string>
-    <string name="vivin_restore_scope">Replace your library and restore the settings in the backup.</string>
+    <string name="vivin_backup_scope">Choose what to include in your backup.</string>
+    <string name="vivin_restore_scope">Replace the categories included in your backup. Other data stays unchanged.</string>
+    <string name="vivin_backup_contents">Backup contents</string>
+    <string name="vivin_backup_library_history">Library and listening history</string>
+    <string name="vivin_backup_settings">App settings and preferences</string>
+    <string name="vivin_backup_logins">Login credentials and sessions</string>
+    <string name="vivin_backup_api_keys">API keys</string>
+    <string name="vivin_backup_sensitive_hint">Optional. Only login credentials and API keys are password-protected; the rest of the backup remains readable.</string>
+    <string name="vivin_backup_confirm_password">Confirm password</string>
+    <string name="vivin_backup_password_requirements">Use at least %1$d characters. Keep your password safe; it cannot be recovered. Some login sessions may expire.</string>
+    <string name="vivin_backup_unlock">Unlock backup</string>
+    <string name="vivin_backup_unlock_hint">Enter the password to restore the protected credentials and API keys.</string>
+    <string name="vivin_backup_wrong_password">Incorrect password or damaged protected data. Try again.</string>
+    <string name="vivin_auto_backup_scope">Automatic backups include your library and settings, but never login credentials or API keys. Use a manual backup to include those.</string>
+    <string name="vivin_no_shuffle_items">No playable items available to shuffle.</string>
 
     <!-- History Search -->
     <string name="search_history_online">Search history online</string>

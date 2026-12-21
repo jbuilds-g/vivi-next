@@ -5,6 +5,8 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.PreferencesFileSerializer
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.music.vivi.db.InternalDatabase
 import com.music.vivi.db.MusicDatabase
@@ -20,6 +22,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.CRC32
@@ -30,37 +33,64 @@ import kotlin.coroutines.coroutineContext
 
 internal object LibraryBackup {
     private const val SETTINGS_FILE = "settings.preferences_pb"
+    private const val PRIVATE_FILE = "private.preferences.v1.enc"
     private const val DATABASE_FILE = InternalDatabase.DB_NAME
     private const val MAX_DATABASE_BYTES = 1024L * 1024 * 1024
     private const val MAX_SETTINGS_BYTES = 1024L * 1024
     private val operation = Mutex()
 
-    suspend fun write(context: Context, database: MusicDatabase, output: OutputStream) =
+    suspend fun write(
+        context: Context,
+        database: MusicDatabase,
+        output: OutputStream,
+        selection: BackupSelection = BackupSelection(),
+        password: CharArray? = null,
+    ) =
         withStage(context) { stage ->
+            require(selection.hasContent)
+            require(!selection.sensitive || (password != null && password.size >= BackupProtection.MIN_PASSWORD_LENGTH))
             val snapshot = stage.resolve(DATABASE_FILE)
-            database.runInTransaction {
-                val source = File(requireNotNull(database.openHelper.writableDatabase.path))
-                source.copyTo(snapshot)
-                val wal = File(source.path + "-wal")
-                if (wal.isFile) wal.copyTo(File(snapshot.path + "-wal"))
-            }
-            SQLiteDatabase.openDatabase(snapshot.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-                db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use {
-                    check(it.moveToFirst() && it.getInt(0) == 0) { "Could not checkpoint backup" }
+            if (selection.library) {
+                database.runInTransaction {
+                    val source = File(requireNotNull(database.openHelper.writableDatabase.path))
+                    source.copyTo(snapshot)
+                    val wal = File(source.path + "-wal")
+                    if (wal.isFile) wal.copyTo(File(snapshot.path + "-wal"))
                 }
-                db.rawQuery("PRAGMA quick_check", null).use {
-                    check(it.moveToFirst() && it.getString(0) == "ok") { "Invalid database snapshot" }
+                SQLiteDatabase.openDatabase(snapshot.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                    db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use {
+                        check(it.moveToFirst() && it.getInt(0) == 0) { "Could not checkpoint backup" }
+                    }
+                    db.rawQuery("PRAGMA quick_check", null).use {
+                        check(it.moveToFirst() && it.getString(0) == "ok") { "Invalid database snapshot" }
+                    }
                 }
+                check(snapshot.length() in 1..MAX_DATABASE_BYTES)
             }
 
             val settings = stage.resolve(SETTINGS_FILE)
-            val portable = BackupPreferences.snapshot(context)
-            withSettingsStore(settings) { it.updateData { portable } }
-            check(snapshot.length() in 1..MAX_DATABASE_BYTES)
-            check(settings.length() in 1..MAX_SETTINGS_BYTES)
+            if (selection.settings) {
+                val portable = BackupPreferences.snapshot(context)
+                withSettingsStore(settings) { it.updateData { portable } }
+                check(settings.length() in 1..MAX_SETTINGS_BYTES)
+            }
+            val encrypted = stage.resolve(PRIVATE_FILE)
+            if (selection.sensitive) {
+                val privateSettings = BackupPreferences.privateSnapshot(context.dataStore.data.first(), selection)
+                val buffer = ByteArrayOutputStream()
+                PreferencesFileSerializer.writeTo(privateSettings, buffer)
+                val bytes = buffer.toByteArray()
+                try {
+                    check(bytes.size.toLong() in 1..MAX_SETTINGS_BYTES)
+                    encrypted.writeBytes(BackupProtection.encrypt(bytes, requireNotNull(password)))
+                } finally {
+                    bytes.fill(0)
+                }
+            }
             ZipOutputStream(output.buffered()).use { zip ->
-                zip.add(snapshot)
-                zip.add(settings)
+                if (selection.library) zip.add(snapshot)
+                if (selection.settings) zip.add(settings)
+                if (selection.sensitive) zip.add(encrypted)
             }
         }
 
@@ -70,31 +100,46 @@ internal object LibraryBackup {
         context: Context,
         database: MusicDatabase,
         input: InputStream,
+        password: CharArray? = null,
     ): Result =
         withStage(context) { stage ->
             val archive = stage.resolve("import.zip")
-            archive.outputStream().use { input.copyBounded(it, MAX_DATABASE_BYTES + 2 * MAX_SETTINGS_BYTES) }
+            archive.outputStream().use { input.copyBounded(it, MAX_DATABASE_BYTES + 3 * MAX_SETTINGS_BYTES) }
             val snapshot = stage.resolve(DATABASE_FILE)
             val settings = stage.resolve(SETTINGS_FILE)
-            ZipFile(archive).use { zip ->
-                require(zip.size() in 1..2) { "Unexpected backup entries" }
+            val encrypted = stage.resolve(PRIVATE_FILE)
+            val privateSettings = ZipFile(archive).use { zip ->
+                require(zip.size() in 1..3) { "Unexpected backup entries" }
                 val entries = zip.entries().asSequence().toList()
-                require(entries.all { it.name == DATABASE_FILE || it.name == SETTINGS_FILE })
-                require(entries.count { it.name == DATABASE_FILE } == 1) { "Expected one database in backup" }
-                require(entries.count { it.name == SETTINGS_FILE } <= 1) { "Duplicate settings entry" }
-                zip.extract(DATABASE_FILE, snapshot, MAX_DATABASE_BYTES)
+                require(entries.all { it.name in setOf(DATABASE_FILE, SETTINGS_FILE, PRIVATE_FILE) })
+                require(entries.map { it.name }.distinct().size == entries.size) { "Duplicate backup entries" }
+                // Authenticate and validate the private entry before extracting the other data.
+                val privatePreferences = if (zip.getEntry(PRIVATE_FILE) != null) {
+                    if (password == null) throw BackupProtection.PasswordRequired()
+                    zip.extract(PRIVATE_FILE, encrypted, MAX_SETTINGS_BYTES + BackupProtection.OVERHEAD)
+                    val bytes = BackupProtection.decrypt(encrypted.readBytes(), password)
+                    try {
+                        PreferencesFileSerializer.readFrom(bytes.inputStream()).also {
+                            BackupPreferences.restorePrivate(it, mutablePreferencesOf())
+                        }
+                    } finally {
+                        bytes.fill(0)
+                    }
+                } else null
+                if (zip.getEntry(DATABASE_FILE) != null) zip.extract(DATABASE_FILE, snapshot, MAX_DATABASE_BYTES)
                 if (zip.getEntry(SETTINGS_FILE) != null) zip.extract(SETTINGS_FILE, settings, MAX_SETTINGS_BYTES)
+                privatePreferences
             }
             val portable = if (settings.isFile) {
                 withSettingsStore(settings) { it.data.first() }
             } else null
 
-            restoreDatabase(context, database, snapshot)
-            if (portable == null || portable.asMap().isEmpty()) {
+            if (snapshot.isFile) restoreDatabase(context, database, snapshot)
+            if ((portable == null || portable.asMap().isEmpty()) && privateSettings == null) {
                 return@withStage Result.RESTORED
             }
             try {
-                withContext(NonCancellable) { BackupPreferences.apply(context, portable) }
+                withContext(NonCancellable) { BackupPreferences.apply(context, portable, privateSettings) }
                 Result.RESTORED
             } catch (e: CancellationException) {
                 throw e

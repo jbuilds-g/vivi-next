@@ -14,7 +14,7 @@ jobs:
   update_downloads:
     name: Count All APK Downloads
     runs-on: ubuntu-latest
-    if: github.repository == 'jbuilds-g/vivi-music' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

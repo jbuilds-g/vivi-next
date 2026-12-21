@@ -10,6 +10,8 @@ import kotlinx.serialization.json.Json
 /** Only explicitly portable keys may cross installations, even for legacy full-store backups. */
 internal object BackupPreferences {
     private val version = intPreferencesKey("vivin.backup.format")
+    private val loginSelection = booleanPreferencesKey("vivin.backup.logins")
+    private val apiSelection = booleanPreferencesKey("vivin.backup.apiKeys")
     private val json = Json { ignoreUnknownKeys = true }
 
     // SharedPreferences live outside DataStore. Keep their entries separate in the same protobuf.
@@ -24,6 +26,46 @@ internal object BackupPreferences {
     )
 
     fun complete(source: Preferences) = source.asMap()[version] == 1
+
+    // Only the encrypted entry may carry account credentials. Legacy/plain settings never do.
+    fun privateSnapshot(source: Preferences, selection: BackupSelection): Preferences =
+        mutablePreferencesOf().apply {
+            require(selection.sensitive)
+            this[version] = 1
+            this[loginSelection] = selection.logins
+            this[apiSelection] = selection.apiKeys
+            copyPrivate(source, this, selection.logins, selection.apiKeys, resetMissing = false)
+        }
+
+    fun restorePrivate(source: Preferences, target: MutablePreferences) {
+        require(complete(source)) { "Unknown protected backup format" }
+        val logins = source[loginSelection] == true
+        val apiKeys = source[apiSelection] == true
+        require(logins || apiKeys) { "Empty protected backup" }
+        copyPrivate(source, target, logins, apiKeys, resetMissing = true)
+    }
+
+    private fun copyPrivate(source: Preferences, target: MutablePreferences, logins: Boolean,
+                            apiKeys: Boolean, resetMissing: Boolean) {
+        val values = source.asMap()
+        if (logins) {
+            copyKeys(values, target, resetMissing,
+                InnerTubeCookieKey, VisitorCookieKey, VisitorDataKey, DataSyncIdKey,
+                AccountNameKey, AccountEmailKey, AccountChannelHandleKey, SelectedYtmPlaylistsKey,
+                SpotifySessionKey, LyricsifySessionKey, DiscordTokenKey, DiscordUsernameKey,
+                DiscordNameKey, DiscordAvatarKey, LastFMSessionKey, LastFMUsernameKey,
+                LastFMAvatarUrlKey, LastFMScrobbleCountKey, ProxyUsernameKey, ProxyPasswordKey,
+                ProxyUrlKey, ProxyTypeKey,
+            )
+            copyKeys(values, target, resetMissing, ProxyEnabledKey)
+        }
+        if (apiKeys) {
+            copyKeys(values, target, resetMissing,
+                GitHubAccessTokenKey, OpenRouterApiKey, OpenRouterBaseUrlKey, DeeplApiKey,
+                ListenBrainzTokenKey, ListenBrainzUsernameKey, ListenBrainzApiUrlKey,
+            )
+        }
+    }
 
     suspend fun snapshot(context: Context): Preferences = mutablePreferencesOf().apply {
         copySettings(context.dataStore.data.first(), this)
@@ -42,9 +84,12 @@ internal object BackupPreferences {
         }
     }
 
-    suspend fun apply(context: Context, source: Preferences) {
-        val restored = context.dataStore.edit { copySettings(source, it) }
-        if (complete(source)) {
+    suspend fun apply(context: Context, source: Preferences?, privateSettings: Preferences?) {
+        val restored = context.dataStore.edit {
+            if (source != null) copySettings(source, it)
+            if (privateSettings != null) restorePrivate(privateSettings, it)
+        }
+        if (source != null && complete(source)) {
             val values = source.asMap()
             for ((file, fields) in extras) {
                 val editor = context.getSharedPreferences(file, Context.MODE_PRIVATE).edit()
@@ -66,7 +111,7 @@ internal object BackupPreferences {
                 check(editor.commit())
             }
         }
-        AutoBackupHelper.updateWeeklyBackupWork(context,
+        if (source != null) AutoBackupHelper.updateWeeklyBackupWork(context,
             (restored[AutoBackupEnabledKey] ?: true) && restored[AutoBackupWeeklyKey] == true)
     }
 
@@ -119,7 +164,9 @@ internal object BackupPreferences {
             LyricsPrioritizeSyncAccuracyKey, SwipeThumbnailKey, RotatingThumbnailKey,
             CanvasThumbnailAnimationKey, CanvasLoadOnlyWifiKey, SpotifyCanvasEnabledKey, DataSaverKey,
             DataSaverBackupCanvasKey, DataSaverBackupArtistBgVideoKey, DataSaverBackupAlbumCanvasKey,
-            UseLoginForBrowse,
+            UseLoginForBrowse, EnableLyricsifyKey, EnableListenBrainzScrobblingKey,
+            ListenBrainzUseNowPlayingKey, ListenBrainzUseSendLikesKey, AutoTranslateLyricsKey,
+            HideOldPlayerVolumeSliderKey, DeveloperModeKey,
         )
         copyKeys(values, target, resetMissing,
             DensityScaleKey, CustomDensityScaleKey, PlayerThumbnailShadowElevationKey,
@@ -143,7 +190,7 @@ internal object BackupPreferences {
             LyricsProviderOrderKey, ArtistSourceFilterKey, TopSize, PlayerButtonsStyleKey,
             PlayerBackgroundStyleKey, MiniPlayerBackgroundStyleKey, LyricsTextPositionKey, AiProviderKey,
             OpenRouterModelKey, TranslateModeKey, TranslateLanguageKey, DeeplFormalityKey,
-            LyricsAnimationStyleKey, SearchSourceKey, MotionartworkSourceKey,
+            LyricsAnimationStyleKey, SearchSourceKey, MotionartworkSourceKey, AppIconKey,
         )
         copyKeys(values, target, resetMissing,
             PinnedLibraryItemsKey,

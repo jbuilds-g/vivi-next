@@ -8,6 +8,46 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BackupPreferencesTest {
+    @Test fun loginAndApiSelectionsAreIndependent() {
+        val source = mutablePreferencesOf().apply {
+            this[InnerTubeCookieKey] = "source-session"
+            this[SpotifySessionKey] = "source-spotify"
+            this[DeeplApiKey] = "source-key"
+            this[GitHubAccessTokenKey] = "source-github"
+            this[FrostedBarsKey] = true
+            this[stringPreferencesKey("unknown_secret")] = "excluded"
+        }
+        val logins = BackupPreferences.privateSnapshot(source, BackupSelection(logins = true))
+        assertNull(logins[DeeplApiKey])
+        assertNull(logins[FrostedBarsKey])
+        assertNull(logins[stringPreferencesKey("unknown_secret")])
+        val target = mutablePreferencesOf().apply {
+            this[DeeplApiKey] = "destination-key"
+            this[InnerTubeCookieKey] = "destination-session"
+            this[DiscordTokenKey] = "old-discord"
+        }
+        BackupPreferences.restorePrivate(logins, target)
+        assertEquals("source-session", target[InnerTubeCookieKey])
+        assertEquals("source-spotify", target[SpotifySessionKey])
+        assertEquals("destination-key", target[DeeplApiKey])
+        assertNull(target[DiscordTokenKey])
+
+        val keys = BackupPreferences.privateSnapshot(source, BackupSelection(apiKeys = true))
+        assertNull(keys[InnerTubeCookieKey])
+        BackupPreferences.restorePrivate(keys, target)
+        assertEquals("source-key", target[DeeplApiKey])
+        assertEquals("source-github", target[GitHubAccessTokenKey])
+        assertEquals("source-session", target[InnerTubeCookieKey])
+    }
+
+    @Test fun defaultAndEmptySelections() {
+        assertTrue(BackupSelection().library)
+        assertTrue(BackupSelection().settings)
+        assertFalse(BackupSelection().sensitive)
+        assertFalse(BackupSelection(library = false, settings = false).hasContent)
+        assertTrue(BackupSelection(library = false, settings = false, apiKeys = true).hasContent)
+    }
+
     @Test fun roundTripPortablePreferencesWithoutSecretsOrPaths() {
         val source = mutablePreferencesOf().apply {
             this[FloatingNavBarKey] = true

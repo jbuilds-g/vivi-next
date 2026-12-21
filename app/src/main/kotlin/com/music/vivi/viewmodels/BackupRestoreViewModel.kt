@@ -15,11 +15,15 @@ import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.ArtistEntity
 import com.music.vivi.db.entities.Song
 import com.music.vivi.db.entities.SongEntity
+import com.music.vivi.utils.BackupProtection
+import com.music.vivi.utils.BackupSelection
 import com.music.vivi.utils.LibraryBackup
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -42,11 +46,31 @@ data class ConvertedSongLog(
 class BackupRestoreViewModel @Inject constructor(
     val database: MusicDatabase,
 ) : ViewModel() {
+    private data class PendingBackup(val selection: BackupSelection, val password: CharArray?)
+    private var pendingBackup: PendingBackup? = null
+
+    internal data class RestorePasswordRequest(val uri: Uri, val incorrect: Boolean = false)
+    private val _restorePasswordRequest = MutableStateFlow<RestorePasswordRequest?>(null)
+    internal val restorePasswordRequest = _restorePasswordRequest.asStateFlow()
+
+    internal fun prepareBackup(selection: BackupSelection, password: String) {
+        clearPendingBackup()
+        pendingBackup = PendingBackup(selection, if (selection.sensitive) password.toCharArray() else null)
+    }
+
+    internal fun clearPendingBackup() {
+        pendingBackup?.password?.fill('\u0000')
+        pendingBackup = null
+    }
+
     fun backup(context: Context, uri: Uri) = viewModelScope.launch {
+        val pending = pendingBackup
+        pendingBackup = null
         try {
+            checkNotNull(pending) { "Backup selection was lost; select the contents again" }
             withContext(Dispatchers.IO) {
                 requireNotNull(context.contentResolver.openOutputStream(uri)).use {
-                    LibraryBackup.write(context, database, it)
+                    LibraryBackup.write(context, database, it, pending.selection, pending.password)
                 }
             }
             Toast.makeText(context, R.string.backup_create_success, Toast.LENGTH_SHORT).show()
@@ -55,26 +79,43 @@ class BackupRestoreViewModel @Inject constructor(
         } catch (e: Exception) {
             reportException(e)
             Toast.makeText(context, R.string.backup_create_failed, Toast.LENGTH_SHORT).show()
+        } finally {
+            pending?.password?.fill('\u0000')
         }
     }
 
-    fun restore(context: Context, uri: Uri) =
-        restoreFromInputStream(context) { context.contentResolver.openInputStream(uri) }
+    fun restore(context: Context, uri: Uri) = restoreFromUri(context, uri, null)
 
     fun restoreFromFile(context: Context, file: java.io.File) =
-        restoreFromInputStream(context) { file.inputStream() }
+        restore(context, Uri.fromFile(file))
 
-    private fun restoreFromInputStream(context: Context, open: () -> java.io.InputStream?) =
+    internal fun dismissRestorePassword() {
+        _restorePasswordRequest.value = null
+    }
+
+    internal fun unlockRestore(context: Context, password: String) {
+        val request = _restorePasswordRequest.value ?: return
+        restoreFromUri(context, request.uri, password.toCharArray())
+    }
+
+    private fun restoreFromUri(context: Context, uri: Uri, password: CharArray?) =
         viewModelScope.launch {
+            _restorePasswordRequest.value = null
             try {
                 val result = withContext(Dispatchers.IO) {
-                    requireNotNull(open()).use { LibraryBackup.restore(context, database, it) }
+                    requireNotNull(context.contentResolver.openInputStream(uri)).use {
+                        LibraryBackup.restore(context, database, it, password)
+                    }
                 }
                 val message = when (result) {
                     LibraryBackup.Result.RESTORED -> R.string.vivi_backup_restored
                     LibraryBackup.Result.SETTINGS_FAILED -> R.string.vivi_backup_settings_failed
                 }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } catch (_: BackupProtection.PasswordRequired) {
+                _restorePasswordRequest.value = RestorePasswordRequest(uri)
+            } catch (_: BackupProtection.IncorrectPassword) {
+                _restorePasswordRequest.value = RestorePasswordRequest(uri, incorrect = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -88,8 +129,15 @@ class BackupRestoreViewModel @Inject constructor(
                     else -> R.string.restore_failed
                 }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } finally {
+                password?.fill('\u0000')
             }
         }
+
+    override fun onCleared() {
+        clearPendingBackup()
+        super.onCleared()
+    }
 
     fun previewCsvFile(context: Context, uri: Uri): CsvImportState {
         val previewRows = mutableListOf<List<String>>()

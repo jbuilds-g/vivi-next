@@ -8,22 +8,33 @@ package com.music.vivi.ui.screens.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -32,11 +43,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
@@ -51,6 +68,8 @@ import com.music.vivi.ui.menu.CsvColumnMappingDialog
 import com.music.vivi.ui.menu.CsvImportProgressDialog
 import com.music.vivi.ui.menu.LoadingScreen
 import com.music.vivi.ui.utils.backToMain
+import com.music.vivi.utils.BackupProtection
+import com.music.vivi.utils.BackupSelection
 import com.music.vivi.viewmodels.BackupRestoreViewModel
 import com.music.vivi.viewmodels.ConvertedSongLog
 import com.music.vivi.viewmodels.CsvImportState
@@ -91,11 +110,14 @@ fun BackupAndRestore(
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    var showBackupOptions by rememberSaveable { mutableStateOf(false) }
 
     val backupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             if (uri != null) {
                 viewModel.backup(context, uri)
+            } else {
+                viewModel.clearPendingBackup()
             }
         }
     val restoreLauncher =
@@ -160,14 +182,7 @@ fun BackupAndRestore(
                     description = { Text(stringResource(R.string.vivin_backup_scope)) },
                     searchKey = R.string.action_backup,
                     icon = painterResource(R.drawable.backup),
-                    onClick = {
-                        val formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
-                        backupLauncher.launch(
-                            "${context.getString(R.string.app_name)}_${
-                                LocalDateTime.now().format(formatter)
-                            }.backup"
-                        )
-                    }
+                    onClick = { showBackupOptions = true }
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.action_restore)) },
@@ -220,6 +235,20 @@ fun BackupAndRestore(
             }
         }
     )
+
+    if (showBackupOptions) {
+        BackupOptionsDialog(
+            onDismiss = { showBackupOptions = false },
+            onConfirm = { selection, password ->
+                viewModel.prepareBackup(selection, password)
+                showBackupOptions = false
+                val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
+                backupLauncher.launch("${context.getString(R.string.app_name)}_$timestamp.backup")
+            },
+        )
+    }
+
+    RestoreBackupPasswordDialog(viewModel)
 
     AddToPlaylistDialogOnline(
         isVisible = showChoosePlaylistDialogOnline,
@@ -296,5 +325,120 @@ fun BackupAndRestore(
             // Cannot dismiss while importing
         },
     )
+}
+
+@Composable
+private fun BackupOptionsDialog(onDismiss: () -> Unit, onConfirm: (BackupSelection, String) -> Unit) {
+    var selection by remember { mutableStateOf(BackupSelection()) }
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    val passwordValid = password.length >= BackupProtection.MIN_PASSWORD_LENGTH &&
+        password.isNotBlank() && password == confirmation
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.vivin_backup_contents)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                BackupChoice(stringResource(R.string.vivin_backup_library_history), selection.library) {
+                    selection = selection.copy(library = it)
+                }
+                BackupChoice(stringResource(R.string.vivin_backup_settings), selection.settings) {
+                    selection = selection.copy(settings = it)
+                }
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    Column(Modifier.padding(8.dp)) {
+                        BackupChoice(stringResource(R.string.vivin_backup_logins), selection.logins) {
+                            selection = selection.copy(logins = it)
+                        }
+                        BackupChoice(stringResource(R.string.vivin_backup_api_keys), selection.apiKeys) {
+                            selection = selection.copy(apiKeys = it)
+                        }
+                        Text(
+                            stringResource(R.string.vivin_backup_sensitive_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                if (selection.sensitive) {
+                    Spacer(Modifier.height(12.dp))
+                    BackupPasswordField(password, { password = it }, stringResource(R.string.password))
+                    Spacer(Modifier.height(8.dp))
+                    BackupPasswordField(confirmation, { confirmation = it }, stringResource(R.string.vivin_backup_confirm_password))
+                    Text(
+                        stringResource(R.string.vivin_backup_password_requirements, BackupProtection.MIN_PASSWORD_LENGTH),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = selection.hasContent && (!selection.sensitive || passwordValid),
+                onClick = { onConfirm(selection, password) },
+            ) { Text(stringResource(R.string.next)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        properties = DialogProperties(securePolicy = if (selection.sensitive) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit),
+    )
+}
+
+@Composable
+private fun BackupChoice(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(horizontal = 8.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(end = 8.dp))
+    }
+}
+
+@Composable
+private fun BackupPasswordField(value: String, onChange: (String) -> Unit, label: String) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        visualTransformation = PasswordVisualTransformation(),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+internal fun RestoreBackupPasswordDialog(viewModel: BackupRestoreViewModel) {
+    val context = LocalContext.current
+    val request by viewModel.restorePasswordRequest.collectAsState()
+    if (request != null) {
+        var password by remember(request) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = viewModel::dismissRestorePassword,
+            title = { Text(stringResource(R.string.vivin_backup_unlock)) },
+            text = {
+                Column {
+                    Text(stringResource(if (request?.incorrect == true) R.string.vivin_backup_wrong_password else R.string.vivin_backup_unlock_hint))
+                    Spacer(Modifier.height(12.dp))
+                    BackupPasswordField(password, { password = it }, stringResource(R.string.password))
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = password.isNotBlank(), onClick = { viewModel.unlockRestore(context, password) }) {
+                    Text(stringResource(R.string.action_restore))
+                }
+            },
+            dismissButton = { TextButton(onClick = viewModel::dismissRestorePassword) { Text(stringResource(R.string.cancel)) } },
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        )
+    }
 }
 
