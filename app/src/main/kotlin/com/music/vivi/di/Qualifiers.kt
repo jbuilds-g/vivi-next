@@ -9,6 +9,8 @@ import javax.inject.Qualifier
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class MotionArtworkCache
 
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class MusicVideoCache
+
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class DownloadCache
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class ApplicationScope

@@ -241,6 +241,7 @@ import com.music.vivi.constants.DarkModeKey
 import com.music.vivi.constants.DefaultPlayerArtworkCornerRadius
 import com.music.vivi.constants.DefaultUseNewPlayerDesign
 import com.music.vivi.constants.EnableLyricsThumbnailPlayPauseKey
+import com.music.vivi.constants.EnableVideoStreamingKey
 import com.music.vivi.constants.HideOldPlayerVolumeSliderKey
 import com.music.vivi.constants.HidePlayerStatusBarKey
 import com.music.vivi.constants.HidePlayerThumbnailKey
@@ -249,6 +250,7 @@ import com.music.vivi.constants.MaxMotionArtworkCacheSizeKey
 import com.music.vivi.constants.MotionartworkSource
 import com.music.vivi.constants.MotionartworkSourceKey
 import com.music.vivi.constants.PlayerBackgroundStyle
+import com.music.vivi.constants.VideoModeKey
 import com.music.vivi.constants.PlayerBackgroundStyleKey
 import com.music.vivi.constants.PlayerButtonsStyle
 import com.music.vivi.constants.PlayerButtonsStyleKey
@@ -1173,6 +1175,19 @@ fun BottomSheetPlayer(
     var showInlineQueue by rememberSaveable {
         mutableStateOf(false)
     }
+
+    // Video mode: feature toggle, active switch, and per-track fallback state
+    val enableVideoStreaming by rememberPreference(EnableVideoStreamingKey, defaultValue = true)
+    val isVideoMode by rememberPreference(VideoModeKey, defaultValue = false)
+    var videoUnavailableForId by remember(mediaMetadata?.id) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(enableVideoStreaming, isVideoMode) {
+        playerConnection.service.isVideoModeActive = enableVideoStreaming && isVideoMode
+        if (!enableVideoStreaming || !isVideoMode) {
+            mediaMetadata?.id?.let { playerConnection.service.attachVideoStream(it, null, null, null) }
+        }
+    }
+    // End video mode
 
     BackHandler(enabled = (showInlineLyrics || showInlineQueue) && !useNewPlayerDesign) {
         showInlineLyrics = false
@@ -2366,6 +2381,9 @@ fun BottomSheetPlayer(
                                                                 }
                                                             }
                                                         },
+                                                        onRetryVideo = {
+                                                            videoUnavailableForId = null
+                                                        },
                                                         onDismiss = menuState::dismiss,
                                                     )
                                                 }
@@ -3511,13 +3529,28 @@ fun BottomSheetPlayer(
                                         .padding(horizontal = 8.dp)
                                         .nestedScroll(state.preUpPostDownNestedScrollConnection),
                             ) {
+                                // Video mode: left-side 16:9 box in landscape (old player only)
+                                val isLandscapeVideo = !useNewPlayerDesign && enableVideoStreaming && isVideoMode && videoUnavailableForId != mediaMetadata?.id
                                 Box(
                                     modifier =
                                         Modifier.then(
-                                                if (useNewPlayerDesign) {
-                                                    Modifier.fillMaxHeight().aspectRatio(1f)
-                                                } else {
-                                                    Modifier.size(
+                                                when {
+                                                    isLandscapeVideo -> {
+                                                        val w =
+                                                            (maxWidth -
+                                                                    (PlayerHorizontalPadding * 2))
+                                                                .coerceAtLeast(120.dp)
+                                                        Modifier.size(
+                                                            width = w,
+                                                            height =
+                                                                (w * 9f / 16f)
+                                                                    .coerceAtMost(maxHeight),
+                                                        )
+                                                    }
+                                                    useNewPlayerDesign ->
+                                                        Modifier.fillMaxHeight().aspectRatio(1f)
+                                                    else ->
+                                                        Modifier.size(
                                                         minOf(
                                                                 maxWidth -
                                                                     (PlayerHorizontalPadding * 2),
@@ -3529,12 +3562,14 @@ fun BottomSheetPlayer(
                                             )
                                             .customSoftShadow(
                                                 elevation = playerThumbnailShadowElevation.dp,
-                                                cornerRadius = thumbnailCornerRadius.dp,
+                                                cornerRadius =
+                                                    if (isLandscapeVideo) 8.dp
+                                                    else thumbnailCornerRadius.dp,
                                                 enabled =
                                                     showPlayerThumbnailShadow &&
                                                         (!showInlineLyrics && !showInlineQueue),
                                             )
-                                            .clip(RoundedCornerShape(thumbnailCornerRadius.dp))
+                                    .clip(RoundedCornerShape(if (isLandscapeVideo) 8.dp else thumbnailCornerRadius.dp))
                                             .background(MaterialTheme.colorScheme.surfaceVariant)
                                             .clickable(
                                                 enabled = showInlineLyrics || showInlineQueue,
@@ -3557,7 +3592,16 @@ fun BottomSheetPlayer(
                                                 },
                                             ),
                                 ) {
-                                    if (hidePlayerThumbnail) {
+                                    if (isLandscapeVideo) {
+                                        VideoScreen(
+                                            mediaMetadata = mediaMetadata,
+                                            isPlaying = isPlaying,
+                                            modifier = Modifier.fillMaxSize(),
+                                            onUnavailable = {
+                                                videoUnavailableForId = mediaMetadata?.id
+                                            },
+                                        )
+                                    } else if (hidePlayerThumbnail) {
                                         HiddenThumbnailPlaceholder(
                                             textBackgroundColor = textButtonColor,
                                         )
@@ -4162,6 +4206,9 @@ fun BottomSheetPlayer(
                         val collapsedY = normalTopPadding + 24.dp
 
                         val isAppleMusic = playerBackground == PlayerBackgroundStyle.APPLE_MUSIC
+                        // Video mode: taller rectangle in portrait, keeps playing in 96x56 compact header
+                        val isVideoExpanded = enableVideoStreaming && isVideoMode && videoUnavailableForId != mediaMetadata?.id
+                        val collapsedArtworkWidth = if (isVideoExpanded) 96.dp else collapsedArtworkSize
 
                         val hasTallMotionArt = enableCanvas && canvasArtwork?.animatedTall != null
                         val targetBannerHeight =
@@ -4180,15 +4227,26 @@ fun BottomSheetPlayer(
                                     tween(durationMillis = 280, easing = FastOutSlowInEasing),
                                 label = "appleMusicBannerHeight",
                             )
+                        val videoBoxWidth =
+                            (maxWidth - (PlayerHorizontalPadding * 2)).coerceAtLeast(100.dp)
+                        val videoBoxHeight =
+                            (videoBoxWidth * 11f / 16f).coerceAtMost(topSectionHeight)
                         val targetExpandedWidth =
-                            if (isAppleMusic) maxWidth else expandedArtworkSize
+                            if (isVideoExpanded) videoBoxWidth
+                            else if (isAppleMusic) maxWidth else expandedArtworkSize
                         val targetExpandedHeight =
-                            if (isAppleMusic) bannerHeight else expandedArtworkSize
-                        val targetExpandedX = if (isAppleMusic) 0.dp else expandedX
-                        val targetExpandedY = if (isAppleMusic) 0.dp else expandedY
+                            if (isVideoExpanded) videoBoxHeight
+                            else if (isAppleMusic) bannerHeight else expandedArtworkSize
+                        val targetExpandedX =
+                            if (isVideoExpanded) (maxWidth - videoBoxWidth) / 2f
+                            else if (isAppleMusic) 0.dp else expandedX
+                        val targetExpandedY =
+                            if (isVideoExpanded)
+                                artworkTopBound + (topSectionHeight - videoBoxHeight) * 0.5f
+                            else if (isAppleMusic) 0.dp else expandedY
 
                         val artworkWidth =
-                            dpLerp(targetExpandedWidth, collapsedArtworkSize, lyricsProgress)
+                            dpLerp(targetExpandedWidth, collapsedArtworkWidth, lyricsProgress)
                         val artworkHeight =
                             dpLerp(targetExpandedHeight, collapsedArtworkSize, lyricsProgress)
                         val artworkX = dpLerp(targetExpandedX, collapsedX, lyricsProgress)
@@ -4467,7 +4525,7 @@ fun BottomSheetPlayer(
                                     .fillMaxWidth()
                                     .height(collapsedArtworkSize)
                                     .padding(
-                                        start = collapsedX + collapsedArtworkSize + 12.dp,
+                                        start = collapsedX + collapsedArtworkWidth + 12.dp,
                                         end = PlayerHorizontalPadding,
                                     ),
                         ) {
@@ -4597,6 +4655,10 @@ fun BottomSheetPlayer(
                                                                                     }
                                                                             }
                                                                         },
+                                                                        onRetryVideo = {
+                                                                            videoUnavailableForId =
+                                                                                null
+                                                                        },
                                                                         onDismiss =
                                                                             menuState::dismiss,
                                                                     )
@@ -4650,14 +4712,16 @@ fun BottomSheetPlayer(
                         // 4. Artwork: Unified single morphing component matching ViviLite
                         // architecture
                         val artworkShape =
-                            if (isAppleMusic) {
-                                RoundedCornerShape(0.dp)
-                            } else {
-                                RoundedCornerShape(thumbnailCornerRadius.dp)
-                            }
+                            RoundedCornerShape(
+                                if (isAppleMusic && !isVideoExpanded) 0.dp
+                                else if (isVideoExpanded) 8.dp else thumbnailCornerRadius.dp,
+                            )
                         val maskAlpha =
-                            if (isAppleMusic) (1f - lyricsProgress).coerceIn(0f, 1f) else 0f
-                        val showDissolveMask = isAppleMusic && maskAlpha > 0.01f
+                            if (isAppleMusic && !isVideoExpanded)
+                                (1f - lyricsProgress).coerceIn(0f, 1f)
+                            else 0f
+                        val showDissolveMask =
+                            isAppleMusic && !isVideoExpanded && maskAlpha > 0.01f
 
                         Box(
                             modifier =
@@ -4669,10 +4733,12 @@ fun BottomSheetPlayer(
                                     .customSoftShadow(
                                         elevation = playerThumbnailShadowElevation.dp,
                                         cornerRadius =
-                                            if (isAppleMusic) 0.dp else thumbnailCornerRadius.dp,
+                                            if (isAppleMusic && !isVideoExpanded) 0.dp
+                                            else if (isVideoExpanded) 8.dp
+                                            else thumbnailCornerRadius.dp,
                                         enabled =
                                             showPlayerThumbnailShadow &&
-                                                !isAppleMusic &&
+                                                !(isAppleMusic && !isVideoExpanded) &&
                                                 (1f - lyricsProgress) > 0.05f,
                                     )
                                     .graphicsLayer {
@@ -4710,11 +4776,18 @@ fun BottomSheetPlayer(
                                         }
                                     }
                                     .background(
-                                        if (isAppleMusic) Color.Transparent
+                                        if (isAppleMusic && !isVideoExpanded) Color.Transparent
                                         else MaterialTheme.colorScheme.surfaceVariant,
                                     ),
                         ) {
-                            if (hidePlayerThumbnail) {
+                            if (isVideoExpanded) {
+                                VideoScreen(
+                                    mediaMetadata = mediaMetadata,
+                                    isPlaying = isPlaying,
+                                    modifier = Modifier.fillMaxSize(),
+                                    onUnavailable = { videoUnavailableForId = mediaMetadata?.id }
+                                )
+                            } else if (hidePlayerThumbnail) {
                                 HiddenThumbnailPlaceholder(
                                     textBackgroundColor = textButtonColor,
                                     iconSize = dpLerp(120.dp, 32.dp, lyricsProgress),
