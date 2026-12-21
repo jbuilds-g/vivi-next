@@ -318,7 +318,7 @@ class MusicService :
     val preferredDeviceIdFlow = MutableStateFlow<Int?>(null)
 
     private var crossfadeEnabled = false
-    private var crossfadeDuration = 6000f
+    private var crossfadeDuration = 6000L
     private var smartCrossfade = false
     private var fadeListener: Player.Listener? = null
     private var crossfadeGapless = true
@@ -329,7 +329,7 @@ class MusicService :
     /** Holds the combined crossfade-related settings emitted from DataStore. */
     private data class CrossfadeSettings(
         val enabled: Boolean,
-        val durationSeconds: Float,
+        val durationSeconds: Int,
         val smart: Boolean,
         val gapless: Boolean,
         val manualSkip: Boolean,
@@ -1239,7 +1239,7 @@ class MusicService :
             dataStore.data.map { prefs ->
                 CrossfadeSettings(
                     enabled = prefs[CrossfadeEnabledKey] ?: false,
-                    durationSeconds = prefs[CrossfadeDurationKey] ?: 6f,
+                    durationSeconds = CrossfadeMath.durationSeconds(prefs[CrossfadeDurationKey] ?: 6f),
                     smart = prefs[SmartCrossfadeKey] ?: false,
                     gapless = prefs[CrossfadeGaplessKey] ?: true,
                     manualSkip = prefs[CrossfadeManualSkipKey] ?: false,
@@ -1254,7 +1254,7 @@ class MusicService :
             .distinctUntilChanged()
             .collect(scope) { settings ->
                 crossfadeEnabled = settings.enabled
-                crossfadeDuration = settings.durationSeconds * 1000f // Convert to ms
+                crossfadeDuration = settings.durationSeconds * 1000L
                 crossfadeGapless = settings.gapless
                 crossfadeManualSkipEnabled = settings.manualSkip
                 crossfadeCurve = settings.curve
@@ -4493,7 +4493,7 @@ class MusicService :
         if (index == C.INDEX_UNSET || (crossfadeGapless && isNextItemGapless(index))) return
         val outgoing = player.currentMediaItemIndex
         val target = player.getMediaItemAt(index)
-        val requested = crossfadeDuration.toLong()
+        val requested = crossfadeDuration
         crossfadeTriggerJob = scope.launch {
             while (isActive && player.isPlaying && player.currentMediaItemIndex == outgoing) {
                 val remaining = player.duration - player.currentPosition
@@ -4504,9 +4504,10 @@ class MusicService :
                 if (window < 300 || remaining < 300 || sleepTimer.pauseWhenSongEnd ||
                     castConnectionHandler?.isCasting?.value == true
                 ) break
+                val untilHandoff = CrossfadeMath.untilHandoff(remaining, speed)
                 val preloadAt = window + (7000 * speed).toLong()
-                if (remaining > preloadAt) {
-                    delay(CrossfadeMath.waitMs(remaining, preloadAt, speed))
+                if (untilHandoff > preloadAt) {
+                    delay(CrossfadeMath.waitMs(untilHandoff, preloadAt, speed))
                     continue
                 }
                 if (secondaryPlayer == null) {
@@ -4518,12 +4519,12 @@ class MusicService :
                 }
                 val next = secondaryPlayer ?: break
                 if (next.currentMediaItem != target) break
-                if (remaining <= window && next.playbackState == Player.STATE_READY) {
+                if (untilHandoff <= window && next.playbackState == Player.STATE_READY) {
                     next.play()
                     performCrossfadeSwap()
                     return@launch
                 }
-                delay(CrossfadeMath.waitMs(remaining, window, speed))
+                delay(CrossfadeMath.waitMs(untilHandoff, window, speed))
             }
             discardPreload()
         }
@@ -4951,6 +4952,8 @@ class MusicService :
     ): Boolean {
         val auto = trigger == CrossfadeTrigger.AUTO
         val smart = smartCrossfade && auto
+        val curve = crossfadeCurve
+        val requested = crossfadeDuration
         val a = playerSilenceProcessors[out]?.meter
         val b = playerSilenceProcessors[incoming]?.meter
         val startIndex = incoming.currentMediaItemIndex
@@ -4959,11 +4962,12 @@ class MusicService :
         val originalShuffle = out.shuffleModeEnabled
         var progress = 0f
         var stalled = 0L
+        var stallMix = 0f
         var position = incoming.currentPosition
         var last = SystemClock.elapsedRealtime()
         var correction = 1f
         var nextCorrection = 0L
-        var balance = 1f
+        var balance = 0f
         while (secondaryPlayer === incoming && incoming.currentMediaItemIndex == startIndex) {
             if (out.playbackState == STATE_IDLE || castConnectionHandler?.isCasting?.value == true) return false
             if (outgoingAdvanced()) return incoming.isPlaying
@@ -4982,51 +4986,44 @@ class MusicService :
                 delay(50)
                 continue
             }
-            if (!incoming.isPlaying) {
+            val speed = out.playbackParameters.speed
+            val remaining = CrossfadeMath.untilHandoff(left, speed)
+            val buffering = !incoming.isPlaying
+            if (buffering) {
                 stalled += elapsed
                 val terminal = incoming.playbackState == STATE_IDLE || incoming.playbackState == Player.STATE_ENDED
                 if (CrossfadeMath.abortStall(stalled, left, terminal || out.playbackState == Player.STATE_ENDED)) return false
-                primaryCrossfadeFactor = 1f
-                secondaryCrossfadeFactor = 0f
-                applyPrimaryVolume()
-                applySecondaryVolume()
-                progress = 0f
-                crossfadeProgressFlow.value = 0f
-                delay(25)
-                continue
+            } else {
+                if (out.playbackState == Player.STATE_ENDED) return true
+                stalled = 0
+                if (remaining <= 0 && progress == 0f && step == 0L) return false
+                val window = CrossfadeMath.window(requested, out.duration, incoming.duration).coerceAtLeast(1L)
+                val tempo = incoming.playbackParameters.speed / speed
+                progress = CrossfadeMath.progress(progress, step, window, remaining, tempo)
             }
-            if (out.playbackState == Player.STATE_ENDED) return true
-            stalled = 0
-            val speed = out.playbackParameters.speed
-            val window = CrossfadeMath.window(crossfadeDuration.toLong(), out.duration, incoming.duration)
-                .coerceAtLeast(1L)
-            val quietIntro = smart && progress < 0.1f && (b?.quietMs ?: 0) >= 100
-            if (quietIntro && left > 500 && incoming.currentPosition < window / 2) {
-                delay(16)
-                continue
-            }
-            val quietOutro = smart && (a?.quietMs ?: 0) >= 350
-            val duration = if (quietOutro) minOf(window, 450L) else window
-            val remaining = CrossfadeMath.untilHandoff(left, speed)
-            if (remaining <= 0 && progress == 0f && step == 0L) return false
-            progress = CrossfadeMath.progress(progress, step, duration, remaining)
-            if (smart && a != null && b != null) {
+            if (smart && !buffering && a != null && b != null) {
                 if (now >= nextCorrection) {
-                    val target = if (progress < 0.85f) CrossfadeMath.beatSpeed(a.beat, b.beat) else 1f
+                    // Six 150 ms steps unwind the maximum 3% tempo correction before handoff.
+                    val target = if (progress < 0.85f && remaining > 900f * speed) {
+                        CrossfadeMath.beatSpeed(a.beat, b.beat)
+                    } else 1f
                     correction += (target - correction).coerceIn(-0.005f, 0.005f)
-                    incoming.playbackParameters = out.playbackParameters.withSpeed(speed * correction)
+                    val adjustedSpeed = speed * correction
+                    if (incoming.playbackParameters.speed != adjustedSpeed) {
+                        incoming.playbackParameters = out.playbackParameters.withSpeed(adjustedSpeed)
+                    }
                     nextCorrection = now + 150
                 }
-                // Attenuate only the louder side and taper correction to unity at both ends.
-                val ratio = if (a.level > 200 && b.level > 200 && !audioNormalizationEnabled) {
-                    (a.level / b.level).coerceIn(0.7f, 1.43f)
-                } else 1f
-                balance += (ratio - balance) * 0.05f
+                val target = CrossfadeMath.balance(a, b, audioNormalizationEnabled)
+                balance += (target - balance) * (elapsed / (250f + elapsed))
             }
-            val weight = 4f * progress * (1f - progress)
+            // Keep the curve position during a stall and ease back into it on recovery.
+            stallMix = CrossfadeMath.stallMix(stallMix, buffering && progress > 0f, elapsed, remaining / speed)
+            val outGain = curve.fadeOut(progress)
+            val inGain = curve.fadeIn(progress)
             crossfadeProgressFlow.value = progress
-            primaryCrossfadeFactor = crossfadeCurve.fadeOut(progress) * (1f - weight * (1f - minOf(1f, 1f / balance)))
-            secondaryCrossfadeFactor = crossfadeCurve.fadeIn(progress) * (1f - weight * (1f - minOf(1f, balance)))
+            primaryCrossfadeFactor = stallMix + (1f - stallMix) * CrossfadeMath.gain(outGain, inGain, balance)
+            secondaryCrossfadeFactor = (1f - stallMix) * CrossfadeMath.gain(inGain, outGain, -balance)
             applyPrimaryVolume()
             applySecondaryVolume()
             if (progress >= 1f) return true

@@ -79,6 +79,7 @@ import com.music.vivi.constants.SimilarContent
 import com.music.vivi.constants.SkipSilenceInstantKey
 import com.music.vivi.constants.SkipSilenceKey
 import com.music.vivi.constants.StopMusicOnTaskClearKey
+import com.music.vivi.playback.CrossfadeMath
 import com.music.vivi.ui.component.ActionPromptDialog
 import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.CrossfadeCurvePreview
@@ -106,10 +107,11 @@ fun PlayerSettings(
         CrossfadeEnabledKey,
         defaultValue = false
     )
-    val (crossfadeDuration, onCrossfadeDurationChange) = rememberPreference(
+    val (savedCrossfadeDuration, onCrossfadeDurationChange) = rememberPreference(
         CrossfadeDurationKey,
         defaultValue = 6f
     )
+    val crossfadeDuration = CrossfadeMath.durationSeconds(savedCrossfadeDuration)
     val (crossfadeCurve, onCrossfadeCurveChange) = rememberEnumPreference(
         CrossfadeCurveKey,
         defaultValue = CrossfadeCurve.EASE_OUT_QUAD
@@ -465,12 +467,12 @@ fun PlayerSettings(
                         searchKey = R.string.crossfade_duration,
                         description = {
                             Column {
-                                Text(pluralStringResource(R.plurals.seconds, crossfadeDuration.toInt(), crossfadeDuration.toInt()))
+                                Text(pluralStringResource(R.plurals.seconds, crossfadeDuration, crossfadeDuration))
                                 Slider(
-                                    value = crossfadeDuration,
-                                    onValueChange = onCrossfadeDurationChange,
+                                    value = crossfadeDuration.toFloat(),
+                                    onValueChange = { onCrossfadeDurationChange(it.roundToInt().toFloat()) },
                                     valueRange = 1f..15f,
-                                    steps = 14
+                                    steps = 13
                                 )
                             }
                         }
@@ -492,7 +494,7 @@ fun PlayerSettings(
                                 Spacer(Modifier.height(8.dp))
                                 CrossfadeCurvePreview(
                                     curve = crossfadeCurve,
-                                    durationSeconds = crossfadeDuration,
+                                    durationSeconds = crossfadeDuration.toFloat(),
                                 )
                             }
                         },

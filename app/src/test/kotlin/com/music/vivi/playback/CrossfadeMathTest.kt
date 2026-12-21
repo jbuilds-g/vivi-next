@@ -5,6 +5,70 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CrossfadeMathTest {
+    @Test fun durationMatchesTheDisplayedSecondsForNewAndLegacyValues() {
+        for (seconds in 1..15) {
+            assertEquals(seconds, CrossfadeMath.durationSeconds(seconds.toFloat()))
+        }
+        assertEquals(6, CrossfadeMath.durationSeconds(6.6f))
+        assertEquals(1, CrossfadeMath.durationSeconds(0f))
+        assertEquals(15, CrossfadeMath.durationSeconds(16f))
+    }
+
+    @Test fun beatMatchingPreservesTheSelectedFadeTime() {
+        for (tempo in listOf(0.97f, 1f, 1.03f)) {
+            val step = (100 * tempo).toLong()
+            var progress = 0f
+            for (tick in 1..60) {
+                progress = CrossfadeMath.progress(progress, step, 6000, 6000L - tick * 100, tempo)
+                assertEquals(tick / 60f, progress, 0.0001f)
+            }
+        }
+    }
+
+    @Test fun smartMixStaysCloseToAllFourCurvesEvenDuringSilence() {
+        val quiet = MixMeter()
+        val loud = MixMeter()
+        val soft = MixMeter()
+        repeat(50) {
+            quiet.sample(0, 100)
+            loud.sample(8000, 100)
+            soft.sample(800, 100)
+        }
+        assertEquals(0f, CrossfadeMath.balance(loud, soft, normalized = true), 0f)
+        assertEquals(0f, CrossfadeMath.balance(quiet, quiet, normalized = false), 0f)
+        val intro = CrossfadeMath.balance(loud, quiet, normalized = false)
+        val outro = CrossfadeMath.balance(quiet, loud, normalized = false)
+        assertTrue(intro > 0f && outro < 0f)
+        val trim = CrossfadeMath.balance(loud, soft, normalized = false)
+        assertTrue(trim < 0f)
+        for (curve in CrossfadeCurve.entries) {
+            for (bias in listOf(intro, outro, trim, 0f)) {
+                for (tick in 0..100) {
+                    val outGain = curve.fadeOut(tick / 100f)
+                    val inGain = curve.fadeIn(tick / 100f)
+                    val outAdjusted = CrossfadeMath.gain(outGain, inGain, bias)
+                    val inAdjusted = CrossfadeMath.gain(inGain, outGain, -bias)
+                    assertTrue(outAdjusted in 0f..1f && inAdjusted in 0f..1f)
+                    val tolerance = if (tick == 0 || tick == 100 || bias == 0f) 0.0001f else 0.04f
+                    assertEquals(outGain, outAdjusted, tolerance)
+                    assertEquals(inGain, inAdjusted, tolerance)
+                }
+            }
+        }
+    }
+
+    @Test fun bufferingEasesBackAndResumesFromTheSamePoint() {
+        val first = CrossfadeMath.stallMix(0f, true, 25, 3000f)
+        assertEquals(0.1f, first, 0.0001f)
+        assertEquals(1f, CrossfadeMath.stallMix(first, true, 300, 2700f), 0f)
+        assertEquals(0.9f, CrossfadeMath.stallMix(1f, false, 25, 2675f), 0.0001f)
+        assertEquals(0.5f, CrossfadeMath.stallMix(1f, false, 25, 25f), 0.0001f)
+        assertEquals(0f, CrossfadeMath.stallMix(0.5f, false, 25, 0f), 0f)
+        val held = CrossfadeMath.progress(0.5f, 0, 6000, 2000)
+        assertEquals(0.5f, held, 0f)
+        assertEquals(0.505f, CrossfadeMath.progress(held, 20, 6000, 1980), 0.0001f)
+    }
+
     @Test fun gaplessRequiresSameAlbumAndConsecutiveKnownTracks() {
         val a = AlbumTrack("abc", "Live", "Band", 1)
         assertTrue(CrossfadeMath.gapless(a, a.copy(number = 2)))

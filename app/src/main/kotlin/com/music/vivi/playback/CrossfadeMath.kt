@@ -5,6 +5,9 @@ import kotlin.math.abs
 internal data class AlbumTrack(val id: String?, val title: CharSequence?, val artist: CharSequence?, val number: Int?)
 
 internal object CrossfadeMath {
+    // Older sliders saved fractional seconds but displayed the integer part.
+    fun durationSeconds(saved: Float): Int = saved.toInt().coerceIn(1, 15)
+
     fun gapless(a: AlbumTrack, b: AlbumTrack): Boolean {
         if (a.number != null && b.number != null && b.number != a.number + 1) return false
         if (!a.id.isNullOrBlank() && !b.id.isNullOrBlank()) return a.id == b.id
@@ -25,11 +28,37 @@ internal object CrossfadeMath {
     fun untilHandoff(remaining: Long, speed: Float): Long =
         (remaining - (100 * speed).toLong()).coerceAtLeast(0L)
 
-    fun progress(previous: Float, elapsed: Long, duration: Long, remaining: Long): Float {
+    fun progress(previous: Float, elapsed: Long, duration: Long, remaining: Long, tempo: Float = 1f): Float {
         if (remaining <= 0) return 1f
-        // Compress the rest of the curve after a stall without jumping to a new gain.
-        val step = minOf(duration.toFloat(), remaining / (1f - previous).coerceAtLeast(0.001f) + elapsed)
-        return (previous + elapsed / step.coerceAtLeast(1f)).coerceAtMost(1f)
+        // Beat matching changes the incoming clock, not the length of the fade.
+        val step = elapsed / tempo
+        val catchUp = (1f - previous) * step / (remaining + step)
+        return (previous + maxOf(step / duration, catchUp)).coerceAtMost(1f)
+    }
+
+    fun balance(a: MixMeter, b: MixMeter, normalized: Boolean): Float {
+        val quietOut = a.quietMs >= 350
+        val quietIn = b.quietMs >= 100
+        val outLevel = a.level
+        val inLevel = b.level
+        return when {
+            quietIn && quietOut -> 0f
+            quietIn -> 0.1f
+            quietOut -> -0.1f
+            normalized || outLevel <= 200 || inLevel <= 200 -> 0f
+            else -> ((inLevel - outLevel) / (inLevel + outLevel)).coerceIn(-0.1f, 0.1f)
+        }
+    }
+
+    // Bias the overlap only. Both ends still land exactly on the selected curve.
+    fun gain(base: Float, other: Float, balance: Float): Float =
+        base * (1f + balance * other * other)
+
+    fun stallMix(previous: Float, stalled: Boolean, elapsed: Long, remainingMs: Float): Float {
+        if (stalled) return (previous + elapsed / 250f).coerceAtMost(1f)
+        if (remainingMs <= 0f) return 0f
+        val catchUp = previous * elapsed / (remainingMs + elapsed)
+        return (previous - maxOf(elapsed / 250f, catchUp)).coerceAtLeast(0f)
     }
 
     fun beatSpeed(a: Beat?, b: Beat?): Float {
