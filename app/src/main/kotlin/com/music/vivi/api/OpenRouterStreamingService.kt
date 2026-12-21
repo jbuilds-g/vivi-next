@@ -48,7 +48,7 @@ object OpenRouterStreamingService {
 
         val lines = text.lines()
         val lineCount = lines.size
-        
+
         Timber.d("Starting streaming translation for $lineCount lines")
 
         try {
@@ -120,14 +120,14 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                     }
                 }
                 .addHeader("Content-Type", "application/json")
-                .addHeader("HTTP-Referer", "https://github.com/CryptoLiveApp/vivimusic")
+                .addHeader("HTTP-Referer", "https://github.com/vivizzz007/vivi-music")
                 .addHeader("X-Title", "vivimusic")
                 .post(jsonBody.toString().toRequestBody(JSON))
                 .build()
 
             client.newCall(request).execute().use { response ->
                 Timber.d("Got streaming response: ${response.code}")
-                
+
                 if (!response.isSuccessful) {
                     val errorMsg = try {
                         JSONObject(response.body?.string() ?: "")
@@ -183,7 +183,7 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                         }
                     }
                 }
-                
+
                 // If we got here without seeing [DONE], try to parse what we have
                 if (contentBuilder.isNotEmpty()) {
                     Timber.w("Stream ended without [DONE] marker, attempting to parse content")

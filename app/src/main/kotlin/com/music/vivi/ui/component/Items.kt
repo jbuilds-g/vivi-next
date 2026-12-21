@@ -194,6 +194,7 @@ inline fun ListItem(
     shape: Shape = RectangleShape,
     drawHighlight: Boolean = true,
     backgroundColor: Color = Color.Unspecified,
+    titleColor: Color = Color.Unspecified,
     horizontalPadding: Dp = 16.dp,
 ) {
     val containerColor = if (backgroundColor != Color.Unspecified) {
@@ -250,7 +251,7 @@ inline fun ListItem(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (titleColor != Color.Unspecified) titleColor else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -280,6 +281,7 @@ fun ListItem(
     shape: Shape = RectangleShape,
     drawHighlight: Boolean = true,
     backgroundColor: Color = Color.Unspecified,
+    titleColor: Color = Color.Unspecified,
     subtitleColor: Color = Color.Unspecified,
     horizontalPadding: Dp = 16.dp,
 ) = ListItem(
@@ -304,6 +306,7 @@ fun ListItem(
     shape = shape,
     drawHighlight = drawHighlight,
     backgroundColor = backgroundColor,
+    titleColor = titleColor,
     horizontalPadding = horizontalPadding,
 )
 
@@ -321,6 +324,7 @@ fun ListItem(
     shape: Shape = RectangleShape,
     drawHighlight: Boolean = true,
     backgroundColor: Color = Color.Unspecified,
+    titleColor: Color = Color.Unspecified,
     horizontalPadding: Dp = 16.dp,
 ) = ListItem(
     title = title,
@@ -735,6 +739,7 @@ fun SongGridItem(
     modifier = modifier
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ArtistListItem(
     artist: Artist,
@@ -769,7 +774,7 @@ fun ArtistListItem(
             contentDescription = null,
             modifier = Modifier
                 .size(ListThumbnailSize)
-                .clip(CircleShape),
+                .clip(MaterialShapes.Cookie9Sided.toShape()),
         )
     },
     trailingContent = trailingContent,
@@ -778,6 +783,7 @@ fun ArtistListItem(
     shape = shape,
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ArtistGridItem(
     artist: Artist,
@@ -804,7 +810,7 @@ fun ArtistGridItem(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(CircleShape)
+                .clip(MaterialShapes.Cookie9Sided.toShape())
         )
     },
     fillMaxWidth = fillMaxWidth,
@@ -1100,6 +1106,7 @@ fun MediaMetadataListItem(
     isPlaying: Boolean = false,
     shape: Shape = RectangleShape,
     backgroundColor: Color = Color.Unspecified,
+    titleColor: Color = Color.Unspecified,
     subtitleColor: Color = Color.Unspecified,
     trailingContent: @Composable RowScope.() -> Unit = {},
 ) {
@@ -1140,12 +1147,13 @@ fun MediaMetadataListItem(
         isActive = isActive,
         shape = shape,
         backgroundColor = backgroundColor,
+        titleColor = titleColor,
         subtitleColor = subtitleColor
     )
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun YouTubeListItem(
     item: YTItem,
@@ -1199,7 +1207,7 @@ fun YouTubeListItem(
                     isSelected = isSelected,
                     isActive = isActive,
                     isPlaying = isPlaying,
-                    shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
+                    shape = if (item is ArtistItem) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(ThumbnailCornerRadius),
                     modifier = Modifier.size(ListThumbnailSize)
                 )
             },
@@ -1225,6 +1233,7 @@ fun YouTubeListItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun YouTubeGridItem(
     item: YTItem,
@@ -1320,7 +1329,7 @@ fun YouTubeGridItem(
             thumbnailUrl = item.thumbnail,
             isActive = isActive,
             isPlaying = isPlaying,
-            shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
+            shape = if (item is ArtistItem) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(ThumbnailCornerRadius),
             thumbnailRatio = thumbnailRatio,
             forceCrop = true,
         )
@@ -1385,6 +1394,7 @@ fun LocalSongsGrid(
     modifier = modifier
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LocalArtistsGrid(
     title: String,
@@ -1404,7 +1414,7 @@ fun LocalArtistsGrid(
             thumbnailUrl = thumbnailUrl,
             isActive = false,
             isPlaying = false,
-            shape = CircleShape,
+            shape = MaterialShapes.Cookie9Sided.toShape(),
             modifier = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier,
             showCenterPlay = false,
             playButtonVisible = false
@@ -1488,6 +1498,7 @@ fun RecentSearchGridItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ItemThumbnail(
     thumbnailUrl: String?,
@@ -1533,7 +1544,7 @@ fun ItemThumbnail(
 
             if (activeUrl == null || hasLoadError) {
                 Icon(
-                    painter = painterResource(if (shape == CircleShape) R.drawable.person else R.drawable.music_note),
+                    painter = painterResource(if (shape == CircleShape || shape == MaterialShapes.Cookie9Sided.toShape()) R.drawable.person else R.drawable.music_note),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.size(32.dp)

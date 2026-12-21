@@ -112,6 +112,7 @@ import com.music.vivi.constants.UseAppleMiniPlayerKey
 import com.music.vivi.constants.UseNewMiniPlayerDesignKey
 import com.music.vivi.constants.DefaultUseNewPlayerDesign
 import com.music.vivi.constants.UseNewPlayerDesignKey
+import com.music.vivi.constants.HideOldPlayerVolumeSliderKey
 import com.music.vivi.constants.UseExpressiveAlbumDesignKey
 import com.music.vivi.constants.ExpressiveSongAlbumImageKey
 import com.music.vivi.ui.component.ThumbnailCornerRadiusModal
@@ -194,6 +195,10 @@ fun AppearanceSettings(
     val (useNewPlayerDesign, onUseNewPlayerDesignChange) = rememberPreference(
         UseNewPlayerDesignKey,
         defaultValue = DefaultUseNewPlayerDesign
+    )
+    val (hideOldPlayerVolumeSlider, onHideOldPlayerVolumeSliderChange) = rememberPreference(
+        HideOldPlayerVolumeSliderKey,
+        defaultValue = false
     )
     
     val currentPlayerDesign = remember(useNewPlayerDesign) {
@@ -885,8 +890,8 @@ fun AppearanceSettings(
 
     Column(
         Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .padding(horizontal = 16.dp),
     ) {
         ExpressiveSettingGroup(
@@ -1134,6 +1139,32 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { showPlayerBackgroundDialog = true }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.volume_off),
+                    title = { Text(stringResource(R.string.hide_old_player_volume_slider)) },
+                    searchKey = R.string.hide_old_player_volume_slider,
+                    description = { Text(stringResource(R.string.hide_old_player_volume_slider_desc)) },
+                    enabled = !useNewPlayerDesign,
+                    trailingContent = {
+                        Switch(
+                            checked = hideOldPlayerVolumeSlider,
+                            onCheckedChange = onHideOldPlayerVolumeSliderChange,
+                            enabled = !useNewPlayerDesign,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (hideOldPlayerVolumeSlider) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = if (!useNewPlayerDesign) {
+                        { onHideOldPlayerVolumeSliderChange(!hideOldPlayerVolumeSlider) }
+                    } else null
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.image),
