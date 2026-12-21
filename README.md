@@ -1,123 +1,218 @@
-<div align="center">
-  <h1>VIVIN</h1>
-  <p>VIVIN is an independent fork of Vivi Music.</p>
-  <p>Maintained by <a href="https://github.com/jbuilds-g">jbuilds-g</a>, based on <a href="https://github.com/vivizzz007/vivi-music">VIVI Music by Vividh P Ashokan</a>.</p>
-  <p><em>This fork uses AI to help write and modify code.</em></p>
+# VIVIN
 
-  <p align="center">
-    <a href="https://github.com/jbuilds-g/vivi-next/releases">
-      <img src="https://img.shields.io/github/v/release/jbuilds-g/vivi-next?label=Download&style=for-the-badge&color=4CAF50" alt="Download Latest">
-    </a>
-    <a href="https://github.com/jbuilds-g/vivi-next/releases">
-      <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jbuilds-g/vivi-next/main/.github/badges/fork-downloads.json&style=for-the-badge" alt="Fork release APK downloads">
-    </a>
-    <a href="LICENSE">
-      <img src="https://img.shields.io/github/license/jbuilds-g/vivi-next?style=for-the-badge" alt="License">
-    </a>
-  </p>
+A free, open-source YouTube Music client for Android, built with Kotlin and Material 3 Expressive. VIVIN focuses on music discovery, customizable playback, synced lyrics and a personalized listening experience.
 
-</div>
+An independent fork of [VIVI Music](https://github.com/vivizzz007/vivi-music), maintained by [jbuilds-g](https://github.com/jbuilds-g).
 
----
-
-## 🎵 About VIVIN
-
-**VIVIN** is a free, open-source YouTube Music client for Android built in Kotlin with **Material 3 Expressive** design. Powered by a responsive theming engine that adapts to your album art in real time, VIVIN pairs ad-free streaming and word-by-word synced lyrics with fluid animations, rich integrations, and a 100% local, privacy-first architecture.
-
-> **Your music, your aesthetic — only with VIVIN.**
-
----
+[![Latest release](https://img.shields.io/github/v/release/jbuilds-g/vivi-next?label=Release)](https://github.com/jbuilds-g/vivi-next/releases)
+[![APK downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jbuilds-g/vivi-next/main/.github/badges/fork-downloads.json)](https://github.com/jbuilds-g/vivi-next/releases)
+[![License](https://img.shields.io/github/license/jbuilds-g/vivi-next)](LICENSE)
 
 ## Downloads
 
-- [Stable releases](https://github.com/jbuilds-g/vivi-next/releases) when published.
-- [Development builds](https://github.com/jbuilds-g/vivi-next/actions/workflows/android.yml?query=branch%3Adevelopment). Choose the signed GMS or FOSS release artifact from a successful run.
+Requires **Android 8.0 or newer**.
 
-**Settings → Content → AI** lets you hide and skip music from channels on [Override92’s AiSList](https://aisloplist.com/) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Matching runs locally using channel IDs and artist names. Similar names can cause false positives, especially with the optional warning list. This feature does not analyze audio.
+| Channel | Download |
+| --- | --- |
+| Stable | [GitHub Releases](https://github.com/jbuilds-g/vivi-next/releases) |
+| Development | [GitHub Actions](https://github.com/jbuilds-g/vivi-next/actions/workflows/android.yml?query=branch%3Adevelopment) |
 
-To move from upstream Vivi Music, export a backup from **Backup and restore** in the original app and import the ZIP in the fork. The backup carries the library and portable preferences. Sign in again and recreate offline downloads in the receiving install.
-
-## 📸 Visual Showcase
-
-<div align="center">
-  <img src="assets/Banner/NEW%20BANNER%202s.png" alt="Visualize, Stack & Play — Home, Artist, Library, Album & Equalizer" width="100%" align="top" /><img src="assets/Banner/NEW%20BANNER%203.png" alt="Dynamic Theming & Synced Lyrics" width="100%" align="top" /><img src="assets/Banner/NEW%20BANNER%204.png" alt="Make VIVIN Yours — Switchable Player Layouts" width="100%" align="top" /><img src="assets/Banner/NEW%20BANNER%205.png" alt="And So Much More — Wrapped, Stats, Discord, Last.fm, Spotify & Offline" width="100%" align="top" /><img src="assets/Banner/NEW%20BANNER%206.png" alt="VIVIN Full App Collage" width="100%" align="top" />
-</div>
-
----
-
-## ✨ Features
-
-| 🎨 Expressive UI & Players | 🎵 Streaming, Lyrics & Audio |
-| :--- | :--- |
-| • **Material 3 Expressive & Apple-style Players:** Switch between clean layouts and rich visuals.<br>• **Dynamic Material You:** Adaptive colors that shift to match your playing album art.<br>• **Fluid Animations:** Smooth micro-interactions and screen transitions. | • **Full Catalog Integration:** Stream from YouTube & YouTube Music, completely ad-free.<br>• **Animated Canvas:** Apple Music-style animated backdrops.<br>• **Synced Lyrics:** Word-by-word karaoke-style lyrics.<br>• **ViviEqualizer:** In-app Simple & Advanced EQ with presets. |
-
-| 📊 Stats & Integrations | 📥 Offline, Updates & Privacy |
-| :--- | :--- |
-| • **Wrapped & Listening Stats:** Track your listening habits and yearly Wrapped.<br>• **Discord & Last.fm:** Built-in Rich Presence and scrobbling.<br>• **Spotify & Playlist Imports:** Bring your playlists over effortlessly.<br>• **SponsorBlock:** Automatically skip non-music segments. | • **Offline Mode & Smart Cache:** Download tracks locally with intelligent storage management.<br>• **Auto Backups:** Keep your local library and preferences safe.<br>• **Built-in OTA Updater:** Receive updates directly inside the app.<br>• **100% Local & Private:** Zero trackers, telemetry, or analytics. |
-
----
-
-## 🚗 Android Auto Setup
+Choose the signed **GMS** APK for Google Play Services integration, including Google Cast, or the **FOSS** APK for a build without Google Play Services. Development builds may contain unfinished features.
 
 <details>
-<summary>If VIVIN doesn't appear in Android Auto, click to expand setup steps</summary>
+<summary><strong>Moving from Vivi Music</strong></summary>
 
-1. Open **Android Auto** on your phone.
-2. Tap the **hamburger menu** (three lines) and go to **Settings**.
-3. Scroll to the bottom and tap the **version number** multiple times to enable **Developer Settings**.
-4. Tap the **three dots menu** (`⋮`) at the top-right and select **Developer settings**.
-5. Enable **Unknown sources**.
-6. Restart Android Auto and connect to your car.
+Export a backup from **Backup and restore** in the original app, then restore the ZIP in VIVIN. Your library and compatible preferences can be transferred. Sign in again and download your offline music in the new installation.
 
 </details>
 
----
+## Features
 
-## 🌐 Community & Support
+<details>
+<summary><strong>Playback &amp; audio</strong></summary>
 
-| Channel | About | Link |
-| :--- | :--- | :---: |
-| **🐛 Bug Reports** | Found something broken? Open a GitHub issue | [![Report Bug](https://img.shields.io/badge/Report-EA4335?style=flat-square&logo=github&logoColor=white)](https://github.com/jbuilds-g/vivi-next/issues) |
-| **💡 Discussions** | Share ideas, request features & spark conversations | [![Discussions](https://img.shields.io/badge/Discuss-6e40c9?style=flat-square&logo=github&logoColor=white)](https://github.com/jbuilds-g/vivi-next/discussions) |
+| Feature | Description |
+| --- | --- |
+| **Music streaming** | Ad-free audio playback from YouTube Music and YouTube. |
+| **Audio quality** | Automatic, high and low streaming quality options, plus adaptive network streaming. |
+| **JioSaavn (beta)** | Optional alternative source with 96, 160 or 320 kbps audio and automatic YouTube Music fallback. Matched tracks may differ from the original version. |
+| **Crossfade (beta)** | Configurable transition duration and curve, optional fades when skipping tracks, and a gapless album exclusion. |
+| **Smart Crossfade (beta)** | Adapts transitions using audio analysis, silence detection and compatible tempos. |
+| **ViviEqualizer** | Simple and advanced equalizers, built-in and custom presets, imported EQ profiles and system equalizer support on compatible devices. |
+| **Audio processing** | Volume normalization, silence skipping, instant silence skipping, optional audio offload and hardware playback processing. |
+| **Playback controls** | Adjustable speed and pitch, progressive seeking, shuffle, repeat and a sleep timer that can stop at the end of a track. |
+| **SponsorBlock** | Automatically skip selected sponsored or non-music segments on supported tracks. |
+| **Background playback** | Media notifications, lock screen controls, Bluetooth resume, pause on mute and optional stop on task removal. |
 
----
+</details>
 
-## 🤝 Contributing
+<details>
+<summary><strong>Discovery, library &amp; queue</strong></summary>
 
-Contributions are welcome — whether it's bug reports, feature requests, or code:
+| Feature | Description |
+| --- | --- |
+| **Home & recommendations** | Quick Picks, Daily Discover, community playlists, similar recommendations, forgotten favorites and recently played music, with configurable home ordering. |
+| **Explore** | Discover charts, trending music, new releases, moods and genres, and music videos. |
+| **Search & radio** | Search the online catalog and saved library; create radio queues and mixes from music you enjoy. |
+| **Personal library** | Save songs, albums, artists and playlists, with sorting, filtering and list or grid views. |
+| **Playlist management** | Create and edit playlists, set custom covers, rearrange songs and select multiple tracks. |
+| **Speed dial** | Pin favorite music for quick access. |
+| **Persistent queue** | Play next, add to queue, reorder and remove tracks, prevent duplicates and resume playback after reopening the app. |
+| **Queue automation** | Automatic queue continuation, optional repeat-all exclusion, skip playback errors and persistent shuffle or repeat settings. |
+| **Automatic playlists** | Quickly access liked, downloaded, cached and most-played songs. |
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'feat: add AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+</details>
 
----
+<details>
+<summary><strong>Lyrics</strong></summary>
 
-## 🛡️ Privacy & Disclaimer
+| Feature | Description |
+| --- | --- |
+| **Synced lyrics** | Word-by-word karaoke-style, line-synced and plain lyrics, depending on availability. |
+| **Interactive lyrics** | Automatic scrolling, lyric tap-to-seek, swipe to change track, animations, positioning and timing adjustment. |
+| **Lyrics management** | Search, edit and refetch lyrics, with configurable provider priority and synchronization preferences. |
+| **Lyrics providers** | LRCLIB, LrcRed, LrcCx, Better Lyrics, Better Lyrics Portato, KuGou, Unison, Bini Lyrics, Lyricsify, Spotify, PaxSenix, YouTube subtitles, YouTube Music, Genius and YouLyPlus. |
+| **Translation & transcription** | Optional translation and transcription with configurable API providers, including OpenRouter, AIMLAPI, OpenAI, Perplexity, Claude, Gemini, xAI, Mistral, DeepL and custom endpoints. Provider credentials may be required. |
+| **Romanization** | Convert supported non-Latin scripts into Latin characters, with configurable languages. |
 
-- **Zero Data Collection:** VIVIN does **not** collect, store, or share personal information, usage habits, or listening history. All settings, libraries, and downloaded tracks stay locally on your device with no hidden trackers, telemetry, or analytics.
-- **Disclaimer:** This project and its contents are **not affiliated with, funded, authorized, endorsed by, or in any way associated with** YouTube, Google LLC, or any of their affiliates and subsidiaries. All trademarks and intellectual property belong to their respective owners. VIVIN is an independent project created for educational and personal use.
-- **License & Guidelines:** Licensed under [GPL-3.0](LICENSE). If you copy, adapt, or reuse any part of the source code, you must adhere to the guidelines in [rules.md](rules.md).
+</details>
 
----
+<details>
+<summary><strong>Appearance &amp; player customization</strong></summary>
 
-## 🙏 Special Thanks & Credits
+| Feature | Description |
+| --- | --- |
+| **Material 3 Expressive** | Expressive components, tactile controls, animations, refined cards and a customizable Android interface. |
+| **Material You** | System dynamic colors, album-art-based colors and selectable color palettes. |
+| **Themes** | Light, dark, system and AMOLED black options, including a pure-black mini player. |
+| **Player layouts** | Switch between traditional and Apple Music-inspired layouts for the full player and mini player. |
+| **Player backgrounds** | Default, gradient, blur, glow and animated background styles. |
+| **Artwork & controls** | Customize artwork size, corners, crop, shadows, rotating artwork, button and slider styles, and playback gestures. |
+| **Navigation & library layout** | Slim or floating navigation, frosted surfaces, default tab, grid sizes, density, album layouts and swipe gestures in song lists. |
+| **Typography & app icons** | Google Sans Flex, system fonts, imported TTF or OTF fonts, font weights and selectable launcher icons. |
+| **Display options** | High refresh rate, landscape scaling, keep-screen-on while the player is expanded and configurable interface visibility. |
 
-VIVIN is built upon the foundation of amazing open-source projects and developers:
+</details>
 
-- **[Original VIVI Music](https://github.com/vivizzz007/vivi-music)** — The upstream project created by [Vividh P Ashokan](https://github.com/vivizzz007) and its contributors.
-- **[Mostafa Alagamy](https://github.com/mostafaalagamy)** — Creator of [Metrolist](https://github.com/mostafaalagamy/Metrolist), the project that inspired VIVI Music.
-- **[@Zemer](https://github.com/ZemerTeam/zemer-cipher)** — For inventing the new playback method.
-- **[AM-Lyrics](https://github.com/binimum/am-lyrics)** — Synced TTML lyrics integration from Binimum.
-- **[Better Lyrics](https://github.com/better-lyrics/better-lyrics)** — Synced lyrics and YouTube Music integration.
-- **[YouLyPlus](https://github.com/ibratabian17/YouLyPlus)** — Smooth in-app lyrics styling.
-- **[Unison](https://github.com/better-lyrics/unison)** — Apple Music-style visualizer canvas.
-- **[SponsorBlock](https://github.com/ajayyy/SponsorBlock)** — Automatic skipping of sponsored and non-music segments.
-- **[Aldeic](https://t.me/Aldeic)** — Designed the VIVI Music showcase banners.
+<details>
+<summary><strong>Motion artwork &amp; visual effects</strong></summary>
 
----
+| Feature | Description |
+| --- | --- |
+| **Motion artwork** | Animated cover art from Apple Music, Tidal or the Vivi Music artwork library, selected automatically or manually. |
+| **Spotify Canvas** | Looping videos for supported tracks when connected to Spotify. |
+| **Artist visuals** | Artist background videos, descriptions, subscriber counts and monthly listener counts where available. |
+| **Bandwidth controls** | Load motion artwork over Wi-Fi only and manage its cache separately. |
 
-<div align="center">
-  <p><strong>Made with ❤️ for music lovers everywhere</strong></p>
-</div>
+</details>
+
+<details>
+<summary><strong>Accounts &amp; integrations</strong></summary>
+
+| Feature | Description |
+| --- | --- |
+| **YouTube Music account** | Optional sign-in and individual synchronization of songs, albums, artists and playlists. |
+| **Spotify imports** | Connect Spotify and import playlists or liked songs by matching them to the YouTube Music catalog. |
+| **Playlist import** | Import playlists from CSV and online M3U files. |
+| **Listen Together** | Create or join listening rooms, synchronize playback and optionally volume, suggest tracks and manage participants. |
+| **Discord Rich Presence** | Display the music you're playing on your Discord profile. |
+| **Last.fm & ListenBrainz** | Optional scrobbling, now-playing updates and like synchronization. |
+| **Android Auto** | Browse your music and control playback from compatible car displays. |
+| **Google Cast** | Cast music to supported devices with the GMS edition. |
+
+</details>
+
+<details>
+<summary><strong>Recognition, statistics &amp; widgets</strong></summary>
+
+| Feature | Description |
+| --- | --- |
+| **Music recognition** | Identify music playing nearby using Shazam-powered matching, with recognition history and access to matching tracks. |
+| **Listening history** | Browse your previous listening activity. |
+| **Listening statistics** | See top songs, artists and albums across different time periods. |
+| **Wrapped** | Review your yearly listening highlights. |
+| **Home screen widgets** | Music player and turntable widgets with adaptive layouts and playback controls. |
+
+</details>
+
+<details>
+<summary><strong>Offline, backup &amp; updates</strong></summary>
+
+| Feature | Description |
+| --- | --- |
+| **Offline listening** | Download songs and playlists for offline playback, with optional automatic downloads when liking tracks. |
+| **Storage management** | Separate limits and clearing controls for music, images, motion artwork and Spotify Canvas caches. |
+| **Selective backup & restore** | Choose which categories to back up, including your library, listening history and preferences. Login credentials and API keys are excluded by default, but can be included with optional password protection for the sensitive data entry. |
+| **Automatic backups** | Optional weekly and pre-update backups that exclude sensitive credentials. |
+| **In-app updater** | Choose stable or development updates, automatic or manual checks, notifications, verified APK downloads and version history. |
+| **Repair mode** | Refresh stale playback links and temporary caches to troubleshoot playback and display problems without deleting your library. |
+
+</details>
+
+<details>
+<summary><strong>Content controls &amp; privacy</strong></summary>
+
+| Feature | Description |
+| --- | --- |
+| **Content preferences** | Filter explicit content, videos and Shorts, and configure your content language and region. |
+| **AI channel filtering** | Hide or skip music associated with channels on [Override92's AiSList](https://aisloplist.com/) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Matching runs locally using channel IDs and names, not audio analysis; name matches can produce false positives. |
+| **Private history controls** | Pause or clear playback and search history, and optionally block screenshots. |
+| **Network controls** | Data saver, IP version selection and configurable proxy options. |
+
+</details>
+
+## Showcase
+
+<details>
+<summary><strong>View app showcase</strong></summary>
+
+These showcase images were created for the upstream project. Current VIVIN builds may look different.
+
+![Home, artist, library, album and equalizer](assets/Banner/NEW%20BANNER%202s.png)
+![Dynamic theming and synced lyrics](assets/Banner/NEW%20BANNER%203.png)
+![Player layouts](assets/Banner/NEW%20BANNER%204.png)
+![Wrapped, integrations and offline listening](assets/Banner/NEW%20BANNER%205.png)
+![App overview](assets/Banner/NEW%20BANNER%206.png)
+
+</details>
+
+## Android Auto
+
+<details>
+<summary><strong>Setup if VIVIN does not appear</strong></summary>
+
+1. Open Android Auto settings on your phone.
+2. Tap the version information several times to enable developer settings.
+3. Open the menu and select **Developer settings**.
+4. Enable **Unknown sources**, then restart Android Auto and reconnect to your car.
+
+Menu locations may vary by Android Auto version.
+
+</details>
+
+## Support & contributing
+
+- [Report bugs](https://github.com/jbuilds-g/vivi-next/issues) and [share ideas](https://github.com/jbuilds-g/vivi-next/discussions).
+- Contributions are welcome. Please read the [project guidelines](rules.md) and [contributor instructions](AGENTS.md) before opening a pull request.
+
+This fork uses AI to assist with code development.
+
+## Privacy & disclaimer
+
+Library data, listening history, preferences and downloads are stored on your device. Streaming, account synchronization, lyrics, artwork and optional integrations communicate with the services needed to provide those features. See the [privacy policy](docs/privacy/PRIVACY.md) for details.
+
+VIVIN is an independent project and is not affiliated with or endorsed by YouTube, Google or other integrated services. Their respective trademarks and service terms apply.
+
+## Credits
+
+- [VIVI Music](https://github.com/vivizzz007/vivi-music) by [Vividh P Ashokan](https://github.com/vivizzz007) and contributors, the upstream project.
+- [Metrolist](https://github.com/mostafaalagamy/Metrolist) by Mostafa Alagamy, the foundation that inspired Vivi Music.
+- [Zemer cipher](https://github.com/ZemerTeam/zemer-cipher) for playback.
+- [AM-Lyrics](https://github.com/binimum/am-lyrics), [Better Lyrics](https://github.com/better-lyrics/better-lyrics) and [YouLyPlus](https://github.com/ibratabian17/YouLyPlus) for lyrics.
+- [Unison](https://github.com/better-lyrics/unison) for motion artwork and visualizations.
+- [SponsorBlock](https://github.com/ajayyy/SponsorBlock) for segment skipping.
+- [Aldeic](https://t.me/Aldeic) for the original showcase banners.
+
+## License
+
+VIVIN is licensed under [GPL-3.0](LICENSE). See [rules.md](rules.md) for project reuse guidelines.
