@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -31,6 +34,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,6 +89,7 @@ import com.music.vivi.ui.menu.YouTubePlaylistMenu
 import com.music.vivi.ui.menu.YouTubeSongMenu
 import com.music.vivi.viewmodels.OnlineSearchSuggestionViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
@@ -108,7 +114,6 @@ fun OnlineSearchScreen(
     viewModel: OnlineSearchSuggestionViewModel = hiltViewModel(),
 ) {
     val database = LocalDatabase.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val menuState = LocalMenuState.current
     val playerConnection = LocalPlayerConnection.current ?: return
 
@@ -120,37 +125,31 @@ fun OnlineSearchScreen(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
 
     val coroutineScope = rememberCoroutineScope()
-    val viewState by viewModel.viewState.collectAsState()
+    val currentState by viewModel.viewState.collectAsState()
+    val viewState = currentState.takeIf { it.query == query }
+    val suggestions = viewState?.suggestions.orEmpty()
+    val historyItems = viewState?.history.orEmpty()
+    val results = viewState?.items.orEmpty()
+    val suggestionCount = suggestions.size + historyItems.size
 
     val lazyListState = rememberLazyListState()
 
-    LaunchedEffect(Unit) {
-        snapshotFlow { lazyListState.firstVisibleItemScrollOffset }
-            .drop(1)
-            .collect {
-                keyboardController?.hide()
-            }
-    }
-
     LaunchedEffect(query) {
-        snapshotFlow { query }.collectLatest {
-            if (YouTubeUrlParser.isYouTubeUrl(it)) {
-                viewModel.query.value = it
-            } else {
-                kotlinx.coroutines.delay(300L)
-                viewModel.query.value = it
-            }
-        }
+        if (!YouTubeUrlParser.isYouTubeUrl(query)) delay(300)
+        viewModel.query.value = query
     }
 
     LazyColumn(
         state = lazyListState,
-        contentPadding = LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom).asPaddingValues(),
+        contentPadding = PaddingValues(
+            top = 16.dp,
+            bottom = LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding() + 16.dp,
+        ),
         modifier = Modifier
             .fillMaxSize()
             .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.background)
     ) {
-        if (viewState.recentEvents.isNotEmpty() && query.isEmpty()) {
+        if (viewState?.recentEvents.orEmpty().isNotEmpty() && query.isEmpty()) {
             item(key = "recent_events_header") {
                 Text(
                     text = stringResource(R.string.search_listen_history),
@@ -167,7 +166,7 @@ fun OnlineSearchScreen(
                     modifier = Modifier.fillMaxWidth().animateItem(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)
                 ) {
-                    items(viewState.recentEvents.distinctBy { it.song.song.id }, key = { "recent_${it.song.song.id}" }) { event ->
+                    items(viewState?.recentEvents.orEmpty().distinctBy { it.song.song.id }, key = { "recent_${it.song.song.id}" }) { event ->
                         RecentSearchGridItem(
                             event = event,
                             isActive = event.song.song.id == mediaMetadata?.id,
@@ -223,23 +222,53 @@ fun OnlineSearchScreen(
             }
         }
 
-        if (viewState.history.isNotEmpty()) {
-            item(key = "history_header") {
-                Text(
-                    text = stringResource(R.string.search_history),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp).animateItem()
-                )
+        if (query.isNotBlank() || suggestionCount > 0) {
+            item(key = "suggestions_header") {
+                SearchSuggestionsHeader(Modifier.padding(horizontal = 16.dp))
+            }
+        }
+        if (viewState == null || (suggestionCount == 0 && results.isEmpty() && query.isNotBlank())) {
+            item(key = "suggestions_status") {
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 1.dp)
+                        .fillMaxWidth()
+                        .clip(listItemShape(index = 1, count = 2))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(16.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (viewState == null) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Text(stringResource(R.string.no_results_found))
+                    }
+                }
             }
         }
 
-        itemsIndexed(viewState.history, key = { index, it -> "history_${it.id}_${it.query}_$index" }) { index, history ->
+        itemsIndexed(suggestions, key = { index, it -> "suggestion_${it}_$index" }) { index, query ->
+            SuggestionItem(
+                query = query,
+                online = true,
+                shape = listItemShape(index + 1, suggestionCount + 1),
+                onClick = {
+                    onSearch(query)
+                    onDismiss()
+                },
+                onFillTextField = {
+                    onQueryChange(TextFieldValue(query, TextRange(query.length)))
+                },
+                modifier = Modifier.animateItem(),
+                pureBlack = pureBlack
+            )
+        }
+
+        itemsIndexed(historyItems, key = { index, it -> "history_${it.id}_${it.query}_$index" }) { index, history ->
             SuggestionItem(
                 query = history.query,
                 online = false,
-                shape = getGroupedShape(index, viewState.history.size),
+                shape = listItemShape(suggestions.size + index + 1, suggestionCount + 1),
                 onClick = {
                     onSearch(history.query)
                     onDismiss()
@@ -257,52 +286,10 @@ fun OnlineSearchScreen(
             )
         }
 
-        if (viewState.history.isNotEmpty() && viewState.suggestions.isNotEmpty()) {
-            item(key = "history_suggestion_spacer") {
-                Spacer(modifier = Modifier.height(16.dp).animateItem())
-            }
-        }
-
-        if (viewState.suggestions.isNotEmpty()) {
-            item(key = "suggestions_header") {
-                Text(
-                    text = stringResource(R.string.suggestions),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp).animateItem()
-                )
-            }
-        }
-
-        val distinctSuggestions = viewState.suggestions.distinct()
-        itemsIndexed(distinctSuggestions, key = { index, it -> "suggestion_${it}_$index" }) { index, query ->
-            SuggestionItem(
-                query = query,
-                online = true,
-                shape = getGroupedShape(index, distinctSuggestions.size),
-                onClick = {
-                    onSearch(query)
-                    onDismiss()
-                },
-                onFillTextField = {
-                    onQueryChange(TextFieldValue(query, TextRange(query.length)))
-                },
-                modifier = Modifier.animateItem(),
-                pureBlack = pureBlack
-            )
-        }
-
-        if (viewState.suggestions.isNotEmpty()) {
-            item(key = "suggestions_bottom_spacer") {
-                Spacer(modifier = Modifier.height(16.dp).animateItem())
-            }
-        }
-
-        if (viewState.items.isNotEmpty()) {
+        if (results.isNotEmpty()) {
             item(key = "search_divider") {
                 Text(
-                    text = stringResource(if (viewState.isFromLink) R.string.parsed_from_link else R.string.top_result),
+                    text = stringResource(if (viewState?.isFromLink == true) R.string.parsed_from_link else R.string.top_result),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -314,7 +301,7 @@ fun OnlineSearchScreen(
             }
         }
 
-        itemsIndexed(viewState.items, key = { index, it -> "item_${it.id}_$index" }) { index, item ->
+        itemsIndexed(results, key = { index, it -> "item_${it.id}_$index" }) { index, item ->
             YouTubeListItem(
                 item = item,
                 isActive = when (item) {
@@ -323,7 +310,7 @@ fun OnlineSearchScreen(
                     else -> false
                 },
                 isPlaying = isPlaying,
-                shape = listItemShape(index, viewState.items.size),
+                shape = listItemShape(index, results.size),
                 trailingContent = {
                     IconButton(
                         onClick = {
@@ -512,4 +499,18 @@ fun SuggestionItem(
             )
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SearchSuggestionsHeader(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.suggestions),
+        style = MaterialTheme.typography.headlineSmallEmphasized,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(listItemShape(index = 0, count = 2))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(16.dp),
+    )
 }

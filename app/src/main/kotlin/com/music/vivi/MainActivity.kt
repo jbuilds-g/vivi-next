@@ -200,6 +200,7 @@ import com.music.vivi.ui.component.shimmer.ShimmerTheme
 import com.music.vivi.ui.menu.YouTubeSongMenu
 import com.music.vivi.ui.player.BottomSheetPlayer
 import com.music.vivi.ui.screens.Screens
+import com.music.vivi.ui.screens.SEARCH_FOCUS_REQUEST
 import com.music.vivi.ui.screens.SettingsDropdownMenu
 import com.music.vivi.ui.screens.navigationBuilder
 import com.music.vivi.ui.screens.settings.DarkMode
@@ -908,6 +909,32 @@ class MainActivity : ComponentActivity() {
                     LocalSnackbarHostState provides snackbarHostState,
                     LocalNavHazeState provides navHazeState,
                 ) {
+                    val onNavItemClick: (Screens, Boolean) -> Unit = remember(navController, coroutineScope, topAppBarScrollBehavior, playerBottomSheetState) {
+                        { screen: Screens, isSelected: Boolean ->
+                            if (playerBottomSheetState.isExpanded) {
+                                playerBottomSheetState.collapseSoft()
+                            }
+
+                            if (isSelected && screen != Screens.Search) {
+                                navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
+                                coroutineScope.launch {
+                                    topAppBarScrollBehavior.state.resetHeightOffset()
+                                }
+                            } else if (navController.currentDestination?.route != screen.route) {
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.startDestinationId) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                            if (screen == Screens.Search) {
+                                navController.currentBackStackEntry?.savedStateHandle?.set(SEARCH_FOCUS_REQUEST, true)
+                            }
+                        }
+                    }
+
                     Scaffold(
                         containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
                         topBar = {
@@ -1038,29 +1065,6 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         bottomBar = {
-                            val onNavItemClick: (Screens, Boolean) -> Unit = remember(navController, coroutineScope, topAppBarScrollBehavior, playerBottomSheetState) {
-                                { screen: Screens, isSelected: Boolean ->
-                                    if (playerBottomSheetState.isExpanded) {
-                                        playerBottomSheetState.collapseSoft()
-                                    }
-
-                                    if (isSelected) {
-                                        navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
-                                        coroutineScope.launch {
-                                            topAppBarScrollBehavior.state.resetHeightOffset()
-                                        }
-                                    } else {
-                                        navController.navigate(screen.route) {
-                                            popUpTo(navController.graph.startDestinationId) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    }
-                                }
-                            }
-
                             val onSearchLongClick: () -> Unit = remember(navController) {
                                 {
                                     navController.navigate("recognition") {
@@ -1227,29 +1231,6 @@ class MainActivity : ComponentActivity() {
                             .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                     ) {
                         Row(Modifier.fillMaxSize()) {
-                            val onRailItemClick: (Screens, Boolean) -> Unit = remember(navController, coroutineScope, topAppBarScrollBehavior, playerBottomSheetState) {
-                                { screen: Screens, isSelected: Boolean ->
-                                    if (playerBottomSheetState.isExpanded) {
-                                        playerBottomSheetState.collapseSoft()
-                                    }
-
-                                    if (isSelected) {
-                                        navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
-                                        coroutineScope.launch {
-                                            topAppBarScrollBehavior.state.resetHeightOffset()
-                                        }
-                                    } else {
-                                        navController.navigate(screen.route) {
-                                            popUpTo(navController.graph.startDestinationId) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    }
-                                }
-                            }
-
                             val onRailSearchLongClick: () -> Unit = remember(navController) {
                                 {
                                     navController.navigate("recognition") {
@@ -1262,7 +1243,7 @@ class MainActivity : ComponentActivity() {
                                 AppNavigationRail(
                                     navigationItems = navigationItems,
                                     currentRoute = currentRoute,
-                                    onItemClick = onRailItemClick,
+                                    onItemClick = onNavItemClick,
                                     pureBlack = pureBlack,
                                     slimNav = slimNav,
                                     onSearchLongClick = onRailSearchLongClick

@@ -15,6 +15,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.navigation.NavGraphBuilder
@@ -82,6 +83,8 @@ import com.music.vivi.ui.screens.equalizer.axion.AxionEqScreen
 import com.music.vivi.ui.screens.settings.SpotifyScreen
 import com.music.vivi.viewmodels.HomeViewModel
 
+internal const val SEARCH_FOCUS_REQUEST = "focusSearch"
+
 @OptIn(ExperimentalMaterial3Api::class)
 fun NavGraphBuilder.navigationBuilder(
     navController: NavHostController,
@@ -98,7 +101,8 @@ fun NavGraphBuilder.navigationBuilder(
         )
     }
 
-    composable(Screens.Search.route) {
+    composable(Screens.Search.route) { entry ->
+        val focusRequested by entry.savedStateHandle.getStateFlow(SEARCH_FOCUS_REQUEST, false).collectAsState()
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
         val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -110,7 +114,9 @@ fun NavGraphBuilder.navigationBuilder(
         }
         SearchScreen(
             navController = navController,
-            pureBlack = pureBlack
+            pureBlack = pureBlack,
+            focusRequested = focusRequested,
+            onFocusRequestHandled = { entry.savedStateHandle[SEARCH_FOCUS_REQUEST] = false },
         )
     }
 

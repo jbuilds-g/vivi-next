@@ -87,7 +87,8 @@ constructor(
                                             ?.filterExplicit(hideExplicit)
                                             ?.filterVideoSongs(hideVideoSongs)
                                             .orEmpty(),
-                                        isFromLink = parsedUrl != null
+                                        isFromLink = parsedUrl != null,
+                                        query = query,
                                     )
                                 }
                         }
@@ -146,4 +147,5 @@ data class SearchSuggestionViewState(
     val items: List<YTItem> = emptyList(),
     val recentEvents: List<EventWithSong> = emptyList(),
     val isFromLink: Boolean = false,
+    val query: String = "",
 )
