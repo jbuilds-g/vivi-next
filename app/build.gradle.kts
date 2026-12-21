@@ -28,7 +28,7 @@ android {
         targetSdk = 37
         versionCode = providers.gradleProperty("forkUpdateVersionCode").orNull?.toInt() ?: 83
         val betaVersionName = project.findProperty("betaVersionName") as String?
-        versionName = betaVersionName ?: "7.0.4"
+        versionName = betaVersionName ?: "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
