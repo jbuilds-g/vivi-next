@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.vivi.ui.component.TitlePill
+import com.music.vivi.ui.component.ModernSwitch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -554,19 +555,10 @@ fun LastFMSettings(
                     description = { Text(stringResource(R.string.lastfm_enable_scrobbling_desc)) },
                     enabled = isLoggedIn,
                     trailingContent = {
-                        androidx.compose.material3.Switch(
+                        ModernSwitch(
                             checked = lastfmScrobbling,
                             onCheckedChange = onlastfmScrobblingChange,
                             enabled = isLoggedIn,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lastfmScrobbling) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
-                                )
-                            }
                         )
                     },
                     onClick = { onlastfmScrobblingChange(!lastfmScrobbling) }
@@ -578,19 +570,10 @@ fun LastFMSettings(
                     description = { Text(stringResource(R.string.lastfm_now_playing_desc)) },
                     enabled = isLoggedIn && lastfmScrobbling,
                     trailingContent = {
-                        androidx.compose.material3.Switch(
+                        ModernSwitch(
                             checked = useNowPlaying,
                             onCheckedChange = onUseNowPlayingChange,
                             enabled = isLoggedIn && lastfmScrobbling,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (useNowPlaying) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
-                                )
-                            }
                         )
                     },
                     onClick = { onUseNowPlayingChange(!useNowPlaying) }
@@ -602,19 +585,10 @@ fun LastFMSettings(
                     description = { Text(stringResource(R.string.last_fm_send_likes_description)) },
                     enabled = isLoggedIn,
                     trailingContent = {
-                        androidx.compose.material3.Switch(
+                        ModernSwitch(
                             checked = useSendLikes,
                             onCheckedChange = onUseSendLikes,
                             enabled = isLoggedIn,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (useSendLikes) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
-                                )
-                            }
                         )
                     },
                     onClick = { onUseSendLikes(!useSendLikes) }

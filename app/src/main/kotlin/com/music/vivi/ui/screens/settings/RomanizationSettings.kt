@@ -15,8 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -50,6 +48,7 @@ import com.music.vivi.constants.LyricsRomanizeRussianKey
 import com.music.vivi.constants.LyricsRomanizeSerbianKey
 import com.music.vivi.constants.LyricsRomanizeUkrainianKey
 import com.music.vivi.ui.component.ActionPromptDialog
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsGroup
 import com.music.vivi.ui.component.Material3SettingsItem
@@ -98,18 +97,9 @@ fun RomanizationSettings(
                     title = { Text(stringResource(R.string.lyrics_romanize_all)) },
                     description = { Text(stringResource(R.string.lyrics_romanize_all_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeAll,
                             onCheckedChange = onLyricsRomanizeAllChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeAll) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeAllChange(!lyricsRomanizeAll) },
@@ -120,18 +110,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.lyrics_romanize_as_main)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeAsMain,
                             onCheckedChange = onLyricsRomanizeAsMainChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeAsMain) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeAsMainChange(!lyricsRomanizeAsMain) },
@@ -141,18 +122,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.language_japanese_latin),
                     title = { Text(stringResource(R.string.lyrics_romanize_japanese)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeJapanese,
                             onCheckedChange = onLyricsRomanizeJapaneseChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeJapanese) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeJapaneseChange(!lyricsRomanizeJapanese) },
@@ -162,18 +134,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.language_korean_latin),
                     title = { Text(stringResource(R.string.lyrics_romanize_korean)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeKorean,
                             onCheckedChange = onLyricsRomanizeKoreanChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeKorean) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeKoreanChange(!lyricsRomanizeKorean) },
@@ -183,18 +146,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.language),
                     title = { Text(stringResource(R.string.lyrics_romanize_chinese)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeChinese,
                             onCheckedChange = onLyricsRomanizeChineseChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeChinese) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeChineseChange(!lyricsRomanizeChinese) },
@@ -204,18 +158,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.language),
                     title = { Text(stringResource(R.string.lyrics_romanize_hindi)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeHindi,
                             onCheckedChange = onLyricsRomanizeHindiChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeHindi) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeHindiChange(!lyricsRomanizeHindi) },
@@ -225,18 +170,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.language),
                     title = { Text(stringResource(R.string.lyrics_romanize_punjabi)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizePunjabi,
                             onCheckedChange = onLyricsRomanizePunjabiChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizePunjabi) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizePunjabiChange(!lyricsRomanizePunjabi) },
@@ -246,18 +182,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.language),
                     title = { Text(stringResource(R.string.lyrics_romanize_malayalam)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeMalayalam,
                             onCheckedChange = onLyricsRomanizeMalayalamChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeMalayalam) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeMalayalamChange(!lyricsRomanizeMalayalam) },
@@ -276,18 +203,9 @@ fun RomanizationSettings(
                     title = { Text(stringResource(R.string.lyrics_romanize_arabic)) },
                     description = { Text(stringResource(R.string.lyrics_romanize_arabic_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeArabic,
                             onCheckedChange = onLyricsRomanizeArabicChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeArabic) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeArabicChange(!lyricsRomanizeArabic) },
@@ -299,18 +217,9 @@ fun RomanizationSettings(
                     title = { Text(stringResource(R.string.lyrics_romanize_urdu)) },
                     description = { Text(stringResource(R.string.lyrics_romanize_urdu_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeUrdu,
                             onCheckedChange = onLyricsRomanizeUrduChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeUrdu) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeUrduChange(!lyricsRomanizeUrdu) },
@@ -329,18 +238,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.alphabet_cyrillic),
                     title = { Text(stringResource(R.string.lyrics_romanize_russian)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeRussian,
                             onCheckedChange = onLyricsRomanizeRussianChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeRussian) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeRussianChange(!lyricsRomanizeRussian) },
@@ -350,18 +250,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.alphabet_cyrillic),
                     title = { Text(stringResource(R.string.lyrics_romanize_ukrainian)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeUkrainian,
                             onCheckedChange = onLyricsRomanizeUkrainianChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeUkrainian) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeUkrainianChange(!lyricsRomanizeUkrainian) },
@@ -371,18 +262,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.alphabet_cyrillic),
                     title = { Text(stringResource(R.string.lyrics_romanize_serbian)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeSerbian,
                             onCheckedChange = onLyricsRomanizeSerbianChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeSerbian) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeSerbianChange(!lyricsRomanizeSerbian) },
@@ -392,18 +274,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.alphabet_cyrillic),
                     title = { Text(stringResource(R.string.lyrics_romanize_bulgarian)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeBulgarian,
                             onCheckedChange = onLyricsRomanizeBulgarianChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeBulgarian) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeBulgarianChange(!lyricsRomanizeBulgarian) },
@@ -413,18 +286,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.alphabet_cyrillic),
                     title = { Text(stringResource(R.string.lyrics_romanize_belarusian)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeBelarusian,
                             onCheckedChange = onLyricsRomanizeBelarusianChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeBelarusian) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeBelarusianChange(!lyricsRomanizeBelarusian) },
@@ -434,18 +298,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.alphabet_cyrillic),
                     title = { Text(stringResource(R.string.lyrics_romanize_kyrgyz)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeKyrgyz,
                             onCheckedChange = onLyricsRomanizeKyrgyzChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeKyrgyz) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeKyrgyzChange(!lyricsRomanizeKyrgyz) },
@@ -455,18 +310,9 @@ fun RomanizationSettings(
                     icon = painterResource(R.drawable.alphabet_cyrillic),
                     title = { Text(stringResource(R.string.lyrics_romanize_macedonian)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeMacedonian,
                             onCheckedChange = onLyricsRomanizeMacedonianChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeMacedonian) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsRomanizeMacedonianChange(!lyricsRomanizeMacedonian) },
@@ -477,7 +323,7 @@ fun RomanizationSettings(
                     title = { Text(stringResource(R.string.line_by_line_option_title)) },
                     description = { Text(stringResource(R.string.line_by_line_option_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsRomanizeCyrillicByLine,
                             onCheckedChange = {
                                 if (it) {
@@ -486,15 +332,6 @@ fun RomanizationSettings(
                                     onLyricsRomanizeCyrillicByLineChange(false)
                                 }
                             },
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsRomanizeCyrillicByLine) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = {

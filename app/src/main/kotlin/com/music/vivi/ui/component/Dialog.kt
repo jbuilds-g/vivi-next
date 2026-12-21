@@ -99,7 +99,7 @@ fun DefaultDialog(
                 }
                 if (title != null) {
                     CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.titleContentColor) {
-                        ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
+                        ProvideTextStyle(MaterialTheme.typography.headlineSmallEmphasized) {
                             Box(
                                 // Align the title to the center when an icon is present.
                                 Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally)

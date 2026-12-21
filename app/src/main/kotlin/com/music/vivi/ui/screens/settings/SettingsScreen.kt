@@ -364,7 +364,7 @@ fun SettingsScreen(
     }
 
     TopAppBar(
-        title = { Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLargeEmphasized) },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         navigationIcon = {
             IconButton(

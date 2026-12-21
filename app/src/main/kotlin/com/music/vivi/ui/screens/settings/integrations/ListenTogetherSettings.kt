@@ -38,8 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
@@ -85,6 +83,7 @@ import com.music.vivi.listentogether.LogEntry
 import com.music.vivi.listentogether.LogLevel
 import com.music.vivi.listentogether.RoomRole
 import com.music.vivi.ui.component.DefaultDialog
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
@@ -462,19 +461,10 @@ fun ListenTogetherSettings(
                         Text(stringResource(R.string.listen_together_auto_approval_desc))
                     },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = autoApproval,
                             onCheckedChange = { autoApproval = it },
                             enabled = roomState == null || role != RoomRole.GUEST,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (autoApproval) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                                )
-                            }
                         )
                     },
                     onClick = { if (roomState == null || role != RoomRole.GUEST) autoApproval = !autoApproval }
@@ -487,18 +477,9 @@ fun ListenTogetherSettings(
                         Text(stringResource(R.string.listen_together_sync_volume_desc))
                     },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = syncHostVolume,
                             onCheckedChange = { syncHostVolume = it },
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (syncHostVolume) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                                )
-                            }
                         )
                     },
                     onClick = { syncHostVolume = !syncHostVolume }
@@ -511,18 +492,9 @@ fun ListenTogetherSettings(
                         Text(stringResource(R.string.listen_together_smart_resync_desc))
                     },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = smartResync,
                             onCheckedChange = { smartResync = it },
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (smartResync) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                                )
-                            }
                         )
                     },
                     onClick = { smartResync = !smartResync }

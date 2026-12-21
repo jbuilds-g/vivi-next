@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -40,6 +39,7 @@ import com.music.vivi.constants.DisableScreenshotKey
 import com.music.vivi.constants.PauseListenHistoryKey
 import com.music.vivi.constants.PauseSearchHistoryKey
 import com.music.vivi.ui.component.ActionPromptDialog
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.DefaultDialog
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
@@ -141,18 +141,9 @@ fun PrivacySettings(
                     title = { Text(stringResource(R.string.pause_listen_history)) },
                     searchKey = R.string.pause_listen_history,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = pauseListenHistory,
                             onCheckedChange = onPauseListenHistoryChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (pauseListenHistory) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onPauseListenHistoryChange(!pauseListenHistory) }
@@ -176,18 +167,9 @@ fun PrivacySettings(
                     title = { Text(stringResource(R.string.pause_search_history)) },
                     searchKey = R.string.pause_search_history,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = pauseSearchHistory,
                             onCheckedChange = onPauseSearchHistoryChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (pauseSearchHistory) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onPauseSearchHistoryChange(!pauseSearchHistory) }
@@ -211,18 +193,9 @@ fun PrivacySettings(
                     title = { Text(stringResource(R.string.disable_screenshot)) },
                     searchKey = R.string.disable_screenshot,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = disableScreenshot,
                             onCheckedChange = onDisableScreenshotChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (disableScreenshot) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onDisableScreenshotChange(!disableScreenshot) }

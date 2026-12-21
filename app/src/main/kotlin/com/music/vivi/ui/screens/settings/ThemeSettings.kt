@@ -56,8 +56,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -72,6 +70,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.launch
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.Material3SettingsItem
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -460,19 +459,10 @@ fun ThemeControls(
                         enabled = isDarkTheme,
                         trailingContent = {
                             val isPureBlackActive = isDarkTheme && pureBlack
-                            Switch(
+                            ModernSwitch(
                                 checked = isPureBlackActive,
                                 onCheckedChange = onPureBlackChange,
                                 enabled = isDarkTheme,
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(
-                                            id = if (isPureBlackActive) R.drawable.check else R.drawable.close
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
                             )
                         },
                         onClick = { if (isDarkTheme) onPureBlackChange(!pureBlack) }
@@ -486,18 +476,9 @@ fun ThemeControls(
                             title = { Text(stringResource(R.string.enable_dynamic_theme)) },
                             searchKey = R.string.enable_dynamic_theme,
                             trailingContent = {
-                                Switch(
+                                ModernSwitch(
                                     checked = dynamicTheme,
                                     onCheckedChange = onDynamicThemeChange,
-                                    thumbContent = {
-                                        Icon(
-                                            painter = painterResource(
-                                                id = if (dynamicTheme) R.drawable.check else R.drawable.close
-                                            ),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(SwitchDefaults.IconSize)
-                                        )
-                                    }
                                 )
                             },
                             onClick = { onDynamicThemeChange(!dynamicTheme) }

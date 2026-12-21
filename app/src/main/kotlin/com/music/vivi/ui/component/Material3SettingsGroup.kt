@@ -6,7 +6,6 @@
 package com.music.vivi.ui.component
 
 import androidx.compose.ui.text.font.FontWeight
-import com.music.vivi.utils.listItemShape
 import androidx.compose.ui.res.painterResource
 import com.music.vivi.R
 import androidx.compose.animation.animateContentSize
@@ -65,7 +64,7 @@ fun Material3SettingsGroup(
         title?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLargeEmphasized,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = 8.dp, top = 8.dp)
             )
@@ -77,16 +76,7 @@ fun Material3SettingsGroup(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             visibleItems.forEachIndexed { index, item ->
-                val shape = if (item.isExpressive) {
-                    listItemShape(index, visibleItems.size)
-                } else {
-                    when {
-                        visibleItems.size == 1 -> RoundedCornerShape(24.dp)
-                        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
-                        index == visibleItems.lastIndex -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                        else -> RoundedCornerShape(6.dp)
-                    }
-                }
+                val shape = settingsItemShape(index, visibleItems.size)
 
                 Card(
                     modifier = Modifier
@@ -94,7 +84,7 @@ fun Material3SettingsGroup(
                         .animateContentSize(),
                     shape = shape,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {

@@ -538,7 +538,7 @@ fun Queue(
                                 text = stringResource(R.string.sleep_timer),
                                 overflow = TextOverflow.Ellipsis,
                                 maxLines = 1,
-                                style = MaterialTheme.typography.headlineSmall,
+                                style = MaterialTheme.typography.headlineSmallEmphasized,
                             )
                         }
                     },
@@ -939,7 +939,7 @@ fun Queue(
                     ) {
                         Text(
                             text = queueTitle ?: stringResource(R.string.continue_playing),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

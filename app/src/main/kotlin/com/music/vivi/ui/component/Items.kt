@@ -202,7 +202,7 @@ inline fun ListItem(
     } else {
         when {
             isActive -> MaterialTheme.colorScheme.secondaryContainer
-            isSelected == true && drawHighlight -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+            isSelected == true && drawHighlight -> MaterialTheme.colorScheme.primaryContainer
             else -> MaterialTheme.colorScheme.surfaceContainer
         }
     }
@@ -249,9 +249,12 @@ inline fun ListItem(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                fontWeight = FontWeight.Medium,
-                color = if (titleColor != Color.Unspecified) titleColor else MaterialTheme.colorScheme.onSurface,
+                style = if (isActive || isSelected == true) MaterialTheme.typography.bodyLargeEmphasized else MaterialTheme.typography.bodyLarge,
+                color = if (titleColor != Color.Unspecified) titleColor else when {
+                    isActive && backgroundColor == Color.Unspecified -> MaterialTheme.colorScheme.onSecondaryContainer
+                    isSelected == true && drawHighlight && backgroundColor == Color.Unspecified -> MaterialTheme.colorScheme.onPrimaryContainer
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -530,7 +533,7 @@ fun ExpressiveSongRow(
 ) {
     val backgroundColor = when {
         isActive -> MaterialTheme.colorScheme.secondaryContainer
-        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+        isSelected -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
 
@@ -640,9 +643,12 @@ fun ExpressiveSongRow(
         ) {
             Text(
                 text = song.song.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = if (isActive || isSelected) MaterialTheme.typography.bodyLargeEmphasized else MaterialTheme.typography.bodyLarge,
+                color = when {
+                    isActive -> MaterialTheme.colorScheme.onSecondaryContainer
+                    isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -1878,7 +1884,7 @@ fun BoxScope.OverlayEditButton(
         ) {
             Icon(
                 painter = painterResource(R.drawable.edit),
-                contentDescription = null,
+                contentDescription = stringResource(R.string.edit),
                 tint = Color.White,
                 modifier = Modifier.size(20.dp)
             )
@@ -1909,7 +1915,7 @@ fun BoxScope.AlbumPlayButton(
         ) {
             Icon(
                 painter = painterResource(R.drawable.play),
-                contentDescription = null,
+                contentDescription = stringResource(R.string.play),
                 tint = Color.White
             )
         }

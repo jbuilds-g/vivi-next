@@ -75,7 +75,7 @@ fun IconButton(
             .minimumInteractiveComponentSize()
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
-            .background(color = colors.containerColor)
+            .background(color = if (enabled) colors.containerColor else colors.disabledContainerColor)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -89,7 +89,7 @@ fun IconButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        val contentColor = colors.contentColor
+        val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
         CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
     }
 }

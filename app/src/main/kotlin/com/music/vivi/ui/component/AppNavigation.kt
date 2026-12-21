@@ -10,17 +10,18 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -42,6 +43,9 @@ import kotlinx.coroutines.flow.collectLatest
 
 internal fun isRouteSelected(currentRoute: String?, screenRoute: String): Boolean =
     currentRoute == screenRoute || currentRoute?.startsWith("$screenRoute/") == true
+
+internal fun shouldUseNavigationRail(width: Dp, height: Dp): Boolean =
+    width >= 840.dp || (width >= 600.dp && height < width)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -74,14 +78,12 @@ fun AppNavigationRail(
             
             val isSearchItem = screen == Screens.Search && onSearchLongClick != null
             val interactionSource = remember { MutableInteractionSource() }
+            var isLongClick by remember { mutableStateOf(false) }
             
             // Long press detection using InteractionSource
             if (isSearchItem) {
-                val currentIsSelected by rememberUpdatedState(isSelected)
-                val currentOnItemClick by rememberUpdatedState(onItemClick)
                 val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
                 LaunchedEffect(interactionSource) {
-                    var isLongClick = false
                     interactionSource.interactions.collectLatest { interaction ->
                         when (interaction) {
                             is PressInteraction.Press -> {
@@ -91,11 +93,7 @@ fun AppNavigationRail(
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 currentOnSearchLongClick?.invoke()
                             }
-                            is PressInteraction.Release -> {
-                                if (!isLongClick) {
-                                    currentOnItemClick(screen, currentIsSelected)
-                                }
-                            }
+                            is PressInteraction.Release -> Unit
                             is PressInteraction.Cancel -> {
                                 isLongClick = false
                             }
@@ -108,10 +106,10 @@ fun AppNavigationRail(
                 railExpanded = false,
                 selected = isSelected,
                 onClick = { 
-                    if (!isSearchItem) {
+                    if (!isLongClick) {
                         onItemClick(screen, isSelected)
                     }
-                    // For search item, click is handled via InteractionSource
+                    isLongClick = false
                 },
                 interactionSource = interactionSource,
                 icon = {
@@ -136,6 +134,7 @@ fun AppNavigationRail(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppNavigationBar(
     navigationItems: List<Screens>,
@@ -182,7 +181,7 @@ fun AppNavigationBar(
         val haptics = LocalHapticFeedback.current
         val viewConfiguration = LocalViewConfiguration.current
 
-        NavigationBar(
+        ShortNavigationBar(
             modifier = navModifier,
             containerColor = containerColor,
             contentColor = contentColor
@@ -197,14 +196,12 @@ fun AppNavigationBar(
 
                 val isSearchItem = screen == Screens.Search && onSearchLongClick != null
                 val interactionSource = remember { MutableInteractionSource() }
+                var isLongClick by remember { mutableStateOf(false) }
 
                 // Long press detection using InteractionSource
                 if (isSearchItem) {
-                    val currentIsSelected by rememberUpdatedState(isSelected)
-                    val currentOnItemClick by rememberUpdatedState(onItemClick)
                     val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
                     LaunchedEffect(interactionSource) {
-                        var isLongClick = false
                         interactionSource.interactions.collectLatest { interaction ->
                             when (interaction) {
                                 is PressInteraction.Press -> {
@@ -214,11 +211,7 @@ fun AppNavigationBar(
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     currentOnSearchLongClick?.invoke()
                                 }
-                                is PressInteraction.Release -> {
-                                    if (!isLongClick) {
-                                        currentOnItemClick(screen, currentIsSelected)
-                                    }
-                                }
+                                is PressInteraction.Release -> Unit
                                 is PressInteraction.Cancel -> {
                                     isLongClick = false
                                 }
@@ -227,18 +220,13 @@ fun AppNavigationBar(
                     }
                 }
 
-                NavigationBarItem(
+                ShortNavigationBarItem(
                     selected = isSelected,
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                    ),
                     onClick = {
-                        if (!isSearchItem) {
+                        if (!isLongClick) {
                             onItemClick(screen, isSelected)
                         }
-                        // For search item, click is handled via InteractionSource
+                        isLongClick = false
                     },
                     interactionSource = interactionSource,
                     icon = {
@@ -251,7 +239,7 @@ fun AppNavigationBar(
                         {
                             Text(
                                 text = stringResource(screen.titleId),
-                                style = MaterialTheme.typography.labelMediumEmphasized,
+                                style = if (isSelected) MaterialTheme.typography.labelMediumEmphasized else MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

@@ -18,8 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -82,6 +80,7 @@ import com.music.vivi.constants.SkipSilenceInstantKey
 import com.music.vivi.constants.SkipSilenceKey
 import com.music.vivi.constants.StopMusicOnTaskClearKey
 import com.music.vivi.ui.component.ActionPromptDialog
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.CrossfadeCurvePreview
 import com.music.vivi.ui.component.DefaultDialog
 import com.music.vivi.ui.component.EnumDialog
@@ -410,19 +409,10 @@ fun PlayerSettings(
                     description = { Text(stringResource(R.string.enable_spotify_canvas_desc)) },
                     enabled = canUseSpotifyCanvas,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = spotifyCanvasEnabled,
                             onCheckedChange = { if (canUseSpotifyCanvas) onSpotifyCanvasEnabledChange(it) },
                             enabled = canUseSpotifyCanvas,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (spotifyCanvasEnabled) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = if (canUseSpotifyCanvas) {
@@ -436,7 +426,7 @@ fun PlayerSettings(
                     description = { Text(stringResource(R.string.crossfade_desc)) },
                     showBadge = true,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = crossfadeEnabled,
                             onCheckedChange = {
                                 if (!crossfadeEnabled) {
@@ -445,15 +435,6 @@ fun PlayerSettings(
                                     onCrossfadeEnabledChange(false)
                                 }
                             },
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (crossfadeEnabled) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = {
@@ -471,16 +452,9 @@ fun PlayerSettings(
                         searchKey = R.string.smart_crossfade,
                         description = { Text(stringResource(R.string.smart_crossfade_desc)) },
                         trailingContent = {
-                            Switch(
+                            ModernSwitch(
                                 checked = smart,
                                 onCheckedChange = setSmart,
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(if (smart) R.drawable.check else R.drawable.close),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
                             )
                         },
                         onClick = { setSmart(!smart) }
@@ -530,18 +504,9 @@ fun PlayerSettings(
                         searchKey = R.string.crossfade_gapless,
                         description = { Text(stringResource(R.string.crossfade_gapless_desc)) },
                         trailingContent = {
-                            Switch(
+                            ModernSwitch(
                                 checked = crossfadeGapless,
                                 onCheckedChange = onCrossfadeGaplessChange,
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(
-                                            id = if (crossfadeGapless) R.drawable.check else R.drawable.close
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
                             )
                         },
                         onClick = { onCrossfadeGaplessChange(!crossfadeGapless) }
@@ -552,18 +517,9 @@ fun PlayerSettings(
                         searchKey = R.string.crossfade_manual_skip,
                         description = { Text(stringResource(R.string.crossfade_manual_skip_desc)) },
                         trailingContent = {
-                            Switch(
+                            ModernSwitch(
                                 checked = crossfadeManualSkip,
                                 onCheckedChange = onCrossfadeManualSkipChange,
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(
-                                            id = if (crossfadeManualSkip) R.drawable.check else R.drawable.close
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
                             )
                         },
                         onClick = { onCrossfadeManualSkipChange(!crossfadeManualSkip) }
@@ -590,18 +546,9 @@ fun PlayerSettings(
                     searchKey = R.string.skip_silence,
                     description = { Text(stringResource(R.string.skip_silence_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = skipSilence,
                             onCheckedChange = onSkipSilenceChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (skipSilence) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onSkipSilenceChange(!skipSilence) }
@@ -613,19 +560,10 @@ fun PlayerSettings(
                     enabled = skipSilence,
                     description = { Text(stringResource(R.string.skip_silence_instant_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = skipSilenceInstant,
                             onCheckedChange = { onSkipSilenceInstantChange(it) },
                             enabled = skipSilence,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (skipSilenceInstant) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { if (skipSilence) onSkipSilenceInstantChange(!skipSilenceInstant) }
@@ -635,18 +573,9 @@ fun PlayerSettings(
                     title = { Text(stringResource(R.string.audio_normalization)) },
                     searchKey = R.string.audio_normalization,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = audioNormalization,
                             onCheckedChange = onAudioNormalizationChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (audioNormalization) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onAudioNormalizationChange(!audioNormalization) }
@@ -663,19 +592,10 @@ fun PlayerSettings(
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = if (crossfadeEnabled) false else audioOffload,
                             onCheckedChange = onAudioOffloadChange,
                             enabled = !crossfadeEnabled,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (!crossfadeEnabled && audioOffload) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { if (!crossfadeEnabled) onAudioOffloadChange(!audioOffload) }
@@ -686,18 +606,9 @@ fun PlayerSettings(
                     searchKey = R.string.audio_track_playback_params,
                     description = { Text(stringResource(R.string.audio_track_playback_params_description)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = audioTrackPlaybackParams,
                             onCheckedChange = onAudioTrackPlaybackParamsChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (audioTrackPlaybackParams) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onAudioTrackPlaybackParamsChange(!audioTrackPlaybackParams) }
@@ -710,18 +621,9 @@ fun PlayerSettings(
                         searchKey = R.string.google_cast,
                         description = { Text(stringResource(R.string.google_cast_description)) },
                         trailingContent = {
-                            Switch(
+                            ModernSwitch(
                                 checked = enableGoogleCast,
                                 onCheckedChange = onEnableGoogleCastChange,
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(
-                                            id = if (enableGoogleCast) R.drawable.check else R.drawable.close
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
                             )
                         },
                         onClick = { onEnableGoogleCastChange(!enableGoogleCast) }
@@ -733,18 +635,9 @@ fun PlayerSettings(
                     searchKey = R.string.seek_seconds_addup,
                     description = { Text(stringResource(R.string.seek_seconds_addup_description)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = seekExtraSeconds,
                             onCheckedChange = onSeekExtraSeconds,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (seekExtraSeconds) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onSeekExtraSeconds(!seekExtraSeconds) }
@@ -770,18 +663,9 @@ fun PlayerSettings(
                     searchKey = R.string.persistent_queue,
                     description = { Text(stringResource(R.string.persistent_queue_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = persistentQueue,
                             onCheckedChange = onPersistentQueueChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (persistentQueue) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onPersistentQueueChange(!persistentQueue) }
@@ -792,18 +676,9 @@ fun PlayerSettings(
                     searchKey = R.string.auto_load_more,
                     description = { Text(stringResource(R.string.auto_load_more_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = autoLoadMore,
                             onCheckedChange = onAutoLoadMoreChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (autoLoadMore) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onAutoLoadMoreChange(!autoLoadMore) }
@@ -814,18 +689,9 @@ fun PlayerSettings(
                     searchKey = R.string.disable_load_more_when_repeat_all,
                     description = { Text(stringResource(R.string.disable_load_more_when_repeat_all_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = disableLoadMoreWhenRepeatAll,
                             onCheckedChange = onDisableLoadMoreWhenRepeatAllChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (disableLoadMoreWhenRepeatAll) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onDisableLoadMoreWhenRepeatAllChange(!disableLoadMoreWhenRepeatAll) }
@@ -836,18 +702,9 @@ fun PlayerSettings(
                     searchKey = R.string.auto_download_on_like,
                     description = { Text(stringResource(R.string.auto_download_on_like_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = autoDownloadOnLike,
                             onCheckedChange = onAutoDownloadOnLikeChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (autoDownloadOnLike) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onAutoDownloadOnLikeChange(!autoDownloadOnLike) }
@@ -858,18 +715,9 @@ fun PlayerSettings(
                     searchKey = R.string.enable_similar_content,
                     description = { Text(stringResource(R.string.similar_content_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = similarContentEnabled,
                             onCheckedChange = similarContentEnabledChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (similarContentEnabled) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { similarContentEnabledChange(!similarContentEnabled) }
@@ -880,18 +728,9 @@ fun PlayerSettings(
                     searchKey = R.string.persistent_shuffle_title,
                     description = { Text(stringResource(R.string.persistent_shuffle_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = persistentShuffleAcrossQueues,
                             onCheckedChange = onPersistentShuffleAcrossQueuesChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (persistentShuffleAcrossQueues) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onPersistentShuffleAcrossQueuesChange(!persistentShuffleAcrossQueues) }
@@ -902,18 +741,9 @@ fun PlayerSettings(
                     searchKey = R.string.remember_shuffle_and_repeat,
                     description = { Text(stringResource(R.string.remember_shuffle_and_repeat_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = rememberShuffleAndRepeat,
                             onCheckedChange = onRememberShuffleAndRepeatChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (rememberShuffleAndRepeat) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onRememberShuffleAndRepeatChange(!rememberShuffleAndRepeat) }
@@ -924,18 +754,9 @@ fun PlayerSettings(
                     searchKey = R.string.shuffle_playlist_first,
                     description = { Text(stringResource(R.string.shuffle_playlist_first_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = shufflePlaylistFirst,
                             onCheckedChange = onShufflePlaylistFirstChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (shufflePlaylistFirst) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onShufflePlaylistFirstChange(!shufflePlaylistFirst) }
@@ -946,18 +767,9 @@ fun PlayerSettings(
                     searchKey = R.string.prevent_duplicate_tracks_in_queue,
                     description = { Text(stringResource(R.string.prevent_duplicate_tracks_in_queue_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = preventDuplicateTracksInQueue,
                             onCheckedChange = onPreventDuplicateTracksInQueueChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (preventDuplicateTracksInQueue) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onPreventDuplicateTracksInQueueChange(!preventDuplicateTracksInQueue) }
@@ -968,18 +780,9 @@ fun PlayerSettings(
                     searchKey = R.string.auto_skip_next_on_error,
                     description = { Text(stringResource(R.string.auto_skip_next_on_error_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = autoSkipNextOnError,
                             onCheckedChange = onAutoSkipNextOnErrorChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (autoSkipNextOnError) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onAutoSkipNextOnErrorChange(!autoSkipNextOnError) }
@@ -997,18 +800,9 @@ fun PlayerSettings(
                     title = { Text(stringResource(R.string.stop_music_on_task_clear)) },
                     searchKey = R.string.stop_music_on_task_clear,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = stopMusicOnTaskClear,
                             onCheckedChange = onStopMusicOnTaskClearChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (stopMusicOnTaskClear) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onStopMusicOnTaskClearChange(!stopMusicOnTaskClear) }
@@ -1018,18 +812,9 @@ fun PlayerSettings(
                     title = { Text(stringResource(R.string.pause_music_when_media_is_muted)) },
                     searchKey = R.string.pause_music_when_media_is_muted,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = pauseOnMute,
                             onCheckedChange = onPauseOnMuteChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (pauseOnMute) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onPauseOnMuteChange(!pauseOnMute) }
@@ -1039,18 +824,9 @@ fun PlayerSettings(
                     title = { Text(stringResource(R.string.resume_on_bluetooth_connect)) },
                     searchKey = R.string.resume_on_bluetooth_connect,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = resumeOnBluetoothConnect,
                             onCheckedChange = onResumeOnBluetoothConnectChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (resumeOnBluetoothConnect) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onResumeOnBluetoothConnectChange(!resumeOnBluetoothConnect) }
@@ -1061,18 +837,9 @@ fun PlayerSettings(
                     searchKey = R.string.keep_screen_on_when_player_is_expanded,
                     description = { Text(stringResource(R.string.keep_screen_on_when_player_is_expanded_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = keepScreenOn,
                             onCheckedChange = onKeepScreenOnChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (keepScreenOn) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onKeepScreenOnChange(!keepScreenOn) }

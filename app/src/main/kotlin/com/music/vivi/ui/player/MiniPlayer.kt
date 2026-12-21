@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -93,6 +94,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -295,7 +299,7 @@ private fun NewMiniPlayer(
     )
     
     // Memoize colors
-    val backgroundColor = if (pureBlack && useDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val backgroundColor = if (pureBlack && useDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
     val isDynamicBackground = !isFrosted && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
     
     val primaryColor = if (isDynamicBackground) Color.White else MaterialTheme.colorScheme.primary
@@ -393,7 +397,7 @@ private fun NewMiniPlayer(
                         Modifier.background(color = backgroundColor)
                     }
                 )
-                .border(1.dp, outlineColor.copy(alpha = 0.3f), RoundedCornerShape(32.dp))
+                .border(1.dp, if (isDynamicBackground) outlineColor else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))
         ) {
             // Background Layers
             if (!isFrosted) {
@@ -451,15 +455,15 @@ private fun NewMiniPlayer(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(color = primaryColor.copy(alpha = 0.1f))
-                        .clickable { showAudioDeviceBottomSheet = true }
+                        .background(color = if (isDynamicBackground) primaryColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.secondaryContainer)
+                        .clickable(role = Role.Button) { showAudioDeviceBottomSheet = true }
                 ) {
                     Icon(
                         painter = painterResource(if (isBluetoothConnected) R.drawable.bluetooth else R.drawable.speaker_apple),
                         contentDescription = stringResource(R.string.audio_devices),
-                        tint = primaryColor,
+                        tint = if (isDynamicBackground) primaryColor else MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -506,6 +510,11 @@ private fun NewMiniPlayerPlayButton(
     val effectiveIsPlaying = if (isCasting) castIsPlaying else isPlaying
     val isListenTogetherGuest = listenTogetherManager?.let { it.isInRoom && !it.isHost } ?: false
     val isMuted by playerConnection.isMuted.collectAsState()
+    val playActionLabel = stringResource(
+        if (isListenTogetherGuest) {
+            if (isMuted) R.string.unmute else R.string.mute
+        } else if (effectiveIsPlaying && playbackState != Player.STATE_ENDED) R.string.pause else R.string.play
+    )
 
     
     val trackColor = outlineColor.copy(alpha = 0.2f)
@@ -515,6 +524,20 @@ private fun NewMiniPlayerPlayButton(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(48.dp)
+            .clip(CircleShape)
+            .semantics { contentDescription = playActionLabel }
+            .clickable(role = Role.Button) {
+                if (isListenTogetherGuest) {
+                    playerConnection.toggleMute()
+                } else if (isCasting) {
+                    if (castIsPlaying) castHandler?.pause() else castHandler?.play()
+                } else if (playbackState == Player.STATE_ENDED) {
+                    playerConnection.player.seekTo(0, 0)
+                    playerConnection.player.playWhenReady = true
+                } else {
+                    playerConnection.togglePlayPause()
+                }
+            }
             .drawWithContent {
                 drawContent()
                 // Draw progress arc - this reads progressState.progress during draw phase only
@@ -522,7 +545,7 @@ private fun NewMiniPlayerPlayButton(
                 val stroke = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round)
                 val startAngle = -90f
                 val sweepAngle = 360f * progress
-                val diameter = size.minDimension
+                val diameter = (size.minDimension - stroke.width).coerceAtLeast(0f)
                 val topLeft = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
                 
                 // Draw track
@@ -554,20 +577,6 @@ private fun NewMiniPlayerPlayButton(
                 .size(40.dp)
                 .clip(CircleShape)
                 .border(1.dp, outlineColor.copy(alpha = 0.3f), CircleShape)
-                .clickable {
-                    if (isListenTogetherGuest) {
-                        playerConnection.toggleMute()
-                        return@clickable
-                    }
-                    if (isCasting) {
-                        if (castIsPlaying) castHandler?.pause() else castHandler?.play()
-                    } else if (playbackState == Player.STATE_ENDED) {
-                        playerConnection.player.seekTo(0, 0)
-                        playerConnection.player.playWhenReady = true
-                    } else {
-                        playerConnection.togglePlayPause()
-                    }
-                }
         ) {
             mediaMetadata?.let { metadata ->
                 AsyncImage(
@@ -646,7 +655,7 @@ private fun NewMiniPlayerSongInfo(
                     Text(
                         text = metadata.artists.joinToString { it.name },
                         color = artistColor,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
@@ -658,7 +667,7 @@ private fun NewMiniPlayerSongInfo(
                 Text(
                     text = stringResource(R.string.error_playing),
                     color = errorColor,
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1034,11 +1043,12 @@ private fun FavoriteButton(
     val playerConnection = LocalPlayerConnection.current ?: return
     val librarySong by database.song(songId).collectAsState(initial = null)
     val isLiked = librarySong?.song?.liked == true
+    val favoriteLabel = stringResource(R.string.like)
     
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .border(
                 width = 1.dp,
@@ -1049,7 +1059,8 @@ private fun FavoriteButton(
                 color = if (isLiked) errorColor.copy(alpha = 0.1f) else Color.Transparent,
                 shape = CircleShape
             )
-            .clickable { playerConnection.service.toggleLike() }
+            .semantics { contentDescription = favoriteLabel }
+            .toggleable(value = isLiked, role = Role.Button, onValueChange = { playerConnection.service.toggleLike() })
     ) {
         Icon(
             painter = painterResource(if (isLiked) R.drawable.favorite else R.drawable.favorite_border),

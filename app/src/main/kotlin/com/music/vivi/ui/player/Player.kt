@@ -59,7 +59,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -71,7 +71,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -382,6 +381,7 @@ fun BottomSheetPlayer(
     val useNewMiniPlayer by rememberPreference(UseNewMiniPlayerDesignKey, true)
     val useAppleMiniPlayer by rememberPreference(UseAppleMiniPlayerKey, false)
     val reducedMotion = rememberReducedMotion()
+    val motionScheme = MaterialTheme.motionScheme
     val appleMusicFitImage by rememberPreference(AppleMusicFitImageKey, defaultValue = false)
     val hideOldPlayerVolumeSlider by rememberPreference(HideOldPlayerVolumeSliderKey, defaultValue = false)
     val playerButtonsStyle by rememberEnumPreference(
@@ -2097,6 +2097,7 @@ fun BottomSheetPlayer(
                                 useDarkTheme = useDarkTheme
                             ),
                             isPlaying = effectiveIsPlaying,
+                            enabled = !isListenTogetherGuest,
                         )
                     } else {
                         WavySlider(
@@ -2125,7 +2126,8 @@ fun BottomSheetPlayer(
                                 useDarkTheme = useDarkTheme
                             ),
                             modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
-                            isPlaying = effectiveIsPlaying
+                            isPlaying = effectiveIsPlaying,
+                            enabled = !isListenTogetherGuest
                         )
                     }
                 }
@@ -2138,10 +2140,7 @@ fun BottomSheetPlayer(
 
                     val trackHeight by animateDpAsState(
                         targetValue = if (isTrackActive) 16.dp else 10.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
+                        animationSpec = if (reducedMotion) snap() else motionScheme.fastSpatialSpec<Dp>(),
                         label = "trackHeight"
                     )
 
@@ -2278,10 +2277,7 @@ fun BottomSheetPlayer(
 
                 val playPauseWeight by animateFloatAsState(
                     targetValue = if (!reducedMotion && isPlayPausePressed) 1.7f else 1.55f,
-                    animationSpec = spring(
-                        dampingRatio = 0.8f,
-                        stiffness = 400f
-                    ),
+                    animationSpec = if (reducedMotion) snap() else motionScheme.fastSpatialSpec<Float>(),
                     label = "playPauseWeight"
                 )
 
@@ -2290,10 +2286,7 @@ fun BottomSheetPlayer(
                 val nextShape = RoundedCornerShape(topStart = 18.dp, topEnd = 34.dp, bottomStart = 18.dp, bottomEnd = 34.dp)
                 val playCornerRadius by animateDpAsState(
                     targetValue = if (effectiveIsPlaying) 20.dp else controlHeight / 2,
-                    animationSpec = spring(
-                        dampingRatio = 0.55f,
-                        stiffness = 380f
-                    ),
+                    animationSpec = if (reducedMotion) snap() else motionScheme.defaultSpatialSpec<Dp>(),
                     label = "playCornerRadius"
                 )
                 val playShape = RoundedCornerShape(playCornerRadius)
@@ -2375,8 +2368,10 @@ fun BottomSheetPlayer(
                         AnimatedContent(
                             targetState = playIconRes,
                             transitionSpec = {
-                                (fadeIn(animationSpec = tween(180)) + scaleIn(initialScale = 0.72f, animationSpec = spring(dampingRatio = 0.55f, stiffness = 400f)))
-                                    .togetherWith(fadeOut(animationSpec = tween(120)) + scaleOut(targetScale = 0.72f, animationSpec = tween(120)))
+                                (fadeIn(animationSpec = if (reducedMotion) snap() else motionScheme.fastEffectsSpec<Float>()) +
+                                    scaleIn(initialScale = 0.72f, animationSpec = if (reducedMotion) snap() else motionScheme.fastSpatialSpec<Float>()))
+                                    .togetherWith(fadeOut(animationSpec = if (reducedMotion) snap() else motionScheme.fastEffectsSpec<Float>()) +
+                                        scaleOut(targetScale = 0.72f, animationSpec = if (reducedMotion) snap() else motionScheme.fastSpatialSpec<Float>()))
                             },
                             contentAlignment = Alignment.Center,
                             label = "playIconAnimation"
@@ -2400,15 +2395,15 @@ fun BottomSheetPlayer(
                         AnimatedContent(
                             targetState = playPauseText,
                             transitionSpec = {
-                                (fadeIn(animationSpec = tween(180)) + scaleIn(initialScale = 0.85f, animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f)))
-                                    .togetherWith(fadeOut(animationSpec = tween(120)) + scaleOut(targetScale = 0.85f, animationSpec = tween(120)))
+                                fadeIn(animationSpec = if (reducedMotion) snap() else motionScheme.fastEffectsSpec<Float>())
+                                    .togetherWith(fadeOut(animationSpec = if (reducedMotion) snap() else motionScheme.fastEffectsSpec<Float>()))
                             },
                             contentAlignment = Alignment.Center,
                             label = "playPauseLabel"
                         ) { labelText ->
                             Text(
                                 text = labelText,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMediumEmphasized,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -2607,16 +2602,13 @@ fun BottomSheetPlayer(
 
                             val currentBarHeight by animateDpAsState(
                                 targetValue = if (isDragging) 12.dp else 7.25.dp,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
-                                ),
+                                animationSpec = if (reducedMotion) snap() else motionScheme.fastSpatialSpec<Dp>(),
                                 label = "volumeBarHeight"
                             )
 
                             val dragHighlightAlpha by animateFloatAsState(
                                 targetValue = if (isDragging) 1f else 0f,
-                                animationSpec = tween(durationMillis = 150),
+                                animationSpec = if (reducedMotion) snap() else motionScheme.fastEffectsSpec<Float>(),
                                 label = "volumeBarHighlight"
                             )
 

@@ -34,8 +34,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -79,6 +77,7 @@ import com.music.vivi.constants.ScrobbleDelayPercentKey
 import com.music.vivi.constants.ScrobbleDelaySecondsKey
 import com.music.vivi.constants.ScrobbleMinSongDurationKey
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.component.TitlePill
@@ -513,19 +512,10 @@ fun ListenBrainzSettings(
                     description = { Text(stringResource(R.string.listenbrainz_enable_scrobbling_desc)) },
                     enabled = isLoggedIn,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = scrobblingEnabled,
                             onCheckedChange = onScrobblingEnabledChange,
                             enabled = isLoggedIn,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (scrobblingEnabled) R.drawable.check else R.drawable.close,
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                                )
-                            },
                         )
                     },
                     onClick = { onScrobblingEnabledChange(!scrobblingEnabled) },
@@ -537,19 +527,10 @@ fun ListenBrainzSettings(
                     description = { Text(stringResource(R.string.listenbrainz_now_playing_desc)) },
                     enabled = isLoggedIn && scrobblingEnabled,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = useNowPlaying,
                             onCheckedChange = onUseNowPlayingChange,
                             enabled = isLoggedIn && scrobblingEnabled,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (useNowPlaying) R.drawable.check else R.drawable.close,
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                                )
-                            },
                         )
                     },
                     onClick = { onUseNowPlayingChange(!useNowPlaying) },
@@ -561,19 +542,10 @@ fun ListenBrainzSettings(
                     description = { Text(stringResource(R.string.listenbrainz_send_likes_desc)) },
                     enabled = isLoggedIn,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = useSendLikes,
                             onCheckedChange = onUseSendLikesChange,
                             enabled = isLoggedIn,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (useSendLikes) R.drawable.check else R.drawable.close,
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                                )
-                            },
                         )
                     },
                     onClick = { onUseSendLikesChange(!useSendLikes) },

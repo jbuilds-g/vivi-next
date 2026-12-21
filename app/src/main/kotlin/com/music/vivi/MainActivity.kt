@@ -24,6 +24,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -105,6 +106,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -149,7 +152,6 @@ import com.music.vivi.constants.ListenTogetherInTopBarKey
 import com.music.vivi.constants.ListenTogetherUsernameKey
 import com.music.vivi.constants.MiniPlayerBottomSpacing
 import com.music.vivi.constants.MiniPlayerHeight
-import com.music.vivi.constants.NavigationBarAnimationSpec
 import com.music.vivi.constants.NavigationBarHeight
 import com.music.vivi.vivimusic.updater.checkForUpdate
 import com.music.vivi.vivimusic.updater.getAutoUpdateCheckSetting
@@ -193,6 +195,7 @@ import com.music.vivi.playback.PlayerConnection
 import com.music.vivi.playback.queues.YouTubeQueue
 import com.music.vivi.ui.component.AppNavigationBar
 import com.music.vivi.ui.component.AppNavigationRail
+import com.music.vivi.ui.component.shouldUseNavigationRail
 import com.music.vivi.ui.component.BottomSheetMenu
 import com.music.vivi.ui.component.BottomSheetPage
 import com.music.vivi.ui.component.LocalBottomSheetPageState
@@ -211,6 +214,7 @@ import com.music.vivi.ui.theme.ColorSaver
 import com.music.vivi.ui.theme.DefaultThemeColor
 import com.music.vivi.ui.theme.vivimusicTheme
 import com.music.vivi.ui.theme.extractThemeColor
+import com.music.vivi.ui.theme.rememberReducedMotion
 import com.music.vivi.ui.utils.appBarScrollBehavior
 import com.music.vivi.ui.utils.resetHeightOffset
 import com.music.vivi.utils.SyncUtils
@@ -586,6 +590,10 @@ class MainActivity : ComponentActivity() {
                 val focusManager = LocalFocusManager.current
                 val density = LocalDensity.current
                 val configuration = LocalWindowInfo.current
+                val motionScheme = MaterialTheme.motionScheme
+                val reducedMotion = rememberReducedMotion()
+                val pageSpatialSpec = if (reducedMotion) snap<IntOffset>() else motionScheme.defaultSpatialSpec<IntOffset>()
+                val pageEffectsSpec = if (reducedMotion) snap<Float>() else motionScheme.defaultEffectsSpec<Float>()
                 val cutoutInsets = WindowInsets.displayCutout
                 val windowsInsets = WindowInsets.systemBars
                 val bottomInset = with(density) { windowsInsets.getBottom(density).toDp() }
@@ -671,13 +679,14 @@ class MainActivity : ComponentActivity() {
                     navigationItems.map { it.route }.toSet()
                 }
 
-                val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
+                val windowSize = configuration.containerDpSize
+                val useNavigationRail = shouldUseNavigationRail(windowSize.width, windowSize.height)
 
-                val shouldShowNavigationBar = remember(currentRoute, navigationItemRoutes, isLandscape) {
+                val shouldShowNavigationBar = remember(currentRoute, navigationItemRoutes, useNavigationRail) {
                     (currentRoute == null ||
                         navigationItemRoutes.contains(currentRoute) ||
                         currentRoute!!.startsWith("search/")) &&
-                        !(isLandscape && inSearchScreen)
+                        !(useNavigationRail && inSearchScreen)
                 }
 
                 val hideRailRoutes = currentRoute?.let { route ->
@@ -690,19 +699,20 @@ class MainActivity : ComponentActivity() {
                         route.startsWith("top_playlist/")
                 } == true
 
-                val showRail = isLandscape && !hideRailRoutes
-                val navHazeState = if ((frostedNavBar && !isLandscape) || frostedMiniPlayer) rememberHazeState() else null
-                val barsHazeState = if (frostedNavBar && !isLandscape) navHazeState else null
+                val showRail = useNavigationRail && !hideRailRoutes
+                val navHazeState = if ((frostedNavBar && !showRail) || frostedMiniPlayer) rememberHazeState() else null
+                val barsHazeState = if (frostedNavBar && !showRail) navHazeState else null
 
+                val navHeight = if (slimBottomNav) SlimNavBarHeight else NavigationBarHeight
                 val navPadding = if (shouldShowNavigationBar && !showRail) {
-                    if (slimBottomNav) SlimNavBarHeight else NavigationBarHeight
+                    navHeight
                 } else {
                     0.dp
                 }
 
                 val navigationBarHeight by animateDpAsState(
-                    targetValue = if (shouldShowNavigationBar && !showRail) NavigationBarHeight else 0.dp,
-                    animationSpec = NavigationBarAnimationSpec,
+                    targetValue = navPadding,
+                    animationSpec = if (reducedMotion) snap() else motionScheme.defaultSpatialSpec<Dp>(),
                     label = "navBarHeight",
                 )
 
@@ -1087,7 +1097,7 @@ class MainActivity : ComponentActivity() {
                             }
 
                             // Pre-calculate values for graphicsLayer to avoid reading state during composition
-                            val navBarTotalHeight = bottomInset + NavigationBarHeight
+                            val navBarTotalHeight = bottomInset + navHeight
 
                             if (!showRail && currentRoute != "wrapped" && currentRoute != "update" && currentRoute != "listen_together/chat") {
                                 Box {
@@ -1124,7 +1134,7 @@ class MainActivity : ComponentActivity() {
                                                     } else {
                                                         val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
                                                         val slideOffset = totalHeightPx * progress
-                                                        val hideOffset = totalHeightPx * (1 - navBarHeightPx / NavigationBarHeight.toPx())
+                                                        val hideOffset = totalHeightPx * (1 - (navBarHeightPx / navHeight.toPx()).coerceIn(0f, 1f))
                                                         slideOffset + hideOffset
                                                     }
                                                 }
@@ -1146,13 +1156,7 @@ class MainActivity : ComponentActivity() {
                                         pureBlack = pureBlack
                                     )
 
-                                    val snackbarBottomPadding = remember(bottomInset, shouldShowNavigationBar, slimBottomNav) {
-                                        var bottom = bottomInset
-                                        if (shouldShowNavigationBar) {
-                                            bottom += if (slimBottomNav) SlimNavBarHeight else NavigationBarHeight
-                                        }
-                                        bottom
-                                    }
+                                    val snackbarBottomPadding = bottomInset + navPadding
 
                                     SnackbarHost(
                                         hostState = snackbarHostState,
@@ -1198,7 +1202,7 @@ class MainActivity : ComponentActivity() {
                                                     // Read progress only during draw phase
                                                     val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
                                                     val slideOffset = totalHeightPx * progress
-                                                    val hideOffset = totalHeightPx * (1 - navBarHeightPx / NavigationBarHeight.toPx())
+                                                    val hideOffset = totalHeightPx * (1 - (navBarHeightPx / navHeight.toPx()).coerceIn(0f, 1f))
                                                     slideOffset + hideOffset
                                                 }
                                             }
@@ -1305,9 +1309,9 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         if (currentRouteIndex == -1 || currentRouteIndex > previousRouteIndex)
-                                            slideInHorizontally { it / 8 } + fadeIn(tween(200))
+                                            slideInHorizontally(animationSpec = pageSpatialSpec) { it / 8 } + fadeIn(pageEffectsSpec)
                                         else
-                                            slideInHorizontally { -it / 8 } + fadeIn(tween(200))
+                                            slideInHorizontally(animationSpec = pageSpatialSpec) { -it / 8 } + fadeIn(pageEffectsSpec)
                                     },
                                     // Exit Transition - smoother with smaller offset and longer duration
                                     exitTransition = {
@@ -1319,9 +1323,9 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         if (targetRouteIndex == -1 || targetRouteIndex > currentRouteIndex)
-                                            slideOutHorizontally { -it / 8 } + fadeOut(tween(200))
+                                            slideOutHorizontally(animationSpec = pageSpatialSpec) { -it / 8 } + fadeOut(pageEffectsSpec)
                                         else
-                                            slideOutHorizontally { it / 8 } + fadeOut(tween(200))
+                                            slideOutHorizontally(animationSpec = pageSpatialSpec) { it / 8 } + fadeOut(pageEffectsSpec)
                                     },
                                     // Pop Enter Transition - smoother with smaller offset and longer duration
                                     popEnterTransition = {
@@ -1333,9 +1337,9 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex)
-                                            slideInHorizontally { it / 8 } + fadeIn(tween(200))
+                                            slideInHorizontally(animationSpec = pageSpatialSpec) { it / 8 } + fadeIn(pageEffectsSpec)
                                         else
-                                            slideInHorizontally { -it / 8 } + fadeIn(tween(200))
+                                            slideInHorizontally(animationSpec = pageSpatialSpec) { -it / 8 } + fadeIn(pageEffectsSpec)
                                     },
                                     // Pop Exit Transition - smoother with smaller offset and longer duration
                                     popExitTransition = {
@@ -1347,9 +1351,9 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex)
-                                            slideOutHorizontally { -it / 8 } + fadeOut(tween(200))
+                                            slideOutHorizontally(animationSpec = pageSpatialSpec) { -it / 8 } + fadeOut(pageEffectsSpec)
                                         else
-                                            slideOutHorizontally { it / 8 } + fadeOut(tween(200))
+                                            slideOutHorizontally(animationSpec = pageSpatialSpec) { it / 8 } + fadeOut(pageEffectsSpec)
                                     },
                                     modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                                 ) {

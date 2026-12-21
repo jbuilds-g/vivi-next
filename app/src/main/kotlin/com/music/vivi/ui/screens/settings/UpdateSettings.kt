@@ -11,8 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -37,6 +35,7 @@ import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.ui.component.IconButton
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.vivimusic.component.UpdateInfoDialog
@@ -231,7 +230,7 @@ fun UpdateSettings(
                                     .padding(horizontal = 12.dp)
                                     .height(32.dp)
                             )
-                            Switch(
+                            ModernSwitch(
                                 checked = autoUpdateEnabled,
                                 onCheckedChange = { enabled ->
                                     autoUpdateEnabled = enabled
@@ -240,15 +239,6 @@ fun UpdateSettings(
                                         saveUpdateAvailableState(context, false)
                                     }
                                 },
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(
-                                            id = if (autoUpdateEnabled) R.drawable.check else R.drawable.close
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
                             )
                         }
                     },

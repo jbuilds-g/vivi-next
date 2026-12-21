@@ -68,8 +68,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -123,6 +121,7 @@ import com.music.vivi.constants.AppLanguageKey
 import com.music.vivi.constants.LanguageCodeToName
 import com.music.vivi.constants.SYSTEM_DEFAULT
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 import com.music.vivi.ui.utils.safeOpenUri
@@ -663,7 +662,7 @@ fun SetupWizardScreen(
                                                 Text(text = stringResource(R.string.setup_permission_notifications_desc))
                                             },
                                             trailingContent = {
-                                                Switch(
+                                                ModernSwitch(
                                                     checked = notificationsOn,
                                                     onCheckedChange = {
                                                         if (notificationsOn) {
@@ -675,15 +674,6 @@ fun SetupWizardScreen(
                                                             notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                                         }
                                                     },
-                                                    thumbContent = {
-                                                        Icon(
-                                                            painter = painterResource(
-                                                                if (notificationsOn) R.drawable.check else R.drawable.close
-                                                            ),
-                                                            contentDescription = null,
-                                                            modifier = Modifier.size(SwitchDefaults.IconSize)
-                                                        )
-                                                    }
                                                 )
                                             },
                                             onClick = {
@@ -712,7 +702,7 @@ fun SetupWizardScreen(
                                                     Text(text = stringResource(R.string.setup_permission_install_desc))
                                                 },
                                                 trailingContent = {
-                                                    Switch(
+                                                    ModernSwitch(
                                                         checked = installAllowed,
                                                         onCheckedChange = {
                                                             if (!installAllowed) {
@@ -722,15 +712,6 @@ fun SetupWizardScreen(
                                                                 )
                                                             }
                                                         },
-                                                        thumbContent = {
-                                                            Icon(
-                                                                painter = painterResource(
-                                                                    if (installAllowed) R.drawable.check else R.drawable.close
-                                                                ),
-                                                                contentDescription = null,
-                                                                modifier = Modifier.size(SwitchDefaults.IconSize)
-                                                            )
-                                                        }
                                                     )
                                                 },
                                                 onClick = {
@@ -757,7 +738,7 @@ fun SetupWizardScreen(
                                                 Text(text = stringResource(R.string.setting_auto_update_desc))
                                             },
                                             trailingContent = {
-                                                Switch(
+                                                ModernSwitch(
                                                     checked = autoUpdateEnabled,
                                                     onCheckedChange = { enabled ->
                                                         autoUpdateEnabled = enabled
@@ -766,15 +747,6 @@ fun SetupWizardScreen(
                                                             saveUpdateAvailableState(context, false)
                                                         }
                                                     },
-                                                    thumbContent = {
-                                                        Icon(
-                                                            painter = painterResource(
-                                                                if (autoUpdateEnabled) R.drawable.check else R.drawable.close
-                                                            ),
-                                                            contentDescription = null,
-                                                            modifier = Modifier.size(SwitchDefaults.IconSize)
-                                                        )
-                                                    }
                                                 )
                                             },
                                             onClick = {

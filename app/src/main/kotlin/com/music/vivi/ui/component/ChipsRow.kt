@@ -7,11 +7,9 @@ package com.music.vivi.ui.component
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -53,11 +51,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.music.vivi.R
 import com.music.vivi.ui.screens.OptionStats
+import com.music.vivi.ui.theme.rememberReducedMotion
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 
 @Composable
 fun <E> ChipsRow(
@@ -67,6 +67,7 @@ fun <E> ChipsRow(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
+    val reducedMotion = rememberReducedMotion()
     Row(
         modifier =
         modifier
@@ -82,10 +83,7 @@ fun <E> ChipsRow(
             // Animate the corner radius based on selection
             val cornerRadius by animateDpAsState(
                 targetValue = if (isSelected) 20.dp else 8.dp,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMedium
-                ),
+                animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Dp>(),
                 label = "corner_radius"
             )
 
@@ -93,8 +91,7 @@ fun <E> ChipsRow(
                 label = {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
+                        style = if (isSelected) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
                     )
                 },
                 selected = isSelected,
@@ -118,10 +115,7 @@ fun <E> ChipsRow(
                 modifier = Modifier
                     .height(36.dp)
                     .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        )
+                        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
                     )
             )
 
@@ -142,12 +136,13 @@ fun <Int> ChoiceChipsRow(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
+    val reducedMotion = rememberReducedMotion()
     var menuExpanded by remember { mutableStateOf(false) }
 
     var expandIconDegree by remember { mutableFloatStateOf(0f) }
     val rotationAnimation by animateFloatAsState(
         targetValue = expandIconDegree,
-        animationSpec = tween(durationMillis = 400),
+        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
         label = "rotation",
     )
 
@@ -237,15 +232,12 @@ fun <Int> ChoiceChipsRow(
 
                 val cornerRadius by animateDpAsState(
                     targetValue = if (isSelected) 20.dp else 8.dp,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    ),
+                    animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Dp>(),
                     label = "corner_radius"
                 )
 
                 FilterChip(
-                    label = { Text(label) },
+                    label = { Text(label, style = if (isSelected) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge) },
                     selected = isSelected,
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = containerColor,
@@ -267,10 +259,7 @@ fun <Int> ChoiceChipsRow(
                     modifier = Modifier
                         .padding(horizontal = 4.dp)
                         .animateContentSize(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
+                            animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
                         )
                 )
             }

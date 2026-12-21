@@ -63,7 +63,7 @@ internal fun InlineSearchBar(
         Surface(
             modifier = Modifier.weight(1f).height(height),
             shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-            color = if (pureBlack) colors.primary.copy(alpha = 0.15f) else colors.surfaceContainerHigh,
+            color = if (pureBlack) colors.surfaceContainer else colors.surfaceContainerHigh,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {

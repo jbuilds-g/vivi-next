@@ -9,8 +9,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -39,6 +37,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -89,7 +88,7 @@ internal fun FloatingNavigationBar(
     val reducedMotion = rememberReducedMotion()
     val selectedScreen = navigationItems.firstOrNull { isRouteSelected(currentRoute, it.route) }
     val selectedLabel = selectedScreen?.let { stringResource(it.titleId) }
-    val labelStyle = MaterialTheme.typography.labelLarge
+    val labelStyle = MaterialTheme.typography.labelLargeEmphasized
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val textWidth = if (selectedLabel == null) 0.dp else remember(selectedLabel, labelStyle, measurer, density) {
@@ -114,7 +113,7 @@ internal fun FloatingNavigationBar(
             } else 0.dp
             val availableLabel = (maxWidth - iconsWidth - gap * gapCount - 6.dp).coerceAtLeast(0.dp)
             val labelWidth = minOf(textWidth, availableLabel)
-            val showLabel = labelWidth >= minOf(textWidth, 28.dp) && labelWidth > 0.dp
+            val showLabel = labelWidth >= textWidth && textWidth > 0.dp
             val scrollTabs = iconsWidth > maxWidth
 
             Row(
@@ -161,7 +160,7 @@ private fun navBackdrop(color: Color, hazeState: HazeState?): Modifier {
     return Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = style)
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SpringNavTab(
     screen: Screens,
@@ -185,20 +184,20 @@ private fun SpringNavTab(
     val expanded = labelWidth > 0.dp
     val width by animateDpAsState(
         targetValue = if (expanded) tabSize + 6.dp + labelWidth else tabSize,
-        animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.55f, stiffness = 420f),
+        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.defaultSpatialSpec<Dp>(),
         label = "bottomTabWidth",
     )
     val scale by animateFloatAsState(
-        targetValue = if (pressed && !reducedMotion) 0.86f else 1f,
-        animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.45f, stiffness = 560f),
+        targetValue = if (pressed && !reducedMotion) 0.92f else 1f,
+        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
         label = "bottomTabPress",
     )
     val container by animateColorAsState(
-        targetValue = colors.primaryContainer.copy(alpha = if (selected) 1f else 0f),
-        animationSpec = if (reducedMotion) snap() else tween(150),
+        targetValue = colors.secondaryContainer.copy(alpha = if (selected) 1f else 0f),
+        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
         label = "bottomTabContainer",
     )
-    val foreground = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+    val foreground = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
 
     Box(
         modifier = Modifier
@@ -242,7 +241,7 @@ private fun SpringNavTab(
                 Text(
                     text = label,
                     color = foreground,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 6.dp),

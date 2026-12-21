@@ -128,6 +128,7 @@ import com.music.vivi.constants.ShowArtistBackgroundVideoKey
 import com.music.vivi.constants.ShowWrappedCardKey
 import com.music.vivi.constants.TopSize
 import com.music.vivi.ui.component.EnumDialog
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.VerificationDialog
@@ -911,18 +912,9 @@ fun ContentSettings(
                     title = { Text(stringResource(R.string.hide_explicit)) },
                     searchKey = R.string.hide_explicit,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = hideExplicit,
                             onCheckedChange = onHideExplicitChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (hideExplicit) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onHideExplicitChange(!hideExplicit) }
@@ -932,18 +924,9 @@ fun ContentSettings(
                     title = { Text(stringResource(R.string.hide_video_songs)) },
                     searchKey = R.string.hide_video_songs,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = hideVideoSongs,
                             onCheckedChange = onHideVideoSongsChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (hideVideoSongs) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onHideVideoSongsChange(!hideVideoSongs) }
@@ -954,18 +937,9 @@ fun ContentSettings(
                     title = { Text(stringResource(R.string.hide_youtube_shorts)) },
                     searchKey = R.string.hide_youtube_shorts,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = hideYoutubeShorts,
                             onCheckedChange = onHideYoutubeShortsChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (hideYoutubeShorts) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onHideYoutubeShortsChange(!hideYoutubeShorts) }
@@ -976,18 +950,9 @@ fun ContentSettings(
                     searchKey = R.string.data_saver,
                     description = { Text(stringResource(R.string.setting_data_saver_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = dataSaver,
                             onCheckedChange = { toggleDataSaver(it) },
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (dataSaver) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { toggleDataSaver(!dataSaver) }
@@ -1009,18 +974,9 @@ fun ContentSettings(
                     title = { Text(stringResource(R.string.show_artist_description)) },
                     searchKey = R.string.show_artist_description,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = showArtistDescription,
                             onCheckedChange = onShowArtistDescriptionChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (showArtistDescription) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onShowArtistDescriptionChange(!showArtistDescription) }
@@ -1030,18 +986,9 @@ fun ContentSettings(
                     title = { Text(stringResource(R.string.show_artist_subscriber_count)) },
                     searchKey = R.string.show_artist_subscriber_count,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = showArtistSubscriberCount,
                             onCheckedChange = onShowArtistSubscriberCountChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (showArtistSubscriberCount) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onShowArtistSubscriberCountChange(!showArtistSubscriberCount) }
@@ -1051,18 +998,9 @@ fun ContentSettings(
                     title = { Text(stringResource(R.string.show_artist_monthly_listeners)) },
                     searchKey = R.string.show_artist_monthly_listeners,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = showMonthlyListeners,
                             onCheckedChange = onShowMonthlyListenersChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (showMonthlyListeners) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onShowMonthlyListenersChange(!showMonthlyListeners) }
@@ -1073,18 +1011,9 @@ fun ContentSettings(
                     searchKey = R.string.show_artist_background_video,
                     description = { Text(stringResource(R.string.show_artist_background_video_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = showArtistBackgroundVideo,
                             onCheckedChange = onShowArtistBackgroundVideoChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (showArtistBackgroundVideo) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onShowArtistBackgroundVideoChange(!showArtistBackgroundVideo) }
@@ -1101,18 +1030,9 @@ fun ContentSettings(
                     searchKey = R.string.show_album_canvas,
                     description = { Text(stringResource(R.string.show_album_canvas_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = albumCanvasEnabled,
                             onCheckedChange = onAlbumCanvasEnabledChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (albumCanvasEnabled) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onAlbumCanvasEnabledChange(!albumCanvasEnabled) }
@@ -1182,18 +1102,9 @@ fun ContentSettings(
                         description = { Text(stringResource(R.string.adaptive_network_streaming_desc)) },
                         searchKey = R.string.adaptive_network_streaming,
                         trailingContent = {
-                            Switch(
+                            ModernSwitch(
                                 checked = adaptiveNetworkStreaming,
                                 onCheckedChange = onAdaptiveNetworkStreamingChange,
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(
-                                            id = if (adaptiveNetworkStreaming) R.drawable.check else R.drawable.close
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
                             )
                         },
                         onClick = { onAdaptiveNetworkStreamingChange(!adaptiveNetworkStreaming) }
@@ -1205,7 +1116,7 @@ fun ContentSettings(
                         title = { Text(stringResource(R.string.enable_proxy)) },
                         searchKey = R.string.enable_proxy,
                         trailingContent = {
-                            Switch(
+                            ModernSwitch(
                                 checked = proxyEnabled,
                                 onCheckedChange = { checked ->
                                     onProxyEnabledChange(checked)
@@ -1213,15 +1124,6 @@ fun ContentSettings(
                                         localNetworkPermissionLauncher.launch("android.permission.ACCESS_LOCAL_NETWORK")
                                     }
                                 },
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(
-                                            id = if (proxyEnabled) R.drawable.check else R.drawable.close
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
                             )
                         },
                         onClick = {
@@ -1256,18 +1158,9 @@ fun ContentSettings(
                     title = { Text(stringResource(R.string.enable_lrclib)) },
                     searchKey = R.string.enable_lrclib,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableLrclib,
                             onCheckedChange = onEnableLrclibChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableLrclib) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableLrclibChange(!enableLrclib) }
@@ -1278,18 +1171,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_lrcred,
                     description = { Text(stringResource(R.string.enable_lrcred_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableLrcRed,
                             onCheckedChange = onEnableLrcRedChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableLrcRed) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableLrcRedChange(!enableLrcRed) }
@@ -1300,18 +1184,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_lrccx,
                     description = { Text(stringResource(R.string.enable_lrccx_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableLrcCx,
                             onCheckedChange = onEnableLrcCxChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableLrcCx) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableLrcCxChange(!enableLrcCx) }
@@ -1321,18 +1196,9 @@ fun ContentSettings(
                     title = { Text(stringResource(R.string.enable_kugou)) },
                     searchKey = R.string.enable_kugou,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableKugou,
                             onCheckedChange = onEnableKugouChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableKugou) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableKugouChange(!enableKugou) }
@@ -1343,18 +1209,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_better_lyrics,
                     description = { Text(stringResource(R.string.enable_better_lyrics_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableBetterLyrics,
                             onCheckedChange = onEnableBetterLyricsChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableBetterLyrics) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableBetterLyricsChange(!enableBetterLyrics) }
@@ -1365,18 +1222,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_better_lyrics_portato,
                     description = { Text(stringResource(R.string.enable_better_lyrics_portato_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableBetterLyricsPortato,
                             onCheckedChange = onEnableBetterLyricsPortatoChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableBetterLyricsPortato) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableBetterLyricsPortatoChange(!enableBetterLyricsPortato) }
@@ -1388,19 +1236,10 @@ fun ContentSettings(
                     description = { Text(stringResource(R.string.enable_spotify_lyrics_desc)) },
                     enabled = isSpotifySignedIn,
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableSpotifyLyrics && isSpotifySignedIn,
                             onCheckedChange = onEnableSpotifyLyricsChange,
                             enabled = isSpotifySignedIn,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableSpotifyLyrics) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableSpotifyLyricsChange(!enableSpotifyLyrics) }
@@ -1411,18 +1250,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_youlyplus,
                     description = { Text(stringResource(R.string.enable_youlyplus_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableYouLyPlus,
                             onCheckedChange = onEnableYouLyPlusChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableYouLyPlus) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableYouLyPlusChange(!enableYouLyPlus) }
@@ -1433,18 +1263,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_paxsenix,
                     description = { Text(stringResource(R.string.enable_paxsenix_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enablePaxsenix,
                             onCheckedChange = onEnablePaxsenixChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enablePaxsenix) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnablePaxsenixChange(!enablePaxsenix) }
@@ -1455,18 +1276,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_unison,
                     description = { Text(stringResource(R.string.enable_unison_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableUnison,
                             onCheckedChange = onEnableUnisonChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableUnison) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableUnisonChange(!enableUnison) }
@@ -1477,18 +1289,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_bini_lyrics,
                     description = { Text(stringResource(R.string.enable_bini_lyrics_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableBiniLyrics,
                             onCheckedChange = onEnableBiniLyricsChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableBiniLyrics) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableBiniLyricsChange(!enableBiniLyrics) }
@@ -1537,18 +1340,9 @@ fun ContentSettings(
                                     }
                                 }
                             }
-                            Switch(
+                            ModernSwitch(
                                 checked = enableLyricsify,
                                 onCheckedChange = onEnableLyricsifyChange,
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(
-                                            id = if (enableLyricsify) R.drawable.check else R.drawable.close
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
                             )
                         }
                     },
@@ -1560,18 +1354,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_genius_lyrics,
                     description = { Text(stringResource(R.string.enable_genius_lyrics_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableGenius,
                             onCheckedChange = onEnableGeniusChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableGenius) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableGeniusChange(!enableGenius) }
@@ -1582,18 +1367,9 @@ fun ContentSettings(
                     searchKey = R.string.enable_youtube_lyrics,
                     description = { Text(stringResource(R.string.enable_youtube_lyrics_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = enableYouTubeLyrics,
                             onCheckedChange = onEnableYouTubeLyricsChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (enableYouTubeLyrics) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onEnableYouTubeLyricsChange(!enableYouTubeLyrics) }
@@ -1611,18 +1387,9 @@ fun ContentSettings(
                     searchKey = R.string.lyrics_prioritize_sync_accuracy,
                     description = { Text(stringResource(R.string.lyrics_prioritize_sync_accuracy_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = lyricsPrioritizeSyncAccuracy,
                             onCheckedChange = onLyricsPrioritizeSyncAccuracyChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (lyricsPrioritizeSyncAccuracy) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onLyricsPrioritizeSyncAccuracyChange(!lyricsPrioritizeSyncAccuracy) }
@@ -1675,18 +1442,9 @@ fun ContentSettings(
                     searchKey = R.string.randomize_home_order,
                     description = { Text(stringResource(R.string.randomize_home_order_desc)) },
                     trailingContent = {
-                        Switch(
+                        ModernSwitch(
                             checked = randomizeHomeOrder,
                             onCheckedChange = onRandomizeHomeOrderChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (randomizeHomeOrder) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
                         )
                     },
                     onClick = { onRandomizeHomeOrderChange(!randomizeHomeOrder) }

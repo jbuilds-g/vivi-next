@@ -49,6 +49,7 @@ import com.music.innertube.utils.parseCookieString
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.constants.*
 import com.music.vivi.ui.component.*
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.ui.utils.safeOpenUri
 import com.music.vivi.utils.SyncStatus
@@ -224,21 +225,12 @@ fun AccountSettingsScreen(
                             title = { Text(stringResource(R.string.more_content)) },
                             searchKey = R.string.more_content,
                             trailingContent = {
-                                Switch(
+                                ModernSwitch(
                                     checked = useLoginForBrowse,
                                     onCheckedChange = {
                                         YouTube.useLoginForBrowse = it
                                         onUseLoginForBrowseChange(it)
                                     },
-                                    thumbContent = {
-                                        Icon(
-                                            painter = painterResource(
-                                                id = if (useLoginForBrowse) R.drawable.check else R.drawable.close
-                                            ),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                                        )
-                                    }
                                 )
                             },
                             onClick = {
@@ -252,18 +244,9 @@ fun AccountSettingsScreen(
                             title = { Text(stringResource(R.string.yt_sync)) },
                             searchKey = R.string.yt_sync,
                             trailingContent = {
-                                Switch(
+                                ModernSwitch(
                                     checked = ytmSync,
                                     onCheckedChange = onYtmSyncChange,
-                                    thumbContent = {
-                                        Icon(
-                                            painter = painterResource(
-                                                id = if (ytmSync) R.drawable.check else R.drawable.close
-                                            ),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                                        )
-                                    }
                                 )
                             },
                             onClick = { onYtmSyncChange(!ytmSync) }

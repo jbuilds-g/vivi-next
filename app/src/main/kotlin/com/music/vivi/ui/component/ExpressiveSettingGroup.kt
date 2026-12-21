@@ -7,7 +7,7 @@ package com.music.vivi.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -43,12 +43,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.music.vivi.R
 import com.music.vivi.ui.screens.settings.pendingSettingHighlightRes
+import com.music.vivi.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
+
+internal fun settingsItemShape(index: Int, count: Int): RoundedCornerShape {
+    val top = if (index == 0) 28.dp else 8.dp
+    val bottom = if (index == count - 1) 28.dp else 8.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
 
 @Composable
 fun ExpressiveSettingGroup(
@@ -60,6 +66,7 @@ fun ExpressiveSettingGroup(
 ) {
     val visibleItems = items.filter { it.enabled }
     if (visibleItems.isEmpty()) return
+    val reducedMotion = rememberReducedMotion()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -68,24 +75,22 @@ fun ExpressiveSettingGroup(
         title?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLargeEmphasized,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 8.dp, bottom = 4.dp, top = 8.dp)
                     .semantics { heading() }
             )
         }
         visibleItems.forEachIndexed { index, item ->
-            val top = if (index == 0) 24.dp else 8.dp
-            val bottom = if (index == visibleItems.lastIndex) 24.dp else 8.dp
-            val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+            val shape = settingsItemShape(index, visibleItems.size)
             val bringIntoViewRequester = remember(item.searchKey) { BringIntoViewRequester() }
             val isSearchHighlighted = item.searchKey != null && item.searchKey == pendingSettingHighlightRes
             var pulseOn by remember(item.searchKey) { mutableStateOf(false) }
-            LaunchedEffect(item.searchKey, isSearchHighlighted) {
+            LaunchedEffect(item.searchKey, isSearchHighlighted, reducedMotion) {
                 if (isSearchHighlighted) {
                     delay(150)
                     bringIntoViewRequester.bringIntoView()
-                    repeat(2) {
+                    repeat(if (reducedMotion) 1 else 2) {
                         pulseOn = true
                         delay(300)
                         pulseOn = false
@@ -110,7 +115,7 @@ fun ExpressiveSettingGroup(
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerHigh
                     },
-                    animationSpec = tween(durationMillis = 200),
+                    animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.defaultEffectsSpec<Color>(),
                     label = "settingSearchHighlight"
                 ).value
             ) {
@@ -159,7 +164,6 @@ fun ExpressiveSettingGroup(
                     headlineContent = {
                         ProvideTextStyle(
                             MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
                                 color = if (!item.enabled)
                                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                 else

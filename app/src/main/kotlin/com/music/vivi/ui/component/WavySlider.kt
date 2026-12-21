@@ -6,6 +6,7 @@
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,28 +71,30 @@ fun WavySlider(
     val rangeLength = rangeEnd - rangeStart
     val canSeek = enabled && rangeLength.isFinite() && rangeLength > 0f
     val normalizedValue = wavySliderFraction(value, rangeStart, rangeEnd)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
 
     var isDragging by remember(valueRange, canSeek) { mutableStateOf(false) }
     var dragValue by remember(valueRange, canSeek) { mutableFloatStateOf(0f) }
     val displayValue = if (isDragging) dragValue else normalizedValue
 
     fun seekToFraction(fraction: Float) {
-        onValueChange(rangeStart + fraction * rangeLength)
+        currentOnValueChange(rangeStart + fraction * rangeLength)
     }
     
     val reducedMotion = rememberReducedMotion()
     val animatedAmplitude by animateFloatAsState(
-        targetValue = if (isPlaying && !reducedMotion) 1f else 0f,
-        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+        targetValue = if (isPlaying && enabled && !reducedMotion) 1f else 0f,
+        animationSpec = if (reducedMotion) snap() else ProgressIndicatorDefaults.ProgressAnimationSpec,
         label = "amplitude"
     )
     
-    val activeColor = colors.activeTrackColor
-    val inactiveColor = colors.inactiveTrackColor
-    val thumbColor = colors.thumbColor
+    val activeColor = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
+    val inactiveColor = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
+    val thumbColor = if (enabled) colors.thumbColor else colors.disabledThumbColor
     
     // Calculate container height to accommodate thumb
-    val containerHeight = maxOf(WavyProgressIndicatorDefaults.LinearContainerHeight, thumbRadius * 2)
+    val containerHeight = maxOf(48.dp, WavyProgressIndicatorDefaults.LinearContainerHeight, thumbRadius * 2)
     
     val baseModifier = modifier
         .fillMaxWidth()
@@ -104,7 +108,7 @@ fun WavySlider(
                 setProgress { target ->
                     if (!target.isFinite()) return@setProgress false
                     seekToFraction(target.coerceIn(0f, 1f))
-                    onValueChangeFinished?.invoke()
+                    currentOnValueChangeFinished?.invoke()
                     true
                 }
             } else {
@@ -118,7 +122,7 @@ fun WavySlider(
                 detectTapGestures { offset ->
                     if (size.width <= 0) return@detectTapGestures
                     seekToFraction(wavySliderFraction(offset.x, 0f, size.width.toFloat()))
-                    onValueChangeFinished?.invoke()
+                    currentOnValueChangeFinished?.invoke()
                 }
             }
             .pointerInput(valueRange) {
@@ -133,7 +137,7 @@ fun WavySlider(
                     onDragEnd = {
                         if (isDragging) {
                             isDragging = false
-                            onValueChangeFinished?.invoke()
+                            currentOnValueChangeFinished?.invoke()
                         }
                     },
                     onDragCancel = {
@@ -167,7 +171,7 @@ fun WavySlider(
             stopSize = WavyProgressIndicatorDefaults.LinearTrackStopIndicatorSize,
             amplitude = { progress -> if (progress > 0f) animatedAmplitude else 0f },
             wavelength = wavelength,
-            waveSpeed = waveSpeed
+            waveSpeed = if (reducedMotion || !isPlaying || !enabled) 0.dp else waveSpeed
         )
         
         // Draw circular thumb - synced with progress indicator position

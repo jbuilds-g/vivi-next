@@ -2,8 +2,6 @@ package com.music.vivi.ui.screens.settings
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -17,6 +15,7 @@ import com.music.vivi.R
 import com.music.vivi.constants.AiListKey
 import com.music.vivi.constants.AiWarningsKey
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.utils.safeOpenUri
 import com.music.vivi.utils.AiLists
@@ -79,15 +78,8 @@ internal fun AiListSettings() {
 
 @Composable
 private fun AiSwitch(checked: Boolean, change: (Boolean) -> Unit) {
-    Switch(
+    ModernSwitch(
         checked = checked,
         onCheckedChange = change,
-        thumbContent = {
-            Icon(
-                painterResource(if (checked) R.drawable.check else R.drawable.close),
-                contentDescription = null,
-                modifier = Modifier.size(SwitchDefaults.IconSize),
-            )
-        },
     )
 }
