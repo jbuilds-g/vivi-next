@@ -4,9 +4,11 @@ A free, open-source YouTube Music client for Android, built with Kotlin and Mate
 
 An independent fork of [VIVI Music](https://github.com/vivizzz007/vivi-music), maintained by [jbuilds-g](https://github.com/jbuilds-g).
 
-[![Latest release](https://img.shields.io/github/v/release/jbuilds-g/vivi-next?label=Release)](https://github.com/jbuilds-g/vivi-next/releases)
-[![APK downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jbuilds-g/vivi-next/main/.github/badges/fork-downloads.json)](https://github.com/jbuilds-g/vivi-next/releases)
 [![License](https://img.shields.io/github/license/jbuilds-g/vivi-next)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/jbuilds-g/vivi-next?logo=github&label=Release)](https://github.com/jbuilds-g/vivi-next/releases)
+[![Platform](https://img.shields.io/badge/Platform-Android-brightgreen?logo=android)](https://www.android.com/)
+[![Downloads](https://img.shields.io/github/downloads/jbuilds-g/vivi-next/total?logo=github&label=Downloads)](https://github.com/jbuilds-g/vivi-next/releases)
+[![Stars](https://img.shields.io/github/stars/jbuilds-g/vivi-next?logo=github&label=Stars)](https://github.com/jbuilds-g/vivi-next/stargazers)
 
 ## Downloads
 
