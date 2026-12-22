@@ -1576,4 +1576,8 @@
     <string name="ai_playlist_random">Random selection</string>
     <string name="ai_playlist_delete_linked">Remove the smart playlist and its rules from this app? Its YouTube Music playlist will stay intact.</string>
     <string name="ai_playlist_preview_changed">Your library changed. Review the updated preview before saving.</string>
+    <string name="vivi_playlist_create_local_failed">Could not save the playlist. Try again.</string>
+    <string name="vivi_playlist_created_locally_sync_failed">Playlist saved locally. YouTube Music linking did not finish; check your online playlists before trying again.</string>
+    <string name="ai_playlist_regenerate_edit">Edit prompt or regenerate</string>
+    <string name="ai_playlist_syncing">Syncing playlist to YouTube Music…</string>
 </resources>

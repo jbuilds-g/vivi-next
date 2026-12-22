@@ -149,6 +149,8 @@ import com.music.vivi.db.entities.PlaylistSongMap
 import com.music.vivi.extensions.move
 import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.models.toMediaMetadata
+import com.music.vivi.models.SmartPlaylistDefinition
+import kotlinx.coroutines.CoroutineScope
 import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.playback.queues.ListQueue
 import com.music.vivi.ui.component.ActionPromptDialog
@@ -192,6 +194,34 @@ fun LocalPlaylistScreen(
     scrollBehavior: TopAppBarScrollBehavior,
     viewModel: LocalPlaylistViewModel = hiltViewModel(),
 ) {
+    val playlist by viewModel.playlist.collectAsState()
+    val songs by viewModel.playlistSongs.collectAsState()
+    PlaylistContent(
+        navController = navController,
+        scrollBehavior = scrollBehavior,
+        playlist = playlist,
+        songs = songs,
+        playlistId = viewModel.playlistId,
+        backgroundScope = viewModel.viewModelScope,
+    )
+}
+
+@SuppressLint("RememberReturnType")
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun PlaylistContent(
+    navController: NavController,
+    scrollBehavior: TopAppBarScrollBehavior,
+    playlist: Playlist?,
+    songs: List<PlaylistSong>,
+    playlistId: String,
+    backgroundScope: CoroutineScope,
+    smartPlaylist: SmartPlaylistDefinition? = null,
+    onEditSmart: (() -> Unit)? = null,
+    onDeleteSmart: (() -> Unit)? = null,
+    onSyncSmart: (() -> Unit)? = null,
+) {
+    val isSmart = smartPlaylist != null
     val context = LocalContext.current
     val menuState = LocalMenuState.current
     val database = LocalDatabase.current
@@ -200,8 +230,6 @@ fun LocalPlaylistScreen(
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
 
-    val playlist by viewModel.playlist.collectAsState()
-    val songs by viewModel.playlistSongs.collectAsState()
     val mutableSongs = remember { mutableStateListOf<PlaylistSong>() }
     val playlistLength =
         remember(songs) {
@@ -247,8 +275,8 @@ fun LocalPlaylistScreen(
         }
     }
 
-    var inSelectMode by rememberSaveable { mutableStateOf(false) }
-    val selection = rememberSaveable(
+    var inSelectMode by if (isSmart) remember { mutableStateOf(false) } else rememberSaveable { mutableStateOf(false) }
+    val selection = if (isSmart) remember { mutableStateListOf<Int>() } else rememberSaveable(
         saver = listSaver<MutableList<Int>, Int>(
             save = { it.toList() },
             restore = { it.toMutableStateList() }
@@ -273,7 +301,7 @@ fun LocalPlaylistScreen(
         mutableIntStateOf(Download.STATE_STOPPED)
     }
 
-    val editable: Boolean = playlist?.playlist?.isEditable == true
+    val editable: Boolean = !isSmart && playlist?.playlist?.isEditable == true
 
     LaunchedEffect(songs) {
         selection.fastForEachReversed { mapId ->
@@ -284,12 +312,15 @@ fun LocalPlaylistScreen(
     }
 
     LaunchedEffect(songs) {
-        Timber.tag("PlaylistAdd").d("LocalPlaylistScreen: Rendered ${songs.size} songs in UI for playlist ${playlist?.playlist?.name} (id=${viewModel.playlistId}, browseId=${playlist?.playlist?.browseId})")
+        Timber.tag("PlaylistAdd").d("LocalPlaylistScreen: Rendered ${songs.size} songs in UI for playlist ${playlist?.playlist?.name} (id=${playlistId}, browseId=${playlist?.playlist?.browseId})")
         mutableSongs.apply {
             clear()
             addAll(songs)
         }
-        if (songs.isEmpty()) return@LaunchedEffect
+        if (songs.isEmpty()) {
+            downloadState = Download.STATE_STOPPED
+            return@LaunchedEffect
+        }
         downloadUtil.downloads.collect { downloads ->
             downloadState =
                 if (songs.all { downloads[it.song.id]?.state == Download.STATE_COMPLETED }) {
@@ -311,7 +342,7 @@ fun LocalPlaylistScreen(
         mutableStateOf(false)
     }
 
-    if (showEditDialog) {
+    if (showEditDialog && !isSmart) {
         playlist?.playlist?.let { playlistEntity ->
             TextFieldDialog(
                 icon = {
@@ -335,7 +366,7 @@ fun LocalPlaylistScreen(
                             )
                         )
                     }
-                    viewModel.viewModelScope.launch(Dispatchers.IO) {
+                    backgroundScope.launch(Dispatchers.IO) {
                         playlistEntity.browseId?.let { YouTube.renamePlaylist(it, name) }
                     }
                 },
@@ -370,7 +401,7 @@ fun LocalPlaylistScreen(
                 TextButton(
                     onClick = {
                         showRemoveDownloadDialog = false
-                        if (!editable) {
+                        if (!editable && !isSmart) {
                             database.transaction {
                                 playlist?.id?.let { clearPlaylist(it) }
                             }
@@ -394,7 +425,7 @@ fun LocalPlaylistScreen(
     var showDeletePlaylistDialog by remember {
         mutableStateOf(false)
     }
-    if (showDeletePlaylistDialog) {
+    if (showDeletePlaylistDialog && !isSmart) {
         DefaultDialog(
             onDismiss = { showDeletePlaylistDialog = false },
             content = {
@@ -421,7 +452,7 @@ fun LocalPlaylistScreen(
                         database.query {
                             playlist?.let { delete(it.playlist) }
                         }
-                        viewModel.viewModelScope.launch(Dispatchers.IO) {
+                        backgroundScope.launch(Dispatchers.IO) {
                             playlist?.playlist?.browseId?.let { YouTube.deletePlaylist(it) }
                         }
                         navController.popBackStack()
@@ -442,7 +473,7 @@ fun LocalPlaylistScreen(
         lazyListState = lazyListState,
         scrollThresholdPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
     ) { from, to ->
-        if (to.index >= headerItems && from.index >= headerItems) {
+        if (!isSmart && to.index >= headerItems && from.index >= headerItems) {
             val currentDragInfo = dragInfo
             dragInfo = if (currentDragInfo == null) {
                 (from.index - headerItems) to (to.index - headerItems)
@@ -455,24 +486,24 @@ fun LocalPlaylistScreen(
     }
 
     LaunchedEffect(reorderableState.isAnyItemDragging) {
-        if (!reorderableState.isAnyItemDragging) {
+        if (!isSmart && !reorderableState.isAnyItemDragging) {
             dragInfo?.let { (start, end) ->
                 val from = songs.getOrNull(start)?.map?.position ?: return@let
                 val to = songs.getOrNull(end)?.map?.position ?: return@let
                 database.transaction {
-                    move(viewModel.playlistId, from, to)
+                    move(playlistId, from, to)
                 }
 
                 // Sync order with YT Music
-                if (viewModel.playlist.value?.playlist?.browseId != null) {
-                    viewModel.viewModelScope.launch(Dispatchers.IO) {
-                        val playlistSongMap = database.playlistSongMaps(viewModel.playlistId, 0)
+                if (playlist?.playlist?.browseId != null) {
+                    backgroundScope.launch(Dispatchers.IO) {
+                        val playlistSongMap = database.playlistSongMaps(playlistId, 0)
                         val successorIndex = if (from > to) to else to + 1
                         val successorSetVideoId = playlistSongMap.getOrNull(successorIndex)?.setVideoId
 
                         playlistSongMap.getOrNull(from)?.setVideoId?.let { setVideoId ->
                             YouTube.moveSongPlaylist(
-                                viewModel.playlist.value?.playlist?.browseId!!,
+                                playlist?.playlist?.browseId!!,
                                 setVideoId,
                                 successorSetVideoId
                             )
@@ -526,10 +557,12 @@ fun LocalPlaylistScreen(
                     LocalPlaylistHeader(
                         playlist = currentPlaylist!!,
                         songs = songs,
-                        onShowEditDialog = { showEditDialog = true },
+                        onShowEditDialog = onEditSmart ?: { showEditDialog = true },
                         onShowRemoveDownloadDialog = { showRemoveDownloadDialog = true },
-                        onshowDeletePlaylistDialog = { showDeletePlaylistDialog = true },
+                        onshowDeletePlaylistDialog = onDeleteSmart ?: { showDeletePlaylistDialog = true },
                         onStartSearch = { isSearching = true },
+                        smartPlaylist = smartPlaylist,
+                        onSyncSmart = onSyncSmart,
                         snackbarHostState = snackbarHostState,
                         modifier = Modifier,
                     )
@@ -593,6 +626,12 @@ fun LocalPlaylistScreen(
                             }
                         }
 
+                        if (isSmart && songs.isEmpty() && !isSearching) {
+                            item(key = "smart_empty") {
+                                EmptyPlaceholder(icon = R.drawable.music_note, text = stringResource(R.string.smart_playlist_no_matches))
+                            }
+                        }
+
                         itemsIndexed(
                             items = if (isSearching) filteredSongs else mutableSongs,
                             key = { _, song -> song.map.id },
@@ -622,7 +661,7 @@ fun LocalPlaylistScreen(
                                 var processedDismiss by remember { mutableStateOf(false) }
                                 LaunchedEffect(dismissBoxState.currentValue) {
                                     val dv = dismissBoxState.currentValue
-                                    if (swipeRemoveEnabled && !processedDismiss && (dv == SwipeToDismissBoxValue.StartToEnd || dv == SwipeToDismissBoxValue.EndToStart)) {
+                                    if (!isSmart && swipeRemoveEnabled && !processedDismiss && (dv == SwipeToDismissBoxValue.StartToEnd || dv == SwipeToDismissBoxValue.EndToStart)) {
                                         processedDismiss = true
                                         deleteFromPlaylist()
                                     }
@@ -651,7 +690,7 @@ fun LocalPlaylistScreen(
                                                     menuState.show {
                                                         SongMenu(
                                                             originalSong = song.song,
-                                                            playlistSong = song,
+                                                            playlistSong = if (isSmart) null else song,
                                                             playlistBrowseId = playlist?.playlist?.browseId,
                                                             navController = navController,
                                                             onDismiss = menuState::dismiss,
@@ -696,7 +735,7 @@ fun LocalPlaylistScreen(
                                     )
                                 }
 
-                                if (locked || inSelectMode || !swipeRemoveEnabled) {
+                                if (isSmart || locked || inSelectMode || !swipeRemoveEnabled) {
                                     Box(modifier = Modifier.animateItem()) { content() }
                                 } else {
                                     SwipeToDismissBox(state = dismissBoxState, backgroundContent = {}, modifier = Modifier.animateItem()) {
@@ -731,7 +770,7 @@ fun LocalPlaylistScreen(
             contentPadding = LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues(),
         ) {
             playlist?.let { playlist ->
-                if (playlist.songCount == 0 && playlist.playlist.remoteSongCount == 0) {
+                if (!isSmart && playlist.songCount == 0 && playlist.playlist.remoteSongCount == 0) {
                     item(key = "empty_placeholder") {
                         EmptyPlaceholder(
                             icon = R.drawable.music_note,
@@ -745,10 +784,12 @@ fun LocalPlaylistScreen(
                             LocalPlaylistHeader(
                                 playlist = playlist,
                                 songs = songs,
-                                onShowEditDialog = { showEditDialog = true },
+                                onShowEditDialog = onEditSmart ?: { showEditDialog = true },
                                 onShowRemoveDownloadDialog = { showRemoveDownloadDialog = true },
-                                onshowDeletePlaylistDialog = { showDeletePlaylistDialog = true },
+                                onshowDeletePlaylistDialog = onDeleteSmart ?: { showDeletePlaylistDialog = true },
                                 onStartSearch = { isSearching = true },
+                                smartPlaylist = smartPlaylist,
+                                onSyncSmart = onSyncSmart,
                                 snackbarHostState = snackbarHostState,
                                 modifier = Modifier.animateItem()
                             )
@@ -809,6 +850,12 @@ fun LocalPlaylistScreen(
                 }
             }
 
+            if (isSmart && songs.isEmpty() && !isSearching) {
+                item(key = "smart_empty") {
+                    EmptyPlaceholder(icon = R.drawable.music_note, text = stringResource(R.string.smart_playlist_no_matches))
+                }
+            }
+
             itemsIndexed(
                 items = if (isSearching) filteredSongs else mutableSongs,
                 key = { _, song -> song.map.id },
@@ -850,7 +897,7 @@ fun LocalPlaylistScreen(
                     var processedDismiss by remember { mutableStateOf(false) }
                     LaunchedEffect(dismissBoxState.currentValue) {
                         val dv = dismissBoxState.currentValue
-                        if (swipeRemoveEnabled && !processedDismiss && (
+                        if (!isSmart && swipeRemoveEnabled && !processedDismiss && (
                                 dv == SwipeToDismissBoxValue.StartToEnd ||
                                 dv == SwipeToDismissBoxValue.EndToStart
                             )
@@ -893,7 +940,7 @@ fun LocalPlaylistScreen(
                                             menuState.show {
                                                 SongMenu(
                                                     originalSong = song.song,
-                                                    playlistSong = song,
+                                                    playlistSong = if (isSmart) null else song,
                                                     playlistBrowseId = playlist?.playlist?.browseId,
                                                     navController = navController,
                                                     onDismiss = menuState::dismiss,
@@ -950,7 +997,7 @@ fun LocalPlaylistScreen(
                         )
                     }
 
-                    if (locked || inSelectMode || !swipeRemoveEnabled) {
+                    if (isSmart || locked || inSelectMode || !swipeRemoveEnabled) {
                         Box(modifier = Modifier.animateItem()) {
                             content()
                         }
@@ -1066,7 +1113,7 @@ fun LocalPlaylistScreen(
                                     songSelection = selection.mapNotNull { mapId ->
                                         songs.find { it.map.id == mapId }?.song
                                     },
-                                    songPosition = selection.mapNotNull { mapId ->
+                                    songPosition = if (isSmart) null else selection.mapNotNull { mapId ->
                                         songs.find { it.map.id == mapId }?.map
                                     },
                                     onDismiss = menuState::dismiss,
@@ -1114,6 +1161,8 @@ fun LocalPlaylistHeader(
     onStartSearch: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier,
+    smartPlaylist: SmartPlaylistDefinition? = null,
+    onSyncSmart: (() -> Unit)? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val context = LocalContext.current
@@ -1133,7 +1182,7 @@ fun LocalPlaylistHeader(
     }
 
     val liked = playlist.playlist.bookmarkedAt != null
-    val editable: Boolean = playlist.playlist.isEditable
+    val editable: Boolean = smartPlaylist == null && playlist.playlist.isEditable
 
     val overrideThumbnail = remember {mutableStateOf<String?>(null)}
     var isCustomThumbnail: Boolean = playlist.thumbnails.firstOrNull()?.let {
@@ -1231,7 +1280,10 @@ fun LocalPlaylistHeader(
     }
 
     LaunchedEffect(songs) {
-        if (songs.isEmpty()) return@LaunchedEffect
+        if (songs.isEmpty()) {
+            downloadState = Download.STATE_STOPPED
+            return@LaunchedEffect
+        }
         downloadUtil.downloads.collect { downloads ->
             downloadState =
                 if (songs.all { downloads[it.song.id]?.state == Download.STATE_COMPLETED }) {
@@ -1458,6 +1510,17 @@ fun LocalPlaylistHeader(
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
         )
 
+        if (smartPlaylist != null) {
+            Text(
+                text = stringResource(if (smartPlaylist.aiPrompt != null) R.string.ai_playlist_label else R.string.smart_playlist_label) + " • " +
+                    stringResource(if (smartPlaylist.rankedSongIds != null) R.string.ai_playlist_saved_selection else R.string.smart_playlist_auto_updates),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+            )
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
 
         // Action Buttons Row
@@ -1470,6 +1533,7 @@ fun LocalPlaylistHeader(
         ) {
             // Play Button
             Button(
+                enabled = songs.isNotEmpty(),
                 onClick = {
                     playerConnection.playQueue(
                         ListQueue(
@@ -1502,6 +1566,7 @@ fun LocalPlaylistHeader(
 
             // Shuffle Button
             FilledTonalButton(
+                enabled = songs.isNotEmpty(),
                 onClick = {
                     playerConnection.playQueue(
                         ListQueue(
@@ -1542,7 +1607,9 @@ fun LocalPlaylistHeader(
                             context = context,
                             downloadState = downloadState,
                             onEdit = onShowEditDialog,
-                            onSync = {
+                            smartPlaylist = smartPlaylist,
+                            canSyncSmart = onSyncSmart != null,
+                            onSync = onSyncSmart ?: {
                                 scope.launch(Dispatchers.IO) {
                                     val playlistPage = YouTube.playlist(playlist.playlist.browseId!!)
                                         .completed()

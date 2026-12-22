@@ -3,6 +3,8 @@ package com.music.vivi.utils
 import androidx.media3.exoplayer.offline.Download
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.Song
+import com.music.vivi.db.entities.Playlist
+import com.music.vivi.db.entities.PlaylistEntity
 import com.music.vivi.extensions.filterExplicit
 import com.music.vivi.extensions.filterVideoSongs
 import com.music.vivi.models.SmartPlaylistDefinition
@@ -42,3 +44,15 @@ internal fun smartPlaylistSongs(
     val songsById = eligible.associateBy { it.id }
     definition.selectIds(tracks, now).mapNotNull(songsById::get)
 }.flowOn(Dispatchers.Default)
+
+internal fun SmartPlaylistDefinition.asPlaylist(songs: List<Song>): Playlist = Playlist(
+    playlist = PlaylistEntity(
+        id = id,
+        name = name,
+        createdAt = null,
+        lastUpdateTime = null,
+        isEditable = false,
+    ),
+    songCount = songs.size,
+    songThumbnails = songs.take(4).map { it.thumbnailUrl },
+)

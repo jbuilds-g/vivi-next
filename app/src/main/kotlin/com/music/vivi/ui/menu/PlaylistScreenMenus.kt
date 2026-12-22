@@ -40,6 +40,7 @@ import com.music.vivi.utils.getExportFileUri
 import com.music.vivi.utils.saveToPublicDocuments
 import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.R
+import com.music.vivi.models.SmartPlaylistDefinition
 import com.music.vivi.db.entities.Playlist
 import com.music.vivi.db.entities.PlaylistSong
 import com.music.vivi.db.entities.PlaylistSongMap
@@ -62,7 +63,9 @@ fun LocalPlaylistMenu(
     onDelete: () -> Unit,
     onDownload: () -> Unit,
     onQueue: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    smartPlaylist: SmartPlaylistDefinition? = null,
+    canSyncSmart: Boolean = false,
 ) {
     val listenTogetherManager = LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
@@ -120,7 +123,11 @@ fun LocalPlaylistMenu(
         add(
             Material3MenuItemData(
                 title = { Text(stringResource(R.string.edit)) },
-                description = { Text(stringResource(R.string.edit_playlist)) },
+                description = { Text(stringResource(when {
+                    smartPlaylist == null -> R.string.edit_playlist
+                    smartPlaylist.aiPrompt != null -> R.string.ai_playlist_regenerate_edit
+                    else -> R.string.smart_playlist_edit
+                })) },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.edit),
@@ -135,11 +142,11 @@ fun LocalPlaylistMenu(
         )
 
         // Show sync button only for YouTube playlists
-        if (isYouTubePlaylist) {
+        if (isYouTubePlaylist || canSyncSmart) {
             add(
                 Material3MenuItemData(
-                    title = { Text(stringResource(R.string.action_sync)) },
-                    description = { Text(stringResource(R.string.sync_playlist_desc)) },
+                    title = { Text(stringResource(if (smartPlaylist == null) R.string.action_sync else R.string.ai_playlist_sync_title)) },
+                    description = { Text(stringResource(if (smartPlaylist == null) R.string.sync_playlist_desc else R.string.ai_playlist_sync_description)) },
                     icon = {
                         Icon(
                             painter = painterResource(R.drawable.sync),
@@ -154,7 +161,7 @@ fun LocalPlaylistMenu(
             )
         }
 
-        if (!isGuest) {
+        if (!isGuest && songs.isNotEmpty()) {
             add(
                 Material3MenuItemData(
                     title = { Text(stringResource(R.string.add_to_queue)) },
@@ -173,7 +180,7 @@ fun LocalPlaylistMenu(
             )
         }
 
-        add(downloadMenuItem)
+        if (songs.isNotEmpty()) add(downloadMenuItem)
 
         add(
             Material3MenuItemData(
@@ -186,8 +193,9 @@ fun LocalPlaylistMenu(
                     )
                 },
                 onClick = {
-                    val shareText = if (isYouTubePlaylist) {
-                        "https://music.youtube.com/playlist?list=${playlist.playlist.browseId}"
+                    val shareId = smartPlaylist?.remotePlaylistId ?: playlist.playlist.browseId
+                    val shareText = if (shareId != null) {
+                        "https://music.youtube.com/playlist?list=$shareId"
                     } else {
                         songs.joinToString("\n") { it.song.song.title }
                     }

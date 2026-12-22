@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -22,27 +21,27 @@ import androidx.navigation.NavController
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalDownloadUtil
 import com.music.vivi.LocalPlayerAwareWindowInsets
-import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.constants.SmartPlaylistsKey
 import com.music.vivi.db.entities.Song
-import com.music.vivi.extensions.toMediaItem
+import com.music.vivi.db.entities.PlaylistSong
+import com.music.vivi.db.entities.PlaylistSongMap
+import com.music.vivi.constants.PlaylistSongSortType
+import com.music.vivi.constants.PlaylistSongSortTypeKey
+import com.music.vivi.constants.PlaylistSongSortDescendingKey
+import com.music.vivi.utils.rememberEnumPreference
+import com.music.vivi.viewmodels.sortPlaylistSongs
 import com.music.vivi.models.*
-import com.music.vivi.playback.queues.ListQueue
-import com.music.vivi.playback.queues.shuffledForPlayback
-import com.music.vivi.ui.component.LocalMenuState
-import com.music.vivi.ui.component.SongListItem
-import com.music.vivi.ui.menu.SongMenu
 import com.music.vivi.ui.component.snackbar.SnackbarManager
 import kotlinx.coroutines.CancellationException
 import com.music.vivi.utils.SmartPlaylistSync
 import com.music.vivi.utils.smartPlaylistSongs
+import com.music.vivi.utils.asPlaylist
 import com.music.vivi.constants.InnerTubeCookieKey
 import com.music.vivi.constants.YtmSyncKey
 import com.music.vivi.utils.SmartPlaylistStore
-import com.music.vivi.utils.listItemShape
 import com.music.vivi.utils.rememberPreference
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -154,7 +153,15 @@ fun SmartPlaylistsScreen(
             }
         }
     } else if (selected != null) {
-        SmartPlaylistSongs(navController, selected)
+        SmartPlaylistSongs(
+            navController, scrollBehavior, selected,
+            onEdit = {
+                if (selected.aiPrompt != null) navController.navigate("smart_ai_playlist?playlistId=${selected.id}")
+                else editing = true
+            },
+            onDelete = { deleting = true },
+        )
+        return
     } else {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.smart_playlist_not_found))
@@ -168,25 +175,18 @@ fun SmartPlaylistsScreen(
                 Icon(painterResource(R.drawable.arrow_back), contentDescription = stringResource(R.string.music_navigate_back))
             }
         },
-        actions = {
-            if (selected != null) {
-                IconButton(onClick = {
-                    if (selected.aiPrompt != null) navController.navigate("smart_ai_playlist?playlistId=${selected.id}")
-                    else editing = true
-                }) {
-                    Icon(painterResource(R.drawable.edit), contentDescription = stringResource(R.string.smart_playlist_edit))
-                }
-                IconButton(onClick = { deleting = true }) {
-                    Icon(painterResource(R.drawable.delete), contentDescription = stringResource(R.string.smart_playlist_delete))
-                }
-            }
-        },
         scrollBehavior = scrollBehavior,
     )
 }
 
 @Composable
-private fun SmartPlaylistSongs(navController: NavController, definition: SmartPlaylistDefinition) {
+private fun SmartPlaylistSongs(
+    navController: NavController,
+    scrollBehavior: TopAppBarScrollBehavior,
+    definition: SmartPlaylistDefinition,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cookie by rememberPreference(InnerTubeCookieKey, "")
@@ -195,10 +195,6 @@ private fun SmartPlaylistSongs(navController: NavController, definition: SmartPl
     var confirmSync by remember { mutableStateOf(false) }
     val database = LocalDatabase.current
     val downloads = LocalDownloadUtil.current.downloads
-    val connection = LocalPlayerConnection.current ?: return
-    val menu = LocalMenuState.current
-    val current by connection.mediaMetadata.collectAsState()
-    val playing by connection.isEffectivelyPlaying.collectAsState()
     val hideExplicit by rememberPreference(HideExplicitKey, false)
     val hideVideo by rememberPreference(HideVideoSongsKey, false)
     val matches by remember(database, downloads, definition, hideExplicit, hideVideo) {
@@ -214,6 +210,7 @@ private fun SmartPlaylistSongs(navController: NavController, definition: SmartPl
                 Button(onClick = {
                     confirmSync = false
                     syncing = true
+                    SnackbarManager.show(R.string.ai_playlist_syncing)
                     scope.launch {
                         try {
                             val count = SmartPlaylistSync.sync(context, definition.id, matches)
@@ -234,67 +231,41 @@ private fun SmartPlaylistSongs(navController: NavController, definition: SmartPl
         )
     }
 
-    LazyColumn(contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()) {
-        item {
-            Text(stringResource(if (definition.rankedSongIds != null) R.string.ai_playlist_saved_selection else R.string.smart_playlist_auto_updates), modifier = Modifier.padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    enabled = matches.isNotEmpty(),
-                    onClick = { connection.playQueue(ListQueue(definition.name, matches.map { it.toMediaItem() })) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Icon(painterResource(R.drawable.play), contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.smart_playlist_play))
-                }
-                FilledTonalButton(
-                    enabled = matches.isNotEmpty(),
-                    onClick = { connection.playQueue(ListQueue(definition.name, matches.shuffledForPlayback().map { it.toMediaItem() })) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Icon(painterResource(R.drawable.shuffle), contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.smart_playlist_shuffle))
-                }
-            }
-        }
-        item {
-            if (cookie.isNotBlank() && syncEnabled) {
-                OutlinedButton(
-                    onClick = { confirmSync = true },
-                    enabled = !syncing && matches.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    if (syncing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(painterResource(R.drawable.cloud_sync), contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(if (definition.remotePlaylistId == null) R.string.ai_playlist_sync_title else R.string.ai_playlist_sync_now))
-                }
-            }
-        }
-        if (matches.isEmpty()) item {
-            Text(stringResource(R.string.smart_playlist_no_matches), modifier = Modifier.padding(16.dp))
-        }
-        itemsIndexed(matches, key = { _, song -> song.id }) { index, song ->
-            SongListItem(
+    val (sortType, _) = rememberEnumPreference(PlaylistSongSortTypeKey, PlaylistSongSortType.CUSTOM)
+    val (sortDescending, _) = rememberPreference(PlaylistSongSortDescendingKey, true)
+    // Keep selection keys stable as rules add or remove tracks without persisting synthetic rows.
+    val rowIds = remember(definition.id) { mutableMapOf<String, Int>() }
+    val rows = remember(matches, definition.id) {
+        matches.mapIndexed { index, song ->
+            PlaylistSong(
+                map = PlaylistSongMap(
+                    id = rowIds.getOrPut(song.id) { rowIds.size + 1 },
+                    playlistId = definition.id,
+                    songId = song.id,
+                    position = index,
+                ),
                 song = song,
-                isActive = current?.id == song.id,
-                isPlaying = playing,
-                showInLibraryIcon = true,
-                shape = listItemShape(index, matches.size),
-                trailingContent = {
-                    IconButton(onClick = {
-                        menu.show { SongMenu(originalSong = song, navController = navController, onDismiss = menu::dismiss) }
-                    }) { Icon(painterResource(R.drawable.more_vert), contentDescription = stringResource(R.string.smart_playlist_song_options)) }
-                },
-                modifier = Modifier.fillMaxWidth().clickable {
-                    if (current?.id == song.id) connection.togglePlayPause()
-                    else connection.playQueue(ListQueue(definition.name, matches.map { it.toMediaItem() }, index))
-                }
             )
         }
     }
+    val sortedRows = remember(rows, sortType, sortDescending) {
+        sortPlaylistSongs(rows, sortType, sortDescending)
+    }
+    val playlist = remember(definition, matches) { definition.asPlaylist(matches) }
+    PlaylistContent(
+        navController = navController,
+        scrollBehavior = scrollBehavior,
+        playlist = playlist,
+        songs = sortedRows,
+        playlistId = definition.id,
+        backgroundScope = scope,
+        smartPlaylist = definition,
+        onEditSmart = onEdit,
+        onDeleteSmart = onDelete,
+        onSyncSmart = if (cookie.isNotBlank() && syncEnabled && !syncing && matches.isNotEmpty()) {
+            { confirmSync = true }
+        } else null,
+    )
 }
 
 @Composable

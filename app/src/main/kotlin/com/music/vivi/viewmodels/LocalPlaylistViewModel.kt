@@ -74,31 +74,7 @@ constructor(
                 songs
             }
             Timber.tag("PlaylistAdd").d("LocalPlaylistViewModel: playlistSongs emitted ${songs.size} songs (after filter: ${filteredSongs.size}) for playlistId=$playlistId")
-            when (sortType) {
-                PlaylistSongSortType.CUSTOM -> filteredSongs
-                PlaylistSongSortType.CREATE_DATE -> filteredSongs.sortedBy { it.map.id }
-                PlaylistSongSortType.NAME -> {
-                    val collator = Collator.getInstance(Locale.getDefault())
-                    collator.strength = Collator.PRIMARY
-                    filteredSongs.sortedWith(compareBy(collator) { it.song.song.title })
-                }
-                PlaylistSongSortType.ARTIST -> {
-                    val collator = Collator.getInstance(Locale.getDefault())
-                    collator.strength = Collator.PRIMARY
-                    filteredSongs
-                        .sortedWith(compareBy(collator) { song -> song.song.artists.joinToString("") { it.name } })
-                        .groupBy { it.song.album?.title }
-                        .flatMap { (_, songsByAlbum) ->
-                            songsByAlbum.sortedBy {
-                                it.song.artists.joinToString(
-                                    ""
-                                ) { it.name }
-                            }
-                        }
-                }
-
-                PlaylistSongSortType.PLAY_TIME -> filteredSongs.sortedBy { it.song.song.totalPlayTime }
-            }.reversed(sortDescending && sortType != PlaylistSongSortType.CUSTOM)
+            sortPlaylistSongs(filteredSongs, sortType, sortDescending)
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     init {
@@ -123,3 +99,33 @@ constructor(
         }
     }
 }
+
+internal fun sortPlaylistSongs(
+    songs: List<PlaylistSong>,
+    sortType: PlaylistSongSortType,
+    sortDescending: Boolean,
+): List<PlaylistSong> = when (sortType) {
+    PlaylistSongSortType.CUSTOM -> songs
+    PlaylistSongSortType.CREATE_DATE -> songs.sortedBy { it.map.id }
+    PlaylistSongSortType.NAME -> {
+        val collator = Collator.getInstance(Locale.getDefault())
+        collator.strength = Collator.PRIMARY
+        songs.sortedWith(compareBy(collator) { it.song.song.title })
+    }
+    PlaylistSongSortType.ARTIST -> {
+        val collator = Collator.getInstance(Locale.getDefault())
+        collator.strength = Collator.PRIMARY
+        songs
+            .sortedWith(compareBy(collator) { song -> song.song.artists.joinToString("") { it.name } })
+            .groupBy { it.song.album?.title }
+            .flatMap { (_, songsByAlbum) ->
+                songsByAlbum.sortedBy {
+                    it.song.artists.joinToString(
+                        ""
+                    ) { it.name }
+                }
+            }
+    }
+
+    PlaylistSongSortType.PLAY_TIME -> songs.sortedBy { it.song.song.totalPlayTime }
+}.reversed(sortDescending && sortType != PlaylistSongSortType.CUSTOM)

@@ -1,6 +1,9 @@
 package com.music.vivi.models
 
 import org.junit.Assert.*
+import com.music.vivi.db.entities.Song
+import com.music.vivi.db.entities.SongEntity
+import com.music.vivi.utils.asPlaylist
 import org.junit.Test
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -96,5 +99,20 @@ class SmartPlaylistTest {
     @Test(expected = IllegalArgumentException::class)
     fun aiPlanRejectsInvalidCount() {
         parseAiPlaylistPlan("""{"name":"Invalid","limit":1001}""").definition("Too many")
+    }
+
+    @Test fun smartPlaylistPresentationUsesRealArtworkWithoutDatabaseMembership() {
+        val definition = SmartPlaylistDefinition("smart", "Favorites", remotePlaylistId = "PL_remote")
+        val songs = (1..5).map { i ->
+            Song(SongEntity("song$i", "Song $i", thumbnailUrl = "cover$i"), emptyList())
+        }
+        val playlist = definition.asPlaylist(songs)
+        assertEquals("smart", playlist.id)
+        assertEquals("Favorites", playlist.title)
+        assertEquals(5, playlist.songCount)
+        assertEquals(listOf("cover1", "cover2", "cover3", "cover4"), playlist.thumbnails)
+        assertFalse(playlist.playlist.isEditable)
+        assertNull(playlist.playlist.browseId)
+        assertTrue(definition.asPlaylist(emptyList()).thumbnails.isEmpty())
     }
 }
