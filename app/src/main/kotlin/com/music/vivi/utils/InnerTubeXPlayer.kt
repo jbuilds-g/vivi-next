@@ -394,6 +394,10 @@ object InnerTubeXPlayer {
         streamClientFailures.clear()
     }
 
+    fun clearStreamClientFailures(videoId: String) {
+        streamClientFailures.remove(videoId)
+    }
+
     suspend fun refreshAfterStreamRejection(): Boolean =
         bundle().cipherService.refreshAfterStreamRejection()
 

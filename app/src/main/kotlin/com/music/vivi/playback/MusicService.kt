@@ -601,7 +601,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
     // Enhanced error tracking for strict retry management
     private var currentMediaIdRetryCount = mutableMapOf<String, Int>()
-    private val MAX_RETRY_PER_SONG = 5
+    private val MAX_RETRY_PER_SONG = 3
     private val RETRY_DELAY_MS = 1000L
 
     // Track failed songs to prevent infinite retry loops
@@ -3851,6 +3851,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 current.currentPosition
             } else 0L
         resetRetryCount(item.mediaId)
+        InnerTubeXPlayer.clearStreamClientFailures(item.mediaId)
 
         retryJob?.cancel()
         retryJob = scope.launch {
