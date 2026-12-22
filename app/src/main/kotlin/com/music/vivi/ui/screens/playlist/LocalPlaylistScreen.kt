@@ -1633,6 +1633,7 @@ fun LocalPlaylistHeader(
                                 scope.launch(Dispatchers.Main) {
                                     snackbarHostState.showSnackbar(context.getString(R.string.playlist_synced))
                                 }
+                                Unit
                             },
                             onDelete = onshowDeletePlaylistDialog,
                             onDownload = {
