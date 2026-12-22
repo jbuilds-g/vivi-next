@@ -71,7 +71,7 @@ object InnerTubeXPlayer {
         val failedAtMs: Long,
     )
 
-    @Volatile var disabledStreamClients: Set<String> = emptySet()
+    @Volatile var disabledStreamClients: Set<String> = setOf("WEB_CREATOR")
 
     @Volatile private var lastKnownCookie: String? = null
 
@@ -369,11 +369,6 @@ object InnerTubeXPlayer {
                         if (!isReload) throw error
                         Timber.tag(TAG)
                             .w("Reload error during extraction for $videoId; refreshing config and retrying")
-                        clearStreamClientFailures(videoId)
-                        if (youtube.cookie.isNullOrBlank()) {
-                            BotDetectionMitigator.rotateGuestSession()
-                            innerTubeX.visitorData = youtube.visitorData
-                        }
                         refreshAfterStreamRejection()
                         requireNotNull(
                             bundle()
@@ -381,7 +376,7 @@ object InnerTubeXPlayer {
                                 .extract(
                                     videoId = videoId,
                                     hints = standardHints,
-                                    excludedClients = disabledStreamClients + "WEB_REMIX",
+                                    excludedClients = standardExcludedClients,
                                     audioQuality = requestedQuality,
                                     clientPlaybackNonce = generateClientPlaybackNonce(),
                                 ),
