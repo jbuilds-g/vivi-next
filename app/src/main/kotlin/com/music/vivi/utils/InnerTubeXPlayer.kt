@@ -347,19 +347,47 @@ object InnerTubeXPlayer {
                         )
                 val standardExcludedClients =
                     failedStreamClients(videoId) + disabledStreamClients + "WEB_REMIX"
+                val requestedQuality = audioQuality.toInnerTubeX(connectivityManager)
                 stream =
-                    requireNotNull(
-                        bundle()
-                            .extractor
-                            .extract(
-                                videoId = videoId,
-                                hints = standardHints,
-                                excludedClients = standardExcludedClients,
-                                audioQuality = audioQuality.toInnerTubeX(connectivityManager),
-                                clientPlaybackNonce = generateClientPlaybackNonce(),
-                            ),
-                    ) {
-                        "InnerTubeX returned no playable stream"
+                    try {
+                        requireNotNull(
+                            bundle()
+                                .extractor
+                                .extract(
+                                    videoId = videoId,
+                                    hints = standardHints,
+                                    excludedClients = standardExcludedClients,
+                                    audioQuality = requestedQuality,
+                                    clientPlaybackNonce = generateClientPlaybackNonce(),
+                                ),
+                        ) {
+                            "InnerTubeX returned no playable stream"
+                        }
+                    } catch (error: StreamResolveException) {
+                        val isReload =
+                            error.message?.contains("page needs to be reloaded", ignoreCase = true) == true
+                        if (!isReload) throw error
+                        Timber.tag(TAG)
+                            .w("Reload error during extraction for $videoId; refreshing config and retrying")
+                        clearStreamClientFailures(videoId)
+                        if (youtube.cookie.isNullOrBlank()) {
+                            BotDetectionMitigator.rotateGuestSession()
+                            innerTubeX.visitorData = youtube.visitorData
+                        }
+                        refreshAfterStreamRejection()
+                        requireNotNull(
+                            bundle()
+                                .extractor
+                                .extract(
+                                    videoId = videoId,
+                                    hints = standardHints,
+                                    excludedClients = disabledStreamClients + "WEB_REMIX",
+                                    audioQuality = requestedQuality,
+                                    clientPlaybackNonce = generateClientPlaybackNonce(),
+                                ),
+                        ) {
+                            "InnerTubeX returned no playable stream"
+                        }
                     }
             }
 
