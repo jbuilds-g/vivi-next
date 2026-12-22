@@ -194,6 +194,7 @@ Menu locations may vary by Android Auto version.
 
 ## Support & contributing
 
+- [Development roadmap](future_implementation_plan.md): see what we're working on and what's planned.
 - [Report bugs](https://github.com/jbuilds-g/vivi-next/issues) and [share ideas](https://github.com/jbuilds-g/vivi-next/discussions).
 - Contributions are welcome. Please read the [project guidelines](rules.md) and [contributor instructions](AGENTS.md) before opening a pull request.
 
