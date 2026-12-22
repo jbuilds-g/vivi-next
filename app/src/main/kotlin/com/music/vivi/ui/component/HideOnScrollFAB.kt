@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.annotation.DrawableRes
@@ -49,26 +45,30 @@ fun BoxScope.HideOnScrollFAB(
 ) {
     val scrollingUp = lazyListState.isScrollingUp()
     AnimatedVisibility(
-        visible = visible && (onClick != null || onRecognitionClick != null) &&
-            (!lazyListState.isScrollInProgress || scrollingUp),
-        enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
-            fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-        exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
-            fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        visible =
+            visible &&
+                (onClick != null || onRecognitionClick != null) &&
+                (!lazyListState.isScrollInProgress || scrollingUp),
+        enter =
+            slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+                fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit =
+            slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) {
+                it
+            } + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         modifier =
-        Modifier
-            .align(Alignment.BottomEnd)
-            // Use .padding(...asPaddingValues()) instead of .windowInsetsPadding so Scaffold's
-            // consumed systemBars bottom inset is not subtracted above MiniPlayer.
-            .padding(
-                LocalPlayerAwareWindowInsets.current
-                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                    .asPaddingValues(),
-            ),
+            Modifier.align(Alignment.BottomEnd)
+                // Use .padding(...asPaddingValues()) instead of .windowInsetsPadding so Scaffold's
+                // consumed systemBars bottom inset is not subtracted above MiniPlayer.
+                .padding(
+                    LocalPlayerAwareWindowInsets.current
+                        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        .asPaddingValues(),
+                ),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(16.dp),
         ) {
             if (onRecognitionClick != null && onClick != null) {
                 SmallFloatingActionButton(
@@ -79,7 +79,7 @@ fun BoxScope.HideOnScrollFAB(
                     Icon(
                         painter = painterResource(R.drawable.music_recognize),
                         contentDescription = stringResource(R.string.recognize_music),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -88,12 +88,16 @@ fun BoxScope.HideOnScrollFAB(
             if (primaryAction != null) {
                 FloatingActionButton(onClick = primaryAction) {
                     Icon(
-                        painter = painterResource(if (onClick == null) R.drawable.music_recognize else icon),
-                        contentDescription = when {
-                            onClick == null -> stringResource(R.string.recognize_music)
-                            icon == R.drawable.shuffle -> stringResource(R.string.shuffle)
-                            else -> null
-                        },
+                        painter =
+                            painterResource(
+                                if (onClick == null) R.drawable.music_recognize else icon,
+                            ),
+                        contentDescription =
+                            when {
+                                onClick == null -> stringResource(R.string.recognize_music)
+                                icon == R.drawable.shuffle -> stringResource(R.string.shuffle)
+                                else -> null
+                            },
                     )
                 }
             }
@@ -112,34 +116,36 @@ fun BoxScope.HideOnScrollFAB(
 ) {
     AnimatedVisibility(
         visible = visible && lazyListState.isScrollingUp(),
-        enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
-            fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-        exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
-            fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        enter =
+            slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+                fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit =
+            slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) {
+                it
+            } + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         modifier =
-        Modifier
-            .align(Alignment.BottomEnd)
-            .padding(
-                LocalPlayerAwareWindowInsets.current
-                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                    .asPaddingValues(),
-            ),
+            Modifier.align(Alignment.BottomEnd)
+                .padding(
+                    LocalPlayerAwareWindowInsets.current
+                        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        .asPaddingValues(),
+                ),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(16.dp),
         ) {
             if (onRecognitionClick != null) {
                 SmallFloatingActionButton(
                     onClick = onRecognitionClick,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.music_recognize),
                         contentDescription = stringResource(R.string.recognize_music),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -167,34 +173,36 @@ fun BoxScope.HideOnScrollFAB(
 ) {
     AnimatedVisibility(
         visible = visible && scrollState.isScrollingUp(),
-        enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
-            fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-        exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
-            fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        enter =
+            slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+                fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit =
+            slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) {
+                it
+            } + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         modifier =
-        Modifier
-            .align(Alignment.BottomEnd)
-            .padding(
-                LocalPlayerAwareWindowInsets.current
-                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                    .asPaddingValues(),
-            ),
+            Modifier.align(Alignment.BottomEnd)
+                .padding(
+                    LocalPlayerAwareWindowInsets.current
+                        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        .asPaddingValues(),
+                ),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(16.dp),
         ) {
             if (onRecognitionClick != null) {
                 SmallFloatingActionButton(
                     onClick = onRecognitionClick,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.music_recognize),
                         contentDescription = stringResource(R.string.recognize_music),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))

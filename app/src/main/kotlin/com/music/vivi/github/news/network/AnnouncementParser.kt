@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.github.news.network
 
 import com.music.vivi.github.news.models.Announcement
@@ -25,9 +22,12 @@ object AnnouncementParser {
                     val colonIdx = line.indexOf(':')
                     if (colonIdx != -1) {
                         val key = line.substring(0, colonIdx).trim()
-                        val value = line.substring(colonIdx + 1).trim()
-                            .removeSurrounding("\"")
-                            .removeSurrounding("'")
+                        val value =
+                            line
+                                .substring(colonIdx + 1)
+                                .trim()
+                                .removeSurrounding("\"")
+                                .removeSurrounding("'")
                         if (key.isNotEmpty()) {
                             frontmatterMap[key] = value
                         }
@@ -47,13 +47,24 @@ object AnnouncementParser {
         val date = frontmatterMap["date"]?.takeIf { it != "null" && it.isNotBlank() }
         val timestamp = frontmatterMap["timestamp"]?.takeIf { it != "null" && it.isNotBlank() }
         val expires = frontmatterMap["expires"]?.takeIf { it != "null" && it.isNotBlank() }
-        val imageUrl = (frontmatterMap["image"] ?: frontmatterMap["imageUrl"])?.takeIf { it != "null" && it.isNotBlank() }
-        val videoUrl = (frontmatterMap["video"] ?: frontmatterMap["videoUrl"])?.takeIf { it != "null" && it.isNotBlank() }
-        val previewMedia = (frontmatterMap["previewMedia"] ?: frontmatterMap["cardMedia"])?.takeIf { it != "null" && it.isNotBlank() }
+        val imageUrl =
+            (frontmatterMap["image"] ?: frontmatterMap["imageUrl"])?.takeIf {
+                it != "null" && it.isNotBlank()
+            }
+        val videoUrl =
+            (frontmatterMap["video"] ?: frontmatterMap["videoUrl"])?.takeIf {
+                it != "null" && it.isNotBlank()
+            }
+        val previewMedia =
+            (frontmatterMap["previewMedia"] ?: frontmatterMap["cardMedia"])?.takeIf {
+                it != "null" && it.isNotBlank()
+            }
         val actionLabel = frontmatterMap["actionLabel"]?.takeIf { it != "null" && it.isNotBlank() }
         val actionUrl = frontmatterMap["actionUrl"]?.takeIf { it != "null" && it.isNotBlank() }
-        val secondaryActionLabel = frontmatterMap["secondaryActionLabel"]?.takeIf { it != "null" && it.isNotBlank() }
-        val secondaryActionUrl = frontmatterMap["secondaryActionUrl"]?.takeIf { it != "null" && it.isNotBlank() }
+        val secondaryActionLabel =
+            frontmatterMap["secondaryActionLabel"]?.takeIf { it != "null" && it.isNotBlank() }
+        val secondaryActionUrl =
+            frontmatterMap["secondaryActionUrl"]?.takeIf { it != "null" && it.isNotBlank() }
         val isDismissible = frontmatterMap["dismissible"]?.toBooleanStrictOrNull() ?: true
         val isActive = frontmatterMap["active"]?.toBooleanStrictOrNull() ?: true
 

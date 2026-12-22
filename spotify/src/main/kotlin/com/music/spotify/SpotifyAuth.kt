@@ -1,19 +1,16 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.spotify
 
 import com.music.spotify.models.SpotifyInternalToken
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.net.HttpURLConnection
 import java.net.URL
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.math.floor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 object SpotifyAuth {
     private const val TOKEN_URL = "https://open.spotify.com/api/token"
@@ -23,47 +20,45 @@ object SpotifyAuth {
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-    const val LOGIN_URL = "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+    const val LOGIN_URL =
+        "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
 
     private val json = Json {
         isLenient = true
         ignoreUnknownKeys = true
     }
 
-    @Serializable
-    private data class Nuance(val s: String, val v: Int)
+    @Serializable private data class Nuance(val s: String, val v: Int)
 
     // Known working fallback nuance secret so token generation doesn't block on GitHub
-    private val DEFAULT_NUANCE = Nuance(
-        s = "GM3TMMJTGYZTQNZVGM4DINJZHA4TGOBYGMZTCMRTGEYDSMJRHE4TEOBUG4YTCMRUGQ4DQOJUGQYTAMRRGA2TCMJSHE3TCMBY",
-        v = 61
-    )
+    private val DEFAULT_NUANCE =
+        Nuance(
+            s =
+                "GM3TMMJTGYZTQNZVGM4DINJZHA4TGOBYGMZTCMRTGEYDSMJRHE4TEOBUG4YTCMRUGQ4DQOJUGQYTAMRRGA2TCMJSHE3TCMBY",
+            v = 61,
+        )
 
-    @Volatile
-    private var cachedNuance: Nuance = DEFAULT_NUANCE
+    @Volatile private var cachedNuance: Nuance = DEFAULT_NUANCE
 
-    @Volatile
-    private var serverTimeOffsetSec: Long? = null
+    @Volatile private var serverTimeOffsetSec: Long? = null
 
-    @Serializable
-    private data class GistFile(val content: String)
+    @Serializable private data class GistFile(val content: String)
 
-    @Serializable
-    private data class GistFiles(val files: Map<String, GistFile>)
+    @Serializable private data class GistFiles(val files: Map<String, GistFile>)
 
-    @Serializable
-    private data class ServerTimeResponse(val serverTime: Long)
+    @Serializable private data class ServerTimeResponse(val serverTime: Long)
 
     suspend fun fetchAccessToken(
         spDc: String,
         spKey: String = "",
         forceRefreshNuance: Boolean = false,
     ): Result<SpotifyInternalToken> = runCatching {
-        val nuance = if (forceRefreshNuance) {
-            refreshNuance()
-        } else {
-            cachedNuance
-        }
+        val nuance =
+            if (forceRefreshNuance) {
+                refreshNuance()
+            } else {
+                cachedNuance
+            }
         val serverTimeSec = fetchServerTime()
         val totp = generateTotp(nuance.s, serverTimeSec)
 
@@ -83,9 +78,10 @@ object SpotifyAuth {
             }
         }
 
-        val body = withContext(Dispatchers.IO) {
-            httpGet(tokenUrl, mapOf("Cookie" to cookieHeader))
-        }
+        val body =
+            withContext(Dispatchers.IO) {
+                httpGet(tokenUrl, mapOf("Cookie" to cookieHeader))
+            }
 
         val token = json.decodeFromString<SpotifyInternalToken>(body)
 
@@ -102,36 +98,40 @@ object SpotifyAuth {
         token
     }
 
-    private suspend fun refreshNuance(): Nuance = withContext(Dispatchers.IO) {
-        try {
-            val body = httpGet(NUANCE_GIST_URL, emptyMap())
-            val gist = json.decodeFromString<GistFiles>(body)
-            val nuancesJson = gist.files.values.firstOrNull()?.content
-                ?: throw Spotify.SpotifyException(500, "Gist has no files")
-            val nuances = json.decodeFromString<List<Nuance>>(nuancesJson)
-            val latest = nuances.maxByOrNull { it.v } ?: DEFAULT_NUANCE
-            cachedNuance = latest
-            latest
-        } catch (e: Exception) {
-            cachedNuance
+    private suspend fun refreshNuance(): Nuance =
+        withContext(Dispatchers.IO) {
+            try {
+                val body = httpGet(NUANCE_GIST_URL, emptyMap())
+                val gist = json.decodeFromString<GistFiles>(body)
+                val nuancesJson =
+                    gist.files.values.firstOrNull()?.content
+                        ?: throw Spotify.SpotifyException(500, "Gist has no files")
+                val nuances = json.decodeFromString<List<Nuance>>(nuancesJson)
+                val latest = nuances.maxByOrNull { it.v } ?: DEFAULT_NUANCE
+                cachedNuance = latest
+                latest
+            } catch (e: Exception) {
+                cachedNuance
+            }
         }
-    }
 
-    private suspend fun fetchServerTime(): Long = withContext(Dispatchers.IO) {
-        val now = System.currentTimeMillis() / 1000
-        serverTimeOffsetSec?.let { offset ->
-            return@withContext now + offset
+    private suspend fun fetchServerTime(): Long =
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis() / 1000
+            serverTimeOffsetSec?.let { offset ->
+                return@withContext now + offset
+            }
+            val serverTime =
+                try {
+                    val body = httpGet(SERVER_TIME_URL, emptyMap())
+                    val response = json.decodeFromString<ServerTimeResponse>(body)
+                    response.serverTime
+                } catch (e: Exception) {
+                    now
+                }
+            serverTimeOffsetSec = serverTime - now
+            serverTime
         }
-        val serverTime = try {
-            val body = httpGet(SERVER_TIME_URL, emptyMap())
-            val response = json.decodeFromString<ServerTimeResponse>(body)
-            response.serverTime
-        } catch (e: Exception) {
-            now
-        }
-        serverTimeOffsetSec = serverTime - now
-        serverTime
-    }
 
     private fun generateTotp(secret: String, serverTimeSec: Long): String {
         val key = base32Decode(secret)
@@ -150,10 +150,11 @@ object SpotifyAuth {
         val hash = mac.doFinal(timeBytes)
 
         val offset = hash[hash.size - 1].toInt() and 0x0F
-        val code = ((hash[offset].toInt() and 0x7F) shl 24) or
-            ((hash[offset + 1].toInt() and 0xFF) shl 16) or
-            ((hash[offset + 2].toInt() and 0xFF) shl 8) or
-            (hash[offset + 3].toInt() and 0xFF)
+        val code =
+            ((hash[offset].toInt() and 0x7F) shl 24) or
+                ((hash[offset + 1].toInt() and 0xFF) shl 16) or
+                ((hash[offset + 2].toInt() and 0xFF) shl 8) or
+                (hash[offset + 3].toInt() and 0xFF)
 
         val otp = code % 1_000_000
         return otp.toString().padStart(6, '0')
@@ -197,7 +198,8 @@ object SpotifyAuth {
 
             val responseCode = connection.responseCode
             if (responseCode !in 200..299) {
-                val errorBody = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                val errorBody =
+                    connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
                 throw Spotify.SpotifyException(
                     responseCode,
                     "HTTP $responseCode: $errorBody",

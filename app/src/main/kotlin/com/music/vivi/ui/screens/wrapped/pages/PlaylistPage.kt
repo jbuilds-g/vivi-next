@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped.pages
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -47,8 +44,8 @@ import com.music.vivi.ui.screens.wrapped.LocalWrappedManager
 import com.music.vivi.ui.screens.wrapped.PlaylistCreationState
 import com.music.vivi.ui.screens.wrapped.WrappedConstants
 import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
-import kotlinx.coroutines.delay
 import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 @Composable
 fun PlaylistPage(isVisible: Boolean = true) {
@@ -56,13 +53,14 @@ fun PlaylistPage(isVisible: Boolean = true) {
     val state by manager.state.collectAsState()
     val playlistCreationState = state.playlistCreationState
 
-    val (playlistImageRes, playlistImageName) = remember {
-        if (Random.nextBoolean()) {
-            Pair(R.drawable.wrappedtwo, "wrappedtwo")
-        } else {
-            Pair(R.drawable.newwrapped, "newwrapped")
+    val (playlistImageRes, playlistImageName) =
+        remember {
+            if (Random.nextBoolean()) {
+                Pair(R.drawable.wrappedtwo, "wrappedtwo")
+            } else {
+                Pair(R.drawable.newwrapped, "newwrapped")
+            }
         }
-    }
 
     var startAnimation by remember { mutableStateOf(false) }
     LaunchedEffect(isVisible) {
@@ -72,57 +70,58 @@ fun PlaylistPage(isVisible: Boolean = true) {
         }
     }
 
-    val contentAlpha by animateFloatAsState(
-        targetValue = if (startAnimation) 1f else 0f,
-        animationSpec = tween(durationMillis = 550),
-        label = "playlistAlpha"
-    )
+    val contentAlpha by
+        animateFloatAsState(
+            targetValue = if (startAnimation) 1f else 0f,
+            animationSpec = tween(durationMillis = 550),
+            label = "playlistAlpha",
+        )
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 32.dp)
-            .alpha(contentAlpha),
+        modifier =
+            Modifier.fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 32.dp)
+                .alpha(contentAlpha),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AutoResizingText(
             text = stringResource(R.string.wrapped_playlist_ready),
-            style = TextStyle(
-                fontFamily = GoogleSansFlexFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 34.sp,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                lineHeight = 40.sp
-            )
+            style =
+                TextStyle(
+                    fontFamily = GoogleSansFlexFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 40.sp,
+                ),
         )
         Spacer(modifier = Modifier.height(28.dp))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
-            color = Color(0xFF06B6D4)
+            color = Color(0xFF06B6D4),
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Image(
                     painter = painterResource(id = playlistImageRes),
                     contentDescription = stringResource(R.string.album_cover_desc),
-                    modifier = Modifier
-                        .size(220.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                    modifier = Modifier.size(220.dp).clip(RoundedCornerShape(20.dp)),
                 )
                 Spacer(modifier = Modifier.height(18.dp))
                 Text(
                     text = stringResource(R.string.wrapped_playlist_title, WrappedConstants.YEAR),
-                    style = TextStyle(
-                        fontFamily = GoogleSansFlexFontFamily,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF090D16)
-                    )
+                    style =
+                        TextStyle(
+                            fontFamily = GoogleSansFlexFontFamily,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF090D16),
+                        ),
                 )
             }
         }
@@ -135,22 +134,35 @@ fun PlaylistPage(isVisible: Boolean = true) {
             },
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-            contentPadding = PaddingValues(horizontal = 36.dp, vertical = 16.dp)
+            contentPadding = PaddingValues(horizontal = 36.dp, vertical = 16.dp),
         ) {
             when (playlistCreationState) {
-                is PlaylistCreationState.Idle -> Text(
-                    text = stringResource(R.string.wrapped_create_playlist),
-                    style = TextStyle(color = Color(0xFF090D16), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                )
-                is PlaylistCreationState.Creating -> CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp),
-                    color = Color(0xFF090D16),
-                    strokeWidth = 2.dp
-                )
-                is PlaylistCreationState.Success -> Text(
-                    text = stringResource(R.string.wrapped_playlist_saved),
-                    style = TextStyle(color = Color(0xFF090D16), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                )
+                is PlaylistCreationState.Idle ->
+                    Text(
+                        text = stringResource(R.string.wrapped_create_playlist),
+                        style =
+                            TextStyle(
+                                color = Color(0xFF090D16),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                            ),
+                    )
+                is PlaylistCreationState.Creating ->
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = Color(0xFF090D16),
+                        strokeWidth = 2.dp,
+                    )
+                is PlaylistCreationState.Success ->
+                    Text(
+                        text = stringResource(R.string.wrapped_playlist_saved),
+                        style =
+                            TextStyle(
+                                color = Color(0xFF090D16),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                            ),
+                    )
             }
         }
     }

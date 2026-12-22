@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.constants
 
 import com.music.vivi.ui.screens.OptionStats
@@ -15,45 +11,19 @@ enum class StatPeriod {
     MONTH_3,
     MONTH_6,
     YEAR_1,
-    ALL,
-    ;
+    ALL;
 
     fun toTimeMillis(): Long =
         when (this) {
-            WEEK_1 ->
-                LocalDateTime
-                    .now()
-                    .minusWeeks(1)
-                    .toInstant(ZoneOffset.UTC)
-                    .toEpochMilli()
+            WEEK_1 -> LocalDateTime.now().minusWeeks(1).toInstant(ZoneOffset.UTC).toEpochMilli()
 
-            MONTH_1 ->
-                LocalDateTime
-                    .now()
-                    .minusMonths(1)
-                    .toInstant(ZoneOffset.UTC)
-                    .toEpochMilli()
+            MONTH_1 -> LocalDateTime.now().minusMonths(1).toInstant(ZoneOffset.UTC).toEpochMilli()
 
-            MONTH_3 ->
-                LocalDateTime
-                    .now()
-                    .minusMonths(3)
-                    .toInstant(ZoneOffset.UTC)
-                    .toEpochMilli()
+            MONTH_3 -> LocalDateTime.now().minusMonths(3).toInstant(ZoneOffset.UTC).toEpochMilli()
 
-            MONTH_6 ->
-                LocalDateTime
-                    .now()
-                    .minusMonths(6)
-                    .toInstant(ZoneOffset.UTC)
-                    .toEpochMilli()
+            MONTH_6 -> LocalDateTime.now().minusMonths(6).toInstant(ZoneOffset.UTC).toEpochMilli()
 
-            YEAR_1 ->
-                LocalDateTime
-                    .now()
-                    .minusMonths(12)
-                    .toInstant(ZoneOffset.UTC)
-                    .toEpochMilli()
+            YEAR_1 -> LocalDateTime.now().minusMonths(12).toInstant(ZoneOffset.UTC).toEpochMilli()
 
             ALL -> 0
         }
@@ -65,8 +35,7 @@ fun statToPeriod(
 ): Long =
     when (selection) {
         OptionStats.WEEKS -> {
-            LocalDateTime
-                .now()
+            LocalDateTime.now()
                 .minusWeeks(test.toLong())
                 .minusDays(1)
                 .toInstant(ZoneOffset.UTC)
@@ -74,8 +43,7 @@ fun statToPeriod(
         }
 
         OptionStats.MONTHS -> {
-            LocalDateTime
-                .now()
+            LocalDateTime.now()
                 .withDayOfMonth(1)
                 .minusMonths(test.toLong())
                 .toInstant(ZoneOffset.UTC)
@@ -83,14 +51,14 @@ fun statToPeriod(
         }
 
         OptionStats.YEARS -> {
-            LocalDateTime
-                .now()
+            LocalDateTime.now()
                 .withDayOfMonth(1)
                 .withMonth(1)
                 .minusYears(test.toLong())
                 .toInstant(
                     ZoneOffset.UTC,
-                ).toEpochMilli()
+                )
+                .toEpochMilli()
         }
 
         OptionStats.CONTINUOUS -> {

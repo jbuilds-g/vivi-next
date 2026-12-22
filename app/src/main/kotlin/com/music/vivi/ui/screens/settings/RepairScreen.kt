@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import android.widget.Toast
@@ -27,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -53,8 +48,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import coil3.annotation.DelicateCoilApi
-import coil3.annotation.ExperimentalCoilApi
 import coil3.imageLoader
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalPlayerAwareWindowInsets
@@ -68,7 +61,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class,)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RepairScreen(
     navController: NavController,
@@ -86,8 +79,7 @@ fun RepairScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
+            Modifier.verticalScroll(rememberScrollState())
                 .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
                 .padding(horizontal = 16.dp),
         ) {
@@ -97,21 +89,21 @@ fun RepairScreen(
                 text = stringResource(R.string.repair_mode_title),
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = 8.dp)
+                modifier = Modifier.padding(start = 8.dp),
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // Illustration card — adapts to theme with 9-sided cookie outline and handyman icon
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(20.dp)
-                    ),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .height(220.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            shape = RoundedCornerShape(20.dp),
+                        ),
+                contentAlignment = Alignment.Center,
             ) {
                 val cookie9Shape = MaterialShapes.Cookie9Sided.toShape()
 
@@ -119,33 +111,34 @@ fun RepairScreen(
                     modifier = Modifier.size(130.dp),
                     shape = cookie9Shape,
                     color = Color.Transparent,
-                    border = BorderStroke(
-                        width = 1.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
+                    border =
+                        BorderStroke(
+                            width = 1.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        ),
                 ) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         if (isRepairing) {
                             LoadingIndicator(
                                 modifier = Modifier.size(38.dp),
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
                             )
                         } else if (isCompleted) {
                             Icon(
                                 painter = painterResource(R.drawable.check),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(38.dp),
                             )
                         } else {
                             Icon(
                                 painter = painterResource(R.drawable.handyman),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(38.dp),
                             )
                         }
                     }
@@ -157,7 +150,7 @@ fun RepairScreen(
             Text(
                 text = stringResource(R.string.repair_mode_desc1),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -165,31 +158,31 @@ fun RepairScreen(
             Text(
                 text = stringResource(R.string.repair_mode_desc2),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.Top,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.info),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = stringResource(R.string.repair_mode_info_note),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = stringResource(R.string.repair_mode_info_note_extra),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -197,24 +190,23 @@ fun RepairScreen(
             Spacer(modifier = Modifier.height(100.dp))
         }
 
-        // Bottom bar with solid background so scrolling content doesn't show transparently behind the button
+        // Bottom bar with solid background so scrolling content doesn't show transparently behind
+        // the button
         Surface(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
-            color = MaterialTheme.colorScheme.background
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+            color = MaterialTheme.colorScheme.background,
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(
-                        LocalPlayerAwareWindowInsets.current.only(
-                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .windowInsetsPadding(
+                            LocalPlayerAwareWindowInsets.current.only(
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                            ),
                         )
-                    )
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
                     onClick = {
@@ -223,14 +215,26 @@ fun RepairScreen(
                             isCompleted = false
                             coroutineScope.launch(Dispatchers.IO) {
                                 val startTime = System.currentTimeMillis()
-                                val preFormatCount = try {
-                                    val cursor = database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM `format`")
-                                    cursor.use { if (it.moveToFirst()) it.getLong(0) else 0L }
-                                } catch (e: Exception) { 0L }
-                                val preLyricsCount = try {
-                                    val cursor = database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM `lyrics`")
-                                    cursor.use { if (it.moveToFirst()) it.getLong(0) else 0L }
-                                } catch (e: Exception) { 0L }
+                                val preFormatCount =
+                                    try {
+                                        val cursor =
+                                            database.openHelper.readableDatabase.query(
+                                                "SELECT COUNT(*) FROM `format`",
+                                            )
+                                        cursor.use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                                    } catch (e: Exception) {
+                                        0L
+                                    }
+                                val preLyricsCount =
+                                    try {
+                                        val cursor =
+                                            database.openHelper.readableDatabase.query(
+                                                "SELECT COUNT(*) FROM `lyrics`",
+                                            )
+                                        cursor.use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                                    } catch (e: Exception) {
+                                        0L
+                                    }
 
                                 service?.clearStreamCache()
                                 playerCache?.keys?.forEach { playerCache.removeResource(it) }
@@ -239,14 +243,15 @@ fun RepairScreen(
                                 database.clearSearchHistory()
                                 database.clearLyricsCache()
 
-                                val savedFile = DiagnosticLogCollector.collectAndSaveLog(
-                                    context = context,
-                                    database = database,
-                                    service = service,
-                                    playerCache = playerCache,
-                                    preRepairFormatCount = preFormatCount,
-                                    preRepairLyricsCount = preLyricsCount,
-                                )
+                                val savedFile =
+                                    DiagnosticLogCollector.collectAndSaveLog(
+                                        context = context,
+                                        database = database,
+                                        service = service,
+                                        playerCache = playerCache,
+                                        preRepairFormatCount = preFormatCount,
+                                        preRepairLyricsCount = preLyricsCount,
+                                    )
 
                                 val elapsedTime = System.currentTimeMillis() - startTime
                                 if (elapsedTime < 1500L) {
@@ -255,11 +260,12 @@ fun RepairScreen(
                                 withContext(Dispatchers.Main) {
                                     isRepairing = false
                                     isCompleted = true
-                                    val toastMsg = if (savedFile != null) {
-                                        "${context.getString(R.string.repair_log_saved)}\n$savedFile"
-                                    } else {
-                                        context.getString(R.string.repair_complete)
-                                    }
+                                    val toastMsg =
+                                        if (savedFile != null) {
+                                            "${context.getString(R.string.repair_log_saved)}\n$savedFile"
+                                        } else {
+                                            context.getString(R.string.repair_complete)
+                                        }
                                     Toast.makeText(context, toastMsg, Toast.LENGTH_LONG).show()
                                 }
                                 delay(2500L)
@@ -271,51 +277,56 @@ fun RepairScreen(
                     },
                     enabled = !isRepairing,
                     shape = RoundedCornerShape(50.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            disabledContainerColor =
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            disabledContentColor =
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
                 ) {
                     if (isRepairing) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             LoadingIndicator(
                                 modifier = Modifier.size(18.dp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             )
                             Text(
                                 text = stringResource(R.string.repairing_in_progress),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             )
                         }
                     } else if (isCompleted) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.check),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
                             )
                             Text(
                                 text = stringResource(R.string.repair_complete),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         }
                     } else {
                         Text(
                             text = stringResource(R.string.repair_enter_btn),
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }
                 }
@@ -323,7 +334,7 @@ fun RepairScreen(
         }
 
         TopAppBar(
-            title = { },
+            title = {},
             navigationIcon = {
                 IconButton(
                     onClick = navController::navigateUp,
@@ -335,9 +346,10 @@ fun RepairScreen(
                     )
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent
-            )
+            colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
         )
     }
 }

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.playback
 
 internal data class CachedStreamUrl(
@@ -22,8 +18,9 @@ internal class StreamUrlCache(
 
     private val entries =
         object : LinkedHashMap<String, Entry>(0, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>): Boolean =
-                size > maxEntries
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, Entry>,
+            ): Boolean = size > maxEntries
         }
     private val generations = HashMap<String, Long>()
 
@@ -46,8 +43,7 @@ internal class StreamUrlCache(
     fun clientName(mediaId: String): String? =
         synchronized(entries) { entries[mediaId]?.stream?.clientName }
 
-    fun generation(mediaId: String): Long =
-        synchronized(entries) { generations[mediaId] ?: 0L }
+    fun generation(mediaId: String): Long = synchronized(entries) { generations[mediaId] ?: 0L }
 
     fun put(
         mediaId: String,
@@ -59,9 +55,10 @@ internal class StreamUrlCache(
     ): Boolean {
         val now = currentTimeMillis()
         val ttlMillis = expiresInSeconds.coerceAtLeast(0).toLong() * 1_000L
-        val expiresAtMillis =
-            runCatching { Math.addExact(now, ttlMillis) }
-                .getOrDefault(Long.MAX_VALUE)
+        val expiresAtMillis = runCatching {
+            Math.addExact(now, ttlMillis)
+        }
+            .getOrDefault(Long.MAX_VALUE)
 
         synchronized(entries) {
             if ((generations[mediaId] ?: 0L) != expectedGeneration) return false

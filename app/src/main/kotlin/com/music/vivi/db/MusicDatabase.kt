@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.db
 
 import android.annotation.SuppressLint
@@ -16,10 +12,10 @@ import androidx.room.DeleteTable
 import androidx.room.RenameColumn
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.withTransaction
 import androidx.room.TypeConverters
 import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
+import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import com.music.vivi.db.daos.SpeedDialDao
@@ -40,15 +36,15 @@ import com.music.vivi.db.entities.SetVideoIdEntity
 import com.music.vivi.db.entities.SongAlbumMap
 import com.music.vivi.db.entities.SongArtistMap
 import com.music.vivi.db.entities.SongEntity
-import com.music.vivi.db.entities.SpeedDialItem
 import com.music.vivi.db.entities.SortedSongAlbumMap
 import com.music.vivi.db.entities.SortedSongArtistMap
+import com.music.vivi.db.entities.SpeedDialItem
 import com.music.vivi.extensions.toSQLiteQuery
-import timber.log.Timber
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
+import timber.log.Timber
 
 class MusicDatabase(
     private val delegate: InternalDatabase,
@@ -76,7 +72,9 @@ class MusicDatabase(
         }
 
     suspend fun <T> withTransaction(block: suspend MusicDatabase.() -> T): T =
-        delegate.withTransaction { block(this) }
+        delegate.withTransaction {
+            block(this)
+        }
 
     internal fun <T> runInTransaction(block: () -> T): T =
         delegate.runInTransaction(java.util.concurrent.Callable { block() })
@@ -85,66 +83,69 @@ class MusicDatabase(
 }
 
 @Database(
-    entities = [
-        SongEntity::class,
-        ArtistEntity::class,
-        AlbumEntity::class,
-        PlaylistEntity::class,
-        SongArtistMap::class,
-        SongAlbumMap::class,
-        AlbumArtistMap::class,
-        PlaylistSongMap::class,
-        SearchHistory::class,
-        FormatEntity::class,
-        LyricsEntity::class,
-        Event::class,
-        RelatedSongMap::class,
-        SetVideoIdEntity::class,
-        PlayCountEntity::class,
-        RecognitionHistory::class,
-        SpeedDialItem::class
-    ],
-    views = [
-        SortedSongArtistMap::class,
-        SortedSongAlbumMap::class,
-        PlaylistSongMapPreview::class,
-    ],
+    entities =
+        [
+            SongEntity::class,
+            ArtistEntity::class,
+            AlbumEntity::class,
+            PlaylistEntity::class,
+            SongArtistMap::class,
+            SongAlbumMap::class,
+            AlbumArtistMap::class,
+            PlaylistSongMap::class,
+            SearchHistory::class,
+            FormatEntity::class,
+            LyricsEntity::class,
+            Event::class,
+            RelatedSongMap::class,
+            SetVideoIdEntity::class,
+            PlayCountEntity::class,
+            RecognitionHistory::class,
+            SpeedDialItem::class,
+        ],
+    views =
+        [
+            SortedSongArtistMap::class,
+            SortedSongAlbumMap::class,
+            PlaylistSongMapPreview::class,
+        ],
     version = 34,
     exportSchema = true,
-    autoMigrations = [
-        AutoMigration(from = 2, to = 3),
-        AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5),
-        AutoMigration(from = 5, to = 6, spec = Migration5To6::class),
-        AutoMigration(from = 6, to = 7, spec = Migration6To7::class),
-        AutoMigration(from = 7, to = 8, spec = Migration7To8::class),
-        AutoMigration(from = 8, to = 9),
-        AutoMigration(from = 9, to = 10, spec = Migration9To10::class),
-        AutoMigration(from = 10, to = 11, spec = Migration10To11::class),
-        AutoMigration(from = 11, to = 12, spec = Migration11To12::class),
-        AutoMigration(from = 12, to = 13, spec = Migration12To13::class),
-        AutoMigration(from = 13, to = 14, spec = Migration13To14::class),
-        AutoMigration(from = 14, to = 15),
-        AutoMigration(from = 15, to = 16),
-        AutoMigration(from = 16, to = 17, spec = Migration16To17::class),
-        AutoMigration(from = 17, to = 18),
-        AutoMigration(from = 18, to = 19, spec = Migration18To19::class),
-        AutoMigration(from = 19, to = 20, spec = Migration19To20::class),
-        AutoMigration(from = 20, to = 21, spec = Migration20To21::class),
-        AutoMigration(from = 21, to = 22, spec = Migration21To22::class),
-        AutoMigration(from = 22, to = 23, spec = Migration22To23::class),
-        AutoMigration(from = 23, to = 24, spec = Migration23To24::class),
-        AutoMigration(from = 24, to = 25),
-        AutoMigration(from = 25, to = 26),
-        AutoMigration(from = 26, to = 27),
-        AutoMigration(from = 27, to = 28),
-        AutoMigration(from = 28, to = 29),
-        AutoMigration(from = 29, to = 30, spec = Migration29To30::class),
-        AutoMigration(from = 30, to = 31),
-        AutoMigration(from = 31, to = 32),
-        AutoMigration(from = 32, to = 33),
-        AutoMigration(from = 33, to = 34),
-    ],
+    autoMigrations =
+        [
+            AutoMigration(from = 2, to = 3),
+            AutoMigration(from = 3, to = 4),
+            AutoMigration(from = 4, to = 5),
+            AutoMigration(from = 5, to = 6, spec = Migration5To6::class),
+            AutoMigration(from = 6, to = 7, spec = Migration6To7::class),
+            AutoMigration(from = 7, to = 8, spec = Migration7To8::class),
+            AutoMigration(from = 8, to = 9),
+            AutoMigration(from = 9, to = 10, spec = Migration9To10::class),
+            AutoMigration(from = 10, to = 11, spec = Migration10To11::class),
+            AutoMigration(from = 11, to = 12, spec = Migration11To12::class),
+            AutoMigration(from = 12, to = 13, spec = Migration12To13::class),
+            AutoMigration(from = 13, to = 14, spec = Migration13To14::class),
+            AutoMigration(from = 14, to = 15),
+            AutoMigration(from = 15, to = 16),
+            AutoMigration(from = 16, to = 17, spec = Migration16To17::class),
+            AutoMigration(from = 17, to = 18),
+            AutoMigration(from = 18, to = 19, spec = Migration18To19::class),
+            AutoMigration(from = 19, to = 20, spec = Migration19To20::class),
+            AutoMigration(from = 20, to = 21, spec = Migration20To21::class),
+            AutoMigration(from = 21, to = 22, spec = Migration21To22::class),
+            AutoMigration(from = 22, to = 23, spec = Migration22To23::class),
+            AutoMigration(from = 23, to = 24, spec = Migration23To24::class),
+            AutoMigration(from = 24, to = 25),
+            AutoMigration(from = 25, to = 26),
+            AutoMigration(from = 26, to = 27),
+            AutoMigration(from = 27, to = 28),
+            AutoMigration(from = 28, to = 29),
+            AutoMigration(from = 29, to = 30, spec = Migration29To30::class),
+            AutoMigration(from = 30, to = 31),
+            AutoMigration(from = 31, to = 32),
+            AutoMigration(from = 32, to = 33),
+            AutoMigration(from = 33, to = 34),
+        ],
 )
 @TypeConverters(Converters::class)
 abstract class InternalDatabase : RoomDatabase() {
@@ -157,29 +158,31 @@ abstract class InternalDatabase : RoomDatabase() {
         internal fun openBackup(context: Context, name: String): MusicDatabase =
             MusicDatabase(
                 delegate =
-                Room
-                    .databaseBuilder(context, InternalDatabase::class.java, name)
-                    .addMigrations(
-                        MIGRATION_1_2,
-                        MIGRATION_21_24,
-                        MIGRATION_22_24,
-                        MIGRATION_24_25,
-                    )
-                    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                    .addCallback(object : RoomDatabase.Callback() {
-                        override fun onOpen(db: SupportSQLiteDatabase) {
-                            super.onOpen(db)
-                            try {
-                                db.query("PRAGMA busy_timeout = 60000").close()
-                                db.query("PRAGMA cache_size = -16000").close()
-                                db.query("PRAGMA wal_autocheckpoint = 1000").close()
-                                db.query("PRAGMA synchronous = NORMAL").close()
-                            } catch (e: Exception) {
-                                Timber.tag("MusicDatabase").e(e, "Failed to set PRAGMA settings")
-                            }
-                        }
-                    })
-                    .build(),
+                    Room.databaseBuilder(context, InternalDatabase::class.java, name)
+                        .addMigrations(
+                            MIGRATION_1_2,
+                            MIGRATION_21_24,
+                            MIGRATION_22_24,
+                            MIGRATION_24_25,
+                        )
+                        .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                        .addCallback(
+                            object : RoomDatabase.Callback() {
+                                override fun onOpen(db: SupportSQLiteDatabase) {
+                                    super.onOpen(db)
+                                    try {
+                                        db.query("PRAGMA busy_timeout = 60000").close()
+                                        db.query("PRAGMA cache_size = -16000").close()
+                                        db.query("PRAGMA wal_autocheckpoint = 1000").close()
+                                        db.query("PRAGMA synchronous = NORMAL").close()
+                                    } catch (e: Exception) {
+                                        Timber.tag("MusicDatabase")
+                                            .e(e, "Failed to set PRAGMA settings")
+                                    }
+                                }
+                            },
+                        )
+                        .build(),
             )
     }
 }
@@ -266,10 +269,14 @@ val MIGRATION_1_2 =
                             title = cursor.getString(1),
                             duration = cursor.getInt(3),
                             liked = cursor.getInt(4) == 1,
-                            createDate = Instant.ofEpochMilli(Date(cursor.getLong(8)).time)
-                                .atZone(ZoneOffset.UTC).toLocalDateTime(),
-                            modifyDate = Instant.ofEpochMilli(Date(cursor.getLong(9)).time)
-                                .atZone(ZoneOffset.UTC).toLocalDateTime(),
+                            createDate =
+                                Instant.ofEpochMilli(Date(cursor.getLong(8)).time)
+                                    .atZone(ZoneOffset.UTC)
+                                    .toLocalDateTime(),
+                            modifyDate =
+                                Instant.ofEpochMilli(Date(cursor.getLong(9)).time)
+                                    .atZone(ZoneOffset.UTC)
+                                    .toLocalDateTime(),
                         ),
                     )
                     songArtistMaps.add(
@@ -300,29 +307,51 @@ val MIGRATION_1_2 =
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `song_artist_map` (`songId` TEXT NOT NULL, `artistId` TEXT NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`songId`, `artistId`), FOREIGN KEY(`songId`) REFERENCES `song`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`artistId`) REFERENCES `artist`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
             )
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_artist_map_songId` ON `song_artist_map` (`songId`)")
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_artist_map_artistId` ON `song_artist_map` (`artistId`)")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_song_artist_map_songId` ON `song_artist_map` (`songId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_song_artist_map_artistId` ON `song_artist_map` (`artistId`)",
+            )
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `song_album_map` (`songId` TEXT NOT NULL, `albumId` TEXT NOT NULL, `index` INTEGER, PRIMARY KEY(`songId`, `albumId`), FOREIGN KEY(`songId`) REFERENCES `song`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`albumId`) REFERENCES `album`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
             )
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_album_map_songId` ON `song_album_map` (`songId`)")
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_album_map_albumId` ON `song_album_map` (`albumId`)")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_song_album_map_songId` ON `song_album_map` (`songId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_song_album_map_albumId` ON `song_album_map` (`albumId`)",
+            )
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `album_artist_map` (`albumId` TEXT NOT NULL, `artistId` TEXT NOT NULL, `order` INTEGER NOT NULL, PRIMARY KEY(`albumId`, `artistId`), FOREIGN KEY(`albumId`) REFERENCES `album`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`artistId`) REFERENCES `artist`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
             )
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_album_artist_map_albumId` ON `album_artist_map` (`albumId`)")
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_album_artist_map_artistId` ON `album_artist_map` (`artistId`)")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_album_artist_map_albumId` ON `album_artist_map` (`albumId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_album_artist_map_artistId` ON `album_artist_map` (`artistId`)",
+            )
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `playlist_song_map` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `playlistId` TEXT NOT NULL, `songId` TEXT NOT NULL, `position` INTEGER NOT NULL, FOREIGN KEY(`playlistId`) REFERENCES `playlist`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`songId`) REFERENCES `song`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
             )
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_song_map_playlistId` ON `playlist_song_map` (`playlistId`)")
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_song_map_songId` ON `playlist_song_map` (`songId`)")
-            db.execSQL("CREATE TABLE IF NOT EXISTS `download` (`id` INTEGER NOT NULL, `songId` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_playlist_song_map_playlistId` ON `playlist_song_map` (`playlistId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_playlist_song_map_songId` ON `playlist_song_map` (`songId`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `download` (`id` INTEGER NOT NULL, `songId` TEXT NOT NULL, PRIMARY KEY(`id`))",
+            )
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `search_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `query` TEXT NOT NULL)",
             )
-            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_search_history_query` ON `search_history` (`query`)")
-            db.execSQL("CREATE VIEW `sorted_song_artist_map` AS SELECT * FROM song_artist_map ORDER BY position")
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_search_history_query` ON `search_history` (`query`)",
+            )
+            db.execSQL(
+                "CREATE VIEW `sorted_song_artist_map` AS SELECT * FROM song_artist_map ORDER BY position",
+            )
             db.execSQL(
                 "CREATE VIEW `playlist_song_map_preview` AS SELECT * FROM playlist_song_map WHERE position <= 3 ORDER BY position",
             )
@@ -396,7 +425,7 @@ val MIGRATION_21_24 =
     object : Migration(21, 24) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // Combine all changes from 21→22→23→24
-            
+
             // From 21→22: Add columns
             try {
                 db.execSQL("ALTER TABLE song ADD COLUMN libraryAddToken TEXT DEFAULT ''")
@@ -431,7 +460,7 @@ val MIGRATION_21_24 =
                     }
                 }
             }
-            
+
             if (!hasIsUploaded) {
                 db.execSQL("ALTER TABLE `song` ADD COLUMN `isUploaded` INTEGER NOT NULL DEFAULT 0")
             }
@@ -453,7 +482,7 @@ val MIGRATION_22_24 =
                     }
                 }
             }
-            
+
             if (!hasIsUploaded) {
                 db.execSQL("ALTER TABLE `song` ADD COLUMN `isUploaded` INTEGER NOT NULL DEFAULT 0")
             }
@@ -475,7 +504,7 @@ val MIGRATION_22_24 =
     RenameColumn(
         tableName = "song",
         fromColumnName = "download_state",
-        toColumnName = "downloadState"
+        toColumnName = "downloadState",
     ),
     RenameColumn(tableName = "song", fromColumnName = "create_date", toColumnName = "createDate"),
     RenameColumn(tableName = "song", fromColumnName = "modify_date", toColumnName = "modifyDate"),
@@ -485,7 +514,7 @@ class Migration5To6 : AutoMigrationSpec {
         db.query("SELECT id FROM playlist WHERE id NOT LIKE 'LP%'").use { cursor ->
             while (cursor.moveToNext()) {
                 db.execSQL(
-                    "UPDATE playlist SET browseId = '${cursor.getString(0)}' WHERE id = '${cursor.getString(0)}'"
+                    "UPDATE playlist SET browseId = '${cursor.getString(0)}' WHERE id = '${cursor.getString(0)}'",
                 )
             }
         }
@@ -497,7 +526,7 @@ class Migration6To7 : AutoMigrationSpec {
         db.query("SELECT id, createDate FROM song").use { cursor ->
             while (cursor.moveToNext()) {
                 db.execSQL(
-                    "UPDATE song SET inLibrary = ${cursor.getLong(1)} WHERE id = '${cursor.getString(0)}'"
+                    "UPDATE song SET inLibrary = ${cursor.getLong(1)} WHERE id = '${cursor.getString(0)}'",
                 )
             }
         }
@@ -537,13 +566,13 @@ class Migration11To12 : AutoMigrationSpec {
                     table = "album",
                     conflictAlgorithm = SQLiteDatabase.CONFLICT_IGNORE,
                     values =
-                    contentValuesOf(
-                        "id" to albumId,
-                        "title" to albumName,
-                        "songCount" to 0,
-                        "duration" to 0,
-                        "lastUpdateTime" to 0,
-                    ),
+                        contentValuesOf(
+                            "id" to albumId,
+                            "title" to albumName,
+                            "songCount" to 0,
+                            "duration" to 0,
+                            "lastUpdateTime" to 0,
+                        ),
                 )
             }
         }
@@ -552,16 +581,17 @@ class Migration11To12 : AutoMigrationSpec {
 }
 
 class Migration12To13 : AutoMigrationSpec {
-    override fun onPostMigrate(db: SupportSQLiteDatabase) {
-    }
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {}
 }
 
 class Migration13To14 : AutoMigrationSpec {
     @SuppressLint("Range")
     override fun onPostMigrate(db: SupportSQLiteDatabase) {
-        db.execSQL("UPDATE playlist SET createdAt = '${Converters().dateToTimestamp(LocalDateTime.now())}'")
         db.execSQL(
-            "UPDATE playlist SET lastUpdateTime = '${Converters().dateToTimestamp(LocalDateTime.now())}'"
+            "UPDATE playlist SET createdAt = '${Converters().dateToTimestamp(LocalDateTime.now())}'",
+        )
+        db.execSQL(
+            "UPDATE playlist SET lastUpdateTime = '${Converters().dateToTimestamp(LocalDateTime.now())}'",
         )
     }
 }
@@ -594,8 +624,8 @@ class Migration19To20 : AutoMigrationSpec {
 @DeleteColumn.Entries(
     DeleteColumn(
         tableName = "song",
-        columnName = "artistName"
-    )
+        columnName = "artistName",
+    ),
 )
 class Migration20To21 : AutoMigrationSpec
 
@@ -630,7 +660,7 @@ class Migration22To23 : AutoMigrationSpec {
     }
 }
 
-class Migration23To24: AutoMigrationSpec {
+class Migration23To24 : AutoMigrationSpec {
     override fun onPostMigrate(db: SupportSQLiteDatabase) {
         var hasIsUploaded = false
         db.query("PRAGMA table_info('song')").use { cursor ->

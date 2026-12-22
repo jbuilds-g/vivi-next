@@ -1,11 +1,5 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
-
-import com.music.vivi.playback.queues.shuffledForPlayback
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -49,11 +43,12 @@ import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.models.toMediaMetadata
 import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.playback.queues.ListQueue
+import com.music.vivi.playback.queues.shuffledForPlayback
 import com.music.vivi.ui.component.DefaultDialog
 import com.music.vivi.ui.component.Material3MenuGroup
 import com.music.vivi.ui.component.Material3MenuItemData
-import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+import kotlinx.coroutines.launch
 
 @Composable
 fun YouTubeSelectionSongMenu(
@@ -84,25 +79,28 @@ fun YouTubeSelectionSongMenu(
     }
 
     // Check if all songs are liked
-    val allLiked by remember(songSelection) {
-        mutableStateOf(
-            songSelection.isNotEmpty() && songSelection.all { song ->
-                // Convert to MediaMetadata to check liked status
-                val metadata = song.toMediaMetadata()
-                metadata.liked
-            }
-        )
-    }
+    val allLiked by
+        remember(songSelection) {
+            mutableStateOf(
+                songSelection.isNotEmpty() &&
+                    songSelection.all { song ->
+                        // Convert to MediaMetadata to check liked status
+                        val metadata = song.toMediaMetadata()
+                        metadata.liked
+                    },
+            )
+        }
 
     // Check if all songs are in library
-    val allInLibrary by remember(songSelection) {
-        mutableStateOf(
-            songSelection.all { song ->
-                val metadata = song.toMediaMetadata()
-                metadata.inLibrary != null
-            }
-        )
-    }
+    val allInLibrary by
+        remember(songSelection) {
+            mutableStateOf(
+                songSelection.all { song ->
+                    val metadata = song.toMediaMetadata()
+                    metadata.inLibrary != null
+                },
+            )
+        }
 
     LaunchedEffect(songSelection) {
         if (songSelection.isEmpty()) return@LaunchedEffect
@@ -110,10 +108,11 @@ fun YouTubeSelectionSongMenu(
             downloadState =
                 if (songSelection.all { downloads[it.id]?.state == Download.STATE_COMPLETED }) {
                     Download.STATE_COMPLETED
-                } else if (songSelection.all {
+                } else if (
+                    songSelection.all {
                         downloads[it.id]?.state == Download.STATE_QUEUED ||
-                                downloads[it.id]?.state == Download.STATE_DOWNLOADING ||
-                                downloads[it.id]?.state == Download.STATE_COMPLETED
+                            downloads[it.id]?.state == Download.STATE_DOWNLOADING ||
+                            downloads[it.id]?.state == Download.STATE_COMPLETED
                     }
                 ) {
                     Download.STATE_DOWNLOADING
@@ -125,45 +124,53 @@ fun YouTubeSelectionSongMenu(
 
     AddToPlaylistDialogOnline(
         isVisible = showChoosePlaylistDialog,
-        songs = remember { 
-            songSelection.map { song ->
-                // Convert SongItem to Song entity
-                val metadata = song.toMediaMetadata()
-                com.music.vivi.db.entities.Song(
-                    song = com.music.vivi.db.entities.SongEntity(
-                        id = metadata.id,
-                        title = metadata.title,
-                        duration = metadata.duration,
-                        thumbnailUrl = metadata.thumbnailUrl,
-                        albumId = metadata.album?.id,
-                        albumName = metadata.album?.title,
-                        liked = metadata.liked,
-                        totalPlayTime = 0,
-                        inLibrary = metadata.inLibrary,
-                        isLocal = false,
-                        libraryAddToken = metadata.libraryAddToken,
-                        libraryRemoveToken = metadata.libraryRemoveToken
-                    ),
-                    artists = metadata.artists.map { artist ->
-                        com.music.vivi.db.entities.ArtistEntity(
-                            id = artist.id ?: "",
-                            name = artist.name
-                        )
-                    },
-                    album = metadata.album?.let { album ->
-                        com.music.vivi.db.entities.AlbumEntity(
-                            id = album.id,
-                            title = album.title,
-                            thumbnailUrl = metadata.thumbnailUrl, // Use song's thumbnail as album thumbnail
-                            songCount = 0,
-                            duration = 0
+        songs =
+            remember {
+                songSelection
+                    .map { song ->
+                        // Convert SongItem to Song entity
+                        val metadata = song.toMediaMetadata()
+                        com.music.vivi.db.entities.Song(
+                            song =
+                                com.music.vivi.db.entities.SongEntity(
+                                    id = metadata.id,
+                                    title = metadata.title,
+                                    duration = metadata.duration,
+                                    thumbnailUrl = metadata.thumbnailUrl,
+                                    albumId = metadata.album?.id,
+                                    albumName = metadata.album?.title,
+                                    liked = metadata.liked,
+                                    totalPlayTime = 0,
+                                    inLibrary = metadata.inLibrary,
+                                    isLocal = false,
+                                    libraryAddToken = metadata.libraryAddToken,
+                                    libraryRemoveToken = metadata.libraryRemoveToken,
+                                ),
+                            artists =
+                                metadata.artists.map { artist ->
+                                    com.music.vivi.db.entities.ArtistEntity(
+                                        id = artist.id ?: "",
+                                        name = artist.name,
+                                    )
+                                },
+                            album =
+                                metadata.album?.let { album ->
+                                    com.music.vivi.db.entities.AlbumEntity(
+                                        id = album.id,
+                                        title = album.title,
+                                        thumbnailUrl =
+                                            metadata.thumbnailUrl, // Use song's thumbnail as album
+                                        // thumbnail
+                                        songCount = 0,
+                                        duration = 0,
+                                    )
+                                },
                         )
                     }
-                )
-            }.toMutableStateList()
-        },
-        onProgressStart = { },
-        onPercentageChange = { },
+                    .toMutableStateList()
+            },
+        onProgressStart = {},
+        onPercentageChange = {},
         onDismiss = {
             showChoosePlaylistDialog = false
         },
@@ -208,221 +215,248 @@ fun YouTubeSelectionSongMenu(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(
-            start = 8.dp,
-            top = 8.dp,
-            end = 8.dp,
-            bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-        ),
+        contentPadding =
+            PaddingValues(
+                start = 8.dp,
+                top = 8.dp,
+                end = 8.dp,
+                bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+            ),
     ) {
         item {
             Material3MenuGroup(
                 expressive = true,
-                items = listOfNotNull(
-                    if (!isGuest) Material3MenuItemData(
-                        icon = { Icon(painterResource(R.drawable.play), null) },
-                        title = { Text(stringResource(R.string.play)) },
-                        onClick = {
-                            playerConnection.playQueue(
-                                ListQueue(
-                                    title = context.getString(R.string.queue_all_songs),
-                                    items = songSelection.map { it.toMediaItem() },
-                                ),
-                            )
-                            clearAction()
-                            onDismiss()
-                        },
-                    ) else null,
-                    if (!isGuest) Material3MenuItemData(
-                        icon = { Icon(painterResource(R.drawable.shuffle), null) },
-                        title = { Text(stringResource(R.string.shuffle)) },
-                        onClick = {
-                            playerConnection.playQueue(
-                                ListQueue(
-                                    title = context.getString(R.string.queue_all_songs),
-                                    items = songSelection.shuffledForPlayback().map { it.toMediaItem() },
-                                ),
-                            )
-                            clearAction()
-                            onDismiss()
-                        },
-                    ) else null,
-                    if (!isGuest) Material3MenuItemData(
-                        icon = { Icon(painterResource(R.drawable.queue_music), null) },
-                        title = { Text(stringResource(R.string.add_to_queue)) },
-                        onClick = {
-                            playerConnection.addToQueue(songSelection.map { it.toMediaItem() })
-                            clearAction()
-                            onDismiss()
-                        },
-                    ) else null,
-                    Material3MenuItemData(
-                        icon = { Icon(painterResource(R.drawable.playlist_add), null) },
-                        title = { Text(stringResource(R.string.add_to_playlist)) },
-                        onClick = {
-                            showChoosePlaylistDialog = true
-                        },
-                    ),
-                    Material3MenuItemData(
-                        title = {
-                            Text(
-                                text = stringResource(
-                                    if (allInLibrary) R.string.remove_from_library else R.string.add_to_library
-                                )
-                            )
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (allInLibrary) R.drawable.library_add_check else R.drawable.library_add
-                                ),
-                                contentDescription = null,
-                            )
-                        },
-                        onClick = {
-                            if (allInLibrary) {
-                                database.query {
-                                    songSelection.forEach { song ->
-                                        inLibrary(song.id, null)
-                                    }
-                                }
-                                coroutineScope.launch {
-                                    // Use the new reliable method that fetches fresh tokens
-                                    songSelection.forEach { song ->
-                                        YouTube.toggleSongLibrary(song.id, false)
-                                    }
-                                }
-                            } else {
-                                database.transaction {
-                                    songSelection.forEach { song ->
-                                        insert(song.toMediaMetadata())
-                                        inLibrary(song.id, LocalDateTime.now())
-                                    }
-                                }
-                                coroutineScope.launch {
-                                    // Use the new reliable method that fetches fresh tokens
-                                    songSelection.filter { song ->
-                                        song.toMediaMetadata().inLibrary == null
-                                    }.forEach { song ->
-                                        YouTube.toggleSongLibrary(song.id, true)
-                                    }
-                                }
-                            }
-                            clearAction()
-                            onDismiss()
-                        }
-                    ),
-                    when (downloadState) {
-                        Download.STATE_COMPLETED -> {
+                items =
+                    listOfNotNull(
+                        if (!isGuest)
                             Material3MenuItemData(
-                                title = {
-                                    Text(
-                                        text = stringResource(R.string.remove_download)
-                                    )
-                                },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.offline),
-                                        contentDescription = null
-                                    )
-                                },
+                                icon = { Icon(painterResource(R.drawable.play), null) },
+                                title = { Text(stringResource(R.string.play)) },
                                 onClick = {
-                                    showRemoveDownloadDialog = true
-                                }
-                            )
-                        }
-                        Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> {
-                            Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.downloading)) },
-                                icon = {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(24.dp),
-                                        strokeWidth = 2.dp
+                                    playerConnection.playQueue(
+                                        ListQueue(
+                                            title = context.getString(R.string.queue_all_songs),
+                                            items = songSelection.map { it.toMediaItem() },
+                                        ),
                                     )
-                                },
-                                onClick = {
-                                    showRemoveDownloadDialog = true
-                                }
-                            )
-                        }
-                        else -> {
-                            Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.action_download)) },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.download),
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    songSelection.forEach { song ->
-                                        val downloadRequest =
-                                            DownloadRequest
-                                                .Builder(song.id, song.id.toUri())
-                                                .setCustomCacheKey(song.id)
-                                                .setData(song.title.toByteArray())
-                                                .build()
-                                        DownloadService.sendAddDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            downloadRequest,
-                                            false,
-                                        )
-                                    }
                                     clearAction()
                                     onDismiss()
-                                }
+                                },
                             )
-                        }
-                    },
-                    Material3MenuItemData(
-                        title = {
-                            Text(
-                                text = stringResource(
-                                    if (allLiked) R.string.dislike_all else R.string.like_all
+                        else null,
+                        if (!isGuest)
+                            Material3MenuItemData(
+                                icon = { Icon(painterResource(R.drawable.shuffle), null) },
+                                title = { Text(stringResource(R.string.shuffle)) },
+                                onClick = {
+                                    playerConnection.playQueue(
+                                        ListQueue(
+                                            title = context.getString(R.string.queue_all_songs),
+                                            items =
+                                                songSelection.shuffledForPlayback().map {
+                                                    it.toMediaItem()
+                                                },
+                                        ),
+                                    )
+                                    clearAction()
+                                    onDismiss()
+                                },
+                            )
+                        else null,
+                        if (!isGuest)
+                            Material3MenuItemData(
+                                icon = { Icon(painterResource(R.drawable.queue_music), null) },
+                                title = { Text(stringResource(R.string.add_to_queue)) },
+                                onClick = {
+                                    playerConnection.addToQueue(
+                                        songSelection.map { it.toMediaItem() },
+                                    )
+                                    clearAction()
+                                    onDismiss()
+                                },
+                            )
+                        else null,
+                        Material3MenuItemData(
+                            icon = { Icon(painterResource(R.drawable.playlist_add), null) },
+                            title = { Text(stringResource(R.string.add_to_playlist)) },
+                            onClick = {
+                                showChoosePlaylistDialog = true
+                            },
+                        ),
+                        Material3MenuItemData(
+                            title = {
+                                Text(
+                                    text =
+                                        stringResource(
+                                            if (allInLibrary) R.string.remove_from_library
+                                            else R.string.add_to_library,
+                                        ),
                                 )
-                            )
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (allLiked) R.drawable.favorite else R.drawable.favorite_border
-                                ),
-                                contentDescription = null,
-                            )
-                        },
-                        onClick = {
-                            database.transaction {
-                                songSelection.forEach { song ->
-                                    val metadata = song.toMediaMetadata()
-                                    if ((!allLiked && !metadata.liked) || allLiked) {
-                                        // Insert the song first if it doesn't exist
-                                        insert(metadata)
-                                        // Create SongEntity with toggled like status
-                                        val songEntity = com.music.vivi.db.entities.SongEntity(
-                                            id = metadata.id,
-                                            title = metadata.title,
-                                            duration = metadata.duration,
-                                            thumbnailUrl = metadata.thumbnailUrl,
-                                            albumId = metadata.album?.id,
-                                            albumName = metadata.album?.title,
-                                            liked = !metadata.liked,
-                                            totalPlayTime = 0,
-                                            inLibrary = metadata.inLibrary,
-                                            isLocal = false,
-                                            libraryAddToken = metadata.libraryAddToken,
-                                            libraryRemoveToken = metadata.libraryRemoveToken
-                                        )
-                                        update(songEntity)
-                                        syncUtils.likeSong(songEntity)
+                            },
+                            icon = {
+                                Icon(
+                                    painter =
+                                        painterResource(
+                                            if (allInLibrary) R.drawable.library_add_check
+                                            else R.drawable.library_add,
+                                        ),
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                if (allInLibrary) {
+                                    database.query {
+                                        songSelection.forEach { song ->
+                                            inLibrary(song.id, null)
+                                        }
+                                    }
+                                    coroutineScope.launch {
+                                        // Use the new reliable method that fetches fresh tokens
+                                        songSelection.forEach { song ->
+                                            YouTube.toggleSongLibrary(song.id, false)
+                                        }
+                                    }
+                                } else {
+                                    database.transaction {
+                                        songSelection.forEach { song ->
+                                            insert(song.toMediaMetadata())
+                                            inLibrary(song.id, LocalDateTime.now())
+                                        }
+                                    }
+                                    coroutineScope.launch {
+                                        // Use the new reliable method that fetches fresh tokens
+                                        songSelection
+                                            .filter { song ->
+                                                song.toMediaMetadata().inLibrary == null
+                                            }
+                                            .forEach { song ->
+                                                YouTube.toggleSongLibrary(song.id, true)
+                                            }
                                     }
                                 }
+                                clearAction()
+                                onDismiss()
+                            },
+                        ),
+                        when (downloadState) {
+                            Download.STATE_COMPLETED -> {
+                                Material3MenuItemData(
+                                    title = {
+                                        Text(
+                                            text = stringResource(R.string.remove_download),
+                                        )
+                                    },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.offline),
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = {
+                                        showRemoveDownloadDialog = true
+                                    },
+                                )
                             }
-                            clearAction()
-                            onDismiss()
-                        }
-                    )
-                ),
+                            Download.STATE_QUEUED,
+                            Download.STATE_DOWNLOADING -> {
+                                Material3MenuItemData(
+                                    title = { Text(text = stringResource(R.string.downloading)) },
+                                    icon = {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(24.dp),
+                                            strokeWidth = 2.dp,
+                                        )
+                                    },
+                                    onClick = {
+                                        showRemoveDownloadDialog = true
+                                    },
+                                )
+                            }
+                            else -> {
+                                Material3MenuItemData(
+                                    title = {
+                                        Text(text = stringResource(R.string.action_download))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.download),
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = {
+                                        songSelection.forEach { song ->
+                                            val downloadRequest =
+                                                DownloadRequest.Builder(song.id, song.id.toUri())
+                                                    .setCustomCacheKey(song.id)
+                                                    .setData(song.title.toByteArray())
+                                                    .build()
+                                            DownloadService.sendAddDownload(
+                                                context,
+                                                ExoDownloadService::class.java,
+                                                downloadRequest,
+                                                false,
+                                            )
+                                        }
+                                        clearAction()
+                                        onDismiss()
+                                    },
+                                )
+                            }
+                        },
+                        Material3MenuItemData(
+                            title = {
+                                Text(
+                                    text =
+                                        stringResource(
+                                            if (allLiked) R.string.dislike_all
+                                            else R.string.like_all,
+                                        ),
+                                )
+                            },
+                            icon = {
+                                Icon(
+                                    painter =
+                                        painterResource(
+                                            if (allLiked) R.drawable.favorite
+                                            else R.drawable.favorite_border,
+                                        ),
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                database.transaction {
+                                    songSelection.forEach { song ->
+                                        val metadata = song.toMediaMetadata()
+                                        if ((!allLiked && !metadata.liked) || allLiked) {
+                                            // Insert the song first if it doesn't exist
+                                            insert(metadata)
+                                            // Create SongEntity with toggled like status
+                                            val songEntity =
+                                                com.music.vivi.db.entities.SongEntity(
+                                                    id = metadata.id,
+                                                    title = metadata.title,
+                                                    duration = metadata.duration,
+                                                    thumbnailUrl = metadata.thumbnailUrl,
+                                                    albumId = metadata.album?.id,
+                                                    albumName = metadata.album?.title,
+                                                    liked = !metadata.liked,
+                                                    totalPlayTime = 0,
+                                                    inLibrary = metadata.inLibrary,
+                                                    isLocal = false,
+                                                    libraryAddToken = metadata.libraryAddToken,
+                                                    libraryRemoveToken =
+                                                        metadata.libraryRemoveToken,
+                                                )
+                                            update(songEntity)
+                                            syncUtils.likeSong(songEntity)
+                                        }
+                                    }
+                                }
+                                clearAction()
+                                onDismiss()
+                            },
+                        ),
+                    ),
             )
         }
     }

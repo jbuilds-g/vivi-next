@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.pages
 
 import com.music.innertube.models.Menu
@@ -17,17 +14,15 @@ object PageHelper {
     private val LIBRARY_SAVED_ICONS = setOf("LIBRARY_SAVED", "BOOKMARK", "LIBRARY_REMOVE")
     private val ALL_LIBRARY_ICONS = LIBRARY_ADD_ICONS + LIBRARY_SAVED_ICONS
 
-    /**
-     * Data class to hold both library feedback tokens extracted from a menu
-     */
+    /** Data class to hold both library feedback tokens extracted from a menu */
     data class LibraryFeedbackTokens(
-        val addToken: String?,      // Token to add song to library (from BOOKMARK_BORDER)
-        val removeToken: String?    // Token to remove song from library (from BOOKMARK)
+        val addToken: String?, // Token to add song to library (from BOOKMARK_BORDER)
+        val removeToken: String?, // Token to remove song from library (from BOOKMARK)
     )
 
     /**
-     * Check if an icon type is a library-related icon (for filtering menu items)
-     * Excludes KEEP/KEEP_OFF which are for "Pin to Listen Again"
+     * Check if an icon type is a library-related icon (for filtering menu items) Excludes
+     * KEEP/KEEP_OFF which are for "Pin to Listen Again"
      */
     fun isLibraryIcon(iconType: String?): Boolean {
         if (iconType == null) return false
@@ -36,16 +31,12 @@ object PageHelper {
         return iconType in ALL_LIBRARY_ICONS || iconType.startsWith("LIBRARY_")
     }
 
-    /**
-     * Check if an icon type indicates the song is NOT in library (add state)
-     */
+    /** Check if an icon type indicates the song is NOT in library (add state) */
     fun isAddLibraryIcon(iconType: String?): Boolean {
         return iconType in LIBRARY_ADD_ICONS
     }
 
-    /**
-     * Check if an icon type indicates the song IS in library (saved/remove state)
-     */
+    /** Check if an icon type indicates the song IS in library (saved/remove state) */
     fun isSavedLibraryIcon(iconType: String?): Boolean {
         return iconType in LIBRARY_SAVED_ICONS
     }
@@ -53,13 +44,21 @@ object PageHelper {
     fun extractRuns(columns: List<FlexColumn>, typeLike: String): List<Run> {
         val filteredRuns = mutableListOf<Run>()
         for (column in columns) {
-            val runs = column.musicResponsiveListItemFlexColumnRenderer.text?.runs
-                ?: continue
+            val runs = column.musicResponsiveListItemFlexColumnRenderer.text?.runs ?: continue
 
             for (run in runs) {
-                val typeStr = run.navigationEndpoint?.watchEndpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType
-                    ?: run.navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType
-                    ?: continue
+                val typeStr =
+                    run.navigationEndpoint
+                        ?.watchEndpoint
+                        ?.watchEndpointMusicSupportedConfigs
+                        ?.watchEndpointMusicConfig
+                        ?.musicVideoType
+                        ?: run.navigationEndpoint
+                            ?.browseEndpoint
+                            ?.browseEndpointContextSupportedConfigs
+                            ?.browseEndpointContextMusicConfig
+                            ?.pageType
+                        ?: continue
 
                 if (typeLike in typeStr) {
                     filteredRuns.add(run)
@@ -72,9 +71,9 @@ object PageHelper {
     /**
      * Extract library feedback tokens from a list of menu items.
      *
-     * This function iterates through ALL toggle menu items and extracts tokens
-     * based on their icon types, ensuring we don't confuse library tokens with
-     * "Pin to Listen Again" tokens (KEEP/KEEP_OFF).
+     * This function iterates through ALL toggle menu items and extracts tokens based on their icon
+     * types, ensuring we don't confuse library tokens with "Pin to Listen Again" tokens
+     * (KEEP/KEEP_OFF).
      *
      * YouTube's icon system (Feb 2026):
      * - BOOKMARK_BORDER: Song NOT in library -> defaultToken = ADD, toggledToken = REMOVE
@@ -85,7 +84,7 @@ object PageHelper {
      * @return LibraryFeedbackTokens containing both add and remove tokens
      */
     fun extractLibraryTokensFromMenuItems(
-        menuItems: List<Menu.MenuRenderer.Item>?
+        menuItems: List<Menu.MenuRenderer.Item>?,
     ): LibraryFeedbackTokens {
         if (menuItems == null) return LibraryFeedbackTokens(null, null)
 
@@ -103,7 +102,8 @@ object PageHelper {
             if (!isLibraryIcon(iconType)) continue
 
             val defaultToken = toggleRenderer.defaultServiceEndpoint.feedbackEndpoint?.feedbackToken
-            val toggledToken = toggleRenderer.toggledServiceEndpoint?.feedbackEndpoint?.feedbackToken
+            val toggledToken =
+                toggleRenderer.toggledServiceEndpoint?.feedbackEndpoint?.feedbackToken
 
             // Determine which token is which based on icon type
             when {
@@ -134,7 +134,10 @@ object PageHelper {
      * @param type "LIBRARY_ADD" to get the add token, "LIBRARY_REMOVE" to get the remove token
      * @return The appropriate feedback token, or null if not found
      */
-    fun extractFeedbackToken(menu: Menu.MenuRenderer.Item.ToggleMenuServiceRenderer?, type: String): String? {
+    fun extractFeedbackToken(
+        menu: Menu.MenuRenderer.Item.ToggleMenuServiceRenderer?,
+        type: String,
+    ): String? {
         if (menu == null) return null
         val defaultToken = menu.defaultServiceEndpoint.feedbackEndpoint?.feedbackToken
         val toggledToken = menu.toggledServiceEndpoint?.feedbackEndpoint?.feedbackToken
@@ -155,7 +158,8 @@ object PageHelper {
                     toggledToken
                 }
             }
-            "LIBRARY_REMOVE", "LIBRARY_SAVED" -> {
+            "LIBRARY_REMOVE",
+            "LIBRARY_SAVED" -> {
                 // We want the REMOVE token
                 if (songNotInLibrary) {
                     // Icon shows "add" state, toggled action would remove

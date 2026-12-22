@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.eq.audio
 
 import com.music.vivi.eq.data.FilterType
@@ -12,21 +9,22 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Biquad filter implementation for EQ
- * Supports peaking (PK), low-shelf (LSC), and high-shelf (HSC) filters
- * Based on Robert Bristow-Johnson's Audio EQ Cookbook
+ * Biquad filter implementation for EQ Supports peaking (PK), low-shelf (LSC), and high-shelf (HSC)
+ * filters Based on Robert Bristow-Johnson's Audio EQ Cookbook
  */
 class BiquadFilter(
     val sampleRate: Int,
     val frequency: Double,
     var gain: Double,
     val q: Double = 1.41,
-    val filterType: FilterType = FilterType.PK
+    val filterType: FilterType = FilterType.PK,
 ) {
     var lastOutputLeft = 0.0
         private set
+
     var lastOutputRight = 0.0
         private set
+
     // Filter coefficients
     private var a0 = 0.0
     private var a1 = 0.0
@@ -51,8 +49,8 @@ class BiquadFilter(
     }
 
     /**
-     * Calculate biquad filter coefficients based on filter type
-     * Based on Robert Bristow-Johnson's Audio EQ Cookbook
+     * Calculate biquad filter coefficients based on filter type Based on Robert Bristow-Johnson's
+     * Audio EQ Cookbook
      */
     private fun calculateCoefficients() {
         when (filterType) {
@@ -66,10 +64,7 @@ class BiquadFilter(
         }
     }
 
-    /**
-     * Calculate peaking EQ coefficients (PK)
-     * Boosts or cuts around a center frequency
-     */
+    /** Calculate peaking EQ coefficients (PK) Boosts or cuts around a center frequency */
     private fun calculatePeakingCoefficients() {
         val A = 10.0.pow(gain / 40.0) // Gain in linear scale
         val omega = 2.0 * PI * frequency / sampleRate
@@ -95,8 +90,7 @@ class BiquadFilter(
     }
 
     /**
-     * Calculate low-shelf coefficients (LSC)
-     * Boosts or cuts frequencies below the cutoff frequency
+     * Calculate low-shelf coefficients (LSC) Boosts or cuts frequencies below the cutoff frequency
      */
     private fun calculateLowShelfCoefficients() {
         val A = sqrt(10.0.pow(gain / 20.0)) // Gain amplitude
@@ -129,8 +123,7 @@ class BiquadFilter(
     }
 
     /**
-     * Calculate high-shelf coefficients (HSC)
-     * Boosts or cuts frequencies above the cutoff frequency
+     * Calculate high-shelf coefficients (HSC) Boosts or cuts frequencies above the cutoff frequency
      */
     private fun calculateHighShelfCoefficients() {
         val A = sqrt(10.0.pow(gain / 20.0)) // Gain amplitude
@@ -162,9 +155,7 @@ class BiquadFilter(
         a0 = 1.0
     }
 
-    /**
-     * Process a single sample (mono)
-     */
+    /** Process a single sample (mono) */
     fun processSample(input: Double): Double {
         val output = b0 * input + b1 * x1L + b2 * x2L - a1 * y1L - a2 * y2L
 
@@ -178,8 +169,8 @@ class BiquadFilter(
     }
 
     /**
-     * Process stereo samples (left and right channels) in-place without object allocations.
-     * Access results via [lastOutputLeft] and [lastOutputRight].
+     * Process stereo samples (left and right channels) in-place without object allocations. Access
+     * results via [lastOutputLeft] and [lastOutputRight].
      */
     fun processStereo(inputLeft: Double, inputRight: Double) {
         // Left channel
@@ -199,18 +190,14 @@ class BiquadFilter(
         lastOutputRight = outputRight
     }
 
-    /**
-     * Update the gain parameter and recalculate coefficients without resetting state history.
-     */
+    /** Update the gain parameter and recalculate coefficients without resetting state history. */
     fun updateGain(newGain: Double) {
         if (this.gain == newGain) return
         this.gain = newGain
         calculateCoefficients()
     }
 
-    /**
-     * Reset filter state (clears history)
-     */
+    /** Reset filter state (clears history) */
     fun reset() {
         x1L = 0.0
         x2L = 0.0

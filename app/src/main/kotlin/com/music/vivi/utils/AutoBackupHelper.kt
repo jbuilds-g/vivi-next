@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
 import android.content.ContentValues
@@ -18,14 +14,14 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 object AutoBackupHelper {
     @EntryPoint
@@ -37,97 +33,109 @@ object AutoBackupHelper {
     private const val WEEKLY_WORK_NAME = "weekly_auto_backup"
 
     fun getBackupDir(context: Context): File {
-        val dir = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            File(context.getExternalFilesDir(null), "backups")
-        } else {
-            val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(
-                android.os.Environment.DIRECTORY_DOWNLOADS
-            )
-            File(downloadsDir, "VIVIN")
-        }
+        val dir =
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                File(context.getExternalFilesDir(null), "backups")
+            } else {
+                val downloadsDir =
+                    android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS,
+                    )
+                File(downloadsDir, "VIVIN")
+            }
         if (!dir.exists()) {
             dir.mkdirs()
         }
         return dir
     }
 
-    suspend fun performBackup(context: Context, backupType: String): Boolean = withContext(Dispatchers.IO) {
-        val database = EntryPointAccessors.fromApplication(context, DatabaseEntryPoint::class.java).database()
-        var temporaryFile: File? = null
-        try {
-            val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
-            val timestamp = LocalDateTime.now().format(formatter)
-            
-            val fileName = if (backupType == "before_update") {
-                "auto_backup_before_update_${BuildConfig.VERSION_NAME}_$timestamp.backup"
-            } else {
-                "auto_backup_${backupType}_$timestamp.backup"
-            }
-            
-            // Create a temporary file in cacheDir
-            val tempFile = File.createTempFile("vivi-backup-", ".zip", context.cacheDir)
-            temporaryFile = tempFile
-            
-            tempFile.outputStream().use { LibraryBackup.write(context, database, it) }
+    suspend fun performBackup(context: Context, backupType: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val database =
+                EntryPointAccessors.fromApplication(context, DatabaseEntryPoint::class.java)
+                    .database()
+            var temporaryFile: File? = null
+            try {
+                val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
+                val timestamp = LocalDateTime.now().format(formatter)
 
-            // Save the temp file to the final destination (public Download/VIVIN)
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                val resolver = context.contentResolver
-                val contentValues = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                    put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
-                    put(MediaStore.Downloads.RELATIVE_PATH, "Download/VIVIN")
-                    put(MediaStore.Downloads.IS_PENDING, 1)
-                }
-                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-                if (uri != null) {
-                    try {
-                        requireNotNull(resolver.openOutputStream(uri)).use { outputStream ->
-                            tempFile.inputStream().use { inputStream ->
-                                inputStream.copyTo(outputStream)
-                            }
+                val fileName =
+                    if (backupType == "before_update") {
+                        "auto_backup_before_update_${BuildConfig.VERSION_NAME}_$timestamp.backup"
+                    } else {
+                        "auto_backup_${backupType}_$timestamp.backup"
+                    }
+
+                // Create a temporary file in cacheDir
+                val tempFile = File.createTempFile("vivi-backup-", ".zip", context.cacheDir)
+                temporaryFile = tempFile
+
+                tempFile.outputStream().use { LibraryBackup.write(context, database, it) }
+
+                // Save the temp file to the final destination (public Download/VIVIN)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    val resolver = context.contentResolver
+                    val contentValues =
+                        ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                            put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+                            put(MediaStore.Downloads.RELATIVE_PATH, "Download/VIVIN")
+                            put(MediaStore.Downloads.IS_PENDING, 1)
                         }
-                        val published = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
-                        check(resolver.update(uri, published, null, null) == 1) { "Could not publish backup" }
-                    } catch (e: Exception) {
-                        resolver.delete(uri, null, null)
-                        throw e
+                    val uri =
+                        resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+                    if (uri != null) {
+                        try {
+                            requireNotNull(resolver.openOutputStream(uri)).use { outputStream ->
+                                tempFile.inputStream().use { inputStream ->
+                                    inputStream.copyTo(outputStream)
+                                }
+                            }
+                            val published =
+                                ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                            check(resolver.update(uri, published, null, null) == 1) {
+                                "Could not publish backup"
+                            }
+                        } catch (e: Exception) {
+                            resolver.delete(uri, null, null)
+                            throw e
+                        }
+                    } else {
+                        throw java.io.IOException("Failed to create MediaStore entry in Downloads")
                     }
                 } else {
-                    throw java.io.IOException("Failed to create MediaStore entry in Downloads")
+                    val downloadsDir =
+                        android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS,
+                        )
+                    val publicDir = File(downloadsDir, "VIVIN")
+                    if (!publicDir.exists()) {
+                        publicDir.mkdirs()
+                    }
+                    val targetFile = File(publicDir, fileName)
+                    tempFile.copyTo(targetFile, overwrite = true)
                 }
-            } else {
-                val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(
-                    android.os.Environment.DIRECTORY_DOWNLOADS
-                )
-                val publicDir = File(downloadsDir, "VIVIN")
-                if (!publicDir.exists()) {
-                    publicDir.mkdirs()
-                }
-                val targetFile = File(publicDir, fileName)
-                tempFile.copyTo(targetFile, overwrite = true)
-            }
-            
 
-            // Clean up old backups of this type
-            cleanUpOldBackups(context, backupType)
-            Timber.tag("AutoBackup").d("Automatic backup completed successfully.")
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            reportException(e)
-            Timber.tag("AutoBackup").e(e, "Automatic backup failed")
-            false
-        } finally {
-            temporaryFile?.delete()
+                // Clean up old backups of this type
+                cleanUpOldBackups(context, backupType)
+                Timber.tag("AutoBackup").d("Automatic backup completed successfully.")
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                reportException(e)
+                Timber.tag("AutoBackup").e(e, "Automatic backup failed")
+                false
+            } finally {
+                temporaryFile?.delete()
+            }
         }
-    }
 
     private fun cleanUpOldBackups(context: Context, backupType: String) {
-        val backups = getAutoBackups(context).filter { file ->
-            file.name.startsWith("auto_backup_${backupType}_")
-        }
+        val backups =
+            getAutoBackups(context).filter { file ->
+                file.name.startsWith("auto_backup_${backupType}_")
+            }
 
         if (backups.size > 5) {
             // getAutoBackups returns sorted descending (newest first).
@@ -142,13 +150,15 @@ object AutoBackupHelper {
 
     fun getAutoBackups(context: Context): List<File> {
         val backupsList = mutableListOf<File>()
-        
+
         // 1. App-specific backups folder (always writable, modern API Q+)
         try {
             val appDir = File(context.getExternalFilesDir(null), "backups")
             if (appDir.exists()) {
                 val files = appDir.listFiles { file ->
-                    file.isFile && file.name.startsWith("auto_backup_") && file.name.endsWith(".backup")
+                    file.isFile &&
+                        file.name.startsWith("auto_backup_") &&
+                        file.name.endsWith(".backup")
                 }
                 if (files != null) {
                     backupsList.addAll(files)
@@ -161,41 +171,53 @@ object AutoBackupHelper {
         // 2. Public Downloads/VIVIN folder (using MediaStore on Q+ or File API on legacy)
         try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                val projection = arrayOf(
-                    MediaStore.Downloads.DISPLAY_NAME,
-                    MediaStore.Downloads.DATA
-                )
-                val selection = "${MediaStore.Downloads.RELATIVE_PATH} LIKE ? OR ${MediaStore.Downloads.RELATIVE_PATH} = ?"
+                val projection =
+                    arrayOf(
+                        MediaStore.Downloads.DISPLAY_NAME,
+                        MediaStore.Downloads.DATA,
+                    )
+                val selection =
+                    "${MediaStore.Downloads.RELATIVE_PATH} LIKE ? OR ${MediaStore.Downloads.RELATIVE_PATH} = ?"
                 val selectionArgs = arrayOf("Download/VIVIN/%", "Download/VIVIN")
-                
-                context.contentResolver.query(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    projection,
-                    selection,
-                    selectionArgs,
-                    null
-                )?.use { cursor ->
-                    val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME)
-                    val dataColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads.DATA)
-                    while (cursor.moveToNext()) {
-                        val name = cursor.getString(nameColumn)
-                        val path = cursor.getString(dataColumn)
-                        if (name.startsWith("auto_backup_") && name.endsWith(".backup") && path != null) {
-                            val file = File(path)
-                            if (backupsList.none { it.name == file.name }) {
-                                backupsList.add(file)
+
+                context.contentResolver
+                    .query(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        projection,
+                        selection,
+                        selectionArgs,
+                        null,
+                    )
+                    ?.use { cursor ->
+                        val nameColumn =
+                            cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME)
+                        val dataColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads.DATA)
+                        while (cursor.moveToNext()) {
+                            val name = cursor.getString(nameColumn)
+                            val path = cursor.getString(dataColumn)
+                            if (
+                                name.startsWith("auto_backup_") &&
+                                    name.endsWith(".backup") &&
+                                    path != null
+                            ) {
+                                val file = File(path)
+                                if (backupsList.none { it.name == file.name }) {
+                                    backupsList.add(file)
+                                }
                             }
                         }
                     }
-                }
             } else {
-                val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(
-                    android.os.Environment.DIRECTORY_DOWNLOADS
-                )
+                val downloadsDir =
+                    android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS,
+                    )
                 val publicDir = File(downloadsDir, "VIVIN")
                 if (publicDir.exists()) {
                     val files = publicDir.listFiles { file ->
-                        file.isFile && file.name.startsWith("auto_backup_") && file.name.endsWith(".backup")
+                        file.isFile &&
+                            file.name.startsWith("auto_backup_") &&
+                            file.name.endsWith(".backup")
                     }
                     if (files != null) {
                         for (file in files) {
@@ -220,11 +242,12 @@ object AutoBackupHelper {
                 val resolver = context.contentResolver
                 val selection = "${MediaStore.Downloads.DATA} = ?"
                 val selectionArgs = arrayOf(file.absolutePath)
-                val deletedRows = resolver.delete(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    selection,
-                    selectionArgs
-                )
+                val deletedRows =
+                    resolver.delete(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        selection,
+                        selectionArgs,
+                    )
                 deleted = deletedRows > 0
             }
             if (file.exists()) {
@@ -243,19 +266,18 @@ object AutoBackupHelper {
         val workManager = WorkManager.getInstance(context)
         if (enabled) {
             Timber.tag("AutoBackup").d("Enqueuing periodic weekly backup worker")
-            val constraints = Constraints.Builder()
-                .setRequiresBatteryNotLow(true)
-                .build()
-            
-            val autoBackupRequest = PeriodicWorkRequestBuilder<AutoBackupWorker>(7, TimeUnit.DAYS)
-                .setConstraints(constraints)
-                .addTag(WEEKLY_WORK_NAME)
-                .build()
+            val constraints = Constraints.Builder().setRequiresBatteryNotLow(true).build()
+
+            val autoBackupRequest =
+                PeriodicWorkRequestBuilder<AutoBackupWorker>(7, TimeUnit.DAYS)
+                    .setConstraints(constraints)
+                    .addTag(WEEKLY_WORK_NAME)
+                    .build()
 
             workManager.enqueueUniquePeriodicWork(
                 WEEKLY_WORK_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
-                autoBackupRequest
+                autoBackupRequest,
             )
         } else {
             Timber.tag("AutoBackup").d("Cancelling periodic weekly backup worker")

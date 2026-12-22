@@ -1,15 +1,11 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.extensions
 
 import com.music.innertube.models.AiChannelFilter
-import com.music.vivi.db.entities.ArtistEntity
-import com.music.vivi.db.entities.Artist
-import com.music.vivi.db.entities.LocalItem
 import com.music.vivi.db.entities.Album
+import com.music.vivi.db.entities.Artist
+import com.music.vivi.db.entities.ArtistEntity
+import com.music.vivi.db.entities.LocalItem
 import com.music.vivi.db.entities.Playlist
 import com.music.vivi.db.entities.Song
 
@@ -67,7 +63,9 @@ fun List<Song>.filterVideoSongs(enabled: Boolean = true) =
 fun List<Album>.filterExplicitAlbums(enabled: Boolean = true): List<Album> {
     val ai = AiChannelFilter.active.value
     if (!enabled && ai == null) return this
-    return filterNot { (enabled && it.album.explicit) || (ai != null && it.artists.any(ai::blocks)) }
+    return filterNot {
+        (enabled && it.album.explicit) || (ai != null && it.artists.any(ai::blocks))
+    }
 }
 
 // Extension function to filter YouTube Shorts playlist

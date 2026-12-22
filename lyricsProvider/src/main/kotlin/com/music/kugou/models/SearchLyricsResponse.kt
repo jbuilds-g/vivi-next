@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.kugou.models
 
 import kotlinx.serialization.SerialName
@@ -19,8 +16,7 @@ data class SearchLyricsResponse(
     @Serializable
     data class Candidate(
         val id: Long,
-        @SerialName("product_from")
-        val productFrom: String, // Consider choosing '官方推荐歌词'
+        @SerialName("product_from") val productFrom: String, // Consider choosing '官方推荐歌词'
         val duration: Long,
         val accesskey: String,
         val krctype: Int? = 0,

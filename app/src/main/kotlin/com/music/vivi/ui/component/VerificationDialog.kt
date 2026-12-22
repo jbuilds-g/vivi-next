@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.clickable
@@ -30,19 +27,21 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-private val TopButtonShape = RoundedCornerShape(
-    topStart = 12.dp,
-    topEnd = 12.dp,
-    bottomStart = 4.dp,
-    bottomEnd = 4.dp,
-)
+private val TopButtonShape =
+    RoundedCornerShape(
+        topStart = 12.dp,
+        topEnd = 12.dp,
+        bottomStart = 4.dp,
+        bottomEnd = 4.dp,
+    )
 
-private val BottomButtonShape = RoundedCornerShape(
-    topStart = 4.dp,
-    topEnd = 4.dp,
-    bottomStart = 12.dp,
-    bottomEnd = 12.dp,
-)
+private val BottomButtonShape =
+    RoundedCornerShape(
+        topStart = 4.dp,
+        topEnd = 4.dp,
+        bottomStart = 12.dp,
+        bottomEnd = 12.dp,
+    )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,10 +68,8 @@ fun VerificationDialog(
                 modifier = Modifier.padding(vertical = 24.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 16.dp),
+                    modifier =
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -93,22 +90,18 @@ fun VerificationDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Start,
-                    modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 24.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp),
                 )
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(TopButtonShape)
-                            .clickable(onClick = onConfirm),
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .height(48.dp)
+                                .clip(TopButtonShape)
+                                .clickable(onClick = onConfirm),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         shape = TopButtonShape,
                     ) {
@@ -121,11 +114,11 @@ fun VerificationDialog(
                         }
                     }
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(BottomButtonShape)
-                            .clickable(onClick = onDismiss),
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .height(48.dp)
+                                .clip(BottomButtonShape)
+                                .clickable(onClick = onDismiss),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         shape = BottomButtonShape,
                     ) {

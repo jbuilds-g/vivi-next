@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.core.Spring
@@ -47,9 +44,7 @@ private val OverlayInactiveShadeColor = Color(0x33FFFFFF)
 private val OverlayActiveColor = Color(0xBFFFFFFF)
 private val OverlayActiveShadeColor = Color(0x73FFFFFF)
 
-/**
- * Slim capsule scrubber with two-pass overlay blend, drag-to-expand, and no thumb knob.
- */
+/** Slim capsule scrubber with two-pass overlay blend, drag-to-expand, and no thumb knob. */
 @Composable
 fun ThinSlider(
     value: Float,
@@ -79,85 +74,93 @@ fun ThinSlider(
     val rangeSpan = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
     val fraction = ((currentValue - valueRange.start) / rangeSpan).coerceIn(0f, 1f)
 
-    val height by animateDpAsState(
-        targetValue = if (isDragging) activeHeight else idleHeight,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
-        label = "thinSliderHeight",
-    )
+    val height by
+        animateDpAsState(
+            targetValue = if (isDragging) activeHeight else idleHeight,
+            animationSpec =
+                spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            label = "thinSliderHeight",
+        )
 
-    val dragHighlightAlpha by animateFloatAsState(
-        targetValue = if (isDragging) 1f else 0f,
-        animationSpec = tween(durationMillis = 150),
-        label = "thinSliderHighlight",
-    )
+    val dragHighlightAlpha by
+        animateFloatAsState(
+            targetValue = if (isDragging) 1f else 0f,
+            animationSpec = tween(durationMillis = 150),
+            label = "thinSliderHighlight",
+        )
 
     val activeColor = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
-    val inactiveColor = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
+    val inactiveColor =
+        if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            // Generous invisible touch target — visible bar is 6-12dp
-            .height(activeHeight + 22.dp)
-            .then(
-                if (isInteractive) {
-                    Modifier.pointerInput(valueRange) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            down.consume()
-                            isDragging = true
-                            var success = false
-                            try {
-                                val rawFraction = (down.position.x / size.width).coerceIn(0f, 1f)
-                                val newPos = valueRange.start + rawFraction * rangeSpan
-                                dragPosition = newPos
-                                currentOnValueChange(newPos)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                // Generous invisible touch target — visible bar is 6-12dp
+                .height(activeHeight + 22.dp)
+                .then(
+                    if (isInteractive) {
+                        Modifier.pointerInput(valueRange) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                down.consume()
+                                isDragging = true
+                                var success = false
+                                try {
+                                    val rawFraction =
+                                        (down.position.x / size.width).coerceIn(0f, 1f)
+                                    val newPos = valueRange.start + rawFraction * rangeSpan
+                                    dragPosition = newPos
+                                    currentOnValueChange(newPos)
 
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!pointer.pressed) {
-                                        pointer.consume()
-                                        success = true
-                                        break
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val pointer =
+                                            event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!pointer.pressed) {
+                                            pointer.consume()
+                                            success = true
+                                            break
+                                        }
+                                        if (pointer.positionChanged()) {
+                                            val dragFraction =
+                                                (pointer.position.x / size.width).coerceIn(0f, 1f)
+                                            val dragVal =
+                                                valueRange.start + dragFraction * rangeSpan
+                                            dragPosition = dragVal
+                                            currentOnValueChange(dragVal)
+                                            pointer.consume()
+                                        }
                                     }
-                                    if (pointer.positionChanged()) {
-                                        val dragFraction = (pointer.position.x / size.width).coerceIn(0f, 1f)
-                                        val dragVal = valueRange.start + dragFraction * rangeSpan
-                                        dragPosition = dragVal
-                                        currentOnValueChange(dragVal)
-                                        pointer.consume()
+                                } finally {
+                                    isDragging = false
+                                    if (success) {
+                                        currentOnValueChangeFinished?.invoke()
                                     }
-                                }
-                            } finally {
-                                isDragging = false
-                                if (success) {
-                                    currentOnValueChangeFinished?.invoke()
                                 }
                             }
                         }
-                    }
-                } else Modifier
-            ),
+                    } else Modifier,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height),
+            modifier = Modifier.fillMaxWidth().height(height),
         ) {
             val radius = CornerRadius(size.height / 2f)
-            val pillPath = Path().apply {
-                addRoundRect(
-                    RoundRect(
-                        rect = Rect(Offset.Zero, size),
-                        cornerRadius = radius,
+            val pillPath =
+                Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            rect = Rect(Offset.Zero, size),
+                            cornerRadius = radius,
+                        ),
                     )
-                )
-            }
+                }
             val filled = (size.width * fraction).coerceIn(0f, size.width)
             val useOverlay = activeColor.luminance() > 0.5f
 
@@ -209,4 +212,3 @@ fun ThinSlider(
         }
     }
 }
-

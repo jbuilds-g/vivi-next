@@ -1,11 +1,8 @@
 /**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- * 
- * Squiggly Slider - ported from mpvEx project
- * https://github.com/marlboro-advance/mpvEx
+ * vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors
+ *
+ * Squiggly Slider - ported from mpvEx project https://github.com/marlboro-advance/mpvEx
  */
-
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -16,9 +13,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,7 +55,8 @@ fun SquigglySlider(
     isPlaying: Boolean = true,
 ) {
     val primaryColor = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
-    val inactiveColor = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
+    val inactiveColor =
+        if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
     val duration = valueRange.endInclusive - valueRange.start
     val canSeek = enabled && duration.isFinite() && duration > 0f
     val currentOnValueChange by rememberUpdatedState(onValueChange)
@@ -67,7 +65,7 @@ fun SquigglySlider(
 
     var isDragging by remember(valueRange, canSeek) { mutableStateOf(false) }
     var dragPosition by remember(valueRange, canSeek) { mutableFloatStateOf(value) }
-    
+
     val currentValue = if (isDragging) dragPosition else value
     val progress = wavySliderFraction(currentValue, valueRange.start, valueRange.endInclusive)
     fun seekToFraction(fraction: Float): Float =
@@ -75,11 +73,13 @@ fun SquigglySlider(
 
     // Animation state
     var phaseOffset by remember { mutableFloatStateOf(0f) }
-    val heightFraction by animateFloatAsState(
-        targetValue = if (isPlaying && enabled && !isDragging && !reducedMotion) 1f else 0f,
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
-        label = "waveAmplitude"
-    )
+    val heightFraction by
+        animateFloatAsState(
+            targetValue = if (isPlaying && enabled && !isDragging && !reducedMotion) 1f else 0f,
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
+            label = "waveAmplitude",
+        )
 
     // Wave parameters
     val waveLength = 80f
@@ -106,67 +106,81 @@ fun SquigglySlider(
     }
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .semantics(mergeDescendants = true) {
-                progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-                if (canSeek) {
-                    setProgress { target ->
-                        if (!target.isFinite()) return@setProgress false
-                        seekToFraction(target.coerceIn(0f, 1f))
-                        currentOnValueChangeFinished?.invoke()
-                        true
-                    }
-                } else {
-                    disabled()
-                }
-            }
-            .then(
-                if (canSeek) {
-                    Modifier
-                        .pointerInput(valueRange) {
-                            detectTapGestures { offset ->
-                                if (size.width <= 0) return@detectTapGestures
-                                seekToFraction(wavySliderFraction(offset.x, 0f, size.width.toFloat()))
-                                currentOnValueChangeFinished?.invoke()
-                            }
-                        }
-                        .pointerInput(valueRange) {
-                            detectDragGestures(
-                                onDragStart = { offset ->
-                                    if (size.width > 0) {
-                                        isDragging = true
-                                        dragPosition = seekToFraction(wavySliderFraction(offset.x, 0f, size.width.toFloat()))
-                                    }
-                                },
-                                onDragEnd = {
-                                    if (isDragging) {
-                                        isDragging = false
-                                        currentOnValueChangeFinished?.invoke()
-                                    }
-                                },
-                                onDragCancel = {
-                                    isDragging = false
-                                },
-                                onDrag = { change, _ ->
-                                    change.consume()
-                                    if (isDragging && size.width > 0) {
-                                        dragPosition = seekToFraction(wavySliderFraction(change.position.x, 0f, size.width.toFloat()))
-                                    }
-                                }
-                            )
-                        }
-                } else {
-                    Modifier
-                }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(
-            modifier = Modifier
+        modifier =
+            modifier
                 .fillMaxWidth()
                 .height(48.dp)
+                .semantics(mergeDescendants = true) {
+                    progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                    if (canSeek) {
+                        setProgress { target ->
+                            if (!target.isFinite()) return@setProgress false
+                            seekToFraction(target.coerceIn(0f, 1f))
+                            currentOnValueChangeFinished?.invoke()
+                            true
+                        }
+                    } else {
+                        disabled()
+                    }
+                }
+                .then(
+                    if (canSeek) {
+                        Modifier.pointerInput(valueRange) {
+                                detectTapGestures { offset ->
+                                    if (size.width <= 0) return@detectTapGestures
+                                    seekToFraction(
+                                        wavySliderFraction(offset.x, 0f, size.width.toFloat()),
+                                    )
+                                    currentOnValueChangeFinished?.invoke()
+                                }
+                            }
+                            .pointerInput(valueRange) {
+                                detectDragGestures(
+                                    onDragStart = { offset ->
+                                        if (size.width > 0) {
+                                            isDragging = true
+                                            dragPosition =
+                                                seekToFraction(
+                                                    wavySliderFraction(
+                                                        offset.x,
+                                                        0f,
+                                                        size.width.toFloat(),
+                                                    ),
+                                                )
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        if (isDragging) {
+                                            isDragging = false
+                                            currentOnValueChangeFinished?.invoke()
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        isDragging = false
+                                    },
+                                    onDrag = { change, _ ->
+                                        change.consume()
+                                        if (isDragging && size.width > 0) {
+                                            dragPosition =
+                                                seekToFraction(
+                                                    wavySliderFraction(
+                                                        change.position.x,
+                                                        0f,
+                                                        size.width.toFloat(),
+                                                    ),
+                                                )
+                                        }
+                                    },
+                                )
+                            }
+                    } else {
+                        Modifier
+                    },
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(
+            modifier = Modifier.fillMaxWidth().height(48.dp),
         ) {
             val strokeWidth = 5.dp.toPx()
             val totalWidth = size.width
@@ -174,12 +188,13 @@ fun SquigglySlider(
             val centerY = size.height / 2f
 
             // Calculate wave progress
-            val waveProgressPx = if (!transitionEnabled || progress > matchedWaveEndpoint) {
-                totalWidth * progress
-            } else {
-                val t = (progress / matchedWaveEndpoint).coerceIn(0f, 1f)
-                totalWidth * (minWaveEndpoint + (matchedWaveEndpoint - minWaveEndpoint) * t)
-            }
+            val waveProgressPx =
+                if (!transitionEnabled || progress > matchedWaveEndpoint) {
+                    totalWidth * progress
+                } else {
+                    val t = (progress / matchedWaveEndpoint).coerceIn(0f, 1f)
+                    totalWidth * (minWaveEndpoint + (matchedWaveEndpoint - minWaveEndpoint) * t)
+                }
 
             // Helper function to compute amplitude
             fun computeAmplitude(x: Float, sign: Float): Float {
@@ -257,15 +272,16 @@ fun SquigglySlider(
                 val phase = (x - waveStart) / waveLength
                 val waveCycle = phase - kotlin.math.floor(phase)
                 val waveValue = kotlin.math.cos(waveCycle * 2f * kotlin.math.PI.toFloat())
-                
+
                 // Calculate amplitude coefficient at this x position
-                val ampCoeff = if (transitionEnabled) {
-                    val length = transitionPeriods * waveLength
-                    ((waveProgressPx + length / 2f - x) / length).coerceIn(0f, 1f)
-                } else {
-                    1f
-                }
-                
+                val ampCoeff =
+                    if (transitionEnabled) {
+                        val length = transitionPeriods * waveLength
+                        ((waveProgressPx + length / 2f - x) / length).coerceIn(0f, 1f)
+                    } else {
+                        1f
+                    }
+
                 return centerY + waveValue * lineAmplitude * heightFraction * ampCoeff
             }
 

@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.Motionartwork.tidal
 
 import com.music.vivi.Motionartwork.Motionartwork
@@ -18,6 +15,8 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -26,12 +25,10 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 
 /**
- * A canvas provider that fetches Tidal video covers directly from api.tidal.com
- * using the public embed player token.
+ * A canvas provider that fetches Tidal video covers directly from api.tidal.com using the public
+ * embed player token.
  */
 object TidalMotionartworkProvider {
     private const val BASE_URL = "https://api.tidal.com/v1/"
@@ -64,7 +61,7 @@ object TidalMotionartworkProvider {
 
     private data class CacheEntry(
         val value: Motionartwork?,
-        val expiresAtMs: Long
+        val expiresAtMs: Long,
     )
 
     private const val CACHE_TTL_MS = 1000L * 60 * 60 * 24 // 24 hours
@@ -77,23 +74,28 @@ object TidalMotionartworkProvider {
     suspend fun getBySongArtist(
         song: String,
         artist: String,
-        album: String? = null
+        album: String? = null,
     ): Motionartwork? {
-        println("TidalMotionartwork: getBySongArtist called - song='$song', artist='$artist', album='$album'")
+        println(
+            "TidalMotionartwork: getBySongArtist called - song='$song', artist='$artist', album='$album'",
+        )
         val key = cacheKey("search_song", song, artist, album ?: "")
-        cache[key]?.takeIf { it.expiresAtMs > System.currentTimeMillis() }?.let {
-            println("TidalMotionartwork: getBySongArtist returning cached result")
-            return it.value
-        }
+        cache[key]
+            ?.takeIf { it.expiresAtMs > System.currentTimeMillis() }
+            ?.let {
+                println("TidalMotionartwork: getBySongArtist returning cached result")
+                return it.value
+            }
 
         val query = if (!album.isNullOrBlank()) "$album $artist $song" else "$artist $song"
 
-        val result = searchOnTidal(
-            query = query,
-            types = "TRACKS",
-            songValidation = song,
-            artistValidation = artist
-        )
+        val result =
+            searchOnTidal(
+                query = query,
+                types = "TRACKS",
+                songValidation = song,
+                artistValidation = artist,
+            )
         if (result != null) {
             cache[key] = CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS)
         }
@@ -102,22 +104,25 @@ object TidalMotionartworkProvider {
 
     suspend fun getByAlbumArtist(
         album: String,
-        artist: String
+        artist: String,
     ): Motionartwork? {
         println("TidalMotionartwork: getByAlbumArtist called - album='$album', artist='$artist'")
         val key = cacheKey("search_album", album, artist)
-        cache[key]?.takeIf { it.expiresAtMs > System.currentTimeMillis() }?.let {
-            println("TidalMotionartwork: getByAlbumArtist returning cached result")
-            return it.value
-        }
+        cache[key]
+            ?.takeIf { it.expiresAtMs > System.currentTimeMillis() }
+            ?.let {
+                println("TidalMotionartwork: getByAlbumArtist returning cached result")
+                return it.value
+            }
 
-        val result = searchOnTidal(
-            query = "$album $artist",
-            types = "ALBUMS",
-            songValidation = null,
-            artistValidation = artist,
-            albumValidation = album
-        )
+        val result =
+            searchOnTidal(
+                query = "$album $artist",
+                types = "ALBUMS",
+                songValidation = null,
+                artistValidation = artist,
+                albumValidation = album,
+            )
         if (result != null) {
             cache[key] = CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS)
         }
@@ -129,17 +134,20 @@ object TidalMotionartworkProvider {
         types: String,
         songValidation: String? = null,
         artistValidation: String? = null,
-        albumValidation: String? = null
+        albumValidation: String? = null,
     ): Motionartwork? {
         try {
-            println("TidalMotionartwork: searching query='$query', types=$types, songValidation='$songValidation', artistValidation='$artistValidation', albumValidation='$albumValidation', countryCode=$countryCode")
-            val response = client.get("${BASE_URL}search") {
-                header("X-Tidal-Token", TIDAL_TOKEN)
-                parameter("query", query)
-                parameter("limit", "10")
-                parameter("types", types)
-                parameter("countryCode", countryCode)
-            }
+            println(
+                "TidalMotionartwork: searching query='$query', types=$types, songValidation='$songValidation', artistValidation='$artistValidation', albumValidation='$albumValidation', countryCode=$countryCode",
+            )
+            val response =
+                client.get("${BASE_URL}search") {
+                    header("X-Tidal-Token", TIDAL_TOKEN)
+                    parameter("query", query)
+                    parameter("limit", "10")
+                    parameter("types", types)
+                    parameter("countryCode", countryCode)
+                }
             if (response.status != HttpStatusCode.OK) {
                 println("TidalMotionartwork: API returned status ${response.status}")
                 return null
@@ -167,45 +175,70 @@ object TidalMotionartworkProvider {
 
                 // Collect ALL artist names from the artists array
                 val artistsArray = obj["artists"]?.jsonArray
-                val allArtistNames = artistsArray?.mapNotNull { 
-                    it.jsonObject["name"]?.jsonPrimitive?.contentOrNull 
-                } ?: emptyList()
+                val allArtistNames =
+                    artistsArray?.mapNotNull {
+                        it.jsonObject["name"]?.jsonPrimitive?.contentOrNull
+                    } ?: emptyList()
                 // Build a combined artist string (e.g. "Drake, 21 Savage")
-                val combinedArtistStr = if (allArtistNames.isNotEmpty()) {
-                    allArtistNames.joinToString(", ")
-                } else {
-                    obj["artist"]?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull ?: ""
-                }
+                val combinedArtistStr =
+                    if (allArtistNames.isNotEmpty()) {
+                        allArtistNames.joinToString(", ")
+                    } else {
+                        obj["artist"]?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull ?: ""
+                    }
 
-                println("TidalMotionartwork: [$index] title='$resultTitle', artists='$combinedArtistStr'")
+                println(
+                    "TidalMotionartwork: [$index] title='$resultTitle', artists='$combinedArtistStr'",
+                )
 
                 // Validate track title if searching tracks (strict exact match)
                 if (songValidation != null && resultTitle != null) {
-                    if (resultTitle.normalizeForComparison() != songValidation.normalizeForComparison()) {
-                        println("TidalMotionartwork: [$index] SKIP - song title mismatch: '$resultTitle' != '$songValidation'")
+                    if (
+                        resultTitle.normalizeForComparison() !=
+                            songValidation.normalizeForComparison()
+                    ) {
+                        println(
+                            "TidalMotionartwork: [$index] SKIP - song title mismatch: '$resultTitle' != '$songValidation'",
+                        )
                         continue
                     }
                 }
 
                 // Validate album title if searching albums (strict exact match)
                 if (albumValidation != null && resultTitle != null) {
-                    if (resultTitle.normalizeForComparison() != albumValidation.normalizeForComparison()) {
-                        println("TidalMotionartwork: [$index] SKIP - album title mismatch: '$resultTitle' != '$albumValidation'")
+                    if (
+                        resultTitle.normalizeForComparison() !=
+                            albumValidation.normalizeForComparison()
+                    ) {
+                        println(
+                            "TidalMotionartwork: [$index] SKIP - album title mismatch: '$resultTitle' != '$albumValidation'",
+                        )
                         continue
                     }
                 }
 
                 // Validate artist - strict exact match using all artists from result
                 if (artistValidation != null && combinedArtistStr.isNotBlank()) {
-                    val splitDelimiters = Regex("(?:\\s*,\\s*|\\s*&\\s*|\\s+×\\s+|\\s+x\\s+|\\bfeat\\.?\\b|\\bft\\.?\\b|\\bfeaturing\\b|\\bwith\\b)", RegexOption.IGNORE_CASE)
-                    val requestedList = artistValidation.split(splitDelimiters)
-                        .map { it.normalizeForComparison() }
-                        .filter { it.isNotBlank() }
-                    // For Tidal, artists are already separate objects, so use allArtistNames directly
+                    val splitDelimiters =
+                        Regex(
+                            "(?:\\s*,\\s*|\\s*&\\s*|\\s+×\\s+|\\s+x\\s+|\\bfeat\\.?\\b|\\bft\\.?\\b|\\bfeaturing\\b|\\bwith\\b)",
+                            RegexOption.IGNORE_CASE,
+                        )
+                    val requestedList =
+                        artistValidation
+                            .split(splitDelimiters)
+                            .map { it.normalizeForComparison() }
+                            .filter { it.isNotBlank() }
+                    // For Tidal, artists are already separate objects, so use allArtistNames
+                    // directly
                     val returnedList = allArtistNames.map { it.normalizeForComparison() }
-                    val artistMatches = requestedList.isNotEmpty() && returnedList.isNotEmpty() &&
-                        requestedList.all { req -> returnedList.any { res -> res == req } }
-                    println("TidalMotionartwork: [$index] artistValidation: requestedList=$requestedList, returnedList=$returnedList, matches=$artistMatches")
+                    val artistMatches =
+                        requestedList.isNotEmpty() &&
+                            returnedList.isNotEmpty() &&
+                            requestedList.all { req -> returnedList.any { res -> res == req } }
+                    println(
+                        "TidalMotionartwork: [$index] artistValidation: requestedList=$requestedList, returnedList=$returnedList, matches=$artistMatches",
+                    )
                     if (!artistMatches) {
                         println("TidalMotionartwork: [$index] SKIP - artist mismatch")
                         continue
@@ -215,19 +248,25 @@ object TidalMotionartworkProvider {
                 // Retrieve videoCover
                 val albumObj = if (types == "TRACKS") obj["album"]?.jsonObject else obj
                 val videoCover = albumObj?.get("videoCover")?.jsonPrimitive?.contentOrNull
-                val albumTitle = if (types == "TRACKS") albumObj?.get("title")?.jsonPrimitive?.contentOrNull else resultTitle
+                val albumTitle =
+                    if (types == "TRACKS") albumObj?.get("title")?.jsonPrimitive?.contentOrNull
+                    else resultTitle
 
-                println("TidalMotionartwork: [$index] videoCover='$videoCover', albumTitle='$albumTitle'")
+                println(
+                    "TidalMotionartwork: [$index] videoCover='$videoCover', albumTitle='$albumTitle'",
+                )
 
                 if (!videoCover.isNullOrBlank()) {
                     val videoUrl = formatVideoUrl(videoCover)
                     if (videoUrl != null) {
-                        println("TidalMotionartwork: [$index] SUCCESS - returning videoUrl='$videoUrl'")
+                        println(
+                            "TidalMotionartwork: [$index] SUCCESS - returning videoUrl='$videoUrl'",
+                        )
                         return Motionartwork(
                             name = resultTitle ?: songValidation ?: albumValidation ?: "",
                             artist = combinedArtistStr.ifBlank { artistValidation ?: "" },
                             videoUrl = videoUrl,
-                            albumName = albumTitle
+                            albumName = albumTitle,
                         )
                     }
                 } else {

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.theme
 
 import android.database.ContentObserver
@@ -20,25 +16,28 @@ import androidx.compose.ui.platform.LocalContext
 
 internal val LocalReducedMotion = staticCompositionLocalOf { false }
 
-@Composable
-fun rememberReducedMotion(): Boolean = LocalReducedMotion.current
+@Composable fun rememberReducedMotion(): Boolean = LocalReducedMotion.current
 
 @Composable
 internal fun rememberSystemReducedMotion(): Boolean {
     val resolver = LocalContext.current.contentResolver
     val setting = Settings.Global.ANIMATOR_DURATION_SCALE
-    fun isReduced() = runCatching { Settings.Global.getFloat(resolver, setting, 1f) == 0f }
+    fun isReduced() = runCatching {
+        Settings.Global.getFloat(resolver, setting, 1f) == 0f
+    }
         .getOrDefault(false)
     var reduced by remember(resolver) { mutableStateOf(isReduced()) }
     DisposableEffect(resolver) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                reduced = isReduced()
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    reduced = isReduced()
+                }
             }
-        }
         val registered = runCatching {
             resolver.registerContentObserver(Settings.Global.getUriFor(setting), false, observer)
-        }.isSuccess
+        }
+            .isSuccess
         reduced = isReduced()
         onDispose { if (registered) resolver.unregisterContentObserver(observer) }
     }

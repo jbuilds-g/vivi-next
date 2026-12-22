@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils.cipher
 
 import android.content.Context
@@ -17,8 +13,8 @@ import timber.log.Timber
 /**
  * Main cipher deobfuscation orchestrator for YouTube stream URLs.
  *
- * Handles both signature deobfuscation (for signatureCipher streams) and
- * n-parameter transformation (for throttle avoidance / 403 fix).
+ * Handles both signature deobfuscation (for signatureCipher streams) and n-parameter transformation
+ * (for throttle avoidance / 403 fix).
  */
 object CipherDeobfuscator {
     private const val TAG = "vivimusic_CipherDeobfusc"
@@ -29,7 +25,7 @@ object CipherDeobfuscator {
     fun initialize(context: Context) {
         Timber.tag(TAG).d("CipherDeobfuscator initializing...")
         appContext = context.applicationContext
-        
+
         // Initialize player configs (bundled fallback + cached remote configs)
         PlayerConfigStore.initialize(appContext)
         Timber.tag(TAG).d("CipherDeobfuscator initialized")
@@ -40,23 +36,21 @@ object CipherDeobfuscator {
 
     private val deobfuscateMutex = Mutex()
 
-    /**
-     * SignatureTimestamp of the player JS this cipher actually deciphers with.
-     */
+    /** SignatureTimestamp of the player JS this cipher actually deciphers with. */
     suspend fun signatureTimestamp(): Int? {
         Timber.tag(TAG).d("Resolving cipher player signatureTimestamp...")
-        val (playerJs, hash) = PlayerJsFetcher.getPlayerJs(forceRefresh = false) ?: run {
-            Timber.tag(TAG).w("signatureTimestamp: could not fetch player JS")
-            return null
-        }
+        val (playerJs, hash) =
+            PlayerJsFetcher.getPlayerJs(forceRefresh = false)
+                ?: run {
+                    Timber.tag(TAG).w("signatureTimestamp: could not fetch player JS")
+                    return null
+                }
         val sts = FunctionNameExtractor.extractSignatureTimestamp(playerJs)
         Timber.tag(TAG).d("Cipher player STS (hash=$hash): $sts")
         return sts
     }
 
-    /**
-     * Prewarm the cipher WebView ahead of playback.
-     */
+    /** Prewarm the cipher WebView ahead of playback. */
     suspend fun prewarm() {
         Timber.tag(TAG).d("Prewarming cipher WebView...")
         deobfuscateMutex.withLock {
@@ -64,35 +58,40 @@ object CipherDeobfuscator {
         }
     }
 
-    /**
-     * Deobfuscate a signatureCipher stream URL.
-     */
-    suspend fun deobfuscateStreamUrl(signatureCipher: String, videoId: String): String? = deobfuscateMutex.withLock {
-        try {
-            deobfuscateInternal(signatureCipher, videoId, isRetry = false)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Cipher deobfuscation failed, retrying with fresh JS: ${e.message}")
+    /** Deobfuscate a signatureCipher stream URL. */
+    suspend fun deobfuscateStreamUrl(signatureCipher: String, videoId: String): String? =
+        deobfuscateMutex.withLock {
             try {
-                PlayerJsFetcher.invalidateCache()
-                closeWebView()
+                deobfuscateInternal(signatureCipher, videoId, isRetry = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG)
+                    .e(e, "Cipher deobfuscation failed, retrying with fresh JS: ${e.message}")
+                try {
+                    PlayerJsFetcher.invalidateCache()
+                    closeWebView()
 
-                // Trigger remote update first to self-heal
-                Timber.tag(TAG).d("Playback failure. Triggering remote config update...")
-                PlayerConfigStore.triggerUpdate()
+                    // Trigger remote update first to self-heal
+                    Timber.tag(TAG).d("Playback failure. Triggering remote config update...")
+                    PlayerConfigStore.triggerUpdate()
 
-                deobfuscateInternal(signatureCipher, videoId, isRetry = true)
-            } catch (retryE: CancellationException) {
-                throw retryE
-            } catch (retryE: Exception) {
-                Timber.tag(TAG).e(retryE, "Cipher deobfuscation retry also failed: ${retryE.message}")
-                null
+                    deobfuscateInternal(signatureCipher, videoId, isRetry = true)
+                } catch (retryE: CancellationException) {
+                    throw retryE
+                } catch (retryE: Exception) {
+                    Timber.tag(TAG)
+                        .e(retryE, "Cipher deobfuscation retry also failed: ${retryE.message}")
+                    null
+                }
             }
         }
-    }
 
-    private suspend fun deobfuscateInternal(signatureCipher: String, videoId: String, isRetry: Boolean): String? {
+    private suspend fun deobfuscateInternal(
+        signatureCipher: String,
+        videoId: String,
+        isRetry: Boolean,
+    ): String? {
         // Parse the signatureCipher query string
         val params = parseQueryParams(signatureCipher)
         val obfuscatedSig = params["s"]
@@ -100,11 +99,15 @@ object CipherDeobfuscator {
         val baseUrl = params["url"]
 
         if (obfuscatedSig == null || baseUrl == null) {
-            Timber.tag(TAG).e("Could not parse signatureCipher params: s=${obfuscatedSig != null}, url=${baseUrl != null}")
+            Timber.tag(TAG)
+                .e(
+                    "Could not parse signatureCipher params: s=${obfuscatedSig != null}, url=${baseUrl != null}",
+                )
             return null
         }
 
-        Timber.tag(TAG).d("Deobfuscating cipher for $videoId: sig=${obfuscatedSig.take(20)}..., sp=$sigParam")
+        Timber.tag(TAG)
+            .d("Deobfuscating cipher for $videoId: sig=${obfuscatedSig.take(20)}..., sp=$sigParam")
 
         val webView = getOrCreateWebView(forceRefresh = isRetry) ?: return null
 
@@ -119,9 +122,7 @@ object CipherDeobfuscator {
         return finalUrl
     }
 
-    /**
-     * Transform the 'n' parameter in a streaming URL to avoid throttling/403.
-     */
+    /** Transform the 'n' parameter in a streaming URL to avoid throttling/403. */
     suspend fun transformNParamInUrl(url: String): String = deobfuscateMutex.withLock {
         try {
             transformNInternal(url)
@@ -152,7 +153,7 @@ object CipherDeobfuscator {
 
         return url.replaceFirst(
             Regex("([?&])n=[^&]+"),
-            "$1n=${Uri.encode(transformedN)}"
+            "$1n=${Uri.encode(transformedN)}",
         )
     }
 
@@ -176,7 +177,8 @@ object CipherDeobfuscator {
         // If hash is unknown, trigger a fetch of the remote config
         val hasConfig = PlayerConfigStore.get(hash) != null
         if (!hasConfig) {
-            Timber.tag(TAG).d("Lookup miss for player hash $hash. Performing synchronous config fetch...")
+            Timber.tag(TAG)
+                .d("Lookup miss for player hash $hash. Performing synchronous config fetch...")
             PlayerConfigStore.triggerUpdate()
         }
 
@@ -191,12 +193,13 @@ object CipherDeobfuscator {
         val nFuncInfo = FunctionNameExtractor.extractNFunctionInfo(playerJs, knownHash = hash)
 
         // Create WebView — n-function is exported to window if found
-        val webView = CipherWebView.create(
-            context = appContext,
-            playerJs = playerJs,
-            sigInfo = sigInfo,
-            nFuncInfo = nFuncInfo,
-        )
+        val webView =
+            CipherWebView.create(
+                context = appContext,
+                playerJs = playerJs,
+                sigInfo = sigInfo,
+                nFuncInfo = nFuncInfo,
+            )
 
         cipherWebView = webView
         currentPlayerHash = hash

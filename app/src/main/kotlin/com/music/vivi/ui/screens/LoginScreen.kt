@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens
 
 import android.annotation.SuppressLint
@@ -58,13 +54,13 @@ import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.normalizeDataSyncId
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.utils.reportException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-import kotlin.time.Duration.Companion.milliseconds
 
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class, DelicateCoroutinesApi::class)
@@ -109,14 +105,15 @@ fun LoginScreen(
 
             Timber.d("Login: YouTube object initialized, validating...")
 
-            val result = withTimeoutOrNull(20_000.milliseconds) {
-                var attempt = YouTube.accountInfo()
-                if (attempt.isFailure) {
-                    delay(750)
-                    attempt = YouTube.accountInfo()
+            val result =
+                withTimeoutOrNull(20_000.milliseconds) {
+                    var attempt = YouTube.accountInfo()
+                    if (attempt.isFailure) {
+                        delay(750)
+                        attempt = YouTube.accountInfo()
+                    }
+                    attempt
                 }
-                attempt
-            }
 
             if (result == null) {
                 Timber.e("Login: Authentication validation timed out")
@@ -125,78 +122,96 @@ fun LoginScreen(
                 return@launch
             }
 
-            result.onSuccess {
-                accountName = it.name
-                accountEmail = it.email.orEmpty()
-                accountChannelHandle = it.channelHandle.orEmpty()
+            result
+                .onSuccess {
+                    accountName = it.name
+                    accountEmail = it.email.orEmpty()
+                    accountChannelHandle = it.channelHandle.orEmpty()
 
-                Timber.d("Login: Successfully logged in as ${it.name}, restarting app...")
+                    Timber.d("Login: Successfully logged in as ${it.name}, restarting app...")
 
-                webView?.apply {
-                    stopLoading()
-                    clearHistory()
-                    clearCache(true)
-                    clearFormData()
+                    webView?.apply {
+                        stopLoading()
+                        clearHistory()
+                        clearCache(true)
+                        clearFormData()
+                    }
+
+                    val intent =
+                        context.packageManager.getLaunchIntentForPackage(context.packageName)
+                    intent?.addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK,
+                    )
+                    context.startActivity(intent)
+                    Runtime.getRuntime().exit(0)
                 }
-
-                val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                context.startActivity(intent)
-                Runtime.getRuntime().exit(0)
-            }.onFailure {
-                Timber.e(it, "Login: Authentication validation failed")
-                isConfirming = false // Allow retry
-                reportException(it)
-                SnackbarManager.show(R.string.login_failed)
-            }
+                .onFailure {
+                    Timber.e(it, "Login: Authentication validation failed")
+                    isConfirming = false // Allow retry
+                    reportException(it)
+                    SnackbarManager.show(R.string.login_failed)
+                }
         }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
-            modifier = Modifier
-                .windowInsetsPadding(
-                    LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                )
-                .fillMaxSize()
-                .padding(top = headerHeight),
+            modifier =
+                Modifier.windowInsetsPadding(
+                        LocalPlayerAwareWindowInsets.current.only(
+                            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                        ),
+                    )
+                    .fillMaxSize()
+                    .padding(top = headerHeight),
             factory = { webViewContext ->
                 WebView(webViewContext).apply {
-                    webViewClient = object : WebViewClient() {
-                        override fun onPageFinished(view: WebView, url: String?) {
-                            loadUrl("javascript:Android.onRetrieveVisitorData(window.yt.config_.VISITOR_DATA)")
-                            loadUrl("javascript:Android.onRetrieveDataSyncId(window.yt.config_.DATASYNC_ID)")
+                    webViewClient =
+                        object : WebViewClient() {
+                            override fun onPageFinished(view: WebView, url: String?) {
+                                loadUrl(
+                                    "javascript:Android.onRetrieveVisitorData(window.yt.config_.VISITOR_DATA)",
+                                )
+                                loadUrl(
+                                    "javascript:Android.onRetrieveDataSyncId(window.yt.config_.DATASYNC_ID)",
+                                )
 
-                            if (url?.startsWith("https://music.youtube.com") == true) {
-                                readyToConfirm = true
+                                if (url?.startsWith("https://music.youtube.com") == true) {
+                                    readyToConfirm = true
+                                }
                             }
                         }
-                    }
                     settings.apply {
                         javaScriptEnabled = true
                         setSupportZoom(true)
                         builtInZoomControls = true
                         displayZoomControls = false
                     }
-                    addJavascriptInterface(object {
-                        @JavascriptInterface
-                        fun onRetrieveVisitorData(newVisitorData: String?) {
-                            if (newVisitorData != null) {
-                                visitorData = newVisitorData
+                    addJavascriptInterface(
+                        object {
+                            @JavascriptInterface
+                            fun onRetrieveVisitorData(newVisitorData: String?) {
+                                if (newVisitorData != null) {
+                                    visitorData = newVisitorData
+                                }
                             }
-                        }
-                        @JavascriptInterface
-                        fun onRetrieveDataSyncId(newDataSyncId: String?) {
-                            if (newDataSyncId != null) {
-                                dataSyncId = newDataSyncId
+
+                            @JavascriptInterface
+                            fun onRetrieveDataSyncId(newDataSyncId: String?) {
+                                if (newDataSyncId != null) {
+                                    dataSyncId = newDataSyncId
+                                }
                             }
-                        }
-                    }, "Android")
+                        },
+                        "Android",
+                    )
                     webView = this
-                    loadUrl("https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com")
+                    loadUrl(
+                        "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com",
+                    )
                 }
             },
-            onRelease = { it.destroy() }
+            onRelease = { it.destroy() },
         )
 
         Column(modifier = Modifier.onGloballyPositioned { headerHeightPx = it.size.height }) {
@@ -205,28 +220,30 @@ fun LoginScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain
+                        onLongClick = navController::backToMain,
                     ) {
                         Icon(
                             painterResource(R.drawable.arrow_back),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     }
                 },
                 actions = {
                     if (readyToConfirm) {
                         if (isConfirming) {
-                            CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(20.dp))
+                            CircularProgressIndicator(
+                                modifier = Modifier.padding(12.dp).size(20.dp),
+                            )
                         } else {
                             androidx.compose.material3.IconButton(onClick = ::confirmLogin) {
                                 Icon(
                                     painterResource(R.drawable.check),
-                                    contentDescription = stringResource(R.string.login_confirm)
+                                    contentDescription = stringResource(R.string.login_confirm),
                                 )
                             }
                         }
                     }
-                }
+                },
             )
 
             if (readyToConfirm && !isConfirming) {
@@ -239,7 +256,7 @@ fun LoginScreen(
         if (!readyToConfirm) return@LaunchedEffect
         while (isActive && !isConfirming) {
             webView?.evaluateJavascript(
-                "(function(){try{return (window.ytcfg&&window.ytcfg.get)?(window.ytcfg.get('DELEGATED_SESSION_ID')||''):'';}catch(e){return '';}})();"
+                "(function(){try{return (window.ytcfg&&window.ytcfg.get)?(window.ytcfg.get('DELEGATED_SESSION_ID')||''):'';}catch(e){return '';}})();",
             ) { result ->
                 val id = result?.trim('"').orEmpty().takeUnless { it == "null" }.orEmpty()
                 if (id != liveDelegatedSessionId) {

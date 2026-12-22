@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.unison
 
 import com.music.unison.models.LyricsData
@@ -16,16 +13,14 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.serialization.kotlinx.json.json
+import kotlin.math.abs
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
-import kotlin.math.abs
 
 /**
- * Unison Lyrics Library
- * Crowdsourced lyrics API: https://unison.boidu.dev
- * Data licensed under ODbL-1.0. Attribution required:
- * "Lyrics from Unison (https://unison.boidu.dev)"
+ * Unison Lyrics Library Crowdsourced lyrics API: https://unison.boidu.dev Data licensed under
+ * ODbL-1.0. Attribution required: "Lyrics from Unison (https://unison.boidu.dev)"
  */
 object Unison {
 
@@ -48,19 +43,38 @@ object Unison {
 
     // ─── Title / artist cleanup ───────────────────────────────────────────────
 
-    private val titleCleanupPatterns = listOf(
-        Regex("""^\s*[\[(【《〈＜].*?[\])】》〉＞]\s*"""),
-        Regex("""\s*[\[(【《〈＜].*?(official|video|audio|lyrics|lyric|visualizer|hd|hq|4k|remaster|remix|live|acoustic|version|edit|extended|radio|clean|explicit).*?[\])】》〉＞]""", RegexOption.IGNORE_CASE),
-        Regex("""\s*\|.*$"""),
-        Regex("""\s*-\s*(official|video|audio|lyrics|lyric|visualizer).*$""", RegexOption.IGNORE_CASE),
-        Regex("""\s*\(feat\..*?\)""", RegexOption.IGNORE_CASE),
-        Regex("""\s*\(ft\..*?\)""", RegexOption.IGNORE_CASE),
-        Regex("""\s*feat\..*$""", RegexOption.IGNORE_CASE),
-        Regex("""\s*ft\..*$""", RegexOption.IGNORE_CASE),
-    )
+    private val titleCleanupPatterns =
+        listOf(
+            Regex("""^\s*[\[(【《〈＜].*?[\])】》〉＞]\s*"""),
+            Regex(
+                """\s*[\[(【《〈＜].*?(official|video|audio|lyrics|lyric|visualizer|hd|hq|4k|remaster|remix|live|acoustic|version|edit|extended|radio|clean|explicit).*?[\])】》〉＞]""",
+                RegexOption.IGNORE_CASE,
+            ),
+            Regex("""\s*\|.*$"""),
+            Regex(
+                """\s*-\s*(official|video|audio|lyrics|lyric|visualizer).*$""",
+                RegexOption.IGNORE_CASE,
+            ),
+            Regex("""\s*\(feat\..*?\)""", RegexOption.IGNORE_CASE),
+            Regex("""\s*\(ft\..*?\)""", RegexOption.IGNORE_CASE),
+            Regex("""\s*feat\..*$""", RegexOption.IGNORE_CASE),
+            Regex("""\s*ft\..*$""", RegexOption.IGNORE_CASE),
+        )
 
     private val artistSeparators =
-        listOf(" & ", " and ", ", ", " x ", " X ", " feat. ", " feat ", " ft. ", " ft ", " featuring ", " with ")
+        listOf(
+            " & ",
+            " and ",
+            ", ",
+            " x ",
+            " X ",
+            " feat. ",
+            " feat ",
+            " ft. ",
+            " ft ",
+            " featuring ",
+            " with ",
+        )
 
     private fun cleanTitle(title: String): String {
         var cleaned = title.trim()
@@ -89,14 +103,19 @@ object Unison {
         album: String? = null,
         duration: Int? = null,
     ): LyricsData? = runCatching {
-        client.get("/lyrics") {
-            if (videoId != null) parameter("v", videoId)
-            if (song != null) parameter("song", song)
-            if (artist != null) parameter("artist", artist)
-            if (album != null) parameter("album", album)
-            if (duration != null && duration > 0) parameter("duration", duration)
-        }.body<LyricsResponse>().takeIf { it.success }?.data
-    }.getOrNull()
+        client
+            .get("/lyrics") {
+                if (videoId != null) parameter("v", videoId)
+                if (song != null) parameter("song", song)
+                if (artist != null) parameter("artist", artist)
+                if (album != null) parameter("album", album)
+                if (duration != null && duration > 0) parameter("duration", duration)
+            }
+            .body<LyricsResponse>()
+            .takeIf { it.success }
+            ?.data
+    }
+        .getOrNull()
 
     /** Fetch all matching results from /lyrics/search (sorted by score desc). */
     private suspend fun search(
@@ -105,13 +124,18 @@ object Unison {
         album: String? = null,
         duration: Int? = null,
     ): List<LyricsData> = runCatching {
-        client.get("/lyrics/search") {
-            if (song != null) parameter("song", song)
-            if (artist != null) parameter("artist", artist)
-            if (album != null) parameter("album", album)
-            if (duration != null && duration > 0) parameter("duration", duration)
-        }.body<SearchResponse>().takeIf { it.success }?.data ?: emptyList()
-    }.getOrDefault(emptyList())
+        client
+            .get("/lyrics/search") {
+                if (song != null) parameter("song", song)
+                if (artist != null) parameter("artist", artist)
+                if (album != null) parameter("album", album)
+                if (duration != null && duration > 0) parameter("duration", duration)
+            }
+            .body<SearchResponse>()
+            .takeIf { it.success }
+            ?.data ?: emptyList()
+    }
+        .getOrDefault(emptyList())
 
     // ─── Format helpers ──────────────────────────────────────────────────────
 
@@ -121,7 +145,8 @@ object Unison {
      * - LRC / plain → returned as-is
      */
     private fun convertLyrics(raw: String, format: String?): String {
-        val isTtml = format?.lowercase() == "ttml" || raw.trimStart().startsWith("<tt", ignoreCase = true)
+        val isTtml =
+            format?.lowercase() == "ttml" || raw.trimStart().startsWith("<tt", ignoreCase = true)
         return if (isTtml) {
             val parsed = TTMLParser.parseTTML(raw)
             if (parsed.isNotEmpty()) TTMLParser.toLRC(parsed) else raw
@@ -133,8 +158,8 @@ object Unison {
     // ─── Public API ──────────────────────────────────────────────────────────
 
     /**
-     * Returns the best matching lyrics text, trying several fallback strategies.
-     * Format preference: synced (LRC) > plain text.
+     * Returns the best matching lyrics text, trying several fallback strategies. Format preference:
+     * synced (LRC) > plain text.
      */
     suspend fun getLyrics(
         title: String,
@@ -149,23 +174,26 @@ object Unison {
 
         // Strategy 1: direct best-match via /lyrics (uses videoId if available)
         fetchBest(
-            videoId = videoId,
-            song = cleanedTitle,
-            artist = cleanedArtist,
-            album = album,
-            duration = effectiveDuration,
-        )?.let { item ->
-            val raw = item.lyrics
-            if (!raw.isNullOrBlank()) return@runCatching convertLyrics(raw, item.format)
-        }
+                videoId = videoId,
+                song = cleanedTitle,
+                artist = cleanedArtist,
+                album = album,
+                duration = effectiveDuration,
+            )
+            ?.let { item ->
+                val raw = item.lyrics
+                if (!raw.isNullOrBlank()) return@runCatching convertLyrics(raw, item.format)
+            }
 
         // Strategy 2: search with cleaned metadata
-        val results = search(
-            song = cleanedTitle,
-            artist = cleanedArtist,
-            album = album,
-            duration = effectiveDuration,
-        ).filter { it.lyrics != null }
+        val results =
+            search(
+                    song = cleanedTitle,
+                    artist = cleanedArtist,
+                    album = album,
+                    duration = effectiveDuration,
+                )
+                .filter { it.lyrics != null }
 
         val best = pickBest(results, cleanedTitle, cleanedArtist, duration)
         val bestLyrics = best?.lyrics ?: throw IllegalStateException("Lyrics unavailable")
@@ -173,8 +201,8 @@ object Unison {
     }
 
     /**
-     * Iterates all viable results and delivers each lyrics string to [callback].
-     * Useful for the "pick best" editor mode in the app.
+     * Iterates all viable results and delivers each lyrics string to [callback]. Useful for the
+     * "pick best" editor mode in the app.
      */
     suspend fun getAllLyrics(
         title: String,
@@ -189,12 +217,14 @@ object Unison {
         val effectiveDuration = duration.takeIf { it > 0 }
 
         // Collect from /lyrics/search
-        val results = search(
-            song = cleanedTitle,
-            artist = cleanedArtist,
-            album = album,
-            duration = effectiveDuration,
-        ).filter { it.lyrics != null }
+        val results =
+            search(
+                    song = cleanedTitle,
+                    artist = cleanedArtist,
+                    album = album,
+                    duration = effectiveDuration,
+                )
+                .filter { it.lyrics != null }
 
         val sorted = sortResults(results, cleanedTitle, cleanedArtist, duration)
         var count = 0
@@ -240,11 +270,12 @@ object Unison {
             // Duration proximity bonus (±2 s full, ±10 s partial)
             if (duration > 0 && item.duration != null) {
                 val diff = abs(item.duration - duration)
-                score += when {
-                    diff <= 2  -> 0.1
-                    diff <= 10 -> 0.05
-                    else       -> 0.0
-                }
+                score +=
+                    when {
+                        diff <= 2 -> 0.1
+                        diff <= 10 -> 0.05
+                        else -> 0.0
+                    }
             }
 
             score
@@ -255,7 +286,7 @@ object Unison {
         val s1 = a.trim().lowercase()
         val s2 = b.trim().lowercase()
         return when {
-            s1 == s2                    -> 1.0
+            s1 == s2 -> 1.0
             s1.isEmpty() || s2.isEmpty() -> 0.0
             s1.contains(s2) || s2.contains(s1) -> 0.8
             else -> {

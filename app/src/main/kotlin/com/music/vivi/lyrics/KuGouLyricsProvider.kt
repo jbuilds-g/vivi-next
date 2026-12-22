@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.lyrics
 
 import android.content.Context
@@ -13,8 +9,8 @@ import com.music.vivi.utils.get
 
 object KuGouLyricsProvider : LyricsProvider {
     override val name = "Kugou"
-    override fun isEnabled(context: Context): Boolean =
-        context.dataStore[EnableKugouKey] ?: true
+
+    override fun isEnabled(context: Context): Boolean = context.dataStore[EnableKugouKey] ?: true
 
     override suspend fun getLyrics(
         id: String,
@@ -22,8 +18,7 @@ object KuGouLyricsProvider : LyricsProvider {
         artist: String,
         duration: Int,
         album: String?,
-    ): Result<String> =
-        KuGou.getLyrics(title, artist, duration, album)
+    ): Result<String> = KuGou.getLyrics(title, artist, duration, album)
 
     override suspend fun getAllLyrics(
         id: String,

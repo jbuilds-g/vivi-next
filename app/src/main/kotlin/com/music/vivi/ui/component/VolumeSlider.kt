@@ -1,16 +1,13 @@
 /**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- * 
- * Material 3 Expressive Volume Slider
- * Based on M3 Expressive Slider specifications (Size M):
+ * vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors
+ *
+ * Material 3 Expressive Volume Slider Based on M3 Expressive Slider specifications (Size M):
  * - Track height: 40dp
  * - Handle height: 52dp
  * - Handle width: 4dp
  * - Track corner radius: 12dp
  * - Inset icon size: 24dp
  */
-
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,9 +34,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.music.vivi.R
 
-/**
- * Material 3 Expressive Volume Slider dimensions (Size M)
- */
+/** Material 3 Expressive Volume Slider dimensions (Size M) */
 private object VolumeSliderDefaults {
     val TrackHeight: Dp = 40.dp
     val HandleHeight: Dp = 52.dp
@@ -59,7 +54,7 @@ fun VolumeSlider(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
-    accentColor: Color = MaterialTheme.colorScheme.primary
+    accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -68,21 +63,23 @@ fun VolumeSlider(
     val volumeDownIcon = painterResource(R.drawable.volume_down)
     val volumeUpIcon = painterResource(R.drawable.volume_up)
 
-    val currentIcon = when {
-        value <= 0f -> volumeOffIcon
-        value < 0.33f -> volumeMuteIcon
-        value < 0.66f -> volumeDownIcon
-        else -> volumeUpIcon
-    }
+    val currentIcon =
+        when {
+            value <= 0f -> volumeOffIcon
+            value < 0.33f -> volumeMuteIcon
+            value < 0.66f -> volumeDownIcon
+            else -> volumeUpIcon
+        }
 
-    val colors = SliderDefaults.colors(
-        thumbColor = accentColor,
-        activeTrackColor = accentColor,
-        activeTickColor = MaterialTheme.colorScheme.onPrimary,
-        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-        inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    
+    val colors =
+        SliderDefaults.colors(
+            thumbColor = accentColor,
+            activeTrackColor = accentColor,
+            activeTickColor = MaterialTheme.colorScheme.onPrimary,
+            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+            inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
     val stopIndicatorColor = MaterialTheme.colorScheme.onSurfaceVariant
     val volumeSliderState = remember { SliderState(value = value.coerceIn(0f, 1f)) }
     SideEffect { volumeSliderState.value = value }
@@ -96,15 +93,15 @@ fun VolumeSlider(
         colors = colors,
         interactionSource = interactionSource,
         track = { sliderState ->
-            val iconSize = DpSize(VolumeSliderDefaults.InsetIconSize, VolumeSliderDefaults.InsetIconSize)
+            val iconSize =
+                DpSize(VolumeSliderDefaults.InsetIconSize, VolumeSliderDefaults.InsetIconSize)
             val activeIconColor = colors.activeTickColor
             val inactiveIconColor = colors.inactiveTickColor
 
             SliderDefaults.Track(
                 sliderState = sliderState,
-                modifier = Modifier
-                    .height(VolumeSliderDefaults.TrackHeight)
-                    .drawWithContent {
+                modifier =
+                    Modifier.height(VolumeSliderDefaults.TrackHeight).drawWithContent {
                         drawContent()
                         val yOffset = size.height / 2 - iconSize.toSize().height / 2
                         val fraction = value.coerceIn(0f, 1f)
@@ -124,22 +121,25 @@ fun VolumeSlider(
                             inactiveTrackWidth = inactiveTrackWidth,
                             activeIconColor = activeIconColor,
                             inactiveIconColor = inactiveIconColor,
-                            volumeOffIcon = volumeOffIcon
+                            volumeOffIcon = volumeOffIcon,
                         )
                     },
                 colors = colors,
                 enabled = enabled,
                 thumbTrackGapSize = VolumeSliderDefaults.ThumbTrackGapSize,
                 trackCornerSize = VolumeSliderDefaults.TrackCornerRadius,
-                drawStopIndicator = if (value < 0.90f) { offset ->
-                    drawCircle(
-                        color = stopIndicatorColor,
-                        radius = VolumeSliderDefaults.StopIndicatorRadius.toPx(),
-                        center = offset
-                    )
-                } else null
+                drawStopIndicator =
+                    if (value < 0.90f)
+                        { offset ->
+                            drawCircle(
+                                color = stopIndicatorColor,
+                                radius = VolumeSliderDefaults.StopIndicatorRadius.toPx(),
+                                center = offset,
+                            )
+                        }
+                    else null,
             )
-        }
+        },
     )
 }
 
@@ -153,7 +153,7 @@ private fun DrawScope.drawVolumeIcon(
     inactiveTrackWidth: Float,
     activeIconColor: Color,
     inactiveIconColor: Color,
-    volumeOffIcon: Painter
+    volumeOffIcon: Painter,
 ) {
     val iconSizePx = iconSize.toSize()
     val iconPaddingPx = iconPadding.toPx()

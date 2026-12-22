@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.utils
 
 import androidx.compose.foundation.ScrollState
@@ -17,48 +13,57 @@ import androidx.compose.runtime.setValue
 
 @Composable
 fun LazyListState.isScrollingUp(): Boolean {
-    var previousIndex by remember(this) { androidx.compose.runtime.mutableIntStateOf(firstVisibleItemIndex) }
-    var previousScrollOffset by remember(this) { androidx.compose.runtime.mutableIntStateOf(firstVisibleItemScrollOffset) }
+    var previousIndex by
+        remember(this) { androidx.compose.runtime.mutableIntStateOf(firstVisibleItemIndex) }
+    var previousScrollOffset by
+        remember(this) { androidx.compose.runtime.mutableIntStateOf(firstVisibleItemScrollOffset) }
     return remember(this) {
-        derivedStateOf {
-            if (previousIndex != firstVisibleItemIndex) {
-                previousIndex > firstVisibleItemIndex
-            } else {
-                previousScrollOffset >= firstVisibleItemScrollOffset
-            }.also {
-                previousIndex = firstVisibleItemIndex
-                previousScrollOffset = firstVisibleItemScrollOffset
+            derivedStateOf {
+                if (previousIndex != firstVisibleItemIndex) {
+                        previousIndex > firstVisibleItemIndex
+                    } else {
+                        previousScrollOffset >= firstVisibleItemScrollOffset
+                    }
+                    .also {
+                        previousIndex = firstVisibleItemIndex
+                        previousScrollOffset = firstVisibleItemScrollOffset
+                    }
             }
         }
-    }.value
+        .value
 }
 
 @Composable
 fun LazyGridState.isScrollingUp(): Boolean {
-    var previousIndex by remember(this) { androidx.compose.runtime.mutableIntStateOf(firstVisibleItemIndex) }
-    var previousScrollOffset by remember(this) { androidx.compose.runtime.mutableIntStateOf(firstVisibleItemScrollOffset) }
+    var previousIndex by
+        remember(this) { androidx.compose.runtime.mutableIntStateOf(firstVisibleItemIndex) }
+    var previousScrollOffset by
+        remember(this) { androidx.compose.runtime.mutableIntStateOf(firstVisibleItemScrollOffset) }
     return remember(this) {
-        derivedStateOf {
-            if (previousIndex != firstVisibleItemIndex) {
-                previousIndex > firstVisibleItemIndex
-            } else {
-                previousScrollOffset >= firstVisibleItemScrollOffset
-            }.also {
-                previousIndex = firstVisibleItemIndex
-                previousScrollOffset = firstVisibleItemScrollOffset
+            derivedStateOf {
+                if (previousIndex != firstVisibleItemIndex) {
+                        previousIndex > firstVisibleItemIndex
+                    } else {
+                        previousScrollOffset >= firstVisibleItemScrollOffset
+                    }
+                    .also {
+                        previousIndex = firstVisibleItemIndex
+                        previousScrollOffset = firstVisibleItemScrollOffset
+                    }
             }
         }
-    }.value
+        .value
 }
 
 @Composable
 fun ScrollState.isScrollingUp(): Boolean {
     var previousScrollOffset by remember(this) { mutableIntStateOf(value) }
     return remember(this) {
-        derivedStateOf {
-            (previousScrollOffset >= value).also {
-                previousScrollOffset = value
+            derivedStateOf {
+                (previousScrollOffset >= value).also {
+                    previousScrollOffset = value
+                }
             }
         }
-    }.value
+        .value
 }

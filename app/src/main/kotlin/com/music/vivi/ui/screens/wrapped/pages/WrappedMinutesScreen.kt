@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped.pages
 
 import androidx.compose.animation.AnimatedVisibility
@@ -46,8 +42,9 @@ import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 
 @Composable
 fun WrappedMinutesScreen(
-    messagePair: MessagePair?, totalMinutes: Long,
-    isVisible: Boolean
+    messagePair: MessagePair?,
+    totalMinutes: Long,
+    isVisible: Boolean,
 ) {
     val animatedMinutes = remember { Animatable(0f) }
     val textMeasurer = rememberTextMeasurer()
@@ -59,81 +56,87 @@ fun WrappedMinutesScreen(
             if (totalMinutes > 0) {
                 animatedMinutes.animateTo(
                     targetValue = totalMinutes.toFloat(),
-                    animationSpec = tween(1400, easing = FastOutSlowInEasing)
+                    animationSpec = tween(1400, easing = FastOutSlowInEasing),
                 )
             }
         }
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(600, delayMillis = 100)) + slideInVertically(tween(600, delayMillis = 100)) { -20 }
+            enter =
+                fadeIn(tween(600, delayMillis = 100)) +
+                    slideInVertically(tween(600, delayMillis = 100)) { -20 },
         ) {
             FormattedText(
                 text = messagePair?.tease ?: "",
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    color = Color.White.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center
-                )
+                style =
+                    MaterialTheme.typography.headlineSmall.copy(
+                        color = Color.White.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center,
+                    ),
             )
         }
         Spacer(Modifier.height(16.dp))
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(600, delayMillis = 200))
+            enter = fadeIn(tween(600, delayMillis = 200)),
         ) {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
-                val baseStyle = MaterialTheme.typography.displayLarge.copy(
-                    color = Color(0xFFFBBF24),
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    fontFamily = GoogleSansFlexFontFamily,
-                    letterSpacing = (-3).sp
-                )
-                val textStyle = remember(totalMinutes, maxWidth) {
-                    val finalText = totalMinutes.toString()
-                    var style = baseStyle.copy(fontSize = 112.sp)
-                    var textWidth = textMeasurer.measure(finalText, style).size.width
-                    while (textWidth > constraints.maxWidth) {
-                        style = style.copy(fontSize = style.fontSize * 0.92f)
-                        textWidth = textMeasurer.measure(finalText, style).size.width
+                val baseStyle =
+                    MaterialTheme.typography.displayLarge.copy(
+                        color = Color(0xFFFBBF24),
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        fontFamily = GoogleSansFlexFontFamily,
+                        letterSpacing = (-3).sp,
+                    )
+                val textStyle =
+                    remember(totalMinutes, maxWidth) {
+                        val finalText = totalMinutes.toString()
+                        var style = baseStyle.copy(fontSize = 112.sp)
+                        var textWidth = textMeasurer.measure(finalText, style).size.width
+                        while (textWidth > constraints.maxWidth) {
+                            style = style.copy(fontSize = style.fontSize * 0.92f)
+                            textWidth = textMeasurer.measure(finalText, style).size.width
+                        }
+                        style.copy(lineHeight = style.fontSize * 1.02f)
                     }
-                    style.copy(lineHeight = style.fontSize * 1.02f)
-                }
                 Text(
                     text = animatedMinutes.value.toInt().toString(),
                     style = textStyle,
                     maxLines = 1,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
             }
         }
         Spacer(Modifier.height(24.dp))
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(600, delayMillis = 360)) + slideInVertically(tween(600, delayMillis = 360)) { 24 }
+            enter =
+                fadeIn(tween(600, delayMillis = 360)) +
+                    slideInVertically(tween(600, delayMillis = 360)) { 24 },
         ) {
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFFF43F5E)
+                color = Color(0xFFF43F5E),
             ) {
                 FormattedText(
                     text = messagePair?.reveal ?: "",
                     modifier = Modifier.padding(horizontal = 22.dp, vertical = 14.dp),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        color = Color.White,
-                        textAlign = TextAlign.Center
-                    )
+                    style =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                        ),
                 )
             }
         }
@@ -147,7 +150,12 @@ fun FormattedText(text: String, modifier: Modifier = Modifier, style: TextStyle)
         var isBold = false
         for (part in parts) {
             if (part == "**") isBold = !isBold
-            else withStyle(SpanStyle(fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal)) { append(part) }
+            else
+                withStyle(
+                    SpanStyle(fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal),
+                ) {
+                    append(part)
+                }
         }
     }
     Text(annotatedString, modifier, style = style)

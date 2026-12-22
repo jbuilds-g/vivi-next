@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.components
 
 import androidx.compose.animation.core.Spring
@@ -34,9 +31,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.vivi.viewmodels.DayUsageData
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 @Composable
 fun ExpressiveBarChart(
@@ -45,7 +42,7 @@ fun ExpressiveBarChart(
     todayIndex: Int,
     onDayClick: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
-    chartHeight: Dp = 200.dp
+    chartHeight: Dp = 200.dp,
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
     val normalColor = MaterialTheme.colorScheme.secondaryContainer
@@ -63,21 +60,24 @@ fun ExpressiveBarChart(
         (LocalDate.now().dayOfWeek.value - DayOfWeek.MONDAY.value).coerceIn(0, 6)
     }
 
-    val maxValue = remember(days) {
-        (days.maxOfOrNull { it.totalMs } ?: 1L).toFloat().coerceAtLeast(1f)
-    }
+    val maxValue =
+        remember(days) {
+            (days.maxOfOrNull { it.totalMs } ?: 1L).toFloat().coerceAtLeast(1f)
+        }
 
     // Spring-animated fraction per bar
     val animatedFractions = days.mapIndexed { index, day ->
         val target = day.totalMs.toFloat() / maxValue
-        val fraction by animateFloatAsState(
-            targetValue = target,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessLow
-            ),
-            label = "barFraction_$index"
-        )
+        val fraction by
+            animateFloatAsState(
+                targetValue = target,
+                animationSpec =
+                    spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessLow,
+                    ),
+                label = "barFraction_$index",
+            )
         fraction
     }
 
@@ -85,10 +85,8 @@ fun ExpressiveBarChart(
     val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
 
     Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(chartHeight)
-            .pointerInput(days, todayIndex) {
+        modifier =
+            modifier.fillMaxWidth().height(chartHeight).pointerInput(days, todayIndex) {
                 detectTapGestures(
                     onLongPress = { offset ->
                         val leftPad = 4.dp.toPx()
@@ -105,18 +103,25 @@ fun ExpressiveBarChart(
                         for (i in days.indices) {
                             val isToday = i == todayIndex
                             val effectiveWidth = if (isToday) barWidth * 1.15f else barWidth
-                            val barLeft = leftPad + i * (barWidth + barSpacing) - if (isToday) (effectiveWidth - barWidth) / 2f else 0f
-                            if (clickX >= barLeft - slop && clickX <= barLeft + effectiveWidth + slop) {
+                            val barLeft =
+                                leftPad + i * (barWidth + barSpacing) -
+                                    if (isToday) (effectiveWidth - barWidth) / 2f else 0f
+                            if (
+                                clickX >= barLeft - slop &&
+                                    clickX <= barLeft + effectiveWidth + slop
+                            ) {
                                 hit = i
                                 break
                             }
                         }
-                        
+
                         if (hit != null) {
                             selectedIndex = hit
                             coroutineScope.launch {
                                 kotlinx.coroutines.delay(1000)
-                                if (selectedIndex == hit) { // Only dismiss if user hasn't pressed another bar
+                                if (
+                                    selectedIndex == hit
+                                ) { // Only dismiss if user hasn't pressed another bar
                                     selectedIndex = null
                                 }
                             }
@@ -139,21 +144,26 @@ fun ExpressiveBarChart(
                         for (i in days.indices) {
                             val isToday = i == todayIndex
                             val effectiveWidth = if (isToday) barWidth * 1.15f else barWidth
-                            val barLeft = leftPad + i * (barWidth + barSpacing) - if (isToday) (effectiveWidth - barWidth) / 2f else 0f
-                            if (clickX >= barLeft - slop && clickX <= barLeft + effectiveWidth + slop) {
+                            val barLeft =
+                                leftPad + i * (barWidth + barSpacing) -
+                                    if (isToday) (effectiveWidth - barWidth) / 2f else 0f
+                            if (
+                                clickX >= barLeft - slop &&
+                                    clickX <= barLeft + effectiveWidth + slop
+                            ) {
                                 hit = i
                                 break
                             }
                         }
-                        
+
                         if (selectedIndex != null) {
                             selectedIndex = null
                         } else if (hit != null) {
                             onDayClick(days[hit].timestamp)
                         }
-                    }
+                    },
                 )
-            }
+            },
     ) {
         val bottomPad = 28.dp.toPx()
         val topPad = 16.dp.toPx()
@@ -164,8 +174,8 @@ fun ExpressiveBarChart(
         val drawHeight = size.height - bottomPad - topPad
         val barCount = days.size.coerceAtLeast(1)
         val barSpacing = 6.dp.toPx()
-        val barWidth = ((drawWidth - barSpacing * (barCount - 1)) / barCount)
-            .coerceAtLeast(8.dp.toPx())
+        val barWidth =
+            ((drawWidth - barSpacing * (barCount - 1)) / barCount).coerceAtLeast(8.dp.toPx())
 
         // Y-axis labels
         drawYLabels(
@@ -175,7 +185,7 @@ fun ExpressiveBarChart(
             maxMs = maxValue.toLong(),
             rightEdge = size.width,
             topPad = topPad,
-            drawHeight = drawHeight
+            drawHeight = drawHeight,
         )
 
         days.forEachIndexed { index, dayData ->
@@ -183,7 +193,8 @@ fun ExpressiveBarChart(
             val isToday = index == todayIndex
             val barColor = if (isToday) primaryColor else normalColor
             val effectiveWidth = if (isToday) barWidth * 1.15f else barWidth
-            val barLeft = leftPad + index * (barWidth + barSpacing) -
+            val barLeft =
+                leftPad + index * (barWidth + barSpacing) -
                     if (isToday) (effectiveWidth - barWidth) / 2f else 0f
             val barHeight = (drawHeight * fraction).coerceAtLeast(4.dp.toPx())
             val barTop = topPad + drawHeight - barHeight
@@ -193,12 +204,12 @@ fun ExpressiveBarChart(
                 color = barColor,
                 topLeft = Offset(barLeft, barTop),
                 size = Size(effectiveWidth, barHeight),
-                cornerRadius = CornerRadius(effectiveWidth / 2f, effectiveWidth / 2f)
+                cornerRadius = CornerRadius(effectiveWidth / 2f, effectiveWidth / 2f),
             )
 
             // Badge = starburst shape marks today
             val badgeRadius = 10.dp.toPx()
-            
+
             // Calculate the TARGET height of the bar to prevent jumping mid-animation
             val targetFraction = dayData.totalMs.toFloat() / maxValue
             val targetBarHeight = (drawHeight * targetFraction).coerceAtLeast(4.dp.toPx())
@@ -207,17 +218,20 @@ fun ExpressiveBarChart(
             if (isToday) {
                 val badgeCx = barLeft + effectiveWidth / 2f
 
-                // If target bar is tall enough, put badge inside near the top. Otherwise, put it above.
-                val badgeCy = if (fitsInside) {
-                    barTop + badgeRadius + 4.dp.toPx()
-                } else {
-                    barTop - badgeRadius - 4.dp.toPx()
-                }
+                // If target bar is tall enough, put badge inside near the top. Otherwise, put it
+                // above.
+                val badgeCy =
+                    if (fitsInside) {
+                        barTop + badgeRadius + 4.dp.toPx()
+                    } else {
+                        barTop - badgeRadius - 4.dp.toPx()
+                    }
 
                 // Adaptive colors:
                 // Inside bar: white badge, primary tick
                 // Above bar: primary badge, white tick
-                val badgeBgColor = if (fitsInside) onPrimaryColor.copy(alpha = 0.9f) else primaryColor
+                val badgeBgColor =
+                    if (fitsInside) onPrimaryColor.copy(alpha = 0.9f) else primaryColor
                 val badgeTickColor = if (fitsInside) primaryColor else onPrimaryColor
 
                 // Draw starburst (8-point star / cookie / seal shape)
@@ -232,7 +246,7 @@ fun ExpressiveBarChart(
                     if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
                 path.close()
-                
+
                 if (fitsInside) {
                     drawPath(path = path, color = onPrimaryColor.copy(alpha = 0.25f)) // subtle ring
                 }
@@ -244,49 +258,53 @@ fun ExpressiveBarChart(
                     color = badgeTickColor,
                     start = Offset(badgeCx - ck * 0.6f, badgeCy),
                     end = Offset(badgeCx - ck * 0.1f, badgeCy + ck * 0.55f),
-                    strokeWidth = 1.8.dp.toPx(), cap = StrokeCap.Round
+                    strokeWidth = 1.8.dp.toPx(),
+                    cap = StrokeCap.Round,
                 )
                 drawLine(
                     color = badgeTickColor,
                     start = Offset(badgeCx - ck * 0.1f, badgeCy + ck * 0.55f),
                     end = Offset(badgeCx + ck * 0.7f, badgeCy - ck * 0.5f),
-                    strokeWidth = 1.8.dp.toPx(), cap = StrokeCap.Round
+                    strokeWidth = 1.8.dp.toPx(),
+                    cap = StrokeCap.Round,
                 )
             }
 
             // Tooltip for selected bar
             if (selectedIndex == index) {
                 val tooltipText = formatMsFull(dayData.totalMs)
-                val tipStyle = TextStyle(
-                    fontSize = 12.sp,
-                    color = tooltipTextColor,
-                    fontWeight = FontWeight.SemiBold
-                )
+                val tipStyle =
+                    TextStyle(
+                        fontSize = 12.sp,
+                        color = tooltipTextColor,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 val tipResult = textMeasurer.measure(tooltipText, tipStyle)
-                
+
                 val tipPadX = 8.dp.toPx()
                 val tipPadY = 4.dp.toPx()
                 val tipWidth = tipResult.size.width + tipPadX * 2
                 val tipHeight = tipResult.size.height + tipPadY * 2
-                
-                val badgeClearance = if (isToday && !fitsInside) badgeRadius * 2 + 12.dp.toPx() else 0f
+
+                val badgeClearance =
+                    if (isToday && !fitsInside) badgeRadius * 2 + 12.dp.toPx() else 0f
                 val tipCx = barLeft + effectiveWidth / 2f
                 val tipBottom = barTop - badgeClearance - 6.dp.toPx()
                 val tipTopLeft = Offset(tipCx - tipWidth / 2f, tipBottom - tipHeight)
-                
+
                 // Tooltip background
                 drawRoundRect(
                     color = tooltipBgColor,
                     topLeft = tipTopLeft,
                     size = Size(tipWidth, tipHeight),
-                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
                 )
-                
+
                 // Tooltip text
                 drawText(
                     textLayoutResult = tipResult,
                     topLeft = Offset(tipTopLeft.x + tipPadX, tipTopLeft.y + tipPadY),
-                    color = tooltipTextColor
+                    color = tooltipTextColor,
                 )
             }
 
@@ -295,11 +313,12 @@ fun ExpressiveBarChart(
             val labelResult = textMeasurer.measure(dayLabel, labelStyle)
             drawText(
                 textLayoutResult = labelResult,
-                topLeft = Offset(
-                    barLeft + effectiveWidth / 2f - labelResult.size.width / 2f,
-                    size.height - bottomPad + 6.dp.toPx()
-                ),
-                color = if (isToday) primaryColor else labelColor
+                topLeft =
+                    Offset(
+                        barLeft + effectiveWidth / 2f - labelResult.size.width / 2f,
+                        size.height - bottomPad + 6.dp.toPx(),
+                    ),
+                color = if (isToday) primaryColor else labelColor,
             )
         }
     }
@@ -312,7 +331,7 @@ private fun DrawScope.drawYLabels(
     maxMs: Long,
     rightEdge: Float,
     topPad: Float,
-    drawHeight: Float
+    drawHeight: Float,
 ) {
     listOf(0L to 1f, maxMs / 2 to 0.5f, maxMs to 0f).forEach { (ms, invertedFraction) ->
         val y = topPad + drawHeight * invertedFraction
@@ -320,8 +339,9 @@ private fun DrawScope.drawYLabels(
         val result = textMeasurer.measure(label, style)
         drawText(
             textLayoutResult = result,
-            topLeft = Offset(rightEdge - result.size.width - 2.dp.toPx(), y - result.size.height / 2f),
-            color = labelColor
+            topLeft =
+                Offset(rightEdge - result.size.width - 2.dp.toPx(), y - result.size.height / 2f),
+            color = labelColor,
         )
     }
 }

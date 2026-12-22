@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.extensions
 
 import com.music.vivi.models.MediaMetadata
@@ -19,7 +15,7 @@ fun Queue.toPersistQueue(
     title: String?,
     items: List<MediaMetadata>,
     mediaItemIndex: Int,
-    position: Long
+    position: Long,
 ): PersistQueue {
     return when (this) {
         is ListQueue -> {
@@ -30,7 +26,7 @@ fun Queue.toPersistQueue(
                     mediaItemIndex = mediaItemIndex,
                     position = position,
                     queueType = QueueType.YOUTUBE,
-                    queueData = QueueData.YouTubeData(endpoint = "youtube_queue")
+                    queueData = QueueData.YouTubeData(endpoint = "youtube_queue"),
                 )
             } else {
                 PersistQueue(
@@ -38,7 +34,7 @@ fun Queue.toPersistQueue(
                     items = items,
                     mediaItemIndex = mediaItemIndex,
                     position = position,
-                    queueType = QueueType.LIST
+                    queueType = QueueType.LIST,
                 )
             }
         }
@@ -51,7 +47,7 @@ fun Queue.toPersistQueue(
                 mediaItemIndex = mediaItemIndex,
                 position = position,
                 queueType = QueueType.YOUTUBE,
-                queueData = QueueData.YouTubeData(endpoint = endpoint)
+                queueData = QueueData.YouTubeData(endpoint = endpoint),
             )
         }
         is YouTubeAlbumRadio -> {
@@ -62,9 +58,10 @@ fun Queue.toPersistQueue(
                 mediaItemIndex = mediaItemIndex,
                 position = position,
                 queueType = QueueType.YOUTUBE_ALBUM_RADIO,
-                queueData = QueueData.YouTubeAlbumRadioData(
-                    playlistId = "youtube_album_radio"
-                )
+                queueData =
+                    QueueData.YouTubeAlbumRadioData(
+                        playlistId = "youtube_album_radio",
+                    ),
             )
         }
         is LocalAlbumRadio -> {
@@ -75,30 +72,33 @@ fun Queue.toPersistQueue(
                 mediaItemIndex = mediaItemIndex,
                 position = position,
                 queueType = QueueType.LOCAL_ALBUM_RADIO,
-                queueData = QueueData.LocalAlbumRadioData(
-                    albumId = "local_album_radio",
-                    startIndex = 0
-                )
+                queueData =
+                    QueueData.LocalAlbumRadioData(
+                        albumId = "local_album_radio",
+                        startIndex = 0,
+                    ),
             )
         }
-        else -> PersistQueue(
-            title = title,
-            items = items,
-            mediaItemIndex = mediaItemIndex,
-            position = position,
-            queueType = QueueType.LIST
-        )
+        else ->
+            PersistQueue(
+                title = title,
+                items = items,
+                mediaItemIndex = mediaItemIndex,
+                position = position,
+                queueType = QueueType.LIST,
+            )
     }
 }
 
 fun PersistQueue.toQueue(): ListQueue {
     return when (queueType) {
-        is QueueType.LIST -> ListQueue(
-            title = title,
-            items = items.map { it.toMediaItem() },
-            startIndex = mediaItemIndex,
-            position = position
-        )
+        is QueueType.LIST ->
+            ListQueue(
+                title = title,
+                items = items.map { it.toMediaItem() },
+                startIndex = mediaItemIndex,
+                position = position,
+            )
         is QueueType.YOUTUBE -> {
             // For now, fallback to ListQueue since we can't reconstruct YouTubeQueue properly
             ListQueue(
@@ -106,7 +106,7 @@ fun PersistQueue.toQueue(): ListQueue {
                 items = items.map { it.toMediaItem() },
                 startIndex = mediaItemIndex,
                 position = position,
-                isRadio = true
+                isRadio = true,
             )
         }
         is QueueType.YOUTUBE_ALBUM_RADIO -> {
@@ -115,7 +115,7 @@ fun PersistQueue.toQueue(): ListQueue {
                 title = title,
                 items = items.map { it.toMediaItem() },
                 startIndex = mediaItemIndex,
-                position = position
+                position = position,
             )
         }
         is QueueType.LOCAL_ALBUM_RADIO -> {
@@ -124,7 +124,7 @@ fun PersistQueue.toQueue(): ListQueue {
                 title = title,
                 items = items.map { it.toMediaItem() },
                 startIndex = mediaItemIndex,
-                position = position
+                position = position,
             )
         }
     }

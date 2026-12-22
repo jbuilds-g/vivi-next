@@ -1,53 +1,62 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.music.innertube.YouTube
+import com.music.innertube.models.AiChannelFilter
 import com.music.innertube.models.Artist
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.pages.ChartsPage
 import com.music.vivi.constants.SYSTEM_DEFAULT
 import com.music.vivi.constants.SuggestionCountryKey
-import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.PersonalMusicBlocks
+import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.filterPersonalRecommendations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.util.Locale
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
-import com.music.innertube.models.AiChannelFilter
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.util.Locale
-import javax.inject.Inject
 
 @HiltViewModel
-class ChartsViewModel @Inject constructor(
+class ChartsViewModel
+@Inject
+constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val _chartsPage = MutableStateFlow<ChartsPage?>(null)
-    val chartsPage = combine(_chartsPage, AiChannelFilter.active, PersonalMusicBlocks.active) { page, ai, blocks ->
-        page?.copy(sections = page.sections.map { section ->
-            section.copy(items = section.items.filterPersonalRecommendations(blocks).filterNot { ai?.matches(it) == true })
-        })
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val chartsPage =
+        combine(_chartsPage, AiChannelFilter.active, PersonalMusicBlocks.active) { page, ai, blocks
+                ->
+                page?.copy(
+                    sections =
+                        page.sections.map { section ->
+                            section.copy(
+                                items =
+                                    section.items.filterPersonalRecommendations(blocks).filterNot {
+                                        ai?.matches(it) == true
+                                    },
+                            )
+                        },
+                )
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
@@ -64,11 +73,12 @@ class ChartsViewModel @Inject constructor(
                 .map { it[SuggestionCountryKey] ?: SYSTEM_DEFAULT }
                 .distinctUntilChanged()
                 .collect { pref ->
-                    val resolved = if (pref == SYSTEM_DEFAULT) {
-                        Locale.getDefault().country
-                    } else {
-                        pref
-                    }
+                    val resolved =
+                        if (pref == SYSTEM_DEFAULT) {
+                            Locale.getDefault().country
+                        } else {
+                            pref
+                        }
                     currentCountryCode = resolved
                     loadCharts(resolved)
                 }
@@ -98,11 +108,17 @@ class ChartsViewModel @Inject constructor(
                     val firstSection = page.sections.firstOrNull()
                     val rawSongs = firstSection?.items?.filterIsInstance<SongItem>().orEmpty()
                     if (rawSongs.isNotEmpty()) {
-                        val resolvedSongs = runCatching { YouTube.resolveChartAudioArt(rawSongs) }.getOrNull()
+                        val resolvedSongs = runCatching {
+                            YouTube.resolveChartAudioArt(rawSongs)
+                        }
+                            .getOrNull()
                         if (resolvedSongs != null && resolvedSongs.isNotEmpty()) {
-                            val updatedPage = page.copy(
-                                sections = listOf(firstSection!!.copy(items = resolvedSongs)) + page.sections.drop(1)
-                            )
+                            val updatedPage =
+                                page.copy(
+                                    sections =
+                                        listOf(firstSection!!.copy(items = resolvedSongs)) +
+                                            page.sections.drop(1),
+                                )
                             _chartsPage.value = updatedPage
                             withContext(Dispatchers.IO) { writeChartsCache(cacheKey, updatedPage) }
                         }
@@ -117,7 +133,8 @@ class ChartsViewModel @Inject constructor(
         }
     }
 
-    private fun cacheFile(countryKey: String) = File(context.cacheDir, "charts_cache_$countryKey.json")
+    private fun cacheFile(countryKey: String) =
+        File(context.cacheDir, "charts_cache_$countryKey.json")
 
     private fun readChartsCache(countryKey: String): ChartsPage? = runCatching {
         val file = cacheFile(countryKey)
@@ -136,9 +153,10 @@ class ChartsViewModel @Inject constructor(
                         when (obj.getString("kind")) {
                             "song" -> {
                                 val artistsJson = obj.getJSONArray("artists")
-                                val artists = (0 until artistsJson.length()).map { k ->
-                                    Artist(name = artistsJson.getString(k), id = null)
-                                }
+                                val artists =
+                                    (0 until artistsJson.length()).map { k ->
+                                        Artist(name = artistsJson.getString(k), id = null)
+                                    }
                                 add(
                                     SongItem(
                                         id = obj.getString("id"),
@@ -146,7 +164,7 @@ class ChartsViewModel @Inject constructor(
                                         artists = artists,
                                         thumbnail = obj.getString("thumbnail"),
                                         explicit = obj.optBoolean("explicit", false),
-                                    )
+                                    ),
                                 )
                             }
                             "playlist" -> {
@@ -156,24 +174,35 @@ class ChartsViewModel @Inject constructor(
                                         id = obj.getString("id"),
                                         title = obj.getString("title"),
                                         author = authorName?.let { Artist(name = it, id = null) },
-                                        songCountText = obj.optString("songCountText").takeIf { it.isNotEmpty() },
-                                        thumbnail = obj.optString("thumbnail").takeIf { it.isNotEmpty() },
+                                        songCountText =
+                                            obj.optString("songCountText").takeIf {
+                                                it.isNotEmpty()
+                                            },
+                                        thumbnail =
+                                            obj.optString("thumbnail").takeIf { it.isNotEmpty() },
                                         playEndpoint = null,
                                         shuffleEndpoint = null,
                                         radioEndpoint = null,
-                                    )
+                                    ),
                                 )
                             }
                         }
                     }
                 }
                 if (items.isNotEmpty()) {
-                    add(ChartsPage.ChartSection(title = title, items = items, chartType = chartType))
+                    add(
+                        ChartsPage.ChartSection(
+                            title = title,
+                            items = items,
+                            chartType = chartType,
+                        ),
+                    )
                 }
             }
         }
         if (sections.isEmpty()) null else ChartsPage(sections = sections, continuation = null)
-    }.getOrNull()
+    }
+        .getOrNull()
 
     private fun writeChartsCache(countryKey: String, page: ChartsPage) {
         runCatching {
@@ -182,26 +211,28 @@ class ChartsViewModel @Inject constructor(
                 val itemsJson = JSONArray()
                 section.items.forEach { item ->
                     when (item) {
-                        is SongItem -> itemsJson.put(
-                            JSONObject().apply {
-                                put("kind", "song")
-                                put("id", item.id)
-                                put("title", item.title)
-                                put("thumbnail", item.thumbnail)
-                                put("explicit", item.explicit)
-                                put("artists", JSONArray(item.artists.map { it.name }))
-                            }
-                        )
-                        is PlaylistItem -> itemsJson.put(
-                            JSONObject().apply {
-                                put("kind", "playlist")
-                                put("id", item.id)
-                                put("title", item.title)
-                                put("author", item.author?.name ?: "")
-                                put("songCountText", item.songCountText ?: "")
-                                put("thumbnail", item.thumbnail ?: "")
-                            }
-                        )
+                        is SongItem ->
+                            itemsJson.put(
+                                JSONObject().apply {
+                                    put("kind", "song")
+                                    put("id", item.id)
+                                    put("title", item.title)
+                                    put("thumbnail", item.thumbnail)
+                                    put("explicit", item.explicit)
+                                    put("artists", JSONArray(item.artists.map { it.name }))
+                                },
+                            )
+                        is PlaylistItem ->
+                            itemsJson.put(
+                                JSONObject().apply {
+                                    put("kind", "playlist")
+                                    put("id", item.id)
+                                    put("title", item.title)
+                                    put("author", item.author?.name ?: "")
+                                    put("songCountText", item.songCountText ?: "")
+                                    put("thumbnail", item.thumbnail ?: "")
+                                },
+                            )
                         else -> {}
                     }
                 }
@@ -211,7 +242,7 @@ class ChartsViewModel @Inject constructor(
                             put("title", section.title)
                             put("chartType", section.chartType.name)
                             put("items", itemsJson)
-                        }
+                        },
                     )
                 }
             }
@@ -225,10 +256,11 @@ class ChartsViewModel @Inject constructor(
                 _isLoading.value = true
                 YouTube.getChartsPage(continuation)
                     .onSuccess { newPage ->
-                        _chartsPage.value = _chartsPage.value?.copy(
-                            sections = _chartsPage.value?.sections.orEmpty() + newPage.sections,
-                            continuation = newPage.continuation
-                        )
+                        _chartsPage.value =
+                            _chartsPage.value?.copy(
+                                sections = _chartsPage.value?.sections.orEmpty() + newPage.sections,
+                                continuation = newPage.continuation,
+                            )
                     }
                     .onFailure { e ->
                         _error.value = "Failed to load more: ${e.message}"

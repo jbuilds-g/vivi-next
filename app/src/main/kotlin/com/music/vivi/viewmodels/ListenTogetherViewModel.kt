@@ -1,22 +1,20 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import androidx.lifecycle.ViewModel
-import com.music.vivi.listentogether.ListenTogetherManager
 import androidx.lifecycle.viewModelScope
 import com.music.vivi.listentogether.ListenTogetherEvent
+import com.music.vivi.listentogether.ListenTogetherManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
-class ListenTogetherViewModel @Inject constructor(
-    private val manager: ListenTogetherManager
+class ListenTogetherViewModel
+@Inject
+constructor(
+    private val manager: ListenTogetherManager,
 ) : ViewModel() {
 
     val connectionState = manager.connectionState
@@ -35,7 +33,7 @@ class ListenTogetherViewModel @Inject constructor(
     val isCreatingRoom = MutableStateFlow(false)
     val isJoiningRoom = MutableStateFlow(false)
     val joinErrorMessage = MutableStateFlow<String?>(null)
-    
+
     val selectedUserForMenu = MutableStateFlow<String?>(null)
     val selectedUsername = MutableStateFlow<String?>(null)
 
@@ -45,11 +43,12 @@ class ListenTogetherViewModel @Inject constructor(
                 when (event) {
                     is ListenTogetherEvent.JoinRejected -> {
                         val reason = event.reason
-                        joinErrorMessage.value = when {
-                            reason.isNullOrBlank() -> "Join request denied"
-                            reason.contains("invalid", ignoreCase = true) -> "Invalid room code"
-                            else -> "Join request denied: $reason"
-                        }
+                        joinErrorMessage.value =
+                            when {
+                                reason.isNullOrBlank() -> "Join request denied"
+                                reason.contains("invalid", ignoreCase = true) -> "Invalid room code"
+                                else -> "Join request denied: $reason"
+                            }
                         isJoiningRoom.value = false
                         isCreatingRoom.value = false
                     }
@@ -113,12 +112,12 @@ class ListenTogetherViewModel @Inject constructor(
     fun forceReconnect() {
         manager.forceReconnect()
     }
-    
+
     fun reconnect() {
         manager.forceReconnect()
     }
-    
+
     fun getPersistedRoomCode(): String? = manager.getPersistedRoomCode()
-    
+
     fun getSessionAge(): Long = manager.getSessionAge()
 }

@@ -1,29 +1,20 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
-import android.content.ContentUris
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import com.music.vivi.BuildConfig
 import com.music.vivi.ui.screens.CrashActivity
-import timber.log.Timber
-import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.time.LocalDateTime
 import kotlin.system.exitProcess
+import timber.log.Timber
 
-class CrashHandler private constructor(
-    private val applicationContext: Context
+class CrashHandler
+private constructor(
+    private val applicationContext: Context,
 ) : Thread.UncaughtExceptionHandler {
 
     private val defaultHandler: Thread.UncaughtExceptionHandler? =
@@ -34,15 +25,17 @@ class CrashHandler private constructor(
             val crashLog = buildCrashLog(thread, throwable)
             Timber.e(throwable, "App crashed on thread: ${thread.name}")
 
-            // Automatically register and save crash log to Download/vivimusic/repairtool/crashlog-<date>.txt
+            // Automatically register and save crash log to
+            // Download/vivimusic/repairtool/crashlog-<date>.txt
             val savedFile = saveCrashLogToFile(applicationContext, crashLog)
 
             // Launch crash activity
-            val intent = Intent(applicationContext, CrashActivity::class.java).apply {
-                putExtra(EXTRA_CRASH_LOG, crashLog)
-                putExtra(EXTRA_CRASH_FILE, savedFile)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            }
+            val intent =
+                Intent(applicationContext, CrashActivity::class.java).apply {
+                    putExtra(EXTRA_CRASH_LOG, crashLog)
+                    putExtra(EXTRA_CRASH_FILE, savedFile)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                }
             applicationContext.startActivity(intent)
 
             // Kill the current process
@@ -56,9 +49,12 @@ class CrashHandler private constructor(
     }
 
     private fun buildCrashLog(thread: Thread, throwable: Throwable): String {
-        val stackTrace = StringWriter().apply {
-            throwable.printStackTrace(PrintWriter(this))
-        }.toString()
+        val stackTrace =
+            StringWriter()
+                .apply {
+                    throwable.printStackTrace(PrintWriter(this))
+                }
+                .toString()
 
         return buildString {
             appendLine("==================================================")
@@ -88,7 +84,13 @@ class CrashHandler private constructor(
             val formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
             val timestamp = java.time.LocalDateTime.now().format(formatter)
             val fileName = "crashlog-$timestamp.txt"
-            val savedPath = DiagnosticLogCollector.saveToVivimusicFolder(context, "crashlog", fileName, crashLog)
+            val savedPath =
+                DiagnosticLogCollector.saveToVivimusicFolder(
+                    context,
+                    "crashlog",
+                    fileName,
+                    crashLog,
+                )
             if (savedPath != null) fileName else null
         } catch (e: Exception) {
             Timber.e(e, "Failed to save crash log to vivimusic folder")

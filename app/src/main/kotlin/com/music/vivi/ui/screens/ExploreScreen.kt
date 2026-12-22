@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -102,8 +98,9 @@ fun ExploreScreen(
     val scrollState = rememberScrollState()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val scrollToTop by backStackEntry?.savedStateHandle
-        ?.getStateFlow("scrollToTop", false)?.collectAsState() ?: return
+    val scrollToTop by
+        backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState()
+            ?: return
 
     LaunchedEffect(Unit) {
         if (chartsPage == null) {
@@ -134,33 +131,30 @@ fun ExploreScreen(
                 ShimmerHost {
                     TextPlaceholder(
                         height = 36.dp,
-                        modifier = Modifier
-                            .padding(12.dp)
-                            .fillMaxWidth(0.5f),
+                        modifier = Modifier.padding(12.dp).fillMaxWidth(0.5f),
                     )
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val horizontalLazyGridItemWidthFactor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
-                        val horizontalLazyGridItemWidth = maxWidth * horizontalLazyGridItemWidthFactor
+                        val horizontalLazyGridItemWidthFactor =
+                            if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
+                        val horizontalLazyGridItemWidth =
+                            maxWidth * horizontalLazyGridItemWidthFactor
 
                         LazyHorizontalGrid(
                             rows = GridCells.Fixed(4),
                             contentPadding = PaddingValues(start = 4.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(ListItemHeight * 4),
+                            modifier = Modifier.fillMaxWidth().height(ListItemHeight * 4),
                         ) {
                             items(4) {
                                 Row(
-                                    modifier = Modifier
-                                        .width(horizontalLazyGridItemWidth)
-                                        .padding(8.dp),
+                                    modifier =
+                                        Modifier.width(horizontalLazyGridItemWidth).padding(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Box(
-                                        modifier = Modifier
-                                            .size(ListItemHeight - 16.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(MaterialTheme.colorScheme.onSurface),
+                                        modifier =
+                                            Modifier.size(ListItemHeight - 16.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(MaterialTheme.colorScheme.onSurface),
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Column(
@@ -168,17 +162,21 @@ fun ExploreScreen(
                                         verticalArrangement = Arrangement.Center,
                                     ) {
                                         Box(
-                                            modifier = Modifier
-                                                .height(16.dp)
-                                                .width(120.dp)
-                                                .background(MaterialTheme.colorScheme.onSurface),
+                                            modifier =
+                                                Modifier.height(16.dp)
+                                                    .width(120.dp)
+                                                    .background(
+                                                        MaterialTheme.colorScheme.onSurface,
+                                                    ),
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Box(
-                                            modifier = Modifier
-                                                .height(12.dp)
-                                                .width(80.dp)
-                                                .background(MaterialTheme.colorScheme.onSurface),
+                                            modifier =
+                                                Modifier.height(12.dp)
+                                                    .width(80.dp)
+                                                    .background(
+                                                        MaterialTheme.colorScheme.onSurface,
+                                                    ),
                                         )
                                     }
                                 }
@@ -188,9 +186,8 @@ fun ExploreScreen(
 
                     TextPlaceholder(
                         height = 36.dp,
-                        modifier = Modifier
-                            .padding(vertical = 12.dp, horizontal = 12.dp)
-                            .width(250.dp),
+                        modifier =
+                            Modifier.padding(vertical = 12.dp, horizontal = 12.dp).width(250.dp),
                     )
                     Row {
                         repeat(2) {
@@ -200,9 +197,8 @@ fun ExploreScreen(
 
                     TextPlaceholder(
                         height = 36.dp,
-                        modifier = Modifier
-                            .padding(vertical = 12.dp, horizontal = 12.dp)
-                            .width(250.dp),
+                        modifier =
+                            Modifier.padding(vertical = 12.dp, horizontal = 12.dp).width(250.dp),
                     )
                     Row {
                         repeat(2) {
@@ -212,117 +208,131 @@ fun ExploreScreen(
 
                     TextPlaceholder(
                         height = 36.dp,
-                        modifier = Modifier
-                            .padding(vertical = 12.dp, horizontal = 12.dp)
-                            .width(250.dp),
+                        modifier =
+                            Modifier.padding(vertical = 12.dp, horizontal = 12.dp).width(250.dp),
                     )
                     repeat(4) {
                         Row {
                             repeat(2) {
                                 TextPlaceholder(
                                     height = MoodAndGenresButtonHeight,
-                                    modifier = Modifier
-                                        .padding(horizontal = 6.dp)
-                                        .width(200.dp),
+                                    modifier = Modifier.padding(horizontal = 6.dp).width(200.dp),
                                 )
                             }
                         }
                     }
                 }
             } else {
-                chartsPage?.sections?.filter { it.title != "Top music videos" }?.forEach { section ->
-                    NavigationTitle(
-                        title = when (section.title) {
-                            "Trending" -> stringResource(R.string.trending)
-                            else -> section.title.ifEmpty { stringResource(R.string.charts) }
-                        },
-                    )
-                    BoxWithConstraints(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        val horizontalLazyGridItemWidthFactor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
-                        val horizontalLazyGridItemWidth = maxWidth * horizontalLazyGridItemWidthFactor
-
-                        val lazyGridState = rememberLazyGridState()
-                        val snapLayoutInfoProvider = remember(lazyGridState) {
-                            SnapLayoutInfoProvider(
-                                lazyGridState = lazyGridState,
-                                positionInLayout = { layoutSize, itemSize ->
-                                    (layoutSize * horizontalLazyGridItemWidthFactor / 2f - itemSize / 2f)
+                chartsPage
+                    ?.sections
+                    ?.filter { it.title != "Top music videos" }
+                    ?.forEach { section ->
+                        NavigationTitle(
+                            title =
+                                when (section.title) {
+                                    "Trending" -> stringResource(R.string.trending)
+                                    else ->
+                                        section.title.ifEmpty { stringResource(R.string.charts) }
                                 },
-                            )
-                        }
-
-                        LazyHorizontalGrid(
-                            state = lazyGridState,
-                            rows = GridCells.Fixed(4),
-                            flingBehavior = rememberSnapFlingBehavior(snapLayoutInfoProvider),
-                            contentPadding = WindowInsets.systemBars
-                                .only(WindowInsetsSides.Horizontal)
-                                .asPaddingValues(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(ListItemHeight * 4),
+                        )
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            itemsIndexed(
-                                items = section.items.filterIsInstance<SongItem>().distinctBy { it.id },
-                                key = { _, it -> it.id },
-                            ) { index, song ->
-                                YouTubeListItem(
-                                    item = song,
-                                    isActive = song.id == mediaMetadata?.id,
-                                    isPlaying = isPlaying,
-                                    isSwipeable = false,
-                                    shape = listItemShape(index % 4, 4),
-                                    trailingContent = {
-                                        IconButton(
-                                            onClick = {
-                                                menuState.show {
-                                                    YouTubeSongMenu(
-                                                        song = song,
-                                                        navController = navController,
-                                                        onDismiss = menuState::dismiss,
-                                                    )
-                                                }
-                                            },
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.more_vert),
-                                                contentDescription = null,
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .width(horizontalLazyGridItemWidth)
-                                        .combinedClickable(
-                                            onClick = {
-                                                if (song.id == mediaMetadata?.id) {
-                                                    playerConnection.togglePlayPause()
-                                                } else {
-                                                    playerConnection.playQueue(
-                                                        YouTubeQueue(
-                                                            endpoint = WatchEndpoint(videoId = song.id),
-                                                            preloadItem = song.toMediaMetadata(),
-                                                        ),
-                                                    )
-                                                }
-                                            },
-                                            onLongClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                menuState.show {
-                                                    YouTubeSongMenu(
-                                                        song = song,
-                                                        navController = navController,
-                                                        onDismiss = menuState::dismiss,
-                                                    )
-                                                }
-                                            },
-                                        ),
-                                )
+                            val horizontalLazyGridItemWidthFactor =
+                                if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
+                            val horizontalLazyGridItemWidth =
+                                maxWidth * horizontalLazyGridItemWidthFactor
+
+                            val lazyGridState = rememberLazyGridState()
+                            val snapLayoutInfoProvider =
+                                remember(lazyGridState) {
+                                    SnapLayoutInfoProvider(
+                                        lazyGridState = lazyGridState,
+                                        positionInLayout = { layoutSize, itemSize ->
+                                            (layoutSize * horizontalLazyGridItemWidthFactor / 2f -
+                                                itemSize / 2f)
+                                        },
+                                    )
+                                }
+
+                            LazyHorizontalGrid(
+                                state = lazyGridState,
+                                rows = GridCells.Fixed(4),
+                                flingBehavior = rememberSnapFlingBehavior(snapLayoutInfoProvider),
+                                contentPadding =
+                                    WindowInsets.systemBars
+                                        .only(WindowInsetsSides.Horizontal)
+                                        .asPaddingValues(),
+                                modifier = Modifier.fillMaxWidth().height(ListItemHeight * 4),
+                            ) {
+                                itemsIndexed(
+                                    items =
+                                        section.items.filterIsInstance<SongItem>().distinctBy {
+                                            it.id
+                                        },
+                                    key = { _, it -> it.id },
+                                ) { index, song ->
+                                    YouTubeListItem(
+                                        item = song,
+                                        isActive = song.id == mediaMetadata?.id,
+                                        isPlaying = isPlaying,
+                                        isSwipeable = false,
+                                        shape = listItemShape(index % 4, 4),
+                                        trailingContent = {
+                                            IconButton(
+                                                onClick = {
+                                                    menuState.show {
+                                                        YouTubeSongMenu(
+                                                            song = song,
+                                                            navController = navController,
+                                                            onDismiss = menuState::dismiss,
+                                                        )
+                                                    }
+                                                },
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.more_vert),
+                                                    contentDescription = null,
+                                                )
+                                            }
+                                        },
+                                        modifier =
+                                            Modifier.width(horizontalLazyGridItemWidth)
+                                                .combinedClickable(
+                                                    onClick = {
+                                                        if (song.id == mediaMetadata?.id) {
+                                                            playerConnection.togglePlayPause()
+                                                        } else {
+                                                            playerConnection.playQueue(
+                                                                YouTubeQueue(
+                                                                    endpoint =
+                                                                        WatchEndpoint(
+                                                                            videoId = song.id,
+                                                                        ),
+                                                                    preloadItem =
+                                                                        song.toMediaMetadata(),
+                                                                ),
+                                                            )
+                                                        }
+                                                    },
+                                                    onLongClick = {
+                                                        haptic.performHapticFeedback(
+                                                            HapticFeedbackType.LongPress,
+                                                        )
+                                                        menuState.show {
+                                                            YouTubeSongMenu(
+                                                                song = song,
+                                                                navController = navController,
+                                                                onDismiss = menuState::dismiss,
+                                                            )
+                                                        }
+                                                    },
+                                                ),
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
                 explorePage?.newReleaseAlbums?.let { newReleaseAlbums ->
                     NavigationTitle(
@@ -332,9 +342,10 @@ fun ExploreScreen(
                         },
                     )
                     LazyRow(
-                        contentPadding = WindowInsets.systemBars
-                            .only(WindowInsetsSides.Horizontal)
-                            .asPaddingValues(),
+                        contentPadding =
+                            WindowInsets.systemBars
+                                .only(WindowInsetsSides.Horizontal)
+                                .asPaddingValues(),
                     ) {
                         items(
                             items = newReleaseAlbums.distinctBy { it.id },
@@ -345,76 +356,91 @@ fun ExploreScreen(
                                 isActive = mediaMetadata?.album?.id == album.id,
                                 isPlaying = isPlaying,
                                 coroutineScope = coroutineScope,
-                                modifier = Modifier
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("album/${album.id}")
-                                        },
-                                        onLongClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            menuState.show {
-                                                YouTubeAlbumMenu(
-                                                    albumItem = album,
-                                                    navController = navController,
-                                                    onDismiss = menuState::dismiss,
+                                modifier =
+                                    Modifier.combinedClickable(
+                                            onClick = {
+                                                navController.navigate("album/${album.id}")
+                                            },
+                                            onLongClick = {
+                                                haptic.performHapticFeedback(
+                                                    HapticFeedbackType.LongPress,
                                                 )
-                                            }
-                                        },
-                                    )
-                                    .animateItem(),
+                                                menuState.show {
+                                                    YouTubeAlbumMenu(
+                                                        albumItem = album,
+                                                        navController = navController,
+                                                        onDismiss = menuState::dismiss,
+                                                    )
+                                                }
+                                            },
+                                        )
+                                        .animateItem(),
                             )
                         }
                     }
                 }
 
-                chartsPage?.sections?.find { it.title == "Top music videos" }?.let { topVideosSection ->
-                    NavigationTitle(
-                        title = stringResource(R.string.top_music_videos),
-                    )
-                    LazyRow(
-                        contentPadding = WindowInsets.systemBars
-                            .only(WindowInsetsSides.Horizontal)
-                            .asPaddingValues(),
-                    ) {
-                        items(
-                            items = topVideosSection.items.filterIsInstance<SongItem>().distinctBy { it.id },
-                            key = { it.id },
-                        ) { video ->
-                            YouTubeGridItem(
-                                item = video,
-                                isActive = video.id == mediaMetadata?.id,
-                                isPlaying = isPlaying,
-                                coroutineScope = coroutineScope,
-                                modifier = Modifier
-                                    .combinedClickable(
-                                        onClick = {
-                                            if (video.id == mediaMetadata?.id) {
-                                                playerConnection.togglePlayPause()
-                                            } else {
-                                                playerConnection.playQueue(
-                                                    YouTubeQueue(
-                                                        endpoint = WatchEndpoint(videoId = video.id),
-                                                        preloadItem = video.toMediaMetadata(),
-                                                    ),
-                                                )
-                                            }
-                                        },
-                                        onLongClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            menuState.show {
-                                                YouTubeSongMenu(
-                                                    song = video,
-                                                    navController = navController,
-                                                    onDismiss = menuState::dismiss,
-                                                )
-                                            }
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
+                chartsPage
+                    ?.sections
+                    ?.find { it.title == "Top music videos" }
+                    ?.let { topVideosSection ->
+                        NavigationTitle(
+                            title = stringResource(R.string.top_music_videos),
+                        )
+                        LazyRow(
+                            contentPadding =
+                                WindowInsets.systemBars
+                                    .only(WindowInsetsSides.Horizontal)
+                                    .asPaddingValues(),
+                        ) {
+                            items(
+                                items =
+                                    topVideosSection.items.filterIsInstance<SongItem>().distinctBy {
+                                        it.id
+                                    },
+                                key = { it.id },
+                            ) { video ->
+                                YouTubeGridItem(
+                                    item = video,
+                                    isActive = video.id == mediaMetadata?.id,
+                                    isPlaying = isPlaying,
+                                    coroutineScope = coroutineScope,
+                                    modifier =
+                                        Modifier.combinedClickable(
+                                                onClick = {
+                                                    if (video.id == mediaMetadata?.id) {
+                                                        playerConnection.togglePlayPause()
+                                                    } else {
+                                                        playerConnection.playQueue(
+                                                            YouTubeQueue(
+                                                                endpoint =
+                                                                    WatchEndpoint(
+                                                                        videoId = video.id,
+                                                                    ),
+                                                                preloadItem =
+                                                                    video.toMediaMetadata(),
+                                                            ),
+                                                        )
+                                                    }
+                                                },
+                                                onLongClick = {
+                                                    haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress,
+                                                    )
+                                                    menuState.show {
+                                                        YouTubeSongMenu(
+                                                            song = video,
+                                                            navController = navController,
+                                                            onDismiss = menuState::dismiss,
+                                                        )
+                                                    }
+                                                },
+                                            )
+                                            .animateItem(),
+                                )
+                            }
                         }
                     }
-                }
 
                 explorePage?.moodAndGenres?.let { moodAndGenres ->
                     NavigationTitle(
@@ -432,11 +458,11 @@ fun ExploreScreen(
                             MoodAndGenresButton(
                                 title = it.title,
                                 onClick = {
-                                    navController.navigate("youtube_browse/${it.endpoint.browseId}?params=${it.endpoint.params}")
+                                    navController.navigate(
+                                        "youtube_browse/${it.endpoint.browseId}?params=${it.endpoint.params}",
+                                    )
                                 },
-                                modifier = Modifier
-                                    .padding(6.dp)
-                                    .width(180.dp),
+                                modifier = Modifier.padding(6.dp).width(180.dp),
                             )
                         }
                     }
@@ -445,8 +471,8 @@ fun ExploreScreen(
 
             Spacer(
                 Modifier.height(
-                    LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
-                )
+                    LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
+                ),
             )
         }
     }

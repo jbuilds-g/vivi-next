@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.playback.audio
 
 import androidx.media3.common.C
@@ -14,9 +10,9 @@ import java.nio.ByteOrder
 import kotlin.math.abs
 
 /**
- * Lightweight PCM pass-through processor that detects long stretches of near-silence.
- * When [instantModeEnabled] is true and a silence block longer than [minSilenceDurationUs]
- * is detected, [onLongSilence] is invoked exactly once per silent segment.
+ * Lightweight PCM pass-through processor that detects long stretches of near-silence. When
+ * [instantModeEnabled] is true and a silence block longer than [minSilenceDurationUs] is detected,
+ * [onLongSilence] is invoked exactly once per silent segment.
  */
 @UnstableApi
 @Suppress("DEPRECATION")
@@ -36,18 +32,17 @@ class SilenceDetectorAudioProcessor(
     private var outputBuffer: ByteBuffer = EMPTY_BUFFER
     private var inputEnded = false
 
-    @Volatile
-    var instantModeEnabled: Boolean = false
+    @Volatile var instantModeEnabled: Boolean = false
 
-    @Volatile
-    private var consecutiveSilentFrames: Long = 0
+    @Volatile private var consecutiveSilentFrames: Long = 0
 
-    @Volatile
-    private var inSilence: Boolean = false
+    @Volatile private var inSilence: Boolean = false
 
     private var notifiedThisSilence = false
 
-    override fun configure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
+    override fun configure(
+        inputAudioFormat: AudioProcessor.AudioFormat,
+    ): AudioProcessor.AudioFormat {
         sampleRate = inputAudioFormat.sampleRate
         channelCount = inputAudioFormat.channelCount
         encoding = inputAudioFormat.encoding
@@ -179,6 +174,7 @@ class SilenceDetectorAudioProcessor(
     }
 
     companion object {
-        private val EMPTY_BUFFER: ByteBuffer = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+        private val EMPTY_BUFFER: ByteBuffer =
+            ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
     }
 }

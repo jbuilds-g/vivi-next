@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.lyrics
 
 import android.content.Context
@@ -14,8 +10,7 @@ import com.music.vivi.utils.get
 object UnisonLyricsProvider : LyricsProvider {
     override val name = "Unison"
 
-    override fun isEnabled(context: Context): Boolean =
-        context.dataStore[EnableUnisonKey] ?: true
+    override fun isEnabled(context: Context): Boolean = context.dataStore[EnableUnisonKey] ?: true
 
     override suspend fun getLyrics(
         id: String,
@@ -23,13 +18,14 @@ object UnisonLyricsProvider : LyricsProvider {
         artist: String,
         duration: Int,
         album: String?,
-    ): Result<String> = Unison.getLyrics(
-        title = title,
-        artist = artist,
-        duration = duration,
-        album = album,
-        videoId = id.takeIf { it.isNotBlank() },
-    )
+    ): Result<String> =
+        Unison.getLyrics(
+            title = title,
+            artist = artist,
+            duration = duration,
+            album = album,
+            videoId = id.takeIf { it.isNotBlank() },
+        )
 
     override suspend fun getAllLyrics(
         id: String,

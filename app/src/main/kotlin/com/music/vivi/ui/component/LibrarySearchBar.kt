@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
@@ -54,7 +50,7 @@ fun LibrarySearchBar(
     keyboardController: SoftwareKeyboardController? = null,
     isGridView: Boolean = true,
     onToggleViewChange: (() -> Unit)? = null,
-    sortContent: (@Composable () -> Unit)? = null
+    sortContent: (@Composable () -> Unit)? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -69,65 +65,67 @@ fun LibrarySearchBar(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable {
-                if (!isSearchActive) onSearchActiveChange(true)
-            }
-            .padding(horizontal = 16.dp)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clickable {
+                    if (!isSearchActive) onSearchActiveChange(true)
+                }
+                .padding(horizontal = 16.dp),
     ) {
         Icon(
             painter = painterResource(R.drawable.search),
             contentDescription = "Search",
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(24.dp),
         )
 
         Spacer(modifier = Modifier.width(12.dp))
 
         Box(
             modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart
+            contentAlignment = Alignment.CenterStart,
         ) {
             if (query.isEmpty()) {
                 Text(
                     text = placeholder,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
                 )
             }
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                textStyle =
+                    MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
                 singleLine = true,
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
             )
         }
-        
+
         AnimatedVisibility(
             visible = query.isNotEmpty(),
             enter = fadeIn() + expandHorizontally(),
-            exit = fadeOut() + shrinkHorizontally()
+            exit = fadeOut() + shrinkHorizontally(),
         ) {
             Row {
                 IconButton(
                     onClick = { onQueryChange("") },
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.close),
                         contentDescription = "Clear text",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
@@ -136,13 +134,14 @@ fun LibrarySearchBar(
         onToggleViewChange?.let { onToggle ->
             IconButton(
                 onClick = onToggle,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
-                    painter = painterResource(if (isGridView) R.drawable.list else R.drawable.grid_view),
+                    painter =
+                        painterResource(if (isGridView) R.drawable.list else R.drawable.grid_view),
                     contentDescription = "Toggle View",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

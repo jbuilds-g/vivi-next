@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,21 +17,23 @@ fun listItemColors(): ListItemColors {
     return ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
 }
 
-fun leadingItemShape(): RoundedCornerShape = RoundedCornerShape(
-    topStart = EndCornerRadius.dp,
-    topEnd = EndCornerRadius.dp,
-    bottomStart = ConnectedCornerRadius.dp,
-    bottomEnd = ConnectedCornerRadius.dp
-)
+fun leadingItemShape(): RoundedCornerShape =
+    RoundedCornerShape(
+        topStart = EndCornerRadius.dp,
+        topEnd = EndCornerRadius.dp,
+        bottomStart = ConnectedCornerRadius.dp,
+        bottomEnd = ConnectedCornerRadius.dp,
+    )
 
 fun middleItemShape(): RoundedCornerShape = RoundedCornerShape(ConnectedCornerRadius.dp)
 
-fun endItemShape(): RoundedCornerShape = RoundedCornerShape(
-    topStart = ConnectedCornerRadius.dp,
-    topEnd = ConnectedCornerRadius.dp,
-    bottomStart = EndCornerRadius.dp,
-    bottomEnd = EndCornerRadius.dp
-)
+fun endItemShape(): RoundedCornerShape =
+    RoundedCornerShape(
+        topStart = ConnectedCornerRadius.dp,
+        topEnd = ConnectedCornerRadius.dp,
+        bottomStart = EndCornerRadius.dp,
+        bottomEnd = EndCornerRadius.dp,
+    )
 
 fun getGroupedShape(index: Int, count: Int): Shape {
     return when {

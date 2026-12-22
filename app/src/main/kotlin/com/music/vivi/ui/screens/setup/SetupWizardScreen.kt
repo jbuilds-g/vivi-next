@@ -1,9 +1,9 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
-@file:OptIn(ExperimentalTextApi::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
+@file:OptIn(
+    ExperimentalTextApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalMaterial3Api::class,
+)
 
 package com.music.vivi.ui.screens.setup
 
@@ -69,7 +69,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -121,8 +120,8 @@ import com.music.vivi.constants.AppLanguageKey
 import com.music.vivi.constants.LanguageCodeToName
 import com.music.vivi.constants.SYSTEM_DEFAULT
 import com.music.vivi.ui.component.ExpressiveSettingGroup
-import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.Material3SettingsItem
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 import com.music.vivi.ui.utils.safeOpenUri
 import com.music.vivi.utils.rememberPreference
@@ -130,11 +129,11 @@ import com.music.vivi.utils.setAppLocale
 import com.music.vivi.vivimusic.updater.getAutoUpdateCheckSetting
 import com.music.vivi.vivimusic.updater.saveAutoUpdateCheckSetting
 import com.music.vivi.vivimusic.updater.saveUpdateAvailableState
+import java.io.IOException
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.util.Locale
 
 private fun buildWavyRingPath(
     cx: Float,
@@ -144,7 +143,7 @@ private fun buildWavyRingPath(
     ripples: Int,
     startAngleDeg: Float = 0f,
     sweepAngleDeg: Float = 360f,
-    isClosed: Boolean = true
+    isClosed: Boolean = true,
 ): Path {
     val path = Path()
     val steps = (sweepAngleDeg * 1.5f).toInt().coerceAtLeast(30)
@@ -173,7 +172,7 @@ private fun buildWavyRingPath(
 @Composable
 fun SetupWizardScreen(
     onFinished: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -182,26 +181,31 @@ fun SetupWizardScreen(
 
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     var showLanguage by rememberSaveable { mutableStateOf(false) }
-    val (language, onLanguageChange) = rememberPreference(key = AppLanguageKey, defaultValue = SYSTEM_DEFAULT)
+    val (language, onLanguageChange) =
+        rememberPreference(key = AppLanguageKey, defaultValue = SYSTEM_DEFAULT)
     var selectedLanguage by rememberSaveable { mutableStateOf(language) }
-    val currentLanguageName = remember(language) {
-        if (language == SYSTEM_DEFAULT) "System default"
-        else LanguageCodeToName[language] ?: language
-    }
+    val currentLanguageName =
+        remember(language) {
+            if (language == SYSTEM_DEFAULT) "System default"
+            else LanguageCodeToName[language] ?: language
+        }
 
     val isGms = BuildConfig.FLAVOR.contains("gms", ignoreCase = true)
-    val editionLabel = (if (isGms) "Gms Edition" else "Foss Edition") + " v${BuildConfig.VERSION_NAME}"
+    val editionLabel =
+        (if (isGms) "Gms Edition" else "Foss Edition") + " v${BuildConfig.VERSION_NAME}"
 
     var notificationsOn by remember {
         mutableStateOf(
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                    PackageManager.PERMISSION_GRANTED,
         )
     }
     var installAllowed by remember {
         mutableStateOf(
             Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-                runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
+                runCatching { context.packageManager.canRequestPackageInstalls() }
+                    .getOrDefault(false),
         )
     }
     var autoUpdateEnabled by rememberSaveable {
@@ -219,9 +223,10 @@ fun SetupWizardScreen(
             isLoadingPrivacy = true
             loadPrivacyFailed = false
             try {
-                val policy = withContext(Dispatchers.IO) {
-                    context.assets.open("PRIVACY.md").bufferedReader().use { it.readText() }
-                }
+                val policy =
+                    withContext(Dispatchers.IO) {
+                        context.assets.open("PRIVACY.md").bufferedReader().use { it.readText() }
+                    }
                 privacyText = policy.takeIf { it.isNotBlank() }
                 loadPrivacyFailed = privacyText == null
             } catch (_: IOException) {
@@ -235,28 +240,36 @@ fun SetupWizardScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                notificationsOn = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-                installAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-                    runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
+                notificationsOn =
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                            PackageManager.PERMISSION_GRANTED
+                installAllowed =
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                        runCatching { context.packageManager.canRequestPackageInstalls() }
+                            .getOrDefault(false)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val notificationLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        notificationsOn = granted
-    }
+    val notificationLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            notificationsOn = granted
+        }
 
-    val installLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) {
-        installAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
-    }
+    val installLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult(),
+        ) {
+            installAllowed =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                    runCatching { context.packageManager.canRequestPackageInstalls() }
+                        .getOrDefault(false)
+        }
 
     BackHandler(enabled = currentStep > 0) {
         currentStep--
@@ -266,70 +279,76 @@ fun SetupWizardScreen(
     val primaryColor = MaterialTheme.colorScheme.primary
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .navigationBarsPadding()
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .navigationBarsPadding(),
     ) {
         AnimatedVisibility(
             visible = currentStep == 0,
             enter = fadeIn(tween(250)),
-            exit = fadeOut(tween(250))
+            exit = fadeOut(tween(250)),
         ) {
             Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
+                modifier =
+                    Modifier.fillMaxSize().pointerInput(Unit) {
                         detectTapGestures {
                             scope.launch {
                                 bounceAnim.animateTo(
                                     targetValue = 1f,
-                                    animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)
+                                    animationSpec =
+                                        tween(durationMillis = 140, easing = FastOutSlowInEasing),
                                 )
                                 bounceAnim.animateTo(
                                     targetValue = 0f,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessLow
-                                    )
+                                    animationSpec =
+                                        spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessLow,
+                                        ),
                                 )
                             }
                         }
-                    }
+                    },
             ) {
                 val baseWidth = 390f
-                val scale = if (size.width > size.height) {
-                    size.height / baseWidth
-                } else {
-                    size.width / baseWidth
-                }
+                val scale =
+                    if (size.width > size.height) {
+                        size.height / baseWidth
+                    } else {
+                        size.width / baseWidth
+                    }
 
                 val bounceOffset = 45f * scale * bounceAnim.value
 
-                val topRing = buildWavyRingPath(
-                    cx = size.width - (65f * scale),
-                    cy = (106f * scale) - bounceOffset,
-                    radius = 160f * scale,
-                    amplitude = (8f + 3f * bounceAnim.value) * scale,
-                    ripples = 12
-                )
+                val topRing =
+                    buildWavyRingPath(
+                        cx = size.width - (65f * scale),
+                        cy = (106f * scale) - bounceOffset,
+                        radius = 160f * scale,
+                        amplitude = (8f + 3f * bounceAnim.value) * scale,
+                        ripples = 12,
+                    )
 
-                val bottomRing = buildWavyRingPath(
-                    cx = 139f * scale,
-                    cy = size.height - (215f * scale) + bounceOffset,
-                    radius = 276f * scale,
-                    amplitude = (12f + 4f * bounceAnim.value) * scale,
-                    ripples = 14,
-                    startAngleDeg = 180f,
-                    sweepAngleDeg = 180f,
-                    isClosed = false
-                )
+                val bottomRing =
+                    buildWavyRingPath(
+                        cx = 139f * scale,
+                        cy = size.height - (215f * scale) + bounceOffset,
+                        radius = 276f * scale,
+                        amplitude = (12f + 4f * bounceAnim.value) * scale,
+                        ripples = 14,
+                        startAngleDeg = 180f,
+                        sweepAngleDeg = 180f,
+                        isClosed = false,
+                    )
 
-                val stroke = Stroke(
-                    width = 1.5.dp.toPx(),
-                    join = StrokeJoin.Round,
-                    cap = StrokeCap.Round
-                )
+                val stroke =
+                    Stroke(
+                        width = 1.5.dp.toPx(),
+                        join = StrokeJoin.Round,
+                        cap = StrokeCap.Round,
+                    )
 
                 val ringColor = primaryColor.copy(alpha = 0.5f)
 
@@ -339,7 +358,7 @@ fun SetupWizardScreen(
         }
 
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         ) {
             TopAppBar(
                 title = {},
@@ -348,254 +367,1206 @@ fun SetupWizardScreen(
                         IconButton(onClick = { currentStep-- }) {
                             Icon(
                                 painter = painterResource(R.drawable.arrow_back),
-                                contentDescription = stringResource(R.string.back_button_desc)
+                                contentDescription = stringResource(R.string.back_button_desc),
                             )
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                    ),
+            )
+
+            val targetProgress =
+                when (currentStep) {
+                    1 -> 0.25f
+                    2 -> 0.50f
+                    3 -> 0.75f
+                    4 -> 1.0f
+                    else -> 0f
+                }
+            val animatedProgress by
+                animateFloatAsState(
+                    targetValue = targetProgress,
+                    animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
+                    label = "SetupWizardProgress",
                 )
-            )
+            val progressAlpha by
+                animateFloatAsState(
+                    targetValue = if (currentStep > 0) 1f else 0f,
+                    animationSpec = tween(durationMillis = 300),
+                    label = "SetupWizardProgressAlpha",
+                )
 
-        val targetProgress = when (currentStep) {
-            1 -> 0.25f
-            2 -> 0.50f
-            3 -> 0.75f
-            4 -> 1.0f
-            else -> 0f
-        }
-        val animatedProgress by animateFloatAsState(
-            targetValue = targetProgress,
-            animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
-            label = "SetupWizardProgress"
-        )
-        val progressAlpha by animateFloatAsState(
-            targetValue = if (currentStep > 0) 1f else 0f,
-            animationSpec = tween(durationMillis = 300),
-            label = "SetupWizardProgressAlpha"
-        )
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).alpha(progressAlpha),
+            ) {
+                LinearProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                )
+            }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .alpha(progressAlpha)
-        ) {
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-            )
-        }
+            AnimatedContent(
+                targetState = currentStep,
+                transitionSpec = {
+                    if (targetState > initialState) {
+                            (slideInHorizontally { width -> width } +
+                                fadeIn(tween(250))) togetherWith
+                                (slideOutHorizontally { width -> -width } + fadeOut(tween(200)))
+                        } else {
+                            (slideInHorizontally { width -> -width } +
+                                fadeIn(tween(250))) togetherWith
+                                (slideOutHorizontally { width -> width } + fadeOut(tween(200)))
+                        }
+                        .using(null)
+                },
+                label = "SetupWizardStepTransition",
+                modifier = Modifier.fillMaxWidth().weight(1f).clipToBounds(),
+            ) { step ->
+                when (step) {
+                    0 -> {
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            val screenHeight = maxHeight
+                            Column(
+                                modifier =
+                                    Modifier.fillMaxSize()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 24.dp),
+                            ) {
+                                Column(
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .defaultMinSize(minHeight = screenHeight),
+                                    verticalArrangement = Arrangement.Bottom,
+                                ) {
+                                    Spacer(Modifier.height(24.dp))
 
-        AnimatedContent(
-            targetState = currentStep,
-            transitionSpec = {
-                if (targetState > initialState) {
-                    (slideInHorizontally { width -> width } + fadeIn(tween(250))) togetherWith
-                        (slideOutHorizontally { width -> -width } + fadeOut(tween(200)))
-                } else {
-                    (slideInHorizontally { width -> -width } + fadeIn(tween(250))) togetherWith
-                        (slideOutHorizontally { width -> width } + fadeOut(tween(200)))
-                }.using(null)
-            },
-            label = "SetupWizardStepTransition",
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clipToBounds()
-        ) { step ->
-            when (step) {
-                0 -> {
-                    BoxWithConstraints(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        val screenHeight = maxHeight
+                                    Text(
+                                        text = stringResource(R.string.setup_welcome_hi_there),
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        fontFamily = GoogleSansFlexFontFamily,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+
+                                    Spacer(Modifier.height(6.dp))
+
+                                    Text(
+                                        text =
+                                            buildAnnotatedString {
+                                                append(stringResource(R.string.setup_welcome_title))
+                                                append("\n")
+                                                withStyle(
+                                                    SpanStyle(
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                    ),
+                                                ) {
+                                                    append(stringResource(R.string.app_name))
+                                                }
+                                            },
+                                        fontSize = 44.sp,
+                                        lineHeight = 50.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = GoogleSansFlexFontFamily,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                    )
+
+                                    Spacer(Modifier.height(8.dp))
+
+                                    Text(
+                                        text = stringResource(R.string.setup_welcome_tagline),
+                                        fontSize = 15.sp,
+                                        lineHeight = 22.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+
+                                    Spacer(Modifier.height(24.dp))
+
+                                    Row(
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(
+                                                ButtonGroupDefaults.ConnectedSpaceBetween,
+                                            ),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        FilledTonalButton(
+                                            onClick = {
+                                                selectedLanguage = language
+                                                showLanguage = true
+                                            },
+                                            shapes =
+                                                ButtonDefaults.shapes(
+                                                    shape =
+                                                        RoundedCornerShape(
+                                                            topStart = 26.dp,
+                                                            bottomStart = 26.dp,
+                                                            topEnd = 6.dp,
+                                                            bottomEnd = 6.dp,
+                                                        ),
+                                                    pressedShape =
+                                                        RoundedCornerShape(
+                                                            topStart = 18.dp,
+                                                            bottomStart = 18.dp,
+                                                            topEnd = 4.dp,
+                                                            bottomEnd = 4.dp,
+                                                        ),
+                                                ),
+                                            modifier = Modifier.height(52.dp),
+                                            contentPadding = PaddingValues(horizontal = 18.dp),
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.globe),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+
+                                        FilledTonalButton(
+                                            onClick = {
+                                                selectedLanguage = language
+                                                showLanguage = true
+                                            },
+                                            shapes =
+                                                ButtonDefaults.shapes(
+                                                    shape =
+                                                        RoundedCornerShape(
+                                                            topStart = 6.dp,
+                                                            bottomStart = 6.dp,
+                                                            topEnd = 26.dp,
+                                                            bottomEnd = 26.dp,
+                                                        ),
+                                                    pressedShape =
+                                                        RoundedCornerShape(
+                                                            topStart = 4.dp,
+                                                            bottomStart = 4.dp,
+                                                            topEnd = 18.dp,
+                                                            bottomEnd = 18.dp,
+                                                        ),
+                                                ),
+                                            modifier = Modifier.height(52.dp),
+                                            contentPadding = PaddingValues(horizontal = 20.dp),
+                                        ) {
+                                            Text(
+                                                text = currentLanguageName,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(Modifier.height(24.dp))
+
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.secondaryContainer,
+                                        ) {
+                                            Text(
+                                                text = editionLabel,
+                                                modifier =
+                                                    Modifier.padding(
+                                                        horizontal = 12.dp,
+                                                        vertical = 8.dp,
+                                                    ),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color =
+                                                    MaterialTheme.colorScheme.onSecondaryContainer,
+                                            )
+                                        }
+                                        listOf(
+                                                stringResource(R.string.setup_original_developer),
+                                                stringResource(R.string.setup_fork_developer),
+                                            )
+                                            .forEach { credit ->
+                                                Surface(
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    color =
+                                                        MaterialTheme.colorScheme.primaryContainer,
+                                                    contentColor =
+                                                        MaterialTheme.colorScheme
+                                                            .onPrimaryContainer,
+                                                ) {
+                                                    Text(
+                                                        text = credit,
+                                                        modifier =
+                                                            Modifier.padding(
+                                                                horizontal = 12.dp,
+                                                                vertical = 8.dp,
+                                                            ),
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                    )
+                                                }
+                                            }
+                                    }
+
+                                    Spacer(Modifier.height(24.dp))
+
+                                    Button(
+                                        onClick = { currentStep = 1 },
+                                        modifier = Modifier.fillMaxWidth().height(96.dp),
+                                        shapes =
+                                            ButtonDefaults.shapes(
+                                                shape = RoundedCornerShape(48.dp),
+                                                pressedShape = RoundedCornerShape(24.dp),
+                                            ),
+                                        contentPadding = PaddingValues(start = 36.dp, end = 16.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.setup_btn_get_started),
+                                            fontSize = 22.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = GoogleSansFlexFontFamily,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Box(
+                                            Modifier.size(64.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Box(
+                                                modifier =
+                                                    Modifier.fillMaxSize()
+                                                        .clip(MaterialShapes.Cookie9Sided.toShape())
+                                                        .background(
+                                                            MaterialTheme.colorScheme
+                                                                .primaryContainer,
+                                                        ),
+                                            )
+                                            Icon(
+                                                painter = painterResource(R.drawable.arrow_forward),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(30.dp),
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(24.dp))
+                                }
+                            }
+                        }
+                    }
+                    1 -> {
                         Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 24.dp)
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
                         ) {
                             Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = screenHeight),
-                                verticalArrangement = Arrangement.Bottom
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .weight(1f)
+                                        .verticalScroll(rememberScrollState()),
                             ) {
                                 Spacer(Modifier.height(24.dp))
 
-                                Text(
-                                    text = stringResource(R.string.setup_welcome_hi_there),
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    fontFamily = GoogleSansFlexFontFamily,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-
-                                Spacer(Modifier.height(6.dp))
-
-                                Text(
-                                    text = buildAnnotatedString {
-                                        append(stringResource(R.string.setup_welcome_title))
-                                        append("\n")
-                                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-                                            append(stringResource(R.string.app_name))
-                                        }
-                                    },
-                                    fontSize = 44.sp,
-                                    lineHeight = 50.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = GoogleSansFlexFontFamily,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-
-                                Spacer(Modifier.height(8.dp))
-
-                                Text(
-                                    text = stringResource(R.string.setup_welcome_tagline),
-                                    fontSize = 15.sp,
-                                    lineHeight = 22.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-
-                                Spacer(Modifier.height(24.dp))
-
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    FilledTonalButton(
-                                        onClick = {
-                                            selectedLanguage = language
-                                            showLanguage = true
-                                        },
-                                        shapes = ButtonDefaults.shapes(
-                                            shape = RoundedCornerShape(
-                                                topStart = 26.dp,
-                                                bottomStart = 26.dp,
-                                                topEnd = 6.dp,
-                                                bottomEnd = 6.dp
-                                            ),
-                                            pressedShape = RoundedCornerShape(
-                                                topStart = 18.dp,
-                                                bottomStart = 18.dp,
-                                                topEnd = 4.dp,
-                                                bottomEnd = 4.dp
-                                            )
-                                        ),
-                                        modifier = Modifier.height(52.dp),
-                                        contentPadding = PaddingValues(horizontal = 18.dp)
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.globe),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-
-                                    FilledTonalButton(
-                                        onClick = {
-                                            selectedLanguage = language
-                                            showLanguage = true
-                                        },
-                                        shapes = ButtonDefaults.shapes(
-                                            shape = RoundedCornerShape(
-                                                topStart = 6.dp,
-                                                bottomStart = 6.dp,
-                                                topEnd = 26.dp,
-                                                bottomEnd = 26.dp
-                                            ),
-                                            pressedShape = RoundedCornerShape(
-                                                topStart = 4.dp,
-                                                bottomStart = 4.dp,
-                                                topEnd = 18.dp,
-                                                bottomEnd = 18.dp
-                                            )
-                                        ),
-                                        modifier = Modifier.height(52.dp),
-                                        contentPadding = PaddingValues(horizontal = 20.dp)
-                                    ) {
-                                        Text(
-                                            text = currentLanguageName,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.setup_permissions_title),
+                                        fontSize = 32.sp,
+                                        fontWeight = FontWeight.Light,
+                                        lineHeight = 36.sp,
+                                        fontFamily = GoogleSansFlexFontFamily,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.setup_permissions_highlight),
+                                        fontSize = 44.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = GoogleSansFlexFontFamily,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        lineHeight = 46.sp,
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        text = stringResource(R.string.setup_permissions_desc),
+                                        fontSize = 15.sp,
+                                        lineHeight = 22.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
 
                                 Spacer(Modifier.height(24.dp))
 
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer
-                                    ) {
-                                        Text(
-                                            text = editionLabel,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
-                                    }
-                                    listOf(
-                                        stringResource(R.string.setup_original_developer),
-                                        stringResource(R.string.setup_fork_developer),
-                                    ).forEach { credit ->
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.primaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                        ) {
-                                            Text(
-                                                text = credit,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
+                                ExpressiveSettingGroup(
+                                    items =
+                                        buildList {
+                                            add(
+                                                Material3SettingsItem(
+                                                    icon = painterResource(R.drawable.notification),
+                                                    title = {
+                                                        Text(
+                                                            text =
+                                                                stringResource(
+                                                                    R.string
+                                                                        .setup_permission_notifications_title,
+                                                                ),
+                                                            fontWeight = FontWeight.SemiBold,
+                                                        )
+                                                    },
+                                                    description = {
+                                                        Text(
+                                                            text =
+                                                                stringResource(
+                                                                    R.string
+                                                                        .setup_permission_notifications_desc,
+                                                                ),
+                                                        )
+                                                    },
+                                                    trailingContent = {
+                                                        ModernSwitch(
+                                                            checked = notificationsOn,
+                                                            onCheckedChange = {
+                                                                if (notificationsOn) {
+                                                                    context.startActivity(
+                                                                        Intent(
+                                                                                Settings
+                                                                                    .ACTION_APP_NOTIFICATION_SETTINGS,
+                                                                            )
+                                                                            .putExtra(
+                                                                                Settings
+                                                                                    .EXTRA_APP_PACKAGE,
+                                                                                context.packageName,
+                                                                            ),
+                                                                    )
+                                                                } else if (
+                                                                    Build.VERSION.SDK_INT >=
+                                                                        Build.VERSION_CODES.TIRAMISU
+                                                                ) {
+                                                                    notificationLauncher.launch(
+                                                                        Manifest.permission
+                                                                            .POST_NOTIFICATIONS,
+                                                                    )
+                                                                }
+                                                            },
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        if (notificationsOn) {
+                                                            context.startActivity(
+                                                                Intent(
+                                                                        Settings
+                                                                            .ACTION_APP_NOTIFICATION_SETTINGS,
+                                                                    )
+                                                                    .putExtra(
+                                                                        Settings.EXTRA_APP_PACKAGE,
+                                                                        context.packageName,
+                                                                    ),
+                                                            )
+                                                        } else if (
+                                                            Build.VERSION.SDK_INT >=
+                                                                Build.VERSION_CODES.TIRAMISU
+                                                        ) {
+                                                            notificationLauncher.launch(
+                                                                Manifest.permission
+                                                                    .POST_NOTIFICATIONS,
+                                                            )
+                                                        }
+                                                    },
+                                                ),
                                             )
-                                        }
-                                    }
-                                }
+                                            if (isGms) {
+                                                add(
+                                                    Material3SettingsItem(
+                                                        icon =
+                                                            painterResource(R.drawable.apk_install),
+                                                        title = {
+                                                            Text(
+                                                                text =
+                                                                    stringResource(
+                                                                        R.string
+                                                                            .setup_permission_install_title,
+                                                                    ),
+                                                                fontWeight = FontWeight.SemiBold,
+                                                            )
+                                                        },
+                                                        description = {
+                                                            Text(
+                                                                text =
+                                                                    stringResource(
+                                                                        R.string
+                                                                            .setup_permission_install_desc,
+                                                                    ),
+                                                            )
+                                                        },
+                                                        trailingContent = {
+                                                            ModernSwitch(
+                                                                checked = installAllowed,
+                                                                onCheckedChange = {
+                                                                    if (!installAllowed) {
+                                                                        installLauncher.launch(
+                                                                            Intent(
+                                                                                    Settings
+                                                                                        .ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                                                )
+                                                                                .apply {
+                                                                                    data =
+                                                                                        Uri.parse(
+                                                                                            "package:${context.packageName}",
+                                                                                        )
+                                                                                },
+                                                                        )
+                                                                    }
+                                                                },
+                                                            )
+                                                        },
+                                                        onClick = {
+                                                            if (!installAllowed) {
+                                                                installLauncher.launch(
+                                                                    Intent(
+                                                                            Settings
+                                                                                .ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                                        )
+                                                                        .apply {
+                                                                            data =
+                                                                                Uri.parse(
+                                                                                    "package:${context.packageName}",
+                                                                                )
+                                                                        },
+                                                                )
+                                                            }
+                                                        },
+                                                    ),
+                                                )
+                                            }
+                                            add(
+                                                Material3SettingsItem(
+                                                    icon = painterResource(R.drawable.update),
+                                                    title = {
+                                                        Text(
+                                                            text =
+                                                                stringResource(
+                                                                    R.string.auto_update_check,
+                                                                ),
+                                                            fontWeight = FontWeight.SemiBold,
+                                                        )
+                                                    },
+                                                    description = {
+                                                        Text(
+                                                            text =
+                                                                stringResource(
+                                                                    R.string
+                                                                        .setting_auto_update_desc,
+                                                                ),
+                                                        )
+                                                    },
+                                                    trailingContent = {
+                                                        ModernSwitch(
+                                                            checked = autoUpdateEnabled,
+                                                            onCheckedChange = { enabled ->
+                                                                autoUpdateEnabled = enabled
+                                                                saveAutoUpdateCheckSetting(
+                                                                    context,
+                                                                    enabled,
+                                                                )
+                                                                if (!enabled) {
+                                                                    saveUpdateAvailableState(
+                                                                        context,
+                                                                        false,
+                                                                    )
+                                                                }
+                                                            },
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        val enabled = !autoUpdateEnabled
+                                                        autoUpdateEnabled = enabled
+                                                        saveAutoUpdateCheckSetting(context, enabled)
+                                                        if (!enabled) {
+                                                            saveUpdateAvailableState(context, false)
+                                                        }
+                                                    },
+                                                ),
+                                            )
+                                        },
+                                )
 
                                 Spacer(Modifier.height(24.dp))
+                            }
 
+                            Column(modifier = Modifier.fillMaxWidth()) {
                                 Button(
-                                    onClick = { currentStep = 1 },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(96.dp),
-                                    shapes = ButtonDefaults.shapes(
-                                        shape = RoundedCornerShape(48.dp),
-                                        pressedShape = RoundedCornerShape(24.dp)
-                                    ),
-                                    contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
+                                    onClick = { currentStep = 2 },
+                                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                                    shapes =
+                                        ButtonDefaults.shapes(
+                                            shape = RoundedCornerShape(48.dp),
+                                            pressedShape = RoundedCornerShape(24.dp),
+                                        ),
+                                    contentPadding = PaddingValues(start = 36.dp, end = 16.dp),
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.setup_btn_get_started),
+                                        text = stringResource(R.string.continue_action),
                                         fontSize = 22.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = GoogleSansFlexFontFamily,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
                                     )
                                     Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                                         Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .clip(MaterialShapes.Cookie9Sided.toShape())
-                                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                            modifier =
+                                                Modifier.fillMaxSize()
+                                                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                                                    .background(
+                                                        MaterialTheme.colorScheme.primaryContainer,
+                                                    ),
                                         )
                                         Icon(
                                             painter = painterResource(R.drawable.arrow_forward),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(30.dp)
+                                            modifier = Modifier.size(30.dp),
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(24.dp))
+                            }
+                        }
+                    }
+                    2 -> {
+                        val privacyScrollState = rememberScrollState()
+                        var hasScrolledToBottom by rememberSaveable { mutableStateOf(false) }
+
+                        LaunchedEffect(
+                            privacyScrollState.value,
+                            privacyScrollState.maxValue,
+                            privacyText,
+                        ) {
+                            if (
+                                privacyText != null &&
+                                    privacyScrollState.maxValue != Int.MAX_VALUE &&
+                                    !privacyScrollState.canScrollForward
+                            ) {
+                                hasScrolledToBottom = true
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                        ) {
+                            Column(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .weight(1f)
+                                        .verticalScroll(privacyScrollState),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Spacer(Modifier.height(24.dp))
+
+                                Text(
+                                    text = stringResource(R.string.setup_privacy_title),
+                                    fontSize = 36.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = GoogleSansFlexFontFamily,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                )
+
+                                Spacer(Modifier.height(12.dp))
+
+                                when {
+                                    isLoadingPrivacy && privacyText == null -> {
+                                        Box(
+                                            modifier =
+                                                Modifier.fillMaxWidth().padding(vertical = 64.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            LoadingIndicator()
+                                        }
+                                    }
+                                    loadPrivacyFailed && privacyText == null -> {
+                                        Box(
+                                            modifier =
+                                                Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                            ) {
+                                                Text(
+                                                    text = "Unable to load privacy policy",
+                                                    fontSize = 15.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color =
+                                                        MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                Spacer(Modifier.height(12.dp))
+                                                FilledTonalButton(
+                                                    onClick = { retryTrigger++ },
+                                                ) {
+                                                    Text("Retry")
+                                                }
+                                            }
+                                        }
+                                    }
+                                    else -> {
+                                        val lines =
+                                            remember(privacyText) { privacyText?.lines().orEmpty() }
+                                        val boldColor = MaterialTheme.colorScheme.onBackground
+                                        val linkColor = MaterialTheme.colorScheme.primary
+                                        val uriHandler = LocalUriHandler.current
+                                        val linkStyles =
+                                            remember(linkColor) {
+                                                TextLinkStyles(
+                                                    style =
+                                                        SpanStyle(
+                                                            color = linkColor,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            textDecoration =
+                                                                TextDecoration.Underline,
+                                                        ),
+                                                )
+                                            }
+
+                                        val parseMarkdownSpans: (String) -> AnnotatedString =
+                                            { content ->
+                                                buildAnnotatedString {
+                                                    var cursor = 0
+                                                    val pattern =
+                                                        Regex(
+                                                            """(\[([^\]]+)\]\((https?://[^\s\)]+)\))|(\*\*(.*?)\*\*)|(https?://[^\s\)]+)""",
+                                                        )
+                                                    for (match in pattern.findAll(content)) {
+                                                        if (match.range.first > cursor) {
+                                                            append(
+                                                                content.substring(
+                                                                    cursor,
+                                                                    match.range.first,
+                                                                ),
+                                                            )
+                                                        }
+                                                        when {
+                                                            match.groups[1] != null -> {
+                                                                val label =
+                                                                    match.groupValues[2].replace(
+                                                                        "**",
+                                                                        "",
+                                                                    )
+                                                                val url = match.groupValues[3]
+                                                                val link =
+                                                                    LinkAnnotation.Url(
+                                                                        url = url,
+                                                                        styles = linkStyles,
+                                                                        linkInteractionListener = {
+                                                                            try {
+                                                                                uriHandler.openUri(
+                                                                                    url,
+                                                                                )
+                                                                            } catch (
+                                                                                _: Exception,) {}
+                                                                        },
+                                                                    )
+                                                                withLink(link) {
+                                                                    append(label)
+                                                                }
+                                                            }
+                                                            match.groups[4] != null -> {
+                                                                val boldText = match.groupValues[5]
+                                                                withStyle(
+                                                                    SpanStyle(
+                                                                        fontWeight =
+                                                                            FontWeight.Bold,
+                                                                        color = boldColor,
+                                                                    ),
+                                                                ) {
+                                                                    append(boldText)
+                                                                }
+                                                            }
+                                                            match.groups[6] != null -> {
+                                                                val url = match.groupValues[6]
+                                                                val link =
+                                                                    LinkAnnotation.Url(
+                                                                        url = url,
+                                                                        styles = linkStyles,
+                                                                        linkInteractionListener = {
+                                                                            try {
+                                                                                uriHandler.openUri(
+                                                                                    url,
+                                                                                )
+                                                                            } catch (
+                                                                                _: Exception,) {}
+                                                                        },
+                                                                    )
+                                                                withLink(link) {
+                                                                    append(url)
+                                                                }
+                                                            }
+                                                        }
+                                                        cursor = match.range.last + 1
+                                                    }
+                                                    if (cursor < content.length) {
+                                                        append(content.substring(cursor))
+                                                    }
+                                                }
+                                            }
+
+                                        lines.forEach { rawLine ->
+                                            val line = rawLine.trim()
+                                            when {
+                                                line.isEmpty() -> Spacer(Modifier.height(4.dp))
+                                                line.startsWith(
+                                                    "# ",
+                                                ) -> {} // Omit document h1 title as page already
+                                                // has header
+                                                line == "---" ->
+                                                    HorizontalDivider(
+                                                        color =
+                                                            MaterialTheme.colorScheme.outlineVariant
+                                                                .copy(alpha = 0.5f),
+                                                        modifier =
+                                                            Modifier.padding(vertical = 8.dp),
+                                                    )
+                                                line.startsWith("## ") ->
+                                                    Text(
+                                                        text = line.removePrefix("## ").trim(),
+                                                        fontSize = 17.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = GoogleSansFlexFontFamily,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.padding(top = 10.dp),
+                                                    )
+                                                line.startsWith("### ") ->
+                                                    Text(
+                                                        text = line.removePrefix("### ").trim(),
+                                                        fontSize = 15.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color =
+                                                            MaterialTheme.colorScheme.onBackground,
+                                                        modifier = Modifier.padding(top = 6.dp),
+                                                    )
+                                                line.startsWith("- ") || line.startsWith("* ") -> {
+                                                    val bulletContent = line.substring(2).trim()
+                                                    val annotated =
+                                                        remember(
+                                                            bulletContent,
+                                                            boldColor,
+                                                            linkStyles,
+                                                        ) {
+                                                            parseMarkdownSpans(bulletContent)
+                                                        }
+                                                    Row(
+                                                        modifier =
+                                                            Modifier.fillMaxWidth()
+                                                                .padding(start = 4.dp, top = 2.dp),
+                                                        verticalAlignment = Alignment.Top,
+                                                    ) {
+                                                        Box(
+                                                            modifier =
+                                                                Modifier.padding(
+                                                                        top = 8.dp,
+                                                                        end = 10.dp,
+                                                                    )
+                                                                    .size(5.dp)
+                                                                    .clip(
+                                                                        RoundedCornerShape(2.5.dp),
+                                                                    )
+                                                                    .background(
+                                                                        MaterialTheme.colorScheme
+                                                                            .primary,
+                                                                    ),
+                                                        )
+                                                        Text(
+                                                            text = annotated,
+                                                            fontSize = 14.sp,
+                                                            lineHeight = 21.sp,
+                                                            color =
+                                                                MaterialTheme.colorScheme
+                                                                    .onSurfaceVariant,
+                                                        )
+                                                    }
+                                                }
+                                                line.matches(Regex("""^\d+\.\s.*""")) -> {
+                                                    val dotIndex = line.indexOf('.')
+                                                    val numberPrefix =
+                                                        line.substring(0, dotIndex + 1)
+                                                    val numContent =
+                                                        line.substring(dotIndex + 1).trim()
+                                                    val annotated =
+                                                        remember(
+                                                            numContent,
+                                                            boldColor,
+                                                            linkStyles,
+                                                        ) {
+                                                            parseMarkdownSpans(numContent)
+                                                        }
+                                                    Row(
+                                                        modifier =
+                                                            Modifier.fillMaxWidth()
+                                                                .padding(start = 4.dp, top = 2.dp),
+                                                        verticalAlignment = Alignment.Top,
+                                                    ) {
+                                                        Text(
+                                                            text = numberPrefix,
+                                                            fontSize = 14.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color =
+                                                                MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.padding(end = 8.dp),
+                                                        )
+                                                        Text(
+                                                            text = annotated,
+                                                            fontSize = 14.sp,
+                                                            lineHeight = 21.sp,
+                                                            color =
+                                                                MaterialTheme.colorScheme
+                                                                    .onSurfaceVariant,
+                                                        )
+                                                    }
+                                                }
+                                                line.startsWith("*") &&
+                                                    line.endsWith("*") &&
+                                                    !line.startsWith("**") -> {
+                                                    val italicText =
+                                                        line.removeSurrounding("*").trim()
+                                                    Text(
+                                                        text = italicText,
+                                                        fontSize = 13.sp,
+                                                        fontStyle = FontStyle.Italic,
+                                                        color =
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant
+                                                                .copy(alpha = 0.8f),
+                                                        modifier = Modifier.padding(bottom = 4.dp),
+                                                    )
+                                                }
+                                                else -> {
+                                                    val annotated =
+                                                        remember(line, boldColor, linkStyles) {
+                                                            parseMarkdownSpans(line)
+                                                        }
+                                                    Text(
+                                                        text = annotated,
+                                                        fontSize = 14.sp,
+                                                        lineHeight = 21.sp,
+                                                        color =
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(24.dp))
+                            }
+
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Button(
+                                    onClick = { currentStep = 3 },
+                                    enabled = hasScrolledToBottom,
+                                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                                    shapes =
+                                        ButtonDefaults.shapes(
+                                            shape = RoundedCornerShape(48.dp),
+                                            pressedShape = RoundedCornerShape(24.dp),
+                                        ),
+                                    contentPadding = PaddingValues(start = 36.dp, end = 16.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.setup_btn_agree_continue),
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = GoogleSansFlexFontFamily,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                                        Box(
+                                            modifier =
+                                                Modifier.fillMaxSize()
+                                                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                                                    .background(
+                                                        if (hasScrolledToBottom) {
+                                                            MaterialTheme.colorScheme
+                                                                .primaryContainer
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                                .copy(alpha = 0.08f)
+                                                        },
+                                                    ),
+                                        )
+                                        Icon(
+                                            painter = painterResource(R.drawable.arrow_forward),
+                                            contentDescription = null,
+                                            tint =
+                                                if (hasScrolledToBottom) {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface.copy(
+                                                        alpha = 0.38f,
+                                                    )
+                                                },
+                                            modifier = Modifier.size(30.dp),
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(24.dp))
+                            }
+                        }
+                    }
+                    3 -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                        ) {
+                            Column(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .weight(1f)
+                                        .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                Spacer(Modifier.height(24.dp))
+
+                                Text(
+                                    text = stringResource(R.string.setup_community_title),
+                                    fontSize = 36.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = GoogleSansFlexFontFamily,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                )
+
+                                Text(
+                                    text = stringResource(R.string.setup_community_desc),
+                                    fontSize = 15.sp,
+                                    lineHeight = 22.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+
+                                Spacer(Modifier.height(8.dp))
+
+                                ExpressiveSettingGroup(
+                                    items =
+                                        listOf(
+                                            Material3SettingsItem(
+                                                icon = painterResource(R.drawable.github),
+                                                title = {
+                                                    Text(
+                                                        text =
+                                                            stringResource(
+                                                                R.string.github_repository,
+                                                            ),
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = GoogleSansFlexFontFamily,
+                                                    )
+                                                },
+                                                description = {
+                                                    Text(
+                                                        text =
+                                                            stringResource(
+                                                                R.string.view_source_code,
+                                                            ),
+                                                        color =
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant,
+                                                    )
+                                                },
+                                                onClick = {
+                                                    uriHandler.safeOpenUri(
+                                                        context,
+                                                        "https://github.com/jbuilds-g/vivi-music",
+                                                    )
+                                                },
+                                                isExternalLink = true,
+                                            ),
+                                        ),
+                                )
+
+                                Spacer(Modifier.height(24.dp))
+                            }
+
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Button(
+                                    onClick = { currentStep = 4 },
+                                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                                    shapes =
+                                        ButtonDefaults.shapes(
+                                            shape = RoundedCornerShape(48.dp),
+                                            pressedShape = RoundedCornerShape(24.dp),
+                                        ),
+                                    contentPadding = PaddingValues(start = 36.dp, end = 16.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.continue_action),
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = GoogleSansFlexFontFamily,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                                        Box(
+                                            modifier =
+                                                Modifier.fillMaxSize()
+                                                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                                                    .background(
+                                                        MaterialTheme.colorScheme.primaryContainer,
+                                                    ),
+                                        )
+                                        Icon(
+                                            painter = painterResource(R.drawable.arrow_forward),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(30.dp),
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(24.dp))
+                            }
+                        }
+                    }
+                    4 -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                        ) {
+                            Column(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .weight(1f)
+                                        .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                Spacer(Modifier.height(24.dp))
+
+                                Text(
+                                    text = stringResource(R.string.setup_all_set_title),
+                                    fontSize = 36.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = GoogleSansFlexFontFamily,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                )
+
+                                Text(
+                                    text = stringResource(R.string.setup_all_set_desc),
+                                    fontSize = 15.sp,
+                                    lineHeight = 22.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+
+                                Spacer(Modifier.height(8.dp))
+
+                                ExpressiveSettingGroup(
+                                    items =
+                                        listOf(
+                                            Material3SettingsItem(
+                                                icon = painterResource(R.drawable.play),
+                                                title = {
+                                                    Text(
+                                                        text =
+                                                            stringResource(
+                                                                R.string
+                                                                    .setup_feature_seamless_title,
+                                                            ),
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = GoogleSansFlexFontFamily,
+                                                    )
+                                                },
+                                                description = {
+                                                    Text(
+                                                        text =
+                                                            stringResource(
+                                                                R.string
+                                                                    .setup_feature_seamless_desc,
+                                                            ),
+                                                        color =
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant,
+                                                    )
+                                                },
+                                            ),
+                                            Material3SettingsItem(
+                                                icon = painterResource(R.drawable.block),
+                                                title = {
+                                                    Text(
+                                                        text =
+                                                            stringResource(
+                                                                R.string.setup_feature_adfree_title,
+                                                            ),
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = GoogleSansFlexFontFamily,
+                                                    )
+                                                },
+                                                description = {
+                                                    Text(
+                                                        text =
+                                                            stringResource(
+                                                                R.string.setup_feature_adfree_desc,
+                                                            ),
+                                                        color =
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant,
+                                                    )
+                                                },
+                                            ),
+                                            Material3SettingsItem(
+                                                icon = painterResource(R.drawable.download),
+                                                title = {
+                                                    Text(
+                                                        text =
+                                                            stringResource(
+                                                                R.string
+                                                                    .setup_feature_offline_title,
+                                                            ),
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = GoogleSansFlexFontFamily,
+                                                    )
+                                                },
+                                                description = {
+                                                    Text(
+                                                        text =
+                                                            stringResource(
+                                                                R.string.setup_feature_offline_desc,
+                                                            ),
+                                                        color =
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant,
+                                                    )
+                                                },
+                                            ),
+                                        ),
+                                )
+
+                                Spacer(Modifier.height(24.dp))
+                            }
+
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Button(
+                                    onClick = onFinished,
+                                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                                    shapes =
+                                        ButtonDefaults.shapes(
+                                            shape = RoundedCornerShape(48.dp),
+                                            pressedShape = RoundedCornerShape(24.dp),
+                                        ),
+                                    contentPadding = PaddingValues(start = 36.dp, end = 16.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.setup_btn_start_listening),
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = GoogleSansFlexFontFamily,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                                        Box(
+                                            modifier =
+                                                Modifier.fillMaxSize()
+                                                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                                                    .background(
+                                                        MaterialTheme.colorScheme.primaryContainer,
+                                                    ),
+                                        )
+                                        Icon(
+                                            painter = painterResource(R.drawable.arrow_forward),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(30.dp),
                                         )
                                     }
                                 }
@@ -605,730 +1576,7 @@ fun SetupWizardScreen(
                         }
                     }
                 }
-            1 -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 24.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        Spacer(Modifier.height(24.dp))
-
-                        Column {
-                            Text(
-                                text = stringResource(R.string.setup_permissions_title),
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Light,
-                                lineHeight = 36.sp,
-                                fontFamily = GoogleSansFlexFontFamily,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = stringResource(R.string.setup_permissions_highlight),
-                                fontSize = 44.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = GoogleSansFlexFontFamily,
-                                color = MaterialTheme.colorScheme.primary,
-                                lineHeight = 46.sp
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Text(
-                                text = stringResource(R.string.setup_permissions_desc),
-                                fontSize = 15.sp,
-                                lineHeight = 22.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        Spacer(Modifier.height(24.dp))
-
-                        ExpressiveSettingGroup(
-                                items = buildList {
-                                    add(
-                                        Material3SettingsItem(
-                                            icon = painterResource(R.drawable.notification),
-                                            title = {
-                                                Text(
-                                                    text = stringResource(R.string.setup_permission_notifications_title),
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            },
-                                            description = {
-                                                Text(text = stringResource(R.string.setup_permission_notifications_desc))
-                                            },
-                                            trailingContent = {
-                                                ModernSwitch(
-                                                    checked = notificationsOn,
-                                                    onCheckedChange = {
-                                                        if (notificationsOn) {
-                                                            context.startActivity(
-                                                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                                                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                                            )
-                                                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                                        }
-                                                    },
-                                                )
-                                            },
-                                            onClick = {
-                                                if (notificationsOn) {
-                                                    context.startActivity(
-                                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                                    )
-                                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                                }
-                                            }
-                                        )
-                                    )
-                                    if (isGms) {
-                                        add(
-                                            Material3SettingsItem(
-                                                icon = painterResource(R.drawable.apk_install),
-                                                title = {
-                                                    Text(
-                                                        text = stringResource(R.string.setup_permission_install_title),
-                                                        fontWeight = FontWeight.SemiBold
-                                                    )
-                                                },
-                                                description = {
-                                                    Text(text = stringResource(R.string.setup_permission_install_desc))
-                                                },
-                                                trailingContent = {
-                                                    ModernSwitch(
-                                                        checked = installAllowed,
-                                                        onCheckedChange = {
-                                                            if (!installAllowed) {
-                                                                installLauncher.launch(
-                                                                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-                                                                        .apply { data = Uri.parse("package:${context.packageName}") }
-                                                                )
-                                                            }
-                                                        },
-                                                    )
-                                                },
-                                                onClick = {
-                                                    if (!installAllowed) {
-                                                        installLauncher.launch(
-                                                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-                                                                .apply { data = Uri.parse("package:${context.packageName}") }
-                                                        )
-                                                    }
-                                                }
-                                            )
-                                        )
-                                    }
-                                    add(
-                                        Material3SettingsItem(
-                                            icon = painterResource(R.drawable.update),
-                                            title = {
-                                                Text(
-                                                    text = stringResource(R.string.auto_update_check),
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            },
-                                            description = {
-                                                Text(text = stringResource(R.string.setting_auto_update_desc))
-                                            },
-                                            trailingContent = {
-                                                ModernSwitch(
-                                                    checked = autoUpdateEnabled,
-                                                    onCheckedChange = { enabled ->
-                                                        autoUpdateEnabled = enabled
-                                                        saveAutoUpdateCheckSetting(context, enabled)
-                                                        if (!enabled) {
-                                                            saveUpdateAvailableState(context, false)
-                                                        }
-                                                    },
-                                                )
-                                            },
-                                            onClick = {
-                                                val enabled = !autoUpdateEnabled
-                                                autoUpdateEnabled = enabled
-                                                saveAutoUpdateCheckSetting(context, enabled)
-                                                if (!enabled) {
-                                                    saveUpdateAvailableState(context, false)
-                                                }
-                                            }
-                                        )
-                                    )
-                                }
-                            )
-
-                            Spacer(Modifier.height(24.dp))
-                        }
-
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { currentStep = 2 },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(96.dp),
-                                shapes = ButtonDefaults.shapes(
-                                    shape = RoundedCornerShape(48.dp),
-                                    pressedShape = RoundedCornerShape(24.dp)
-                                ),
-                                contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.continue_action),
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = GoogleSansFlexFontFamily,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
-                                    )
-                                    Icon(
-                                        painter = painterResource(R.drawable.arrow_forward),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(24.dp))
-                        }
-                    }
             }
-            2 -> {
-                val privacyScrollState = rememberScrollState()
-                var hasScrolledToBottom by rememberSaveable { mutableStateOf(false) }
-
-                LaunchedEffect(privacyScrollState.value, privacyScrollState.maxValue, privacyText) {
-                    if (privacyText != null && privacyScrollState.maxValue != Int.MAX_VALUE &&
-                        !privacyScrollState.canScrollForward
-                    ) {
-                        hasScrolledToBottom = true
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 24.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(privacyScrollState),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Spacer(Modifier.height(24.dp))
-
-                            Text(
-                                text = stringResource(R.string.setup_privacy_title),
-                                fontSize = 36.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = GoogleSansFlexFontFamily,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-
-                            Spacer(Modifier.height(12.dp))
-
-                            when {
-                                isLoadingPrivacy && privacyText == null -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 64.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        LoadingIndicator()
-                                    }
-                                }
-                                loadPrivacyFailed && privacyText == null -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 48.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(
-                                                text = "Unable to load privacy policy",
-                                                fontSize = 15.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Spacer(Modifier.height(12.dp))
-                                            FilledTonalButton(
-                                                onClick = { retryTrigger++ }
-                                            ) {
-                                                Text("Retry")
-                                            }
-                                        }
-                                    }
-                                }
-                                else -> {
-                                    val lines = remember(privacyText) { privacyText?.lines().orEmpty() }
-                                    val boldColor = MaterialTheme.colorScheme.onBackground
-                                    val linkColor = MaterialTheme.colorScheme.primary
-                                    val uriHandler = LocalUriHandler.current
-                                    val linkStyles = remember(linkColor) {
-                                        TextLinkStyles(
-                                            style = SpanStyle(
-                                                color = linkColor,
-                                                fontWeight = FontWeight.SemiBold,
-                                                textDecoration = TextDecoration.Underline
-                                            )
-                                        )
-                                    }
-
-                                    val parseMarkdownSpans: (String) -> AnnotatedString = { content ->
-                                        buildAnnotatedString {
-                                            var cursor = 0
-                                            val pattern = Regex("""(\[([^\]]+)\]\((https?://[^\s\)]+)\))|(\*\*(.*?)\*\*)|(https?://[^\s\)]+)""")
-                                            for (match in pattern.findAll(content)) {
-                                                if (match.range.first > cursor) {
-                                                    append(content.substring(cursor, match.range.first))
-                                                }
-                                                when {
-                                                    match.groups[1] != null -> {
-                                                        val label = match.groupValues[2].replace("**", "")
-                                                        val url = match.groupValues[3]
-                                                        val link = LinkAnnotation.Url(
-                                                            url = url,
-                                                            styles = linkStyles,
-                                                            linkInteractionListener = {
-                                                                try {
-                                                                    uriHandler.openUri(url)
-                                                                } catch (_: Exception) { }
-                                                            }
-                                                        )
-                                                        withLink(link) {
-                                                            append(label)
-                                                        }
-                                                    }
-                                                    match.groups[4] != null -> {
-                                                        val boldText = match.groupValues[5]
-                                                        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = boldColor)) {
-                                                            append(boldText)
-                                                        }
-                                                    }
-                                                    match.groups[6] != null -> {
-                                                        val url = match.groupValues[6]
-                                                        val link = LinkAnnotation.Url(
-                                                            url = url,
-                                                            styles = linkStyles,
-                                                            linkInteractionListener = {
-                                                                try {
-                                                                    uriHandler.openUri(url)
-                                                                } catch (_: Exception) { }
-                                                            }
-                                                        )
-                                                        withLink(link) {
-                                                            append(url)
-                                                        }
-                                                    }
-                                                }
-                                                cursor = match.range.last + 1
-                                            }
-                                            if (cursor < content.length) {
-                                                append(content.substring(cursor))
-                                            }
-                                        }
-                                    }
-
-                                    lines.forEach { rawLine ->
-                                        val line = rawLine.trim()
-                                        when {
-                                            line.isEmpty() -> Spacer(Modifier.height(4.dp))
-                                            line.startsWith("# ") -> {} // Omit document h1 title as page already has header
-                                            line == "---" -> HorizontalDivider(
-                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                                modifier = Modifier.padding(vertical = 8.dp)
-                                            )
-                                            line.startsWith("## ") -> Text(
-                                                text = line.removePrefix("## ").trim(),
-                                                fontSize = 17.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                fontFamily = GoogleSansFlexFontFamily,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.padding(top = 10.dp)
-                                            )
-                                            line.startsWith("### ") -> Text(
-                                                text = line.removePrefix("### ").trim(),
-                                                fontSize = 15.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onBackground,
-                                                modifier = Modifier.padding(top = 6.dp)
-                                            )
-                                            line.startsWith("- ") || line.startsWith("* ") -> {
-                                                val bulletContent = line.substring(2).trim()
-                                                val annotated = remember(bulletContent, boldColor, linkStyles) {
-                                                    parseMarkdownSpans(bulletContent)
-                                                }
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(start = 4.dp, top = 2.dp),
-                                                    verticalAlignment = Alignment.Top
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .padding(top = 8.dp, end = 10.dp)
-                                                            .size(5.dp)
-                                                            .clip(RoundedCornerShape(2.5.dp))
-                                                            .background(MaterialTheme.colorScheme.primary)
-                                                    )
-                                                    Text(
-                                                        text = annotated,
-                                                        fontSize = 14.sp,
-                                                        lineHeight = 21.sp,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                                            line.matches(Regex("""^\d+\.\s.*""")) -> {
-                                                val dotIndex = line.indexOf('.')
-                                                val numberPrefix = line.substring(0, dotIndex + 1)
-                                                val numContent = line.substring(dotIndex + 1).trim()
-                                                val annotated = remember(numContent, boldColor, linkStyles) {
-                                                    parseMarkdownSpans(numContent)
-                                                }
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(start = 4.dp, top = 2.dp),
-                                                    verticalAlignment = Alignment.Top
-                                                ) {
-                                                    Text(
-                                                        text = numberPrefix,
-                                                        fontSize = 14.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.padding(end = 8.dp)
-                                                    )
-                                                    Text(
-                                                        text = annotated,
-                                                        fontSize = 14.sp,
-                                                        lineHeight = 21.sp,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                                            line.startsWith("*") && line.endsWith("*") && !line.startsWith("**") -> {
-                                                val italicText = line.removeSurrounding("*").trim()
-                                                Text(
-                                                    text = italicText,
-                                                    fontSize = 13.sp,
-                                                    fontStyle = FontStyle.Italic,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                                                    modifier = Modifier.padding(bottom = 4.dp)
-                                                )
-                                            }
-                                            else -> {
-                                                val annotated = remember(line, boldColor, linkStyles) {
-                                                    parseMarkdownSpans(line)
-                                                }
-                                                Text(
-                                                    text = annotated,
-                                                    fontSize = 14.sp,
-                                                    lineHeight = 21.sp,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            Spacer(Modifier.height(24.dp))
-                        }
-
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { currentStep = 3 },
-                                enabled = hasScrolledToBottom,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(96.dp),
-                                shapes = ButtonDefaults.shapes(
-                                    shape = RoundedCornerShape(48.dp),
-                                    pressedShape = RoundedCornerShape(24.dp)
-                                ),
-                                contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.setup_btn_agree_continue),
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = GoogleSansFlexFontFamily,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                                            .background(
-                                                if (hasScrolledToBottom) {
-                                                    MaterialTheme.colorScheme.primaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                                                }
-                                            )
-                                    )
-                                    Icon(
-                                        painter = painterResource(R.drawable.arrow_forward),
-                                        contentDescription = null,
-                                        tint = if (hasScrolledToBottom) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                        },
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(24.dp))
-                        }
-                    }
-            }
-            3 -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 24.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Spacer(Modifier.height(24.dp))
-
-                            Text(
-                                text = stringResource(R.string.setup_community_title),
-                                fontSize = 36.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = GoogleSansFlexFontFamily,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-
-                            Text(
-                                text = stringResource(R.string.setup_community_desc),
-                                fontSize = 15.sp,
-                                lineHeight = 22.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            Spacer(Modifier.height(8.dp))
-
-                            ExpressiveSettingGroup(
-                                items = listOf(
-                                    Material3SettingsItem(
-                                        icon = painterResource(R.drawable.github),
-                                        title = {
-                                            Text(
-                                                text = stringResource(R.string.github_repository),
-                                                fontWeight = FontWeight.Bold,
-                                                fontFamily = GoogleSansFlexFontFamily
-                                            )
-                                        },
-                                        description = {
-                                            Text(
-                                                text = stringResource(R.string.view_source_code),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        },
-                                        onClick = {
-                                            uriHandler.safeOpenUri(context, "https://github.com/jbuilds-g/vivi-music")
-                                        },
-                                        isExternalLink = true
-                                    )
-                                )
-                            )
-
-                            Spacer(Modifier.height(24.dp))
-                        }
-
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { currentStep = 4 },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(96.dp),
-                                shapes = ButtonDefaults.shapes(
-                                    shape = RoundedCornerShape(48.dp),
-                                    pressedShape = RoundedCornerShape(24.dp)
-                                ),
-                                contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.continue_action),
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = GoogleSansFlexFontFamily,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
-                                    )
-                                    Icon(
-                                        painter = painterResource(R.drawable.arrow_forward),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(24.dp))
-                        }
-                    }
-                }
-            4 -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 24.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Spacer(Modifier.height(24.dp))
-
-                        Text(
-                            text = stringResource(R.string.setup_all_set_title),
-                            fontSize = 36.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = GoogleSansFlexFontFamily,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-
-                        Text(
-                            text = stringResource(R.string.setup_all_set_desc),
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-
-                        ExpressiveSettingGroup(
-                            items = listOf(
-                                Material3SettingsItem(
-                                    icon = painterResource(R.drawable.play),
-                                    title = {
-                                        Text(
-                                            text = stringResource(R.string.setup_feature_seamless_title),
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = GoogleSansFlexFontFamily
-                                        )
-                                    },
-                                    description = {
-                                        Text(
-                                            text = stringResource(R.string.setup_feature_seamless_desc),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                ),
-                                Material3SettingsItem(
-                                    icon = painterResource(R.drawable.block),
-                                    title = {
-                                        Text(
-                                            text = stringResource(R.string.setup_feature_adfree_title),
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = GoogleSansFlexFontFamily
-                                        )
-                                    },
-                                    description = {
-                                        Text(
-                                            text = stringResource(R.string.setup_feature_adfree_desc),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                ),
-                                Material3SettingsItem(
-                                    icon = painterResource(R.drawable.download),
-                                    title = {
-                                        Text(
-                                            text = stringResource(R.string.setup_feature_offline_title),
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = GoogleSansFlexFontFamily
-                                        )
-                                    },
-                                    description = {
-                                        Text(
-                                            text = stringResource(R.string.setup_feature_offline_desc),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                )
-                            )
-                        )
-
-                        Spacer(Modifier.height(24.dp))
-                    }
-
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            onClick = onFinished,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(96.dp),
-                            shapes = ButtonDefaults.shapes(
-                                shape = RoundedCornerShape(48.dp),
-                                pressedShape = RoundedCornerShape(24.dp)
-                            ),
-                            contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.setup_btn_start_listening),
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = GoogleSansFlexFontFamily,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(MaterialShapes.Cookie9Sided.toShape())
-                                        .background(MaterialTheme.colorScheme.primaryContainer)
-                                )
-                                Icon(
-                                    painter = painterResource(R.drawable.arrow_forward),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(30.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                }
-            }
-            }
-        }
         }
     }
 
@@ -1340,66 +1588,64 @@ fun SetupWizardScreen(
 
         ModalBottomSheet(
             onDismissRequest = { showLanguage = false },
-            sheetState = sheetState
+            sheetState = sheetState,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 32.dp)
+                modifier =
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp),
             ) {
                 Text(
                     text = stringResource(R.string.setup_choose_language),
                     fontSize = 24.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.ExtraBold,
                 )
                 Text(
                     text = stringResource(R.string.setup_choose_language_desc),
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
 
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     options.forEach { (tag, name) ->
                         val isSelected = tag == selectedLanguage
-                        val cornerRadius by animateDpAsState(
-                            targetValue = if (isSelected) 32.dp else 12.dp,
-                            label = "languageCornerRadius"
-                        )
+                        val cornerRadius by
+                            animateDpAsState(
+                                targetValue = if (isSelected) 32.dp else 12.dp,
+                                label = "languageCornerRadius",
+                            )
                         Surface(
                             onClick = { selectedLanguage = tag },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp),
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
                             shape = RoundedCornerShape(cornerRadius),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                            }
+                            color =
+                                if (isSelected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                },
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 20.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = name,
                                     fontSize = 16.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    }
+                                    fontWeight =
+                                        if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color =
+                                        if (isSelected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
                                 )
                             }
                         }
@@ -1412,31 +1658,33 @@ fun SetupWizardScreen(
                     onClick = {
                         onLanguageChange(selectedLanguage)
                         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                            val locale = if (selectedLanguage == SYSTEM_DEFAULT) Locale.getDefault()
-                            else Locale.forLanguageTag(selectedLanguage)
+                            val locale =
+                                if (selectedLanguage == SYSTEM_DEFAULT) Locale.getDefault()
+                                else Locale.forLanguageTag(selectedLanguage)
                             setAppLocale(context, locale)
                         }
-                        scope.launch {
-                            sheetState.hide()
-                        }.invokeOnCompletion {
-                            if (!sheetState.isVisible) {
-                                showLanguage = false
+                        scope
+                            .launch {
+                                sheetState.hide()
                             }
-                        }
+                            .invokeOnCompletion {
+                                if (!sheetState.isVisible) {
+                                    showLanguage = false
+                                }
+                            }
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(72.dp),
-                    shapes = ButtonDefaults.shapes(
-                        shape = RoundedCornerShape(36.dp),
-                        pressedShape = RoundedCornerShape(24.dp)
-                    )
+                    modifier = Modifier.fillMaxWidth().height(72.dp),
+                    shapes =
+                        ButtonDefaults.shapes(
+                            shape = RoundedCornerShape(36.dp),
+                            pressedShape = RoundedCornerShape(24.dp),
+                        ),
                 ) {
                     Text(
                         text = stringResource(R.string.setup_btn_apply),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = GoogleSansFlexFontFamily
+                        fontFamily = GoogleSansFlexFontFamily,
                     )
                 }
             }

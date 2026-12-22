@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import androidx.compose.foundation.layout.Column
@@ -11,7 +7,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,7 +14,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -39,11 +33,10 @@ import com.music.vivi.constants.DisableScreenshotKey
 import com.music.vivi.constants.PauseListenHistoryKey
 import com.music.vivi.constants.PauseSearchHistoryKey
 import com.music.vivi.ui.component.ActionPromptDialog
-import com.music.vivi.ui.component.ModernSwitch
-import com.music.vivi.ui.component.DefaultDialog
-import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsItem
+import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.rememberPreference
 
@@ -54,18 +47,21 @@ fun PrivacySettings(
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val database = LocalDatabase.current
-    val (pauseListenHistory, onPauseListenHistoryChange) = rememberPreference(
-        key = PauseListenHistoryKey,
-        defaultValue = false
-    )
-    val (pauseSearchHistory, onPauseSearchHistoryChange) = rememberPreference(
-        key = PauseSearchHistoryKey,
-        defaultValue = false
-    )
-    val (disableScreenshot, onDisableScreenshotChange) = rememberPreference(
-        key = DisableScreenshotKey,
-        defaultValue = false
-    )
+    val (pauseListenHistory, onPauseListenHistoryChange) =
+        rememberPreference(
+            key = PauseListenHistoryKey,
+            defaultValue = false,
+        )
+    val (pauseSearchHistory, onPauseSearchHistoryChange) =
+        rememberPreference(
+            key = PauseSearchHistoryKey,
+            defaultValue = false,
+        )
+    val (disableScreenshot, onDisableScreenshotChange) =
+        rememberPreference(
+            key = DisableScreenshotKey,
+            defaultValue = false,
+        )
 
     var showClearListenHistoryDialog by remember {
         mutableStateOf(false)
@@ -87,7 +83,7 @@ fun PrivacySettings(
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
-            }
+            },
         )
     }
 
@@ -111,105 +107,107 @@ fun PrivacySettings(
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
-            }
+            },
         )
     }
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                )
+                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                ),
             )
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
     ) {
         Spacer(
             Modifier.windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Top
-                )
-            )
+                    WindowInsetsSides.Top,
+                ),
+            ),
         )
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.listen_history),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.history_pause),
-                    title = { Text(stringResource(R.string.pause_listen_history)) },
-                    searchKey = R.string.pause_listen_history,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = pauseListenHistory,
-                            onCheckedChange = onPauseListenHistoryChange,
-                        )
-                    },
-                    onClick = { onPauseListenHistoryChange(!pauseListenHistory) }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.history_pause),
+                        title = { Text(stringResource(R.string.pause_listen_history)) },
+                        searchKey = R.string.pause_listen_history,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = pauseListenHistory,
+                                onCheckedChange = onPauseListenHistoryChange,
+                            )
+                        },
+                        onClick = { onPauseListenHistoryChange(!pauseListenHistory) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.delete_history),
+                        title = { Text(stringResource(R.string.clear_listen_history)) },
+                        searchKey = R.string.clear_listen_history,
+                        onClick = { showClearListenHistoryDialog = true },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.delete_history),
-                    title = { Text(stringResource(R.string.clear_listen_history)) },
-                    searchKey = R.string.clear_listen_history,
-                    onClick = { showClearListenHistoryDialog = true }
-                )
-            )
         )
 
         Spacer(modifier = Modifier.height(27.dp))
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.search_history),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.search_off),
-                    title = { Text(stringResource(R.string.pause_search_history)) },
-                    searchKey = R.string.pause_search_history,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = pauseSearchHistory,
-                            onCheckedChange = onPauseSearchHistoryChange,
-                        )
-                    },
-                    onClick = { onPauseSearchHistoryChange(!pauseSearchHistory) }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.search_off),
+                        title = { Text(stringResource(R.string.pause_search_history)) },
+                        searchKey = R.string.pause_search_history,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = pauseSearchHistory,
+                                onCheckedChange = onPauseSearchHistoryChange,
+                            )
+                        },
+                        onClick = { onPauseSearchHistoryChange(!pauseSearchHistory) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.search_clear),
+                        title = { Text(stringResource(R.string.clear_search_history)) },
+                        searchKey = R.string.clear_search_history,
+                        onClick = { showClearSearchHistoryDialog = true },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.search_clear),
-                    title = { Text(stringResource(R.string.clear_search_history)) },
-                    searchKey = R.string.clear_search_history,
-                    onClick = { showClearSearchHistoryDialog = true }
-                )
-            )
         )
 
         Spacer(modifier = Modifier.height(27.dp))
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.misc),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.screenshot),
-                    title = { Text(stringResource(R.string.disable_screenshot)) },
-                    searchKey = R.string.disable_screenshot,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = disableScreenshot,
-                            onCheckedChange = onDisableScreenshotChange,
-                        )
-                    },
-                    onClick = { onDisableScreenshotChange(!disableScreenshot) }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.screenshot),
+                        title = { Text(stringResource(R.string.disable_screenshot)) },
+                        searchKey = R.string.disable_screenshot,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = disableScreenshot,
+                                onCheckedChange = onDisableScreenshotChange,
+                            )
+                        },
+                        onClick = { onDisableScreenshotChange(!disableScreenshot) },
+                    ),
+                    Material3SettingsItem(
+                        title = {
+                            Text(
+                                text = stringResource(R.string.disable_screenshot_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                    ),
                 ),
-                Material3SettingsItem(
-                    title = {
-                        Text(
-                            text = stringResource(R.string.disable_screenshot_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                )
-            )
         )
         Spacer(modifier = Modifier.height(16.dp))
     }
@@ -226,6 +224,6 @@ fun PrivacySettings(
                     contentDescription = null,
                 )
             }
-        }
+        },
     )
 }

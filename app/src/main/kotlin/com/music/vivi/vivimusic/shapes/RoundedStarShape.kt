@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.vivimusic.shapes
 
 import androidx.compose.ui.geometry.Size
@@ -18,11 +15,12 @@ import kotlin.math.sin
 /**
  * Shape describing star with rounded corners
  *
- * Note: The shape draws within the minimum of provided width and height so can't be used to create stretched shape.
+ * Note: The shape draws within the minimum of provided width and height so can't be used to create
+ * stretched shape.
  *
  * @param sides number of sides.
  * @param curve a double value between 0.0 - 1.0 for modifying star curve.
- * @param rotation  value between 0 - 360
+ * @param rotation value between 0 - 360
  * @param iterations a value between 0 - 360 that determines the quality of star shape.
  */
 class RoundedStarShape(
@@ -30,7 +28,6 @@ class RoundedStarShape(
     private val curve: Double = 0.09,
     private val rotation: Float = 0f,
     iterations: Int = 360,
-
 ) : Shape {
 
     private companion object {
@@ -43,32 +40,34 @@ class RoundedStarShape(
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
-        density: Density
-    ): Outline = Outline.Generic(Path().apply {
-        val r = min(size.height, size.width) * 0.4 * mapRange(1.0, 0.0, 0.5, 1.0, curve)
+        density: Density,
+    ): Outline =
+        Outline.Generic(
+            Path().apply {
+                val r = min(size.height, size.width) * 0.4 * mapRange(1.0, 0.0, 0.5, 1.0, curve)
 
-        val xCenter = size.width * .5f
-        val yCenter = size.height * .5f
+                val xCenter = size.width * .5f
+                val yCenter = size.height * .5f
 
-        fun pointAt(t: Double): Pair<Float, Float> {
-            val x = r * (cos(t - rotationDegree) * (1 + curve * cos(sides * t)))
-            val y = r * (sin(t - rotationDegree) * (1 + curve * cos(sides * t)))
-            return (x + xCenter).toFloat() to (y + yCenter).toFloat()
-        }
+                fun pointAt(t: Double): Pair<Float, Float> {
+                    val x = r * (cos(t - rotationDegree) * (1 + curve * cos(sides * t)))
+                    val y = r * (sin(t - rotationDegree) * (1 + curve * cos(sides * t)))
+                    return (x + xCenter).toFloat() to (y + yCenter).toFloat()
+                }
 
-        val (startX, startY) = pointAt(0.0)
-        moveTo(startX, startY)
+                val (startX, startY) = pointAt(0.0)
+                moveTo(startX, startY)
 
-        var t = steps
-        while (t < TWO_PI) {
-            val (x, y) = pointAt(t)
-            lineTo(x, y)
-            t += steps
-        }
+                var t = steps
+                while (t < TWO_PI) {
+                    val (x, y) = pointAt(t)
+                    lineTo(x, y)
+                    t += steps
+                }
 
-        close()
-    })
-
+                close()
+            },
+        )
 
     private fun mapRange(a: Double, b: Double, c: Double, d: Double, x: Double): Double {
         return (x - a) / (b - a) * (d - c) + c

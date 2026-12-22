@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
@@ -12,8 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.music.vivi.R
+import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -49,13 +44,14 @@ fun DraggableLyricsProviderList(
 ) {
     val lazyListState = rememberLazyListState()
     var hasDragged by remember { mutableStateOf(false) }
-    val reorderableState = rememberReorderableLazyListState(
-        lazyListState = lazyListState,
-    ) { from, to ->
-        val movedItem = items.removeAt(from.index)
-        items.add(to.index, movedItem)
-        hasDragged = true
-    }
+    val reorderableState =
+        rememberReorderableLazyListState(
+            lazyListState = lazyListState,
+        ) { from, to ->
+            val movedItem = items.removeAt(from.index)
+            items.add(to.index, movedItem)
+            hasDragged = true
+        }
 
     LaunchedEffect(reorderableState.isAnyItemDragging) {
         if (!reorderableState.isAnyItemDragging && hasDragged) {
@@ -77,21 +73,17 @@ fun DraggableLyricsProviderList(
                 key = item.id,
             ) {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     shape = AbsoluteSmoothCornerShape(12.dp, 60),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(
-                            onClick = { },
+                            onClick = {},
                             modifier = Modifier.draggableHandle(),
                         ) {
                             Icon(

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.lyrics
 
 import android.content.Context
@@ -24,13 +20,13 @@ object YouTubeLyricsProvider : LyricsProvider {
         artist: String,
         duration: Int,
         album: String?,
-    ): Result<String> =
-        runCatching {
-            val nextResult = YouTube.next(WatchEndpoint(videoId = id)).getOrThrow()
-            YouTube
-                .lyrics(
-                    endpoint = nextResult.lyricsEndpoint
+    ): Result<String> = runCatching {
+        val nextResult = YouTube.next(WatchEndpoint(videoId = id)).getOrThrow()
+        YouTube.lyrics(
+                endpoint =
+                    nextResult.lyricsEndpoint
                         ?: throw IllegalStateException("Lyrics endpoint not found"),
-                ).getOrThrow() ?: throw IllegalStateException("Lyrics unavailable")
-        }
+            )
+            .getOrThrow() ?: throw IllegalStateException("Lyrics unavailable")
+    }
 }

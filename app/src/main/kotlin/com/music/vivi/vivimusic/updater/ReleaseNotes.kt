@@ -13,7 +13,13 @@ internal fun parseReleaseNotes(markdown: String): List<ChangelogSection> = build
 
     fun flush() {
         if (title.isNotBlank() || paragraphs.isNotEmpty() || items.isNotEmpty()) {
-            add(ChangelogSection(title, items.toList(), paragraphs.joinToString("\n\n").takeIf { it.isNotBlank() }))
+            add(
+                ChangelogSection(
+                    title,
+                    items.toList(),
+                    paragraphs.joinToString("\n\n").takeIf { it.isNotBlank() },
+                ),
+            )
         }
         title = ""
         paragraphs.clear()

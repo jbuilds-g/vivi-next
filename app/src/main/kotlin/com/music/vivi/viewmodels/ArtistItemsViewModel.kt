@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
@@ -21,10 +17,10 @@ import com.music.vivi.utils.get
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class ArtistItemsViewModel
@@ -41,25 +37,27 @@ constructor(
 
     init {
         viewModelScope.launch {
-            YouTube
-                .artistItems(
+            YouTube.artistItems(
                     BrowseEndpoint(
                         browseId = browseId,
                         params = params,
                     ),
-                ).onSuccess { artistItemsPage ->
+                )
+                .onSuccess { artistItemsPage ->
                     val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                     title.value = artistItemsPage.title
                     itemsPage.value =
                         ItemsPage(
-                            items = artistItemsPage.items
-                                .distinctBy { it.id }
-                                .filterExplicit(hideExplicit)
-                                .filterVideoSongs(hideVideoSongs),
+                            items =
+                                artistItemsPage.items
+                                    .distinctBy { it.id }
+                                    .filterExplicit(hideExplicit)
+                                    .filterVideoSongs(hideVideoSongs),
                             continuation = artistItemsPage.continuation,
                         )
-                }.onFailure {
+                }
+                .onFailure {
                     reportException(it)
                 }
         }
@@ -69,22 +67,22 @@ constructor(
         viewModelScope.launch {
             val oldItemsPage = itemsPage.value ?: return@launch
             val continuation = oldItemsPage.continuation ?: return@launch
-            YouTube
-                .artistItemsContinuation(continuation)
+            YouTube.artistItemsContinuation(continuation)
                 .onSuccess { artistItemsContinuationPage ->
                     val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                     itemsPage.update {
                         ItemsPage(
                             items =
-                            (oldItemsPage.items + artistItemsContinuationPage.items)
-                                .distinctBy { it.id }
-                                .filterExplicit(hideExplicit)
-                                .filterVideoSongs(hideVideoSongs),
+                                (oldItemsPage.items + artistItemsContinuationPage.items)
+                                    .distinctBy { it.id }
+                                    .filterExplicit(hideExplicit)
+                                    .filterVideoSongs(hideVideoSongs),
                             continuation = artistItemsContinuationPage.continuation,
                         )
                     }
-                }.onFailure {
+                }
+                .onFailure {
                     reportException(it)
                 }
         }

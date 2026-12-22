@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.lyrics
 
 import java.text.Normalizer
@@ -10,9 +6,9 @@ import java.text.Normalizer
 /**
  * Pure offline, rule-based Arabic, Urdu, and Punjabi (Shahmukhi) lyric romanization engine.
  *
- * Combines curated dialectal & poetic lexicons, typed morphological verb conjugation,
- * contextual homograph disambiguation, Arabic proclitic/enclitic decomposition, and
- * syllable-aware phonological rules with zero network calls.
+ * Combines curated dialectal & poetic lexicons, typed morphological verb conjugation, contextual
+ * homograph disambiguation, Arabic proclitic/enclitic decomposition, and syllable-aware
+ * phonological rules with zero network calls.
  */
 object ArabicUrduRomanizer {
 
@@ -35,105 +31,379 @@ object ArabicUrduRomanizer {
     private const val DO_CHASHMI_HE = '\u06BE'
 
     // Strong Urdu-exclusive characters never used in standard Arabic
-    private val STRONG_URDU_CHARS = setOf(
-        'ٹ', 'ڈ', 'ڑ', 'ں', 'ہ', 'ۂ', 'ۃ', 'ھ', 'ے', 'ۓ', '۔'
-    )
+    private val STRONG_URDU_CHARS =
+        setOf(
+            'ٹ',
+            'ڈ',
+            'ڑ',
+            'ں',
+            'ہ',
+            'ۂ',
+            'ۃ',
+            'ھ',
+            'ے',
+            'ۓ',
+            '۔',
+        )
 
     // Perso-Urdu characters common in Urdu/Punjabi
-    private val PERSO_URDU_CHARS = setOf(
-        'پ', 'چ', 'ژ', 'گ', 'ک', 'ی'
-    )
+    private val PERSO_URDU_CHARS =
+        setOf(
+            'پ',
+            'چ',
+            'ژ',
+            'گ',
+            'ک',
+            'ی',
+        )
 
     // Strong Arabic-exclusive orthography characters (rare/absent in Urdu text)
-    private val STRONG_ARABIC_CHARS = setOf(
-        'ة', 'ى', 'ٱ', FATHATAN, DAMMATAN, KASRATAN
-    )
+    private val STRONG_ARABIC_CHARS =
+        setOf(
+            'ة',
+            'ى',
+            'ٱ',
+            FATHATAN,
+            DAMMATAN,
+            KASRATAN,
+        )
 
     // Arabic keyboard variants that occasionally appear in imported Urdu LRC files
     private val ARABIC_KEYBOARD_CHARS = setOf('ك', 'ي')
 
     // Arabic sun letters (Huruf ash-Shamsiyya) that assimilate the 'l' of definite article ال
-    private val ARABIC_SUN_LETTERS: Map<Char, String> = mapOf(
-        'ت' to "t", 'ث' to "th", 'د' to "d", 'ذ' to "dh",
-        'ر' to "r", 'ز' to "z", 'س' to "s", 'ش' to "sh",
-        'ص' to "s", 'ض' to "d", 'ط' to "t", 'ظ' to "z",
-        'ل' to "l", 'ن' to "n"
-    )
+    private val ARABIC_SUN_LETTERS: Map<Char, String> =
+        mapOf(
+            'ت' to "t",
+            'ث' to "th",
+            'د' to "d",
+            'ذ' to "dh",
+            'ر' to "r",
+            'ز' to "z",
+            'س' to "s",
+            'ش' to "sh",
+            'ص' to "s",
+            'ض' to "d",
+            'ط' to "t",
+            'ظ' to "z",
+            'ل' to "l",
+            'ن' to "n",
+        )
 
-    private val ARABIC_BASE_MAP: Map<Char, String> = mapOf(
-        'ب' to "b", 'ت' to "t", 'ث' to "th", 'ج' to "j", 'ح' to "h",
-        'خ' to "kh", 'د' to "d", 'ذ' to "dh", 'ر' to "r", 'ز' to "z",
-        'س' to "s", 'ش' to "sh", 'ص' to "s", 'ض' to "d", 'ط' to "t",
-        'ظ' to "z", 'ع' to "'", 'غ' to "gh", 'ف' to "f", 'ق' to "q",
-        'ك' to "k", 'ک' to "k", 'ل' to "l", 'م' to "m", 'ن' to "n",
-        'ه' to "h", 'ہ' to "h", 'ھ' to "h", 'و' to "w", 'ي' to "y",
-        'ی' to "y", 'پ' to "p", 'چ' to "ch", 'ژ' to "zh", 'گ' to "g",
-        'ء' to "'", 'أ' to "a", 'إ' to "i", 'آ' to "aa", 'ٱ' to "a",
-        'ؤ' to "u", 'ئ' to "i", 'ا' to "a", 'ى' to "a", 'ة' to "ah"
-    )
+    private val ARABIC_BASE_MAP: Map<Char, String> =
+        mapOf(
+            'ب' to "b",
+            'ت' to "t",
+            'ث' to "th",
+            'ج' to "j",
+            'ح' to "h",
+            'خ' to "kh",
+            'د' to "d",
+            'ذ' to "dh",
+            'ر' to "r",
+            'ز' to "z",
+            'س' to "s",
+            'ش' to "sh",
+            'ص' to "s",
+            'ض' to "d",
+            'ط' to "t",
+            'ظ' to "z",
+            'ع' to "'",
+            'غ' to "gh",
+            'ف' to "f",
+            'ق' to "q",
+            'ك' to "k",
+            'ک' to "k",
+            'ل' to "l",
+            'م' to "m",
+            'ن' to "n",
+            'ه' to "h",
+            'ہ' to "h",
+            'ھ' to "h",
+            'و' to "w",
+            'ي' to "y",
+            'ی' to "y",
+            'پ' to "p",
+            'چ' to "ch",
+            'ژ' to "zh",
+            'گ' to "g",
+            'ء' to "'",
+            'أ' to "a",
+            'إ' to "i",
+            'آ' to "aa",
+            'ٱ' to "a",
+            'ؤ' to "u",
+            'ئ' to "i",
+            'ا' to "a",
+            'ى' to "a",
+            'ة' to "ah",
+        )
 
-    private val URDU_ASPIRATED_MAP: Map<Char, String> = mapOf(
-        'ب' to "bh", 'پ' to "ph", 'ت' to "th", 'ٹ' to "th",
-        'ج' to "jh", 'چ' to "chh", 'د' to "dh", 'ڈ' to "dh",
-        'ر' to "rh", 'ڑ' to "rh", 'ک' to "kh", 'ك' to "kh",
-        'گ' to "gh", 'ل' to "lh", 'م' to "mh", 'ن' to "nh",
-        'و' to "wh", 'ی' to "yh"
-    )
+    private val URDU_ASPIRATED_MAP: Map<Char, String> =
+        mapOf(
+            'ب' to "bh",
+            'پ' to "ph",
+            'ت' to "th",
+            'ٹ' to "th",
+            'ج' to "jh",
+            'چ' to "chh",
+            'د' to "dh",
+            'ڈ' to "dh",
+            'ر' to "rh",
+            'ڑ' to "rh",
+            'ک' to "kh",
+            'ك' to "kh",
+            'گ' to "gh",
+            'ل' to "lh",
+            'م' to "mh",
+            'ن' to "nh",
+            'و' to "wh",
+            'ی' to "yh",
+        )
 
-    private val URDU_BASE_MAP: Map<Char, String> = mapOf(
-        'ب' to "b", 'پ' to "p", 'ت' to "t", 'ٹ' to "t", 'ث' to "s",
-        'ج' to "j", 'چ' to "ch", 'ح' to "h", 'خ' to "kh", 'د' to "d",
-        'ڈ' to "d", 'ذ' to "z", 'ر' to "r", 'ڑ' to "r", 'ز' to "z",
-        'ژ' to "zh", 'س' to "s", 'ش' to "sh", 'ص' to "s", 'ض' to "z",
-        'ط' to "t", 'ظ' to "z", 'ع' to "a", 'غ' to "gh", 'ف' to "f",
-        'ق' to "q", 'ک' to "k", 'ك' to "k", 'گ' to "g", 'ل' to "l",
-        'م' to "m", 'ن' to "n", 'ں' to "n", 'و' to "w", 'ہ' to "h",
-        'ه' to "h", 'ھ' to "h", 'ۃ' to "t", 'ة' to "t", 'ی' to "y",
-        'ي' to "y", 'ے' to "e", 'ۓ' to "ye", 'ۂ' to "e", 'ى' to "a",
-        'ء' to "'", 'أ' to "a", 'إ' to "i", 'آ' to "aa", 'ٱ' to "a",
-        'ؤ' to "o", 'ئ' to "i", 'ا' to "a"
-    )
+    private val URDU_BASE_MAP: Map<Char, String> =
+        mapOf(
+            'ب' to "b",
+            'پ' to "p",
+            'ت' to "t",
+            'ٹ' to "t",
+            'ث' to "s",
+            'ج' to "j",
+            'چ' to "ch",
+            'ح' to "h",
+            'خ' to "kh",
+            'د' to "d",
+            'ڈ' to "d",
+            'ذ' to "z",
+            'ر' to "r",
+            'ڑ' to "r",
+            'ز' to "z",
+            'ژ' to "zh",
+            'س' to "s",
+            'ش' to "sh",
+            'ص' to "s",
+            'ض' to "z",
+            'ط' to "t",
+            'ظ' to "z",
+            'ع' to "a",
+            'غ' to "gh",
+            'ف' to "f",
+            'ق' to "q",
+            'ک' to "k",
+            'ك' to "k",
+            'گ' to "g",
+            'ل' to "l",
+            'م' to "m",
+            'ن' to "n",
+            'ں' to "n",
+            'و' to "w",
+            'ہ' to "h",
+            'ه' to "h",
+            'ھ' to "h",
+            'ۃ' to "t",
+            'ة' to "t",
+            'ی' to "y",
+            'ي' to "y",
+            'ے' to "e",
+            'ۓ' to "ye",
+            'ۂ' to "e",
+            'ى' to "a",
+            'ء' to "'",
+            'أ' to "a",
+            'إ' to "i",
+            'آ' to "aa",
+            'ٱ' to "a",
+            'ؤ' to "o",
+            'ئ' to "i",
+            'ا' to "a",
+        )
 
-    private val ARABIC_DIGITS_MAP: Map<Char, Char> = mapOf(
-        '٠' to '0', '١' to '1', '٢' to '2', '٣' to '3', '٤' to '4',
-        '٥' to '5', '٦' to '6', '٧' to '7', '٨' to '8', '٩' to '9',
-        '۰' to '0', '۱' to '1', '۲' to '2', '۳' to '3', '۴' to '4',
-        '۵' to '5', '۶' to '6', '۷' to '7', '۸' to '8', '۹' to '9'
-    )
+    private val ARABIC_DIGITS_MAP: Map<Char, Char> =
+        mapOf(
+            '٠' to '0',
+            '١' to '1',
+            '٢' to '2',
+            '٣' to '3',
+            '٤' to '4',
+            '٥' to '5',
+            '٦' to '6',
+            '٧' to '7',
+            '٨' to '8',
+            '٩' to '9',
+            '۰' to '0',
+            '۱' to '1',
+            '۲' to '2',
+            '۳' to '3',
+            '۴' to '4',
+            '۵' to '5',
+            '۶' to '6',
+            '۷' to '7',
+            '۸' to '8',
+            '۹' to '9',
+        )
 
-    private val ARABIC_PUNCTUATION_MAP: Map<Char, Char> = mapOf(
-        '،' to ',', '؛' to ';', '؟' to '?', '۔' to '.'
-    )
+    private val ARABIC_PUNCTUATION_MAP: Map<Char, Char> =
+        mapOf(
+            '،' to ',',
+            '؛' to ';',
+            '؟' to '?',
+            '۔' to '.',
+        )
 
-    private val ARABIC_VOWEL_CARRIERS = setOf('ا', 'أ', 'إ', 'آ', 'ٱ', 'ى', 'و', 'ي', 'ی', 'ة', 'ء', 'ؤ', 'ئ')
-    private val URDU_VOWEL_CARRIERS = setOf('ا', 'آ', 'ٱ', 'و', 'ی', 'ي', 'ے', 'ۓ', 'ہ', 'ه', 'ۂ', 'ئ', 'ؤ', 'ء')
-    private val VOWEL_START_GLIDES = setOf('ا', 'آ', 'ٱ', 'و', 'ی', 'ي', 'ے', 'ۓ', 'ہ', 'ه', 'ۂ', 'ئ', 'ؤ', 'ء')
+    private val ARABIC_VOWEL_CARRIERS =
+        setOf('ا', 'أ', 'إ', 'آ', 'ٱ', 'ى', 'و', 'ي', 'ی', 'ة', 'ء', 'ؤ', 'ئ')
+    private val URDU_VOWEL_CARRIERS =
+        setOf('ا', 'آ', 'ٱ', 'و', 'ی', 'ي', 'ے', 'ۓ', 'ہ', 'ه', 'ۂ', 'ئ', 'ؤ', 'ء')
+    private val VOWEL_START_GLIDES =
+        setOf('ا', 'آ', 'ٱ', 'و', 'ی', 'ي', 'ے', 'ۓ', 'ہ', 'ه', 'ۂ', 'ئ', 'ؤ', 'ء')
 
     // Context tokens for resolving high-frequency Urdu/Punjabi homographs (بن، میں، تو، دکھ)
-    private val BIN_PREV_WORDS = setOf("میرے", "تیرے", "ہمارے", "تمہارے", "اپنے", "جس", "کس", "اس", "ان", "کے", "سب")
-    private val BIN_NEXT_WORDS = setOf("میرے", "تیرے", "تمہارے", "ہمارے", "کہے", "بولے", "بتائے", "سنے", "سوچے", "سمجھے", "جانے", "کیے", "دیکھے", "چاہے", "پائے")
+    private val BIN_PREV_WORDS =
+        setOf("میرے", "تیرے", "ہمارے", "تمہارے", "اپنے", "جس", "کس", "اس", "ان", "کے", "سب")
+    private val BIN_NEXT_WORDS =
+        setOf(
+            "میرے",
+            "تیرے",
+            "تمہارے",
+            "ہمارے",
+            "کہے",
+            "بولے",
+            "بتائے",
+            "سنے",
+            "سوچے",
+            "سمجھے",
+            "جانے",
+            "کیے",
+            "دیکھے",
+            "چاہے",
+            "پائے",
+        )
 
-    private val MAIN_SUBJECT_NEXT_WORDS = setOf(
-        "ہوں", "نے", "بھی", "تو", "ہی", "خود", "نہیں", "آیا", "آئی", "آؤں", "جاؤں",
-        "کروں", "کری", "گرنے", "گم", "لاپتہ", "تیرا", "میرا", "تمہارا", "اور", "بنا", "بن",
-        "بنیا", "رہوں", "سنوں", "بولوں", "پھرتا", "پھردا", "بیٹھا", "کھڑا",
-    )
-    private val MAIN_CLAUSE_OPENERS = setOf(
-        "اور", "لیکن", "مگر", "پر", "کہ", "کیا", "کیونکہ", "جب", "تب", "اب", "پھر",
-        "نہ", "ہاں", "تو", "دا", "دی", "دے", "جانا", "کاش", "شاید", "گر", "اگر",
-    )
+    private val MAIN_SUBJECT_NEXT_WORDS =
+        setOf(
+            "ہوں",
+            "نے",
+            "بھی",
+            "تو",
+            "ہی",
+            "خود",
+            "نہیں",
+            "آیا",
+            "آئی",
+            "آؤں",
+            "جاؤں",
+            "کروں",
+            "کری",
+            "گرنے",
+            "گم",
+            "لاپتہ",
+            "تیرا",
+            "میرا",
+            "تمہارا",
+            "اور",
+            "بنا",
+            "بن",
+            "بنیا",
+            "رہوں",
+            "سنوں",
+            "بولوں",
+            "پھرتا",
+            "پھردا",
+            "بیٹھا",
+            "کھڑا",
+        )
+    private val MAIN_CLAUSE_OPENERS =
+        setOf(
+            "اور",
+            "لیکن",
+            "مگر",
+            "پر",
+            "کہ",
+            "کیا",
+            "کیونکہ",
+            "جب",
+            "تب",
+            "اب",
+            "پھر",
+            "نہ",
+            "ہاں",
+            "تو",
+            "دا",
+            "دی",
+            "دے",
+            "جانا",
+            "کاش",
+            "شاید",
+            "گر",
+            "اگر",
+        )
 
-    private val TU_NEXT_WORDS = setOf(
-        "ہی", "نے", "میرا", "میری", "میرے", "بھی", "کہ", "آ", "جا", "بتا", "سن", "دیکھ",
-        "سنبھال", "کرتا", "کرتی", "کرتے", "چکدا", "چکدی", "چکدے", "ہوندا", "ہوندی",
-        "لاندا", "لاندی", "ہو", "تھا", "تھی", "تھے", "ہے", "نہیں", "گیا", "گئی",
-    )
-    private val TU_TRAILING_VERB_PREV = setOf(
-        "ہوندی", "لاندی", "آیا", "آئی", "گیا", "گئی", "کرتی", "کرتا", "سونیا", "سونئے", "سوہنیا", "سوہنئے",
-    )
-    private val DIKH_NEXT_WORDS = setOf(
-        "جائے", "جائیں", "جا", "گیا", "گئی", "گئے", "رہا", "رہی", "رہے", "دے", "دیا", "دی", "پڑا", "پڑے",
-    )
+    private val TU_NEXT_WORDS =
+        setOf(
+            "ہی",
+            "نے",
+            "میرا",
+            "میری",
+            "میرے",
+            "بھی",
+            "کہ",
+            "آ",
+            "جا",
+            "بتا",
+            "سن",
+            "دیکھ",
+            "سنبھال",
+            "کرتا",
+            "کرتی",
+            "کرتے",
+            "چکدا",
+            "چکدی",
+            "چکدے",
+            "ہوندا",
+            "ہوندی",
+            "لاندا",
+            "لاندی",
+            "ہو",
+            "تھا",
+            "تھی",
+            "تھے",
+            "ہے",
+            "نہیں",
+            "گیا",
+            "گئی",
+        )
+    private val TU_TRAILING_VERB_PREV =
+        setOf(
+            "ہوندی",
+            "لاندی",
+            "آیا",
+            "آئی",
+            "گیا",
+            "گئی",
+            "کرتی",
+            "کرتا",
+            "سونیا",
+            "سونئے",
+            "سوہنیا",
+            "سوہنئے",
+        )
+    private val DIKH_NEXT_WORDS =
+        setOf(
+            "جائے",
+            "جائیں",
+            "جا",
+            "گیا",
+            "گئی",
+            "گئے",
+            "رہا",
+            "رہی",
+            "رہے",
+            "دے",
+            "دیا",
+            "دی",
+            "پڑا",
+            "پڑے",
+        )
 
     fun isArabicScriptChar(c: Char): Boolean =
         c in '\u0600'..'\u06FF' ||
@@ -152,8 +422,8 @@ object ArabicUrduRomanizer {
     fun hasArabicScript(text: String): Boolean = text.any { isArabicLetter(it) }
 
     /**
-     * Classifies whether [text] is Urdu/Punjabi (Shahmukhi) rather than Arabic,
-     * optionally using [defaultIsUrdu] as a song-level prior when a short line is ambiguous.
+     * Classifies whether [text] is Urdu/Punjabi (Shahmukhi) rather than Arabic, optionally using
+     * [defaultIsUrdu] as a song-level prior when a short line is ambiguous.
      */
     fun classifyIsUrdu(text: String, defaultIsUrdu: Boolean = false): Boolean {
         if (!hasArabicScript(text)) return false
@@ -179,18 +449,24 @@ object ArabicUrduRomanizer {
         for (rawToken in tokens) {
             val bare = stripDiacritics(rawToken)
             val urduBare = normalizeUrduKeyboardVariants(bare)
-            if (urduBare in UrduRomanizationLexicon.INDICATOR_WORDS ||
-                urduBare in UrduRomanizationLexicon.EXACT_WORDS ||
-                UrduRomanizationLexicon.conjugateVerb(urduBare) != null
+            if (
+                urduBare in UrduRomanizationLexicon.INDICATOR_WORDS ||
+                    urduBare in UrduRomanizationLexicon.EXACT_WORDS ||
+                    UrduRomanizationLexicon.conjugateVerb(urduBare) != null
             ) {
                 urduScore += 3
             }
-            if (bare in ArabicRomanizationLexicon.INDICATOR_WORDS ||
-                bare in ArabicRomanizationLexicon.EXACT_WORDS
+            if (
+                bare in ArabicRomanizationLexicon.INDICATOR_WORDS ||
+                    bare in ArabicRomanizationLexicon.EXACT_WORDS
             ) {
                 arabicScore += 3
             }
-            if (bare.startsWith("ال") && bare.length >= 4 && urduBare !in UrduRomanizationLexicon.EXACT_WORDS) {
+            if (
+                bare.startsWith("ال") &&
+                    bare.length >= 4 &&
+                    urduBare !in UrduRomanizationLexicon.EXACT_WORDS
+            ) {
                 arabicScore += 3
             }
         }
@@ -208,9 +484,7 @@ object ArabicUrduRomanizer {
 
     fun isArabic(text: String): Boolean = hasArabicScript(text) && !isUrdu(text)
 
-    /**
-     * Offline rule-based romanization for Arabic text.
-     */
+    /** Offline rule-based romanization for Arabic text. */
     fun romanizeArabic(text: String): String {
         if (text.isBlank() || !hasArabicScript(text)) return text
         val normalized = normalizePresentationForms(text)
@@ -219,9 +493,7 @@ object ArabicUrduRomanizer {
         }
     }
 
-    /**
-     * Offline rule-based romanization for Urdu & Punjabi (Shahmukhi) text.
-     */
+    /** Offline rule-based romanization for Urdu & Punjabi (Shahmukhi) text. */
     fun romanizeUrdu(text: String): String {
         if (text.isBlank() || !hasArabicScript(text)) return text
         val normalized = normalizePresentationForms(text)
@@ -233,29 +505,36 @@ object ArabicUrduRomanizer {
     private fun isDiacritic(c: Char): Boolean =
         c in '\u064B'..'\u065F' || c == DAGGER_ALEF || c in '\u0610'..'\u061A'
 
-    private fun stripDiacritics(word: String): String = buildString(word.length) {
-        for (c in word) {
-            if (!isDiacritic(c) && c != TATWEEL && c != '\u200C' && c != '\u200D') append(c)
+    private fun stripDiacritics(word: String): String =
+        buildString(word.length) {
+            for (c in word) {
+                if (!isDiacritic(c) && c != TATWEEL && c != '\u200C' && c != '\u200D') append(c)
+            }
         }
-    }
 
-    private fun normalizeUrduKeyboardVariants(word: String): String = buildString(word.length) {
-        for (c in word) {
-            append(
-                when (c) {
-                    'ك' -> 'ک'
-                    'ي' -> 'ی'
-                    'ه' -> 'ہ'
-                    else -> c
-                }
-            )
+    private fun normalizeUrduKeyboardVariants(word: String): String =
+        buildString(word.length) {
+            for (c in word) {
+                append(
+                    when (c) {
+                        'ك' -> 'ک'
+                        'ي' -> 'ی'
+                        'ه' -> 'ہ'
+                        else -> c
+                    },
+                )
+            }
         }
-    }
 
     private fun hasExplicitHarakat(word: String): Boolean = word.any {
-        it == FATHA || it == DAMMA || it == KASRA ||
-            it == FATHATAN || it == DAMMATAN || it == KASRATAN ||
-            it == SUKUN || it == DAGGER_ALEF
+        it == FATHA ||
+            it == DAMMA ||
+            it == KASRA ||
+            it == FATHATAN ||
+            it == DAMMATAN ||
+            it == KASRATAN ||
+            it == SUKUN ||
+            it == DAGGER_ALEF
     }
 
     private fun normalizePresentationForms(text: String): String {
@@ -350,10 +629,15 @@ object ArabicUrduRomanizer {
 
         // A final tanwin alone leaves the internal vowels unspecified.
         if (clean.endsWith(FATHATAN) && clean.length == bare.length + 1) {
-            ArabicRomanizationLexicon.EXACT_WORDS[bare]?.takeIf { it.endsWith("an") }?.let { return it }
+            ArabicRomanizationLexicon.EXACT_WORDS[bare]?.takeIf { it.endsWith("an") }
+                ?.let {
+                    return it
+                }
         }
         if (!voweled) {
-            lookupArabicWithAffixes(bare)?.let { return it }
+            lookupArabicWithAffixes(bare)?.let {
+                return it
+            }
         }
 
         val sb = StringBuilder(clean.length * 2)
@@ -365,7 +649,12 @@ object ArabicUrduRomanizer {
             val sun = ARABIC_SUN_LETTERS[afterPrefix.firstOrNull()]
             sb.append(if (sun != null) "li$sun-" else "lil-")
             startIndex = advancePastBaseLetters(clean, 2)
-        } else if (bare.length >= 5 && bare[0] in setOf('و', 'ف', 'ب', 'ك') && bare[1] == 'ا' && bare[2] == 'ل') {
+        } else if (
+            bare.length >= 5 &&
+                bare[0] in setOf('و', 'ف', 'ب', 'ك') &&
+                bare[1] == 'ا' &&
+                bare[2] == 'ل'
+        ) {
             val proclitic = procliticPrefix(bare[0])
             sb.append(proclitic)
             val afterAl = bare.substring(3)
@@ -391,20 +680,29 @@ object ArabicUrduRomanizer {
         val letters = parseLetterUnits(remainingRaw)
         if (letters.isEmpty()) return sb.toString()
 
-        val egyptianDotlessYa = !voweled && remainingBare !in ArabicRomanizationLexicon.MSA_ALIF_MAQSURA_WORDS &&
-            (remainingBare.endsWith("نى") || remainingBare.endsWith("تى") ||
-                remainingBare.endsWith("كى") || remainingBare.endsWith("لى") ||
-                remainingBare.endsWith("بى") || remainingBare.endsWith("مى") ||
-                remainingBare.endsWith("حى") || remainingBare.endsWith("دى"))
+        val egyptianDotlessYa =
+            !voweled &&
+                remainingBare !in ArabicRomanizationLexicon.MSA_ALIF_MAQSURA_WORDS &&
+                (remainingBare.endsWith("نى") ||
+                    remainingBare.endsWith("تى") ||
+                    remainingBare.endsWith("كى") ||
+                    remainingBare.endsWith("لى") ||
+                    remainingBare.endsWith("بى") ||
+                    remainingBare.endsWith("مى") ||
+                    remainingBare.endsWith("حى") ||
+                    remainingBare.endsWith("دى"))
 
-        // Recognize unvoweled standalone Fa'il active participle (C1 + ا + C2 + C3), avoiding pronoun-suffixed verbs
+        // Recognize unvoweled standalone Fa'il active participle (C1 + ا + C2 + C3), avoiding
+        // pronoun-suffixed verbs
         val lastBase = letters.lastOrNull()?.base
-        val isActiveParticiple = !voweled && letters.size == 4 &&
-            letters[1].base == 'ا' &&
-            letters[0].base !in ARABIC_VOWEL_CARRIERS &&
-            letters[2].base !in ARABIC_VOWEL_CARRIERS &&
-            letters[3].base !in ARABIC_VOWEL_CARRIERS &&
-            lastBase !in setOf('ك', 'ه', 'ي', 'ى', 'ن')
+        val isActiveParticiple =
+            !voweled &&
+                letters.size == 4 &&
+                letters[1].base == 'ا' &&
+                letters[0].base !in ARABIC_VOWEL_CARRIERS &&
+                letters[2].base !in ARABIC_VOWEL_CARRIERS &&
+                letters[3].base !in ARABIC_VOWEL_CARRIERS &&
+                lastBase !in setOf('ك', 'ه', 'ي', 'ى', 'ن')
 
         var consonantsSinceVowel = 0
 
@@ -418,65 +716,96 @@ object ArabicUrduRomanizer {
             val next = letters.getOrNull(i + 1)
 
             // Silent trailing alif after fathatan (e.g. شُكْراً -> shukran)
-            if (isLast && (c == 'ا' || c == 'ى') && unit.vowel == null && prev?.rawVowelChar == FATHATAN) {
+            if (
+                isLast &&
+                    (c == 'ا' || c == 'ى') &&
+                    unit.vowel == null &&
+                    prev?.rawVowelChar == FATHATAN
+            ) {
                 continue
             }
 
             // Silent alif al-wiqaya after plural verb ending -وا / ـُوا (e.g. قالوا -> qalu)
-            val isPluralWawEnd = letters.size >= 4 &&
-                i == letters.lastIndex - 1 &&
-                c == 'و' &&
-                next?.base == 'ا' &&
-                next.vowel == null &&
-                prev != null
-            if (isLast && c == 'ا' && unit.vowel == null &&
-                (prev?.rawVowelChar == DAMMA || (letters.size >= 4 && prev?.base == 'و' && letters.getOrNull(i - 2)?.base != null))
+            val isPluralWawEnd =
+                letters.size >= 4 &&
+                    i == letters.lastIndex - 1 &&
+                    c == 'و' &&
+                    next?.base == 'ا' &&
+                    next.vowel == null &&
+                    prev != null
+            if (
+                isLast &&
+                    c == 'ا' &&
+                    unit.vowel == null &&
+                    (prev?.rawVowelChar == DAMMA ||
+                        (letters.size >= 4 &&
+                            prev?.base == 'و' &&
+                            letters.getOrNull(i - 2)?.base != null))
             ) {
                 continue
             }
 
             // Explicit harakat matching mater lectionis (ِ + ي, ُ + و, َ + ا)
-            val absorbsPrevVowel = unit.vowel == null && !unit.hasShadda && !unit.hasSukun && (
-                (c in setOf('ي', 'ی') && prev?.rawVowelChar == KASRA) ||
-                    (c == 'و' && prev?.rawVowelChar == DAMMA && next?.base != 'ا') ||
-                    ((c == 'ا' || c == 'ى') && prev?.rawVowelChar == FATHA && isLast)
-                )
+            val absorbsPrevVowel =
+                unit.vowel == null &&
+                    !unit.hasShadda &&
+                    !unit.hasSukun &&
+                    ((c in setOf('ي', 'ی') && prev?.rawVowelChar == KASRA) ||
+                        (c == 'و' && prev?.rawVowelChar == DAMMA && next?.base != 'ا') ||
+                        ((c == 'ا' || c == 'ى') && prev?.rawVowelChar == FATHA && isLast))
             if (absorbsPrevVowel) {
                 consonantsSinceVowel = 0
                 continue
             }
 
-            val nextBreaksLongVowel = next != null &&
-                next.base in setOf('ا', 'آ', 'ة', 'و', 'ي', 'ی', 'ى', 'أ', 'إ', 'ئ', 'ؤ')
+            val nextBreaksLongVowel =
+                next != null &&
+                    next.base in setOf('ا', 'آ', 'ة', 'و', 'ي', 'ی', 'ى', 'أ', 'إ', 'ئ', 'ؤ')
 
-            val mapped = when (c) {
-                'ا', 'ٱ' -> if (isFirst && unit.vowel != null) "" else "a"
-                'أ', 'إ' -> when {
-                    unit.vowel != null -> if (isFirst) "" else "'"
-                    isFirst -> if (c == 'إ') "i" else "a"
-                    else -> "'"
+            val mapped =
+                when (c) {
+                    'ا',
+                    'ٱ' -> if (isFirst && unit.vowel != null) "" else "a"
+                    'أ',
+                    'إ' ->
+                        when {
+                            unit.vowel != null -> if (isFirst) "" else "'"
+                            isFirst -> if (c == 'إ') "i" else "a"
+                            else -> "'"
+                        }
+                    'آ' -> "aa"
+                    'ى' -> if (isLast && egyptianDotlessYa) "i" else "a"
+                    'ة' -> if (isLast) "ah" else "at"
+                    'و' ->
+                        when {
+                            isPluralWawEnd -> "u"
+                            !isFirst &&
+                                unit.vowel == null &&
+                                !unit.hasShadda &&
+                                !unit.hasSukun &&
+                                !nextBreaksLongVowel &&
+                                consonantsSinceVowel > 0 -> "u"
+                            else -> "w"
+                        }
+                    'ي',
+                    'ی' -> {
+                        val actsAsVowel =
+                            !isFirst &&
+                                unit.vowel == null &&
+                                !unit.hasShadda &&
+                                !unit.hasSukun &&
+                                !nextBreaksLongVowel &&
+                                consonantsSinceVowel > 0
+                        if (actsAsVowel) "i" else "y"
+                    }
+                    'ع' ->
+                        when {
+                            isFirst && unit.vowel != null -> if (isFirstWordChar) "" else "'"
+                            isFirstWordChar -> "a"
+                            else -> "'"
+                        }
+                    else -> ARABIC_BASE_MAP[c] ?: c.toString()
                 }
-                'آ' -> "aa"
-                'ى' -> if (isLast && egyptianDotlessYa) "i" else "a"
-                'ة' -> if (isLast) "ah" else "at"
-                'و' -> when {
-                    isPluralWawEnd -> "u"
-                    !isFirst && unit.vowel == null && !unit.hasShadda && !unit.hasSukun &&
-                        !nextBreaksLongVowel && consonantsSinceVowel > 0 -> "u"
-                    else -> "w"
-                }
-                'ي', 'ی' -> {
-                    val actsAsVowel = !isFirst && unit.vowel == null && !unit.hasShadda && !unit.hasSukun &&
-                        !nextBreaksLongVowel && consonantsSinceVowel > 0
-                    if (actsAsVowel) "i" else "y"
-                }
-                'ع' -> when {
-                    isFirst && unit.vowel != null -> if (isFirstWordChar) "" else "'"
-                    isFirstWordChar -> "a"
-                    else -> "'"
-                }
-                else -> ARABIC_BASE_MAP[c] ?: c.toString()
-            }
 
             val isVowelEmission = mapped in setOf("a", "aa", "i", "u") || mapped.isEmpty()
 
@@ -500,15 +829,28 @@ object ArabicUrduRomanizer {
                     sb.append('e')
                     consonantsSinceVowel = 0
                 } else {
-                    val nextIsLongVowel = next != null && (
-                        next.base == 'ا' || next.base == 'ى' || next.base == 'آ' ||
-                            (next.base == 'و' && !next.hasShadda && letters.getOrNull(i + 2)?.base !in ARABIC_VOWEL_CARRIERS) ||
-                            (next.base == 'ي' && !next.hasShadda && letters.getOrNull(i + 2)?.base !in ARABIC_VOWEL_CARRIERS)
-                        )
+                    val nextIsLongVowel =
+                        next != null &&
+                            (next.base == 'ا' ||
+                                next.base == 'ى' ||
+                                next.base == 'آ' ||
+                                (next.base == 'و' &&
+                                    !next.hasShadda &&
+                                    letters.getOrNull(i + 2)?.base !in ARABIC_VOWEL_CARRIERS) ||
+                                (next.base == 'ي' &&
+                                    !next.hasShadda &&
+                                    letters.getOrNull(i + 2)?.base !in ARABIC_VOWEL_CARRIERS))
                     if (!nextIsLongVowel && next != null && next.base != 'ة') {
-                        val isTwoConsonantRoot = letters.size == 2 && isFirst && next.base !in ARABIC_VOWEL_CARRIERS
-                        val isPenultimateRootC = letters.size == 3 && i == 1 && next.base !in ARABIC_VOWEL_CARRIERS
-                        if (consonantsSinceVowel >= 2 || (isFirst && letters.size >= 3) || isTwoConsonantRoot || isPenultimateRootC) {
+                        val isTwoConsonantRoot =
+                            letters.size == 2 && isFirst && next.base !in ARABIC_VOWEL_CARRIERS
+                        val isPenultimateRootC =
+                            letters.size == 3 && i == 1 && next.base !in ARABIC_VOWEL_CARRIERS
+                        if (
+                            consonantsSinceVowel >= 2 ||
+                                (isFirst && letters.size >= 3) ||
+                                isTwoConsonantRoot ||
+                                isPenultimateRootC
+                        ) {
                             sb.append('a')
                             consonantsSinceVowel = 0
                         }
@@ -521,43 +863,62 @@ object ArabicUrduRomanizer {
     }
 
     private fun lookupArabicWithAffixes(bare: String): String? {
-        ArabicRomanizationLexicon.EXACT_WORDS[bare]?.let { return it }
+        ArabicRomanizationLexicon.EXACT_WORDS[bare]?.let {
+            return it
+        }
 
         // Single-letter proclitics (و/ف/ب/ك/ل) on lexicon stems
         if (bare.length >= 4 && bare[0] in setOf('و', 'ف', 'ب', 'ك', 'ل')) {
             val stem = bare.substring(1)
-            ArabicRomanizationLexicon.EXACT_WORDS[stem]?.let { return procliticPrefix(bare[0]) + it }
+            ArabicRomanizationLexicon.EXACT_WORDS[stem]?.let {
+                return procliticPrefix(bare[0]) + it
+            }
         }
 
         // Enclitic pronoun suffix decomposition on stems >= 4 letters
-        val enclitics = listOf(
-            "ني" to "ni", "نى" to "ni",
-            "كم" to "kum", "هم" to "hum",
-            "ها" to "ha", "نا" to "na",
-            "ك" to "ak", "ه" to "uh",
-            "ي" to "i", "ى" to "i",
-        )
+        val enclitics =
+            listOf(
+                "ني" to "ni",
+                "نى" to "ni",
+                "كم" to "kum",
+                "هم" to "hum",
+                "ها" to "ha",
+                "نا" to "na",
+                "ك" to "ak",
+                "ه" to "uh",
+                "ي" to "i",
+                "ى" to "i",
+            )
         for ((suffix, latinSuffix) in enclitics) {
             if (bare.length > suffix.length + 2 && bare.endsWith(suffix)) {
-                if ((suffix == "ى" || suffix == "ي") && bare in ArabicRomanizationLexicon.MSA_ALIF_MAQSURA_WORDS) {
+                if (
+                    (suffix == "ى" || suffix == "ي") &&
+                        bare in ArabicRomanizationLexicon.MSA_ALIF_MAQSURA_WORDS
+                ) {
                     continue
                 }
                 val root = bare.removeSuffix(suffix)
-                val hit = ArabicRomanizationLexicon.EXACT_WORDS[root]
-                    ?: ArabicRomanizationLexicon.EXACT_WORDS[root + 'ة']
-                    ?: if (root.endsWith('ت')) ArabicRomanizationLexicon.EXACT_WORDS[root.dropLast(1) + 'ة'] else null
+                val hit =
+                    ArabicRomanizationLexicon.EXACT_WORDS[root]
+                        ?: ArabicRomanizationLexicon.EXACT_WORDS[root + 'ة']
+                        ?: if (root.endsWith('ت'))
+                            ArabicRomanizationLexicon.EXACT_WORDS[root.dropLast(1) + 'ة']
+                        else null
                 if (hit != null) {
-                    val base = when {
-                        hit.endsWith("ah") -> hit.dropLast(2) + "et"
-                        (latinSuffix == "i" || latinSuffix == "ak" || latinSuffix == "uh") && hit.endsWith("a") -> hit.dropLast(1)
-                        else -> hit
-                    }
+                    val base =
+                        when {
+                            hit.endsWith("ah") -> hit.dropLast(2) + "et"
+                            (latinSuffix == "i" || latinSuffix == "ak" || latinSuffix == "uh") &&
+                                hit.endsWith("a") -> hit.dropLast(1)
+                            else -> hit
+                        }
                     return base + latinSuffix
                 }
                 if (root.length >= 4 && root[0] in setOf('و', 'ف', 'ب', 'ك', 'ل')) {
                     val inner = root.substring(1)
                     ArabicRomanizationLexicon.EXACT_WORDS[inner]?.let { hitInner ->
-                        val base = if (hitInner.endsWith("ah")) hitInner.dropLast(2) + "et" else hitInner
+                        val base =
+                            if (hitInner.endsWith("ah")) hitInner.dropLast(2) + "et" else hitInner
                         return procliticPrefix(root[0]) + base + latinSuffix
                     }
                 }
@@ -566,13 +927,14 @@ object ArabicUrduRomanizer {
         return null
     }
 
-    private fun procliticPrefix(c: Char): String = when (c) {
-        'و' -> "wa-"
-        'ف' -> "fa-"
-        'ب' -> "bi-"
-        'ك' -> "ka-"
-        else -> "li-"
-    }
+    private fun procliticPrefix(c: Char): String =
+        when (c) {
+            'و' -> "wa-"
+            'ف' -> "fa-"
+            'ب' -> "bi-"
+            'ك' -> "ka-"
+            else -> "li-"
+        }
 
     private fun transliterateUrduWord(
         rawWord: String,
@@ -590,20 +952,27 @@ object ArabicUrduRomanizer {
             return if (hasIzafat) "$hit-e" else hit
         }
 
-        matchUrduLexiconWithInflection(urduBare, hasIzafat)?.let { return it }
+        matchUrduLexiconWithInflection(urduBare, hasIzafat)?.let {
+            return it
+        }
 
         if (!hasExplicitHarakat(clean)) {
             // Compound prefixes: بے (be-), نا (naa-), ہم (hum-), بد (bad-), خوش (khush-)
-            tryUrduCompoundPrefix(clean, urduBare, hasIzafat)?.let { return it }
+            tryUrduCompoundPrefix(clean, urduBare, hasIzafat)?.let {
+                return it
+            }
 
             // Hamza-e-izafat ending in ۂ (\u06C2), e.g., نغمۂ -> naghma-e
             if (urduBare.endsWith('ۂ') && urduBare.length >= 3) {
                 val baseAsHe = urduBare.dropLast(1) + 'ہ'
-                val stem = UrduRomanizationLexicon.EXACT_WORDS[baseAsHe] ?: transliterateUrduUnits(baseAsHe)
+                val stem =
+                    UrduRomanizationLexicon.EXACT_WORDS[baseAsHe]
+                        ?: transliterateUrduUnits(baseAsHe)
                 return "$stem-e"
             }
 
-            // Explicit izafat -ائے / -وئے ONLY for nouns (verbs already match VERB_ROOTS/EXACT_WORDS as -ye)
+            // Explicit izafat -ائے / -وئے ONLY for nouns (verbs already match
+            // VERB_ROOTS/EXACT_WORDS as -ye)
             if (urduBare.endsWith("ئے") && urduBare.length >= 4) {
                 val stemWithoutHamzaYe = urduBare.dropLast(2)
                 if (stemWithoutHamzaYe.endsWith('ا') || stemWithoutHamzaYe.endsWith('و')) {
@@ -620,33 +989,41 @@ object ArabicUrduRomanizer {
         prevBare: String?,
         bare: String,
         nextBare: String?,
-    ): String? = when (bare) {
-        "بن" -> {
-            if (prevBare in BIN_PREV_WORDS || nextBare in BIN_NEXT_WORDS) "bin" else "ban"
+    ): String? =
+        when (bare) {
+            "بن" -> {
+                if (prevBare in BIN_PREV_WORDS || nextBare in BIN_NEXT_WORDS) "bin" else "ban"
+            }
+            "میں" -> {
+                val prevIsFirstPersonVerb =
+                    prevBare != null &&
+                        (prevBare.endsWith("وں") || prevBare.endsWith("ؤں")) &&
+                        (prevBare.endsWith("ؤں") ||
+                            UrduRomanizationLexicon.conjugateVerb(prevBare) != null)
+                val isSubject =
+                    prevBare == null ||
+                        prevBare in MAIN_CLAUSE_OPENERS ||
+                        prevIsFirstPersonVerb ||
+                        (nextBare in MAIN_SUBJECT_NEXT_WORDS &&
+                            !(nextBare == "تو" && prevBare !in MAIN_CLAUSE_OPENERS))
+                if (isSubject) "main" else "mein"
+            }
+            "تو" -> {
+                val isSecondPersonTu =
+                    nextBare in TU_NEXT_WORDS ||
+                        (prevBare == null &&
+                            nextBare != null &&
+                            nextBare !in setOf("کر", "بھر", "سن", "بتا")) ||
+                        (prevBare == "نہ" && nextBare in setOf("مینوں", "تینوں", "اسے", "مجھے")) ||
+                        (prevBare in TU_TRAILING_VERB_PREV && nextBare == null)
+                if (isSecondPersonTu) "tu" else "to"
+            }
+            "سو" -> if (nextBare == "روپ") "sau" else null
+            "دکھ" -> {
+                if (nextBare in DIKH_NEXT_WORDS) "dikh" else "dukh"
+            }
+            else -> null
         }
-        "میں" -> {
-            val prevIsFirstPersonVerb = prevBare != null &&
-                (prevBare.endsWith("وں") || prevBare.endsWith("ؤں")) &&
-                (prevBare.endsWith("ؤں") || UrduRomanizationLexicon.conjugateVerb(prevBare) != null)
-            val isSubject = prevBare == null ||
-                prevBare in MAIN_CLAUSE_OPENERS ||
-                prevIsFirstPersonVerb ||
-                (nextBare in MAIN_SUBJECT_NEXT_WORDS && !(nextBare == "تو" && prevBare !in MAIN_CLAUSE_OPENERS))
-            if (isSubject) "main" else "mein"
-        }
-        "تو" -> {
-            val isSecondPersonTu = nextBare in TU_NEXT_WORDS ||
-                (prevBare == null && nextBare != null && nextBare !in setOf("کر", "بھر", "سن", "بتا")) ||
-                (prevBare == "نہ" && nextBare in setOf("مینوں", "تینوں", "اسے", "مجھے")) ||
-                (prevBare in TU_TRAILING_VERB_PREV && nextBare == null)
-            if (isSecondPersonTu) "tu" else "to"
-        }
-        "سو" -> if (nextBare == "روپ") "sau" else null
-        "دکھ" -> {
-            if (nextBare in DIKH_NEXT_WORDS) "dikh" else "dukh"
-        }
-        else -> null
-    }
 
     private fun matchUrduLexiconWithInflection(bare: String, hasIzafat: Boolean): String? {
         UrduRomanizationLexicon.EXACT_WORDS[bare]?.let { hit ->
@@ -657,19 +1034,24 @@ object ArabicUrduRomanizer {
             return if (hasIzafat) "$conjugated-e" else conjugated
         }
 
-        // Noun/adjective plural & oblique inflections (-on / -ein / -iyan / -an) on registered EXACT_WORDS only
-        val suffixes = listOf(
-            "وں" to "on",
-            "یں" to "ein",
-            "یاں" to "iyan",
-            "اں" to "an",
-        )
+        // Noun/adjective plural & oblique inflections (-on / -ein / -iyan / -an) on registered
+        // EXACT_WORDS only
+        val suffixes =
+            listOf(
+                "وں" to "on",
+                "یں" to "ein",
+                "یاں" to "iyan",
+                "اں" to "an",
+            )
         for ((urduSuffix, latinSuffix) in suffixes) {
             if (bare.length > urduSuffix.length + 1 && bare.endsWith(urduSuffix)) {
                 val stem = bare.removeSuffix(urduSuffix)
-                val baseHit = UrduRomanizationLexicon.EXACT_WORDS[stem]
-                    ?: UrduRomanizationLexicon.EXACT_WORDS[stem + 'ہ']
-                    ?: if (stem.endsWith('ی')) UrduRomanizationLexicon.EXACT_WORDS[stem.dropLast(1)] else null
+                val baseHit =
+                    UrduRomanizationLexicon.EXACT_WORDS[stem]
+                        ?: UrduRomanizationLexicon.EXACT_WORDS[stem + 'ہ']
+                        ?: if (stem.endsWith('ی'))
+                            UrduRomanizationLexicon.EXACT_WORDS[stem.dropLast(1)]
+                        else null
                 if (baseHit != null) {
                     val merged = mergeUrduStemAndSuffix(baseHit, latinSuffix)
                     return if (hasIzafat) "$merged-e" else merged
@@ -680,33 +1062,38 @@ object ArabicUrduRomanizer {
     }
 
     private fun mergeUrduStemAndSuffix(stem: String, suffix: String): String {
-        val trimmed = when {
-            suffix == "iyan" && stem.endsWith("i") -> stem.dropLast(1)
-            (suffix == "on" || suffix == "ein") && (stem.endsWith("a") || stem.endsWith("e") || stem.endsWith("i")) ->
-                if (stem.endsWith("aa") || stem.endsWith("i")) stem else stem.dropLast(1)
-            else -> stem
-        }
+        val trimmed =
+            when {
+                suffix == "iyan" && stem.endsWith("i") -> stem.dropLast(1)
+                (suffix == "on" || suffix == "ein") &&
+                    (stem.endsWith("a") || stem.endsWith("e") || stem.endsWith("i")) ->
+                    if (stem.endsWith("aa") || stem.endsWith("i")) stem else stem.dropLast(1)
+                else -> stem
+            }
         return trimmed + suffix
     }
 
     private fun tryUrduCompoundPrefix(clean: String, bare: String, hasIzafat: Boolean): String? {
-        val prefixes = listOf(
-            "بے" to "be",
-            "نا" to "naa",
-            "ہم" to "hum",
-            "بد" to "bad",
-            "خوش" to "khush",
-        )
+        val prefixes =
+            listOf(
+                "بے" to "be",
+                "نا" to "naa",
+                "ہم" to "hum",
+                "بد" to "bad",
+                "خوش" to "khush",
+            )
         for ((urduPrefix, latinPrefix) in prefixes) {
             if (bare.startsWith(urduPrefix) && bare.length >= urduPrefix.length + 2) {
                 val remainder = clean.substring(advancePastBaseLetters(clean, urduPrefix.length))
                 val remBare = normalizeUrduKeyboardVariants(stripDiacritics(remainder))
-                if (remBare in UrduRomanizationLexicon.EXACT_WORDS ||
-                    UrduRomanizationLexicon.conjugateVerb(remBare) != null ||
-                    remBare.length >= 3
+                if (
+                    remBare in UrduRomanizationLexicon.EXACT_WORDS ||
+                        UrduRomanizationLexicon.conjugateVerb(remBare) != null ||
+                        remBare.length >= 3
                 ) {
-                    val rhs = matchUrduLexiconWithInflection(remBare, hasIzafat)
-                        ?: transliterateUrduUnits(remainder)
+                    val rhs =
+                        matchUrduLexiconWithInflection(remBare, hasIzafat)
+                            ?: transliterateUrduUnits(remainder)
                     if (rhs.isNotEmpty()) return latinPrefix + rhs
                 }
             }
@@ -741,7 +1128,11 @@ object ArabicUrduRomanizer {
                         sb.append(unit.vowel)
                     }
                     consonantsSinceVowel = 0
-                } else if (!unit.hasSukun && !isLast && shouldInsertUrduSchwa(units, i, consonantsSinceVowel)) {
+                } else if (
+                    !unit.hasSukun &&
+                        !isLast &&
+                        shouldInsertUrduSchwa(units, i, consonantsSinceVowel)
+                ) {
                     sb.append('a')
                     consonantsSinceVowel = 0
                 }
@@ -749,70 +1140,93 @@ object ArabicUrduRomanizer {
             }
 
             // Explicit harakat + mater lectionis absorption: ِ + ی, ُ + و
-            if (unit.vowel == null && !unit.hasShadda && !unit.hasSukun &&
-                ((c in setOf('ی', 'ي') && prev?.rawVowelChar == KASRA) ||
-                    (c == 'و' && prev?.rawVowelChar == DAMMA))
+            if (
+                unit.vowel == null &&
+                    !unit.hasShadda &&
+                    !unit.hasSukun &&
+                    ((c in setOf('ی', 'ي') && prev?.rawVowelChar == KASRA) ||
+                        (c == 'و' && prev?.rawVowelChar == DAMMA))
             ) {
                 consonantsSinceVowel = 0
                 continue
             }
 
-            val nextIsVowelGlideTarget = next != null && next.base in VOWEL_START_GLIDES &&
-                next.base !in setOf('ں')
+            val nextIsVowelGlideTarget =
+                next != null && next.base in VOWEL_START_GLIDES && next.base !in setOf('ں')
 
-            val mapped = when (c) {
-                'آ' -> "aa"
-                'ا', 'ٱ' -> when {
-                    isFirst && unit.vowel != null -> ""
-                    isFirst -> "a"
-                    isLast -> if (units.size <= 2 && prev?.aspirated == null) "aa" else "a"
-                    else -> "aa"
+            val mapped =
+                when (c) {
+                    'آ' -> "aa"
+                    'ا',
+                    'ٱ' ->
+                        when {
+                            isFirst && unit.vowel != null -> ""
+                            isFirst -> "a"
+                            isLast -> if (units.size <= 2 && prev?.aspirated == null) "aa" else "a"
+                            else -> "aa"
+                        }
+                    'و' ->
+                        when {
+                            isFirst || unit.vowel != null || unit.hasShadda -> "w"
+                            isLast -> "o"
+                            next?.base == 'ں' -> "o"
+                            // و + ی + ا pattern (رویا -> roya, سویا -> soya, کھویا -> khoya)
+                            next?.base in setOf('ی', 'ي') && next2?.base == 'ا' -> "o"
+                            // Consonant glide before vowel carrier (جواب -> jawaab, سوال -> sawaal)
+                            nextIsVowelGlideTarget -> "w"
+                            // Closed -و-C roots favoring 'oo' (نور, پھول, روپ, خوب)
+                            i == units.lastIndex - 1 &&
+                                next?.base in
+                                    setOf('ر', 'ل', 'ن', 'ڑ', 'د', 'ت', 'پ', 'ب', 'م', 'ھ') &&
+                                prev?.base !in setOf('د', 'س', 'ش', 'چ') -> "oo"
+                            else -> "o"
+                        }
+                    'ی',
+                    'ي' ->
+                        when {
+                            isFirst || unit.vowel != null || unit.hasShadda -> "y"
+                            isLast -> "i"
+                            next?.base == 'ں' -> "ei"
+                            // Consonant glide before vowel carrier (خوشیاں -> khushiyan, خیال ->
+                            // khayaal)
+                            nextIsVowelGlideTarget -> "y"
+                            else -> "ee"
+                        }
+                    'ے' -> "e"
+                    'ۓ' -> "ye"
+                    'ئ' ->
+                        if (
+                            next?.base in setOf('ی', 'ي', 'ے', 'ا', 'و') ||
+                                prev?.base in setOf('ا', 'آ', 'و', 'ی')
+                        )
+                            "y"
+                        else "i"
+                    'ہ',
+                    'ه' ->
+                        when {
+                            isFirst -> "h"
+                            isLast ->
+                                when {
+                                    prev?.base in setOf('ا', 'آ', 'و', 'ی', 'ي', 'ے') -> "h"
+                                    units.size == 2 -> "eh"
+                                    else -> "a"
+                                }
+                            else -> "h"
+                        }
+                    'ۂ' -> if (isLast) "-e" else "e"
+                    'ں' -> "n"
+                    'ع' ->
+                        when {
+                            isFirst && unit.vowel != null -> ""
+                            isFirst || isLast -> "a"
+                            else -> ""
+                        }
+                    else -> URDU_BASE_MAP[c] ?: c.toString()
                 }
-                'و' -> when {
-                    isFirst || unit.vowel != null || unit.hasShadda -> "w"
-                    isLast -> "o"
-                    next?.base == 'ں' -> "o"
-                    // و + ی + ا pattern (رویا -> roya, سویا -> soya, کھویا -> khoya)
-                    next?.base in setOf('ی', 'ي') && next2?.base == 'ا' -> "o"
-                    // Consonant glide before vowel carrier (جواب -> jawaab, سوال -> sawaal)
-                    nextIsVowelGlideTarget -> "w"
-                    // Closed -و-C roots favoring 'oo' (نور, پھول, روپ, خوب)
-                    i == units.lastIndex - 1 && next?.base in setOf('ر', 'ل', 'ن', 'ڑ', 'د', 'ت', 'پ', 'ب', 'م', 'ھ') &&
-                        prev?.base !in setOf('د', 'س', 'ش', 'چ') -> "oo"
-                    else -> "o"
-                }
-                'ی', 'ي' -> when {
-                    isFirst || unit.vowel != null || unit.hasShadda -> "y"
-                    isLast -> "i"
-                    next?.base == 'ں' -> "ei"
-                    // Consonant glide before vowel carrier (خوشیاں -> khushiyan, خیال -> khayaal)
-                    nextIsVowelGlideTarget -> "y"
-                    else -> "ee"
-                }
-                'ے' -> "e"
-                'ۓ' -> "ye"
-                'ئ' -> if (next?.base in setOf('ی', 'ي', 'ے', 'ا', 'و') || prev?.base in setOf('ا', 'آ', 'و', 'ی')) "y" else "i"
-                'ہ', 'ه' -> when {
-                    isFirst -> "h"
-                    isLast -> when {
-                        prev?.base in setOf('ا', 'آ', 'و', 'ی', 'ي', 'ے') -> "h"
-                        units.size == 2 -> "eh"
-                        else -> "a"
-                    }
-                    else -> "h"
-                }
-                'ۂ' -> if (isLast) "-e" else "e"
-                'ں' -> "n"
-                'ع' -> when {
-                    isFirst && unit.vowel != null -> ""
-                    isFirst || isLast -> "a"
-                    else -> ""
-                }
-                else -> URDU_BASE_MAP[c] ?: c.toString()
-            }
 
-            val isVowelEmission = mapped in setOf("a", "aa", "i", "ee", "ei", "o", "oo", "e", "ye", "-e") ||
-                mapped.isEmpty()
+            val isVowelEmission =
+                mapped in setOf("a", "aa", "i", "ee", "ei", "o", "oo", "e", "ye", "-e") ||
+                    mapped.isEmpty()
 
             if (unit.hasShadda && mapped.isNotEmpty() && !isVowelEmission) {
                 sb.append(doubleConsonant(mapped))
@@ -836,7 +1250,9 @@ object ArabicUrduRomanizer {
             } else if (!unit.hasSukun && !isVowelEmission && !isLast) {
                 if (shouldInsertUrduSchwa(units, i, consonantsSinceVowel)) {
                     // Medial ہ often colors preceding short vowel toward 'e' (شہر -> shehar)
-                    val vowel = if (isFirst && next?.base in setOf('ہ', 'ه') && units.size >= 3) 'e' else 'a'
+                    val vowel =
+                        if (isFirst && next?.base in setOf('ہ', 'ه') && units.size >= 3) 'e'
+                        else 'a'
                     sb.append(vowel)
                     consonantsSinceVowel = 0
                 }
@@ -856,22 +1272,30 @@ object ArabicUrduRomanizer {
         val next = units.getOrNull(index + 1) ?: return false
         val next2 = units.getOrNull(index + 2)
 
-        val nextIsPureVowelCarrier = when {
-            next.aspirated != null -> false
-            next.base == 'و' -> {
-                val isGlide = (next2 != null && next2.base in VOWEL_START_GLIDES && next2.base != 'ں' &&
-                    !(next2.base in setOf('ی', 'ي') && units.getOrNull(index + 3)?.base == 'ا'))
-                !isGlide
+        val nextIsPureVowelCarrier =
+            when {
+                next.aspirated != null -> false
+                next.base == 'و' -> {
+                    val isGlide =
+                        (next2 != null &&
+                            next2.base in VOWEL_START_GLIDES &&
+                            next2.base != 'ں' &&
+                            !(next2.base in setOf('ی', 'ي') &&
+                                units.getOrNull(index + 3)?.base == 'ا'))
+                    !isGlide
+                }
+                next.base in setOf('ی', 'ي') -> {
+                    val isGlide =
+                        next2 != null && next2.base in VOWEL_START_GLIDES && next2.base != 'ں'
+                    !isGlide
+                }
+                next.base in URDU_VOWEL_CARRIERS -> {
+                    !(next.base in setOf('ہ', 'ه') &&
+                        next2 != null &&
+                        next2.base !in URDU_VOWEL_CARRIERS)
+                }
+                else -> false
             }
-            next.base in setOf('ی', 'ي') -> {
-                val isGlide = next2 != null && next2.base in VOWEL_START_GLIDES && next2.base != 'ں'
-                !isGlide
-            }
-            next.base in URDU_VOWEL_CARRIERS -> {
-                !(next.base in setOf('ہ', 'ه') && next2 != null && next2.base !in URDU_VOWEL_CARRIERS)
-            }
-            else -> false
-        }
 
         // Silent-waw after خ (خواب -> khwaab) has no 'a' between خ and و
         if (current.base == 'خ' && next.base == 'و' && next2?.base in setOf('ا', 'آ')) {
@@ -880,10 +1304,13 @@ object ArabicUrduRomanizer {
 
         if (nextIsPureVowelCarrier) return false
 
-        // Keep nasal/liquid coda clusters intact before a voweled syllable (ہنستے -> hanste, کھانستے -> khaanste)
-        if (consonantsSinceVowel == 2 &&
-            prev?.base in setOf('ن', 'ں', 'م', 'ر') &&
-            next2 != null && next2.base in URDU_VOWEL_CARRIERS
+        // Keep nasal/liquid coda clusters intact before a voweled syllable (ہنستے -> hanste,
+        // کھانستے -> khaanste)
+        if (
+            consonantsSinceVowel == 2 &&
+                prev?.base in setOf('ن', 'ں', 'م', 'ر') &&
+                next2 != null &&
+                next2.base in URDU_VOWEL_CARRIERS
         ) {
             return false
         }
@@ -892,11 +1319,12 @@ object ArabicUrduRomanizer {
         if (index == 0 && units.size >= 2) return true
 
         // Pure 3-consonant C1-C2-C3 roots (تڑپ -> tarap, چمن -> chaman, سمجھ -> samajh)
-        val isPureTriConsonant = units.size == 3 &&
-            index == 1 &&
-            units[0].base !in URDU_VOWEL_CARRIERS &&
-            current.base !in URDU_VOWEL_CARRIERS &&
-            next.base !in URDU_VOWEL_CARRIERS
+        val isPureTriConsonant =
+            units.size == 3 &&
+                index == 1 &&
+                units[0].base !in URDU_VOWEL_CARRIERS &&
+                current.base !in URDU_VOWEL_CARRIERS &&
+                next.base !in URDU_VOWEL_CARRIERS
         return isPureTriConsonant
     }
 
@@ -925,21 +1353,57 @@ object ArabicUrduRomanizer {
             var j = i + 1
             while (j < word.length && isDiacritic(word[j])) {
                 when (word[j]) {
-                    FATHA -> { vowel = "a"; rawVowel = FATHA }
-                    KASRA -> { vowel = "i"; rawVowel = KASRA }
-                    DAMMA -> { vowel = "u"; rawVowel = DAMMA }
-                    FATHATAN -> { vowel = "an"; rawVowel = FATHATAN }
-                    KASRATAN -> { vowel = "in"; rawVowel = KASRATAN }
-                    DAMMATAN -> { vowel = "un"; rawVowel = DAMMATAN }
-                    DAGGER_ALEF, MADDAH_ABOVE -> { vowel = "aa"; rawVowel = word[j] }
-                    INVERTED_DAMMA -> { vowel = "oo"; rawVowel = INVERTED_DAMMA }
-                    SUBSCRIPT_ALEF -> { vowel = "ee"; rawVowel = SUBSCRIPT_ALEF }
+                    FATHA -> {
+                        vowel = "a"
+                        rawVowel = FATHA
+                    }
+                    KASRA -> {
+                        vowel = "i"
+                        rawVowel = KASRA
+                    }
+                    DAMMA -> {
+                        vowel = "u"
+                        rawVowel = DAMMA
+                    }
+                    FATHATAN -> {
+                        vowel = "an"
+                        rawVowel = FATHATAN
+                    }
+                    KASRATAN -> {
+                        vowel = "in"
+                        rawVowel = KASRATAN
+                    }
+                    DAMMATAN -> {
+                        vowel = "un"
+                        rawVowel = DAMMATAN
+                    }
+                    DAGGER_ALEF,
+                    MADDAH_ABOVE -> {
+                        vowel = "aa"
+                        rawVowel = word[j]
+                    }
+                    INVERTED_DAMMA -> {
+                        vowel = "oo"
+                        rawVowel = INVERTED_DAMMA
+                    }
+                    SUBSCRIPT_ALEF -> {
+                        vowel = "ee"
+                        rawVowel = SUBSCRIPT_ALEF
+                    }
                     SHADDA -> shadda = true
                     SUKUN -> sukun = true
                 }
                 j++
             }
-            units.add(LetterUnit(base = base, vowel = vowel, rawVowelChar = rawVowel, hasShadda = shadda, hasSukun = sukun))
+            units.add(
+                LetterUnit(
+                    base = base,
+                    vowel = vowel,
+                    rawVowelChar = rawVowel,
+                    hasShadda = shadda,
+                    hasSukun = sukun,
+                ),
+            )
             i = j
         }
         return units
@@ -969,15 +1433,43 @@ object ArabicUrduRomanizer {
             var sukun = false
             while (j < word.length && isDiacritic(word[j])) {
                 when (word[j]) {
-                    FATHA -> { vowel = "a"; rawVowel = FATHA }
-                    KASRA -> { vowel = "i"; rawVowel = KASRA }
-                    DAMMA -> { vowel = "u"; rawVowel = DAMMA }
-                    FATHATAN -> { vowel = "an"; rawVowel = FATHATAN }
-                    KASRATAN -> { vowel = "in"; rawVowel = KASRATAN }
-                    DAMMATAN -> { vowel = "un"; rawVowel = DAMMATAN }
-                    DAGGER_ALEF, MADDAH_ABOVE -> { vowel = "aa"; rawVowel = word[j] }
-                    INVERTED_DAMMA -> { vowel = "oo"; rawVowel = INVERTED_DAMMA }
-                    SUBSCRIPT_ALEF -> { vowel = "ee"; rawVowel = SUBSCRIPT_ALEF }
+                    FATHA -> {
+                        vowel = "a"
+                        rawVowel = FATHA
+                    }
+                    KASRA -> {
+                        vowel = "i"
+                        rawVowel = KASRA
+                    }
+                    DAMMA -> {
+                        vowel = "u"
+                        rawVowel = DAMMA
+                    }
+                    FATHATAN -> {
+                        vowel = "an"
+                        rawVowel = FATHATAN
+                    }
+                    KASRATAN -> {
+                        vowel = "in"
+                        rawVowel = KASRATAN
+                    }
+                    DAMMATAN -> {
+                        vowel = "un"
+                        rawVowel = DAMMATAN
+                    }
+                    DAGGER_ALEF,
+                    MADDAH_ABOVE -> {
+                        vowel = "aa"
+                        rawVowel = word[j]
+                    }
+                    INVERTED_DAMMA -> {
+                        vowel = "oo"
+                        rawVowel = INVERTED_DAMMA
+                    }
+                    SUBSCRIPT_ALEF -> {
+                        vowel = "ee"
+                        rawVowel = SUBSCRIPT_ALEF
+                    }
                     SHADDA -> shadda = true
                     SUKUN -> sukun = true
                 }
@@ -990,8 +1482,8 @@ object ArabicUrduRomanizer {
                     vowel = vowel,
                     rawVowelChar = rawVowel,
                     hasShadda = shadda,
-                    hasSukun = sukun
-                )
+                    hasSukun = sukun,
+                ),
             )
             i = j
         }
@@ -1011,21 +1503,22 @@ object ArabicUrduRomanizer {
         return idx
     }
 
-    private fun doubleConsonant(mapped: String): String = when (mapped) {
-        "chh" -> "cchh"
-        "ch" -> "cch"
-        "sh" -> "ssh"
-        "kh" -> "kkh"
-        "gh" -> "ggh"
-        "th" -> "tth"
-        "dh" -> "ddh"
-        "bh" -> "bbh"
-        "ph" -> "pph"
-        "jh" -> "jjh"
-        "zh" -> "zzh"
-        "'" -> "'"
-        else -> mapped + mapped
-    }
+    private fun doubleConsonant(mapped: String): String =
+        when (mapped) {
+            "chh" -> "cchh"
+            "ch" -> "cch"
+            "sh" -> "ssh"
+            "kh" -> "kkh"
+            "gh" -> "ggh"
+            "th" -> "tth"
+            "dh" -> "ddh"
+            "bh" -> "bbh"
+            "ph" -> "pph"
+            "jh" -> "jjh"
+            "zh" -> "zzh"
+            "'" -> "'"
+            else -> mapped + mapped
+        }
 
     private fun cleanTransliteratedWord(word: String): String {
         if (word.isEmpty()) return word

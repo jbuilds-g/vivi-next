@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.widget
 
 import android.app.PendingIntent
@@ -26,21 +22,21 @@ import coil3.toBitmap
 import com.music.vivi.MainActivity
 import com.music.vivi.R
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @Singleton
-class vivimusicWidgetManager @Inject constructor(
+class vivimusicWidgetManager
+@Inject
+constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val imageLoader by lazy {
-        ImageLoader.Builder(context)
-            .crossfade(false)
-            .build()
+        ImageLoader.Builder(context).crossfade(false).build()
     }
 
     // Cache for album art to avoid reloading
@@ -55,16 +51,25 @@ class vivimusicWidgetManager @Inject constructor(
     )
 
     private var hosts = Hosts()
-    val hasWidgets: Boolean get() = hosts.musicIds.isNotEmpty() || hosts.turntableIds.isNotEmpty()
-    val hasProgressWidgets: Boolean get() = hosts.progressIds.isNotEmpty()
+    val hasWidgets: Boolean
+        get() = hosts.musicIds.isNotEmpty() || hosts.turntableIds.isNotEmpty()
+
+    val hasProgressWidgets: Boolean
+        get() = hosts.progressIds.isNotEmpty()
 
     fun refreshHosts() {
         val manager = AppWidgetManager.getInstance(context)
         val music = manager.getAppWidgetIds(ComponentName(context, MusicWidgetReceiver::class.java))
-        val turntable = manager.getAppWidgetIds(ComponentName(context, TurntableWidgetReceiver::class.java))
-        val progress = music.filter { id ->
-            manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) >= 100
-        }.toIntArray()
+        val turntable =
+            manager.getAppWidgetIds(ComponentName(context, TurntableWidgetReceiver::class.java))
+        val progress =
+            music
+                .filter { id ->
+                    manager
+                        .getAppWidgetOptions(id)
+                        .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) >= 100
+                }
+                .toIntArray()
         hosts = Hosts(music, turntable, progress)
         if (!hasWidgets) {
             cachedArtworkUri = null
@@ -82,9 +87,10 @@ class vivimusicWidgetManager @Inject constructor(
     }
 
     private fun setProgress(views: RemoteViews, position: Long, duration: Long) {
-        val level = if (duration > 0) {
-            ((position.coerceIn(0L, duration).toDouble() / duration) * 10000).toInt()
-        } else 0
+        val level =
+            if (duration > 0) {
+                ((position.coerceIn(0L, duration).toDouble() / duration) * 10000).toInt()
+            } else 0
         views.setInt(R.id.widget_progress_fill, "setImageLevel", level)
     }
 
@@ -103,7 +109,7 @@ class vivimusicWidgetManager @Inject constructor(
         isPlaying: Boolean,
         isLiked: Boolean,
         duration: Long = 0,
-        currentPosition: Long = 0
+        currentPosition: Long = 0,
     ) {
         val targets = hosts
         if (targets.musicIds.isEmpty() && targets.turntableIds.isEmpty()) return
@@ -125,16 +131,17 @@ class vivimusicWidgetManager @Inject constructor(
         if (targets.musicIds.isNotEmpty()) {
             targets.musicIds.forEach { widgetId ->
                 val options = manager.getAppWidgetOptions(widgetId)
-                val views = createRemoteViewsForSize(
-                    options,
-                    title,
-                    artist,
-                    albumArt,
-                    isPlaying,
-                    isLiked,
-                    duration,
-                    currentPosition
-                )
+                val views =
+                    createRemoteViewsForSize(
+                        options,
+                        title,
+                        artist,
+                        albumArt,
+                        isPlaying,
+                        isLiked,
+                        duration,
+                        currentPosition,
+                    )
                 manager.updateAppWidget(widgetId, views)
             }
         }
@@ -142,11 +149,12 @@ class vivimusicWidgetManager @Inject constructor(
         if (targets.turntableIds.isNotEmpty()) {
             val circularAlbumArt = cachedCircularAlbumArt ?: albumArt?.let(::getCircularBitmap)
             cachedCircularAlbumArt = circularAlbumArt
-            val turntableViews = createTurntableRemoteViews(
-                circularAlbumArt,
-                isPlaying,
-                isLiked
-            )
+            val turntableViews =
+                createTurntableRemoteViews(
+                    circularAlbumArt,
+                    isPlaying,
+                    isLiked,
+                )
             targets.turntableIds.forEach { widgetId ->
                 manager.updateAppWidget(widgetId, turntableViews)
             }
@@ -161,7 +169,7 @@ class vivimusicWidgetManager @Inject constructor(
         isPlaying: Boolean,
         isLiked: Boolean,
         duration: Long,
-        currentPosition: Long
+        currentPosition: Long,
     ): RemoteViews {
         val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
         val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
@@ -181,7 +189,15 @@ class vivimusicWidgetManager @Inject constructor(
             }
             else -> {
                 // Full layout
-                createRemoteViews(title, artist, albumArt, isPlaying, isLiked, duration, currentPosition)
+                createRemoteViews(
+                    title,
+                    artist,
+                    albumArt,
+                    isPlaying,
+                    isLiked,
+                    duration,
+                    currentPosition,
+                )
             }
         }
     }
@@ -193,7 +209,7 @@ class vivimusicWidgetManager @Inject constructor(
         isPlaying: Boolean,
         isLiked: Boolean,
         duration: Long = 0,
-        currentPosition: Long = 0
+        currentPosition: Long = 0,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_music_player)
 
@@ -214,7 +230,8 @@ class vivimusicWidgetManager @Inject constructor(
         views.setImageViewResource(R.id.widget_play_pause, playPauseIcon)
 
         // Set like icon - using nav style (purple) for main widget
-        val likeIcon = if (isLiked) R.drawable.ic_widget_heart_nav else R.drawable.ic_widget_heart_outline_nav
+        val likeIcon =
+            if (isLiked) R.drawable.ic_widget_heart_nav else R.drawable.ic_widget_heart_outline_nav
         views.setImageViewResource(R.id.widget_like_button, likeIcon)
 
         setProgress(views, currentPosition, duration)
@@ -230,12 +247,13 @@ class vivimusicWidgetManager @Inject constructor(
     private suspend fun loadAlbumArt(artworkUri: String, size: Int = 200): Bitmap? {
         return withContext(Dispatchers.IO) {
             try {
-                val request = ImageRequest.Builder(context)
-                    .data(artworkUri)
-                    .size(size, size)
-                    .allowHardware(false)
-                    .crossfade(300)
-                    .build()
+                val request =
+                    ImageRequest.Builder(context)
+                        .data(artworkUri)
+                        .size(size, size)
+                        .allowHardware(false)
+                        .crossfade(300)
+                        .build()
                 val result = imageLoader.execute(request)
                 result.image?.toBitmap()
             } catch (e: CancellationException) {
@@ -255,40 +273,42 @@ class vivimusicWidgetManager @Inject constructor(
 
         val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
-        val paint = Paint().apply {
-            isAntiAlias = true
-            isFilterBitmap = true
-            shader = BitmapShader(squareBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-        }
+        val paint =
+            Paint().apply {
+                isAntiAlias = true
+                isFilterBitmap = true
+                shader = BitmapShader(squareBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            }
         val rect = RectF(0f, 0f, size.toFloat(), size.toFloat())
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
-        
+
         if (squareBitmap != bitmap) {
             squareBitmap.recycle()
         }
-        
+
         return output
     }
 
     private fun getCircularBitmap(bitmap: Bitmap): Bitmap {
         val size = minOf(bitmap.width, bitmap.height)
-        
+
         // First crop to square
         val xOffset = (bitmap.width - size) / 2
         val yOffset = (bitmap.height - size) / 2
         val squareBitmap = Bitmap.createBitmap(bitmap, xOffset, yOffset, size, size)
-        
+
         // Create circular output
         val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
-        val paint = Paint().apply {
-            isAntiAlias = true
-            isFilterBitmap = true
-            shader = BitmapShader(squareBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-        }
+        val paint =
+            Paint().apply {
+                isAntiAlias = true
+                isFilterBitmap = true
+                shader = BitmapShader(squareBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            }
         val radius = size / 2f
         canvas.drawCircle(radius, radius, radius, paint)
-        
+
         if (squareBitmap != bitmap) {
             squareBitmap.recycle()
         }
@@ -297,7 +317,7 @@ class vivimusicWidgetManager @Inject constructor(
 
     private fun createCompactSquareRemoteViews(
         albumArt: Bitmap?,
-        isPlaying: Boolean
+        isPlaying: Boolean,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_compact_square)
 
@@ -310,7 +330,8 @@ class vivimusicWidgetManager @Inject constructor(
         }
 
         // Set play/pause icon - using low style icons
-        val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_low else R.drawable.ic_widget_play_low
+        val playPauseIcon =
+            if (isPlaying) R.drawable.ic_widget_pause_low else R.drawable.ic_widget_play_low
         views.setImageViewResource(R.id.widget_compact_play_pause, playPauseIcon)
 
         // Set click intents
@@ -325,7 +346,7 @@ class vivimusicWidgetManager @Inject constructor(
         artist: String,
         albumArt: Bitmap?,
         isPlaying: Boolean,
-        isLiked: Boolean
+        isLiked: Boolean,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_compact_wide)
 
@@ -343,11 +364,13 @@ class vivimusicWidgetManager @Inject constructor(
         }
 
         // Set play/pause icon - using low style icons
-        val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_low else R.drawable.ic_widget_play_low
+        val playPauseIcon =
+            if (isPlaying) R.drawable.ic_widget_pause_low else R.drawable.ic_widget_play_low
         views.setImageViewResource(R.id.widget_wide_play_pause, playPauseIcon)
 
         // Set like icon - using navigation style (purple)
-        val likeIcon = if (isLiked) R.drawable.ic_widget_heart_nav else R.drawable.ic_widget_heart_outline_nav
+        val likeIcon =
+            if (isLiked) R.drawable.ic_widget_heart_nav else R.drawable.ic_widget_heart_outline_nav
         views.setImageViewResource(R.id.widget_wide_like_button, likeIcon)
 
         // Set click intents
@@ -361,7 +384,7 @@ class vivimusicWidgetManager @Inject constructor(
     private fun createTurntableRemoteViews(
         circularAlbumArt: Bitmap?,
         isPlaying: Boolean,
-        isLiked: Boolean
+        isLiked: Boolean,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_turntable)
 
@@ -374,18 +397,26 @@ class vivimusicWidgetManager @Inject constructor(
         }
 
         // Set play/pause icon - using secondary color icons for turntable
-        val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_secondary else R.drawable.ic_widget_play_secondary
+        val playPauseIcon =
+            if (isPlaying) R.drawable.ic_widget_pause_secondary
+            else R.drawable.ic_widget_play_secondary
         views.setImageViewResource(R.id.widget_turntable_play_pause, playPauseIcon)
 
         // Set click intents
         views.setOnClickPendingIntent(R.id.widget_turntable_album_art, getOpenAppIntent())
-        views.setOnClickPendingIntent(R.id.widget_turntable_play_container, getTurntablePlayPauseIntent())
-        views.setOnClickPendingIntent(R.id.widget_turntable_prev_button, getTurntablePreviousIntent())
+        views.setOnClickPendingIntent(
+            R.id.widget_turntable_play_container,
+            getTurntablePlayPauseIntent(),
+        )
+        views.setOnClickPendingIntent(
+            R.id.widget_turntable_prev_button,
+            getTurntablePreviousIntent(),
+        )
         views.setOnClickPendingIntent(R.id.widget_turntable_next_button, getTurntableNextIntent())
 
         return views
     }
-    
+
     private fun getCircularDefaultIcon(): Bitmap {
         // Get the launcher icon and make it circular
         val drawable = context.packageManager.getApplicationIcon(context.packageName)
@@ -396,7 +427,7 @@ class vivimusicWidgetManager @Inject constructor(
         drawable.draw(canvas)
         return getCircularBitmap(bitmap)
     }
-    
+
     private fun getRoundedDefaultIcon(cornerRadius: Float): Bitmap {
         // Get the launcher icon and make it rounded
         val drawable = context.packageManager.getApplicationIcon(context.packageName)
@@ -414,67 +445,72 @@ class vivimusicWidgetManager @Inject constructor(
             context,
             0,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
     private fun getPlayPauseIntent(): PendingIntent {
-        val intent = Intent(context, MusicWidgetReceiver::class.java).apply {
-            action = MusicWidgetReceiver.ACTION_PLAY_PAUSE
-        }
+        val intent =
+            Intent(context, MusicWidgetReceiver::class.java).apply {
+                action = MusicWidgetReceiver.ACTION_PLAY_PAUSE
+            }
         return PendingIntent.getBroadcast(
             context,
             1,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
     private fun getLikeIntent(): PendingIntent {
-        val intent = Intent(context, MusicWidgetReceiver::class.java).apply {
-            action = MusicWidgetReceiver.ACTION_LIKE
-        }
+        val intent =
+            Intent(context, MusicWidgetReceiver::class.java).apply {
+                action = MusicWidgetReceiver.ACTION_LIKE
+            }
         return PendingIntent.getBroadcast(
             context,
             2,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
     private fun getTurntablePlayPauseIntent(): PendingIntent {
-        val intent = Intent(context, TurntableWidgetReceiver::class.java).apply {
-            action = TurntableWidgetReceiver.ACTION_TURNTABLE_PLAY_PAUSE
-        }
+        val intent =
+            Intent(context, TurntableWidgetReceiver::class.java).apply {
+                action = TurntableWidgetReceiver.ACTION_TURNTABLE_PLAY_PAUSE
+            }
         return PendingIntent.getBroadcast(
             context,
             3,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
     private fun getTurntableNextIntent(): PendingIntent {
-        val intent = Intent(context, TurntableWidgetReceiver::class.java).apply {
-            action = TurntableWidgetReceiver.ACTION_TURNTABLE_NEXT
-        }
+        val intent =
+            Intent(context, TurntableWidgetReceiver::class.java).apply {
+                action = TurntableWidgetReceiver.ACTION_TURNTABLE_NEXT
+            }
         return PendingIntent.getBroadcast(
             context,
             4,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
     private fun getTurntablePreviousIntent(): PendingIntent {
-        val intent = Intent(context, TurntableWidgetReceiver::class.java).apply {
-            action = TurntableWidgetReceiver.ACTION_TURNTABLE_PREVIOUS
-        }
+        val intent =
+            Intent(context, TurntableWidgetReceiver::class.java).apply {
+                action = TurntableWidgetReceiver.ACTION_TURNTABLE_PREVIOUS
+            }
         return PendingIntent.getBroadcast(
             context,
             5,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 }

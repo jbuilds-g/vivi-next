@@ -1,36 +1,38 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.player
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.lazy.LazyListState
-import kotlin.math.abs
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -40,15 +42,14 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -59,9 +60,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -69,8 +68,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Slider
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -78,7 +75,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -93,6 +91,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -121,21 +120,21 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
+import com.music.vivi.constants.DefaultUseNewPlayerDesign
 import com.music.vivi.constants.ListItemHeight
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.QueueEditLockKey
 import com.music.vivi.constants.ShowCommentButtonKey
-import com.music.vivi.constants.DefaultUseNewPlayerDesign
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.extensions.metadata
 import com.music.vivi.extensions.move
 import com.music.vivi.extensions.removeWindow
 import com.music.vivi.extensions.restoreMediaItem
 import com.music.vivi.extensions.toggleRepeatMode
-import timber.log.Timber
 import com.music.vivi.listentogether.RoomRole
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.ui.component.ActionPromptDialog
@@ -153,48 +152,38 @@ import com.music.vivi.ui.utils.resize
 import com.music.vivi.utils.listItemShape
 import com.music.vivi.utils.makeTimeString
 import com.music.vivi.utils.rememberPreference
-import androidx.compose.runtime.produceState
-import android.content.IntentFilter
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.media.AudioManager
-import android.bluetooth.BluetoothDevice
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import com.music.vivi.vivimusic.isBluetoothHeadphoneConnected
 import com.music.vivi.vivimusic.AudioDeviceBottomSheet
+import com.music.vivi.vivimusic.isBluetoothHeadphoneConnected
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import android.widget.Toast
-import androidx.compose.foundation.layout.PaddingValues
-import coil3.compose.AsyncImage
-import kotlinx.coroutines.coroutineScope
-import kotlin.math.roundToInt
+import timber.log.Timber
 
 val AppleScrollEasing = CubicBezierEasing(0.22f, 1.0f, 0.36f, 1.0f)
 
 suspend fun LazyListState.smoothScrollToTrack(
     index: Int,
     key: Any? = null,
-    scrollOffset: Int = 0
+    scrollOffset: Int = 0,
 ) {
-    val visibleItem = if (key != null) {
-        layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
-    } else {
-        layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-    }
+    val visibleItem =
+        if (key != null) {
+            layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+        } else {
+            layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+        }
     if (visibleItem != null) {
         val delta = (visibleItem.offset - scrollOffset).toFloat()
         if (abs(delta) > 1f) {
             animateScrollBy(
                 value = delta,
-                animationSpec = tween(durationMillis = 420, easing = AppleScrollEasing)
+                animationSpec = tween(durationMillis = 420, easing = AppleScrollEasing),
             )
         }
     } else {
@@ -203,7 +192,11 @@ suspend fun LazyListState.smoothScrollToTrack(
 }
 
 @SuppressLint("UnrememberedMutableState")
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(
+    ExperimentalFoundationApi::class,
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 fun Queue(
     state: BottomSheetState,
@@ -229,50 +222,60 @@ fun Queue(
     val lazyListState = rememberLazyListState()
     var showAudioDeviceBottomSheet by remember { mutableStateOf(false) }
 
-    val isBluetoothConnected by produceState(initialValue = isBluetoothHeadphoneConnected(context)) {
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                value = isBluetoothHeadphoneConnected(context)
-            }
-        }
+    val isBluetoothConnected by
+        produceState(initialValue = isBluetoothHeadphoneConnected(context)) {
+            val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
-        val callback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            object : android.media.AudioDeviceCallback() {
-                override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>?) {
-                    value = isBluetoothHeadphoneConnected(context)
+            val receiver =
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent) {
+                        value = isBluetoothHeadphoneConnected(context)
+                    }
                 }
-                override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>?) {
-                    value = isBluetoothHeadphoneConnected(context)
+
+            val callback =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    object : android.media.AudioDeviceCallback() {
+                        override fun onAudioDevicesAdded(
+                            addedDevices: Array<out android.media.AudioDeviceInfo>?,
+                        ) {
+                            value = isBluetoothHeadphoneConnected(context)
+                        }
+
+                        override fun onAudioDevicesRemoved(
+                            removedDevices: Array<out android.media.AudioDeviceInfo>?,
+                        ) {
+                            value = isBluetoothHeadphoneConnected(context)
+                        }
+                    }
+                } else null
+
+            val filter =
+                IntentFilter().apply {
+                    addAction(AudioManager.ACTION_HEADSET_PLUG)
+                    addAction("android.bluetooth.adapter.action.STATE_CHANGED")
+                    addAction("android.bluetooth.device.action.ACL_CONNECTED")
+                    addAction("android.bluetooth.device.action.ACL_DISCONNECTED")
+                    addAction("android.media.AUDIO_BECOMING_NOISY")
                 }
-            }
-        } else null
 
-        val filter = IntentFilter().apply {
-            addAction(AudioManager.ACTION_HEADSET_PLUG)
-            addAction("android.bluetooth.adapter.action.STATE_CHANGED")
-            addAction("android.bluetooth.device.action.ACL_CONNECTED")
-            addAction("android.bluetooth.device.action.ACL_DISCONNECTED")
-            addAction("android.media.AUDIO_BECOMING_NOISY")
-        }
-        
-        context.registerReceiver(receiver, filter)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && callback != null) {
-            audioManager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
-        }
-
-        awaitDispose {
-            context.unregisterReceiver(receiver)
+            context.registerReceiver(receiver, filter)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && callback != null) {
-                audioManager.unregisterAudioDeviceCallback(callback)
+                audioManager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
+            }
+
+            awaitDispose {
+                context.unregisterReceiver(receiver)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && callback != null) {
+                    audioManager.unregisterAudioDeviceCallback(callback)
+                }
             }
         }
-    }
 
     // Listen Together state (reactive)
     val listenTogetherManager = LocalListenTogetherManager.current
-    val listenTogetherRoleState = listenTogetherManager?.role?.collectAsState(initial = RoomRole.NONE)
+    val listenTogetherRoleState =
+        listenTogetherManager?.role?.collectAsState(initial = RoomRole.NONE)
     val isListenTogetherGuest = listenTogetherRoleState?.value == RoomRole.GUEST
 
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -289,24 +292,31 @@ fun Queue(
     val selectedSongs = remember { mutableStateListOf<MediaMetadata>() }
     val selectedItems = remember { mutableStateListOf<Timeline.Window>() }
 
-    // Cast state - safely access castConnectionHandler to prevent crashes during service lifecycle changes
-    val castHandler = remember(playerConnection) {
-        try {
-            playerConnection.service.castConnectionHandler
-        } catch (e: Exception) {
-            null
+    // Cast state - safely access castConnectionHandler to prevent crashes during service lifecycle
+    // changes
+    val castHandler =
+        remember(playerConnection) {
+            try {
+                playerConnection.service.castConnectionHandler
+            } catch (e: Exception) {
+                null
+            }
         }
-    }
     val isCasting by castHandler?.isCasting?.collectAsState() ?: remember { mutableStateOf(false) }
-    val castIsPlaying by castHandler?.castIsPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
+    val castIsPlaying by
+        castHandler?.castIsPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
 
     var inSelectMode by rememberSaveable { mutableStateOf(false) }
-    val selection = rememberSaveable(
-        saver = listSaver<MutableList<String>, String>(
-            save = { it.toList() },
-            restore = { it.toMutableStateList() }
-        )
-    ) { mutableStateListOf() }
+    val selection =
+        rememberSaveable(
+            saver =
+                listSaver<MutableList<String>, String>(
+                    save = { it.toList() },
+                    restore = { it.toMutableStateList() },
+                ),
+        ) {
+            mutableStateListOf()
+        }
     val onExitSelectionMode = {
         inSelectMode = false
         selection.clear()
@@ -317,37 +327,41 @@ fun Queue(
 
     var locked by rememberPreference(QueueEditLockKey, defaultValue = true)
 
-    val (useNewPlayerDesign, onUseNewPlayerDesignChange) = rememberPreference(
-        UseNewPlayerDesignKey,
-        defaultValue = DefaultUseNewPlayerDesign
-    )
-    val (showCommentButton) = rememberPreference(
-        ShowCommentButtonKey,
-        defaultValue = true
-    )
+    val (useNewPlayerDesign, onUseNewPlayerDesignChange) =
+        rememberPreference(
+            UseNewPlayerDesignKey,
+            defaultValue = DefaultUseNewPlayerDesign,
+        )
+    val (showCommentButton) =
+        rememberPreference(
+            ShowCommentButtonKey,
+            defaultValue = true,
+        )
 
     val snackbarHostState = remember { SnackbarHostState() }
     var dismissJob: Job? by remember { mutableStateOf(null) }
 
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var sleepTimerValue by remember { mutableFloatStateOf(30f) }
-    val sleepTimerEnabled = remember(
-        playerConnection.service.sleepTimer.triggerTime,
-        playerConnection.service.sleepTimer.pauseWhenSongEnd
-    ) {
-        playerConnection.service.sleepTimer.isActive
-    }
+    val sleepTimerEnabled =
+        remember(
+            playerConnection.service.sleepTimer.triggerTime,
+            playerConnection.service.sleepTimer.pauseWhenSongEnd,
+        ) {
+            playerConnection.service.sleepTimer.isActive
+        }
     var sleepTimerTimeLeft by remember { mutableLongStateOf(0L) }
     var showCommentSheet by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(sleepTimerEnabled) {
         if (sleepTimerEnabled) {
             while (isActive) {
-                sleepTimerTimeLeft = if (playerConnection.service.sleepTimer.pauseWhenSongEnd) {
-                    playerConnection.player.duration - playerConnection.player.currentPosition
-                } else {
-                    playerConnection.service.sleepTimer.triggerTime - System.currentTimeMillis()
-                }
+                sleepTimerTimeLeft =
+                    if (playerConnection.service.sleepTimer.pauseWhenSongEnd) {
+                        playerConnection.player.duration - playerConnection.player.currentPosition
+                    } else {
+                        playerConnection.service.sleepTimer.triggerTime - System.currentTimeMillis()
+                    }
                 delay(1000L)
             }
         }
@@ -365,28 +379,34 @@ fun Queue(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 30.dp, vertical = 12.dp)
-                        .windowInsetsPadding(
-                            WindowInsets.systemBars.only(
-                                WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(horizontal = 30.dp, vertical = 12.dp)
+                            .windowInsetsPadding(
+                                WindowInsets.systemBars.only(
+                                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                                ),
                             ),
-                        ),
                 ) {
                     val buttonSize = 42.dp
                     val iconSize = 24.dp
-                    val queueShape = RoundedCornerShape(
-                        topStart = 50.dp, bottomStart = 50.dp,
-                        topEnd = 3.dp, bottomEnd = 3.dp
-                    )
+                    val queueShape =
+                        RoundedCornerShape(
+                            topStart = 50.dp,
+                            bottomStart = 50.dp,
+                            topEnd = 3.dp,
+                            bottomEnd = 3.dp,
+                        )
                     val middleShape = RoundedCornerShape(3.dp)
-                    val repeatShape = RoundedCornerShape(
-                        topStart = 3.dp, bottomStart = 3.dp,
-                        topEnd = 50.dp, bottomEnd = 50.dp
-                    )
+                    val repeatShape =
+                        RoundedCornerShape(
+                            topStart = 3.dp,
+                            bottomStart = 3.dp,
+                            topEnd = 50.dp,
+                            bottomEnd = 50.dp,
+                        )
 
-//                    Spacer(modifier = Modifier.weight(1f))
+                    //                    Spacer(modifier = Modifier.weight(1f))
 
                     PlayerQueueButton(
                         icon = R.drawable.queue_music,
@@ -398,7 +418,7 @@ fun Queue(
                         iconButtonColor = iconButtonColor,
                         iconSize = iconSize,
                         textBackgroundColor = TextBackgroundColor,
-                        playerBackground = playerBackground
+                        playerBackground = playerBackground,
                     )
 
                     PlayerQueueButton(
@@ -419,7 +439,7 @@ fun Queue(
                         text = if (sleepTimerEnabled) makeTimeString(sleepTimerTimeLeft) else null,
                         iconSize = iconSize,
                         textBackgroundColor = TextBackgroundColor,
-                        playerBackground = playerBackground
+                        playerBackground = playerBackground,
                     )
 
                     PlayerQueueButton(
@@ -432,7 +452,7 @@ fun Queue(
                         iconButtonColor = iconButtonColor,
                         iconSize = iconSize,
                         textBackgroundColor = TextBackgroundColor,
-                        playerBackground = playerBackground
+                        playerBackground = playerBackground,
                     )
 
                     if (showCommentButton) {
@@ -446,11 +466,12 @@ fun Queue(
                             iconButtonColor = iconButtonColor,
                             iconSize = iconSize,
                             textBackgroundColor = TextBackgroundColor,
-                            playerBackground = playerBackground
+                            playerBackground = playerBackground,
                         )
                     }
 
-                    val shuffleModeEnabledInside by playerConnection.shuffleModeEnabled.collectAsState()
+                    val shuffleModeEnabledInside by
+                        playerConnection.shuffleModeEnabled.collectAsState()
                     PlayerQueueButton(
                         icon = R.drawable.shuffle,
                         onClick = {
@@ -464,16 +485,16 @@ fun Queue(
                         iconButtonColor = iconButtonColor,
                         iconSize = iconSize,
                         textBackgroundColor = TextBackgroundColor,
-                        playerBackground = playerBackground
+                        playerBackground = playerBackground,
                     )
 
-
                     PlayerQueueButton(
-                        icon = when (repeatMode) {
-                            Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                            else -> R.drawable.repeat
-                        },
+                        icon =
+                            when (repeatMode) {
+                                Player.REPEAT_MODE_ALL -> R.drawable.repeat
+                                Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
+                                else -> R.drawable.repeat
+                            },
                         onClick = {
                             playerConnection.player.toggleRepeatMode()
                         },
@@ -485,40 +506,40 @@ fun Queue(
                         iconButtonColor = iconButtonColor,
                         iconSize = iconSize,
                         textBackgroundColor = TextBackgroundColor,
-                        playerBackground = playerBackground
+                        playerBackground = playerBackground,
                     )
 
                     Spacer(modifier = Modifier.weight(1f))
 
                     Box(
-                        modifier = Modifier
-                            .size(buttonSize)
-                            .clip(CircleShape)
-                            .background(textButtonColor)
-                            .clickable {
-                                menuState.show {
-                                    PlayerMenu(
-                                        mediaMetadata = mediaMetadata,
-                                        navController = navController,
-                                        playerBottomSheetState = playerBottomSheetState,
-                                        onShowDetailsDialog = {
-                                            mediaMetadata?.id?.let {
-                                                bottomSheetPageState.show {
-                                                    ShowMediaInfo(it)
+                        modifier =
+                            Modifier.size(buttonSize)
+                                .clip(CircleShape)
+                                .background(textButtonColor)
+                                .clickable {
+                                    menuState.show {
+                                        PlayerMenu(
+                                            mediaMetadata = mediaMetadata,
+                                            navController = navController,
+                                            playerBottomSheetState = playerBottomSheetState,
+                                            onShowDetailsDialog = {
+                                                mediaMetadata?.id?.let {
+                                                    bottomSheetPageState.show {
+                                                        ShowMediaInfo(it)
+                                                    }
                                                 }
-                                            }
-                                        },
-                                        onDismiss = menuState::dismiss
-                                    )
-                                }
-                            },
-                        contentAlignment = Alignment.Center
+                                            },
+                                            onDismiss = menuState::dismiss,
+                                        )
+                                    }
+                                },
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.more_vert),
                             contentDescription = null,
                             modifier = Modifier.size(iconSize),
-                            tint = iconButtonColor
+                            tint = iconButtonColor,
                         )
                     }
                 }
@@ -532,7 +553,7 @@ fun Queue(
                     titleBar = {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center
+                            horizontalArrangement = Arrangement.Center,
                         ) {
                             Text(
                                 text = stringResource(R.string.sleep_timer),
@@ -556,11 +577,12 @@ fun Queue(
                     content = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = pluralStringResource(
-                                    R.plurals.minute,
-                                    sleepTimerValue.roundToInt(),
-                                    sleepTimerValue.roundToInt()
-                                ),
+                                text =
+                                    pluralStringResource(
+                                        R.plurals.minute,
+                                        sleepTimerValue.roundToInt(),
+                                        sleepTimerValue.roundToInt(),
+                                    ),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
 
@@ -571,7 +593,7 @@ fun Queue(
                                 onValueChange = { sleepTimerValue = it },
                                 valueRange = 5f..120f,
                                 steps = (120 - 5) / 5 - 1,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
 
                             Spacer(Modifier.height(8.dp))
@@ -580,12 +602,12 @@ fun Queue(
                                 onClick = {
                                     showSleepTimerDialog = false
                                     playerConnection.service.sleepTimer.start(-1)
-                                }
+                                },
                             ) {
                                 Text(stringResource(R.string.end_of_song))
                             }
                         }
-                    }
+                    },
                 )
             }
         },
@@ -603,52 +625,62 @@ fun Queue(
         val headerItems = 1
         var dragInfo by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
-        val currentPlayingUid = remember(currentWindowIndex, queueWindows) {
-            if (currentWindowIndex in queueWindows.indices) {
-                queueWindows[currentWindowIndex].uid
-            } else null
-        }
-
-        val reorderableState = rememberReorderableLazyListState(
-            lazyListState = lazyListState,
-            scrollThresholdPadding = WindowInsets.systemBars.add(
-                WindowInsets(
-                    top = ListItemHeight,
-                    bottom = ListItemHeight
-                )
-            ).asPaddingValues()
-        ) { from, to ->
-            val currentDragInfo = dragInfo
-            dragInfo = if (currentDragInfo == null) {
-                from.index to to.index
-            } else {
-                currentDragInfo.first to to.index
+        val currentPlayingUid =
+            remember(currentWindowIndex, queueWindows) {
+                if (currentWindowIndex in queueWindows.indices) {
+                    queueWindows[currentWindowIndex].uid
+                } else null
             }
 
-            val safeFrom = (from.index - headerItems).coerceIn(0, mutableQueueWindows.lastIndex)
-            val safeTo = (to.index - headerItems).coerceIn(0, mutableQueueWindows.lastIndex)
+        val reorderableState =
+            rememberReorderableLazyListState(
+                lazyListState = lazyListState,
+                scrollThresholdPadding =
+                    WindowInsets.systemBars
+                        .add(
+                            WindowInsets(
+                                top = ListItemHeight,
+                                bottom = ListItemHeight,
+                            ),
+                        )
+                        .asPaddingValues(),
+            ) { from, to ->
+                val currentDragInfo = dragInfo
+                dragInfo =
+                    if (currentDragInfo == null) {
+                        from.index to to.index
+                    } else {
+                        currentDragInfo.first to to.index
+                    }
 
-            mutableQueueWindows.move(safeFrom, safeTo)
-        }
+                val safeFrom = (from.index - headerItems).coerceIn(0, mutableQueueWindows.lastIndex)
+                val safeTo = (to.index - headerItems).coerceIn(0, mutableQueueWindows.lastIndex)
+
+                mutableQueueWindows.move(safeFrom, safeTo)
+            }
 
         LaunchedEffect(reorderableState.isAnyItemDragging) {
             if (!reorderableState.isAnyItemDragging) {
                 dragInfo?.let { (from, to) ->
                     val safeFrom = (from - headerItems).coerceIn(0, queueWindows.lastIndex)
                     val safeTo = (to - headerItems).coerceIn(0, queueWindows.lastIndex)
-                    Timber.tag("Queue").d("reorder: moving item from $safeFrom to $safeTo (shuffle=${playerConnection.player.shuffleModeEnabled})")
+                    Timber.tag("Queue")
+                        .d(
+                            "reorder: moving item from $safeFrom to $safeTo (shuffle=${playerConnection.player.shuffleModeEnabled})",
+                        )
 
                     if (!playerConnection.player.shuffleModeEnabled) {
                         playerConnection.player.moveMediaItem(safeFrom, safeTo)
                     } else {
                         playerConnection.player.setShuffleOrder(
                             DefaultShuffleOrder(
-                                queueWindows.map { it.firstPeriodIndex }
+                                queueWindows
+                                    .map { it.firstPeriodIndex }
                                     .toMutableList()
                                     .move(safeFrom, safeTo)
                                     .toIntArray(),
-                                System.currentTimeMillis()
-                            )
+                                System.currentTimeMillis(),
+                            ),
                         )
                     }
                     dragInfo = null
@@ -657,8 +689,12 @@ fun Queue(
         }
 
         LaunchedEffect(queueWindows) {
-            val sameItems = queueWindows.size == mutableQueueWindows.size &&
-                queueWindows.indices.all { i -> queueWindows[i].mediaItem.mediaId == mutableQueueWindows[i].mediaItem.mediaId }
+            val sameItems =
+                queueWindows.size == mutableQueueWindows.size &&
+                    queueWindows.indices.all { i ->
+                        queueWindows[i].mediaItem.mediaId ==
+                            mutableQueueWindows[i].mediaItem.mediaId
+                    }
             if (!sameItems) {
                 mutableQueueWindows.clear()
                 mutableQueueWindows.addAll(queueWindows)
@@ -674,11 +710,17 @@ fun Queue(
                     lazyListState.scrollToItem((currentWindowIndex + headerItems).coerceAtLeast(0))
                 } else if (currentWindowIndex != previousWindowIndex) {
                     previousWindowIndex = currentWindowIndex
-                    if (currentWindowIndex in mutableQueueWindows.indices && !reorderableState.isAnyItemDragging) {
-                        val targetUid = if (currentWindowIndex in queueWindows.indices) queueWindows[currentWindowIndex].uid else null
+                    if (
+                        currentWindowIndex in mutableQueueWindows.indices &&
+                            !reorderableState.isAnyItemDragging
+                    ) {
+                        val targetUid =
+                            if (currentWindowIndex in queueWindows.indices)
+                                queueWindows[currentWindowIndex].uid
+                            else null
                         lazyListState.smoothScrollToTrack(
                             index = currentWindowIndex + headerItems,
-                            key = targetUid?.hashCode()
+                            key = targetUid?.hashCode(),
                         )
                     }
                 }
@@ -686,35 +728,28 @@ fun Queue(
         }
 
         Column(
-            modifier =
-            Modifier
-                .fillMaxSize()
-                .background(background),
+            modifier = Modifier.fillMaxSize().background(background),
         ) {
             Column(
                 modifier =
-                Modifier
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) { }
-                    .windowInsetsPadding(
-                        WindowInsets.systemBars
-                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                    ),
+                    Modifier.clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
+                        ) {}
+                        .windowInsetsPadding(
+                            WindowInsets.systemBars.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                            ),
+                        ),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     AsyncImage(
                         model = mediaMetadata?.thumbnailUrl?.resize(120, 120),
                         contentDescription = null,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
                     )
 
                     Spacer(Modifier.width(12.dp))
@@ -736,39 +771,57 @@ fun Queue(
                         )
                     }
 
-                    val likeDescription = if (currentSong?.song?.liked == true) stringResource(R.string.action_remove_like) else stringResource(R.string.action_like)
+                    val likeDescription =
+                        if (currentSong?.song?.liked == true)
+                            stringResource(R.string.action_remove_like)
+                        else stringResource(R.string.action_like)
                     TooltipBox(
-                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                        positionProvider =
+                            TooltipDefaults.rememberTooltipPositionProvider(
+                                TooltipAnchorPosition.Above,
+                            ),
                         tooltip = { PlainTooltip { Text(likeDescription) } },
                         state = rememberTooltipState(),
                     ) {
                         FilledTonalIconButton(
                             onClick = playerConnection::toggleLike,
-                            modifier = Modifier.padding(end = 8.dp)
+                            modifier = Modifier.padding(end = 8.dp),
                         ) {
                             Icon(
-                                painter = painterResource(
-                                    if (currentSong?.song?.liked == true) R.drawable.favorite
-                                    else R.drawable.favorite_border
-                                ),
+                                painter =
+                                    painterResource(
+                                        if (currentSong?.song?.liked == true) R.drawable.favorite
+                                        else R.drawable.favorite_border,
+                                    ),
                                 contentDescription = likeDescription,
-                                tint = if (currentSong?.song?.liked == true) MaterialTheme.colorScheme.error else LocalContentColor.current
+                                tint =
+                                    if (currentSong?.song?.liked == true)
+                                        MaterialTheme.colorScheme.error
+                                    else LocalContentColor.current,
                             )
                         }
                     }
 
-                    val lockDescription = if (locked) stringResource(R.string.unlock_queue) else stringResource(R.string.lock_queue)
+                    val lockDescription =
+                        if (locked) stringResource(R.string.unlock_queue)
+                        else stringResource(R.string.lock_queue)
                     TooltipBox(
-                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                        positionProvider =
+                            TooltipDefaults.rememberTooltipPositionProvider(
+                                TooltipAnchorPosition.Above,
+                            ),
                         tooltip = { PlainTooltip { Text(lockDescription) } },
                         state = rememberTooltipState(),
                     ) {
                         FilledTonalIconButton(
                             onClick = { locked = !locked },
-                            modifier = Modifier.padding(end = 8.dp)
+                            modifier = Modifier.padding(end = 8.dp),
                         ) {
                             Icon(
-                                painter = painterResource(if (locked) R.drawable.lock else R.drawable.lock_open),
+                                painter =
+                                    painterResource(
+                                        if (locked) R.drawable.lock else R.drawable.lock_open,
+                                    ),
                                 contentDescription = lockDescription,
                             )
                         }
@@ -776,7 +829,10 @@ fun Queue(
 
                     val moreDescription = stringResource(R.string.more_options)
                     TooltipBox(
-                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                        positionProvider =
+                            TooltipDefaults.rememberTooltipPositionProvider(
+                                TooltipAnchorPosition.Above,
+                            ),
                         tooltip = { PlainTooltip { Text(moreDescription) } },
                         state = rememberTooltipState(),
                     ) {
@@ -794,10 +850,10 @@ fun Queue(
                                                 }
                                             }
                                         },
-                                        onDismiss = menuState::dismiss
+                                        onDismiss = menuState::dismiss,
                                     )
                                 }
-                            }
+                            },
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.more_vert),
@@ -808,48 +864,48 @@ fun Queue(
                 }
 
                 FlowRow(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 ) {
                     ToggleButton(
                         checked = shuffleModeEnabled,
                         onCheckedChange = { checked ->
                             if (checked) {
-                                coroutineScope.launch {
-                                    lazyListState.animateScrollToItem(0)
-                                }.invokeOnCompletion {
-                                    playerConnection.player.shuffleModeEnabled = true
-                                }
+                                coroutineScope
+                                    .launch {
+                                        lazyListState.animateScrollToItem(0)
+                                    }
+                                    .invokeOnCompletion {
+                                        playerConnection.player.shuffleModeEnabled = true
+                                    }
                             } else {
                                 playerConnection.player.shuffleModeEnabled = false
                             }
                         },
                         enabled = !isListenTogetherGuest,
                         shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
+                        colors =
+                            ToggleButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                        modifier = Modifier.weight(1f).height(56.dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.shuffle),
                             contentDescription = null,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(22.dp),
                         )
                         Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
                         Text(
                             text = stringResource(R.string.shuffle),
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                            )
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
 
                     ToggleButton(
@@ -859,115 +915,117 @@ fun Queue(
                         },
                         enabled = !isListenTogetherGuest,
                         shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
+                        colors =
+                            ToggleButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                        modifier = Modifier.weight(1f).height(56.dp),
                     ) {
                         Icon(
-                            painter = painterResource(
-                                when (repeatMode) {
-                                    Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                                    Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                                    else -> R.drawable.repeat
-                                }
-                            ),
+                            painter =
+                                painterResource(
+                                    when (repeatMode) {
+                                        Player.REPEAT_MODE_ALL -> R.drawable.repeat
+                                        Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
+                                        else -> R.drawable.repeat
+                                    },
+                                ),
                             contentDescription = null,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(22.dp),
                         )
                         Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
                         Text(
                             text = stringResource(R.string.repeat),
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
                     ToggleButton(
                         checked = false,
                         onCheckedChange = {
-                            Toast.makeText(context, context.getString(R.string.starting_radio), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                    context,
+                                    context.getString(R.string.starting_radio),
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
                             playerConnection.startRadioSeamlessly()
                         },
                         enabled = !isListenTogetherGuest,
                         shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
+                        colors =
+                            ToggleButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                        modifier = Modifier.weight(1f).height(56.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 painter = painterResource(R.drawable.radio),
                                 contentDescription = null,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(22.dp),
                             )
                             Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
                             Text(
                                 text = stringResource(R.string.start_an_radio),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
                 // Moved AnimatedVisibility below the Row
 
-
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
                             text = queueTitle ?: stringResource(R.string.continue_playing),
                             style = MaterialTheme.typography.titleMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = stringResource(R.string.next_in_queue),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
 
                     Column(
                         horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
-                            text = pluralStringResource(
-                                R.plurals.n_song,
-                                queueWindows.size,
-                                queueWindows.size
-                            ),
+                            text =
+                                pluralStringResource(
+                                    R.plurals.n_song,
+                                    queueWindows.size,
+                                    queueWindows.size,
+                                ),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
                             text = makeTimeString(queueLength * 1000L),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -976,50 +1034,55 @@ fun Queue(
                     androidx.compose.foundation.lazy.LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     ) {
                         items(radioChips, key = { it.title }) { chip ->
-                            val chipBg = if (chip.isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                            val chipTextCol = if (chip.isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            val chipBg =
+                                if (chip.isSelected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceVariant
+                            val chipTextCol =
+                                if (chip.isSelected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                             Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(chipBg)
-                                    .clickable(enabled = !isListenTogetherGuest && !chip.isSelected) {
-                                        playerConnection.selectRadioChip(chip)
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                modifier =
+                                    Modifier.clip(RoundedCornerShape(8.dp))
+                                        .background(chipBg)
+                                        .clickable(
+                                            enabled = !isListenTogetherGuest && !chip.isSelected,
+                                        ) {
+                                            playerConnection.selectRadioChip(chip)
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
                             ) {
                                 Text(
                                     text = chip.title,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = chipTextCol,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                                 )
                             }
                         }
                     }
                 }
 
-
-
                 AnimatedVisibility(
                     visible = inSelectMode,
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically(),
                 ) {
-                    val selectedSongs = remember(selection.toList(), mutableQueueWindows) {
-                        mutableQueueWindows.filter { it.mediaItem.mediaId in selection }
-                            .mapNotNull { it.mediaItem.metadata }
-                    }
-                    val selectedItems = remember(selection.toList(), mutableQueueWindows) {
-                        mutableQueueWindows.filter { it.mediaItem.mediaId in selection }
-                    }
+                    val selectedSongs =
+                        remember(selection.toList(), mutableQueueWindows) {
+                            mutableQueueWindows
+                                .filter { it.mediaItem.mediaId in selection }
+                                .mapNotNull { it.mediaItem.metadata }
+                        }
+                    val selectedItems =
+                        remember(selection.toList(), mutableQueueWindows) {
+                            mutableQueueWindows.filter { it.mediaItem.mediaId in selection }
+                        }
                     val count = selection.size
                     Row(
-                        modifier =
-                        Modifier
-                            .height(48.dp),
+                        modifier = Modifier.height(48.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(
@@ -1032,7 +1095,7 @@ fun Queue(
                         }
                         Text(
                             text = pluralStringResource(R.plurals.n_selected, count, count),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         Checkbox(
                             checked = count == mutableQueueWindows.size && count > 0,
@@ -1045,7 +1108,7 @@ fun Queue(
                                         selection.add(it.mediaItem.mediaId)
                                     }
                                 }
-                            }
+                            },
                         )
                         IconButton(
                             enabled = count > 0,
@@ -1081,16 +1144,16 @@ fun Queue(
                                     top = 8.dp,
                                     bottom = ListItemHeight + 8.dp,
                                 ),
-                            ).asPaddingValues(),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(state.preUpPostDownNestedScrollConnection)
+                            )
+                            .asPaddingValues(),
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .nestedScroll(state.preUpPostDownNestedScrollConnection),
                 ) {
                     item(key = "queue_top_spacer") {
                         Spacer(
                             modifier =
-                                Modifier
-                                    .animateContentSize()
+                                Modifier.animateContentSize()
                                     .height(if (inSelectMode) 48.dp else 0.dp),
                         )
                     }
@@ -1107,33 +1170,41 @@ fun Queue(
                             val isActive = window.uid == currentPlayingUid
                             val dismissBoxState =
                                 rememberSwipeToDismissBoxState(
-                                    positionalThreshold = { totalDistance -> totalDistance }
+                                    positionalThreshold = { totalDistance -> totalDistance },
                                 )
 
                             var processedDismiss by remember { mutableStateOf(false) }
                             LaunchedEffect(dismissBoxState.currentValue) {
                                 val dv = dismissBoxState.currentValue
-                                if (!processedDismiss && !isListenTogetherGuest && (
-                                            dv == SwipeToDismissBoxValue.StartToEnd ||
-                                                    dv == SwipeToDismissBoxValue.EndToStart
-                                            )
+                                if (
+                                    !processedDismiss &&
+                                        !isListenTogetherGuest &&
+                                        (dv == SwipeToDismissBoxValue.StartToEnd ||
+                                            dv == SwipeToDismissBoxValue.EndToStart)
                                 ) {
                                     processedDismiss = true
-                                    val removedDisplayIndex = mutableQueueWindows.indexOfFirst { it.uid == currentItem.uid }
-                                        .takeIf { it >= 0 } ?: currentItem.firstPeriodIndex
+                                    val removedDisplayIndex =
+                                        mutableQueueWindows
+                                            .indexOfFirst { it.uid == currentItem.uid }
+                                            .takeIf { it >= 0 } ?: currentItem.firstPeriodIndex
                                     playerConnection.player.removeWindow(currentItem)
                                     dismissJob?.cancel()
                                     dismissJob = coroutineScope.launch {
-                                        val snackbarResult = snackbarHostState.showSnackbar(
-                                            message = context.getString(
-                                                R.string.removed_song_from_playlist,
-                                                currentItem.mediaItem.metadata?.title,
-                                            ),
-                                            actionLabel = context.getString(R.string.undo),
-                                            duration = SnackbarDuration.Short,
-                                        )
+                                        val snackbarResult =
+                                            snackbarHostState.showSnackbar(
+                                                message =
+                                                    context.getString(
+                                                        R.string.removed_song_from_playlist,
+                                                        currentItem.mediaItem.metadata?.title,
+                                                    ),
+                                                actionLabel = context.getString(R.string.undo),
+                                                duration = SnackbarDuration.Short,
+                                            )
                                         if (snackbarResult == SnackbarResult.ActionPerformed) {
-                                            Timber.tag("Queue").d("undo: restoring '${currentItem.mediaItem.metadata?.title}' at display=$removedDisplayIndex timeline=${currentItem.firstPeriodIndex}")
+                                            Timber.tag("Queue")
+                                                .d(
+                                                    "undo: restoring '${currentItem.mediaItem.metadata?.title}' at display=$removedDisplayIndex timeline=${currentItem.firstPeriodIndex}",
+                                                )
                                             playerConnection.player.restoreMediaItem(
                                                 mediaItem = currentItem.mediaItem,
                                                 displayIndex = removedDisplayIndex,
@@ -1169,7 +1240,7 @@ fun Queue(
                                             if (inSelectMode) {
                                                 Checkbox(
                                                     checked = window.mediaItem.mediaId in selection,
-                                                    onCheckedChange = onCheckedChange
+                                                    onCheckedChange = onCheckedChange,
                                                 )
                                             } else {
                                                 if (!isListenTogetherGuest) {
@@ -1177,34 +1248,46 @@ fun Queue(
                                                         onClick = {
                                                             menuState.show {
                                                                 QueueMenu(
-                                                                    mediaMetadata = window.mediaItem.metadata!!,
+                                                                    mediaMetadata =
+                                                                        window.mediaItem.metadata!!,
                                                                     navController = navController,
-                                                                    playerBottomSheetState = playerBottomSheetState,
+                                                                    playerBottomSheetState =
+                                                                        playerBottomSheetState,
                                                                     onShowDetailsDialog = {
-                                                                        window.mediaItem.mediaId.let {
-                                                                            bottomSheetPageState.show {
-                                                                                ShowMediaInfo(it)
+                                                                        window.mediaItem.mediaId
+                                                                            .let {
+                                                                                bottomSheetPageState
+                                                                                    .show {
+                                                                                        ShowMediaInfo(
+                                                                                            it,
+                                                                                        )
+                                                                                    }
                                                                             }
-                                                                        }
                                                                     },
                                                                     onDismiss = menuState::dismiss,
                                                                 )
                                                             }
-                                                        }
+                                                        },
                                                     ) {
                                                         Icon(
-                                                            painter = painterResource(R.drawable.more_vert),
+                                                            painter =
+                                                                painterResource(
+                                                                    R.drawable.more_vert,
+                                                                ),
                                                             contentDescription = null,
                                                         )
                                                     }
                                                 }
                                                 if (!locked && !isListenTogetherGuest) {
                                                     IconButton(
-                                                        onClick = { },
-                                                        modifier = Modifier.draggableHandle()
+                                                        onClick = {},
+                                                        modifier = Modifier.draggableHandle(),
                                                     ) {
                                                         Icon(
-                                                            painter = painterResource(R.drawable.drag_handle),
+                                                            painter =
+                                                                painterResource(
+                                                                    R.drawable.drag_handle,
+                                                                ),
                                                             contentDescription = null,
                                                         )
                                                     }
@@ -1212,13 +1295,15 @@ fun Queue(
                                             }
                                         },
                                         modifier =
-                                            Modifier
-                                                .fillMaxWidth()
+                                            Modifier.fillMaxWidth()
                                                 .background(background)
                                                 .combinedClickable(
                                                     onClick = {
                                                         if (inSelectMode) {
-                                                            onCheckedChange(window.mediaItem.mediaId !in selection)
+                                                            onCheckedChange(
+                                                                window.mediaItem.mediaId !in
+                                                                    selection,
+                                                            )
                                                         } else if (!isListenTogetherGuest) {
                                                             if (index == currentWindowIndex) {
                                                                 if (isCasting) {
@@ -1228,23 +1313,30 @@ fun Queue(
                                                                         castHandler?.play()
                                                                     }
                                                                 } else {
-                                                                    playerConnection.togglePlayPause()
+                                                                    playerConnection
+                                                                        .togglePlayPause()
                                                                 }
                                                             } else {
                                                                 if (isCasting) {
                                                                     val mediaId =
                                                                         window.mediaItem.mediaId
                                                                     val navigated =
-                                                                        castHandler?.navigateToMediaIfInQueue(
-                                                                            mediaId
-                                                                        ) ?: false
+                                                                        castHandler
+                                                                            ?.navigateToMediaIfInQueue(
+                                                                                mediaId,
+                                                                            ) ?: false
                                                                     if (!navigated) {
-                                                                        playerConnection.player.seekToDefaultPosition(
-                                                                            window.firstPeriodIndex
-                                                                        )
+                                                                        playerConnection.player
+                                                                            .seekToDefaultPosition(
+                                                                                window
+                                                                                    .firstPeriodIndex,
+                                                                            )
                                                                     }
                                                                 } else {
-                                                                    playerConnection.seekToQueueItem(window.firstPeriodIndex)
+                                                                    playerConnection
+                                                                        .seekToQueueItem(
+                                                                            window.firstPeriodIndex,
+                                                                        )
                                                                 }
                                                             }
                                                         }
@@ -1252,7 +1344,7 @@ fun Queue(
                                                     onLongClick = {
                                                         if (!inSelectMode) {
                                                             haptic.performHapticFeedback(
-                                                                HapticFeedbackType.LongPress
+                                                                HapticFeedbackType.LongPress,
                                                             )
                                                             inSelectMode = true
                                                             onCheckedChange(true)
@@ -1278,7 +1370,6 @@ fun Queue(
 
                     if (automix.isNotEmpty()) {
                         item(key = "automix_divider") {
-
                             Text(
                                 text = stringResource(R.string.similar_content),
                                 modifier = Modifier.padding(start = 16.dp),
@@ -1306,7 +1397,8 @@ fun Queue(
                                                 },
                                             ) {
                                                 Icon(
-                                                    painter = painterResource(R.drawable.playlist_play),
+                                                    painter =
+                                                        painterResource(R.drawable.playlist_play),
                                                     contentDescription = null,
                                                 )
                                             }
@@ -1319,15 +1411,15 @@ fun Queue(
                                                 },
                                             ) {
                                                 Icon(
-                                                    painter = painterResource(R.drawable.queue_music),
+                                                    painter =
+                                                        painterResource(R.drawable.queue_music),
                                                     contentDescription = null,
                                                 )
                                             }
                                         }
                                     },
                                     modifier =
-                                        Modifier
-                                            .fillMaxWidth()
+                                        Modifier.fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {},
                                                 onLongClick = {
@@ -1335,7 +1427,8 @@ fun Queue(
                                                         QueueMenu(
                                                             mediaMetadata = item.metadata!!,
                                                             navController = navController,
-                                                            playerBottomSheetState = playerBottomSheetState,
+                                                            playerBottomSheetState =
+                                                                playerBottomSheetState,
                                                             onShowDetailsDialog = {
                                                                 item.mediaId.let {
                                                                     bottomSheetPageState.show {
@@ -1347,7 +1440,7 @@ fun Queue(
                                                         )
                                                     }
                                                 },
-                                            )
+                                            ),
                                 )
                             }
                         }
@@ -1357,15 +1450,14 @@ fun Queue(
                 SnackbarHost(
                     hostState = snackbarHostState,
                     modifier =
-                    Modifier
-                        .padding(
-                            bottom =
-                            ListItemHeight +
-                                    WindowInsets.systemBars
-                                        .asPaddingValues()
-                                        .calculateBottomPadding(),
-                        )
-                        .align(Alignment.BottomCenter),
+                        Modifier.padding(
+                                bottom =
+                                    ListItemHeight +
+                                        WindowInsets.systemBars
+                                            .asPaddingValues()
+                                            .calculateBottomPadding(),
+                            )
+                            .align(Alignment.BottomCenter),
                 )
             }
         }
@@ -1374,7 +1466,7 @@ fun Queue(
     if (showCommentSheet) {
         CommentSheet(
             videoId = mediaMetadata?.id ?: "",
-            onDismiss = { showCommentSheet = false }
+            onDismiss = { showCommentSheet = false },
         )
     }
 }
@@ -1392,29 +1484,30 @@ private fun PlayerQueueButton(
     iconButtonColor: Color,
     iconSize: androidx.compose.ui.unit.Dp,
     textBackgroundColor: Color,
-    playerBackground: PlayerBackgroundStyle
+    playerBackground: PlayerBackgroundStyle,
 ) {
-    val buttonModifier = Modifier
-        .clip(shape)
-        .clickable(enabled = enabled, onClick = onClick)
+    val buttonModifier = Modifier.clip(shape).clickable(enabled = enabled, onClick = onClick)
 
     val alphaFactor = if (enabled) 1f else 0.35f
 
-    val appliedModifier = if (isActive) {
-        modifier.then(buttonModifier.background(textButtonColor)).alpha(alphaFactor)
-    } else {
-        modifier.then(
-            buttonModifier.border(
-                width = 1.dp,
-                color = textButtonColor.copy(alpha = 0.3f),
-                shape = shape
-            )
-        ).alpha(alphaFactor)
-    }
+    val appliedModifier =
+        if (isActive) {
+            modifier.then(buttonModifier.background(textButtonColor)).alpha(alphaFactor)
+        } else {
+            modifier
+                .then(
+                    buttonModifier.border(
+                        width = 1.dp,
+                        color = textButtonColor.copy(alpha = 0.3f),
+                        shape = shape,
+                    ),
+                )
+                .alpha(alphaFactor)
+        }
 
     Box(
         modifier = appliedModifier,
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         if (text != null) {
             Text(
@@ -1424,27 +1517,29 @@ private fun PlayerQueueButton(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .basicMarquee()
+                modifier = Modifier.fillMaxWidth().basicMarquee(),
             )
         } else {
-            val baseTint = if (isActive) {
-                iconButtonColor
-            } else {
-                when (playerBackground) {
-                    PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH ->
-                        Color.White
-                    PlayerBackgroundStyle.DEFAULT ->
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            val baseTint =
+                if (isActive) {
+                    iconButtonColor
+                } else {
+                    when (playerBackground) {
+                        PlayerBackgroundStyle.BLUR,
+                        PlayerBackgroundStyle.GRADIENT,
+                        PlayerBackgroundStyle.GLOW_ANIMATED,
+                        PlayerBackgroundStyle.APPLE_MUSIC,
+                        PlayerBackgroundStyle.LIVE_MESH -> Color.White
+                        PlayerBackgroundStyle.DEFAULT ->
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    }
                 }
-            }
             val finalTint = if (enabled) baseTint else baseTint.copy(alpha = 0.5f)
             Icon(
                 painter = painterResource(id = icon),
                 contentDescription = null,
                 modifier = Modifier.size(iconSize),
-                tint = finalTint
+                tint = finalTint,
             )
         }
     }

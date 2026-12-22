@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.extensions
 
 import androidx.media3.common.C
@@ -16,7 +12,6 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import com.music.vivi.models.MediaMetadata
-import timber.log.Timber
 import java.util.ArrayDeque
 
 fun Player.togglePlayPause() {
@@ -50,7 +45,10 @@ fun Player.getQueueWindows(): List<Timeline.Window> {
     var firstMediaItemIndex = currentMediaItemIndex
     var lastMediaItemIndex = currentMediaItemIndex
     val shuffleModeEnabled = shuffleModeEnabled
-    while ((firstMediaItemIndex != C.INDEX_UNSET || lastMediaItemIndex != C.INDEX_UNSET) && queue.size < queueSize) {
+    while (
+        (firstMediaItemIndex != C.INDEX_UNSET || lastMediaItemIndex != C.INDEX_UNSET) &&
+            queue.size < queueSize
+    ) {
         if (lastMediaItemIndex != C.INDEX_UNSET) {
             lastMediaItemIndex =
                 timeline.getNextWindowIndex(lastMediaItemIndex, REPEAT_MODE_OFF, shuffleModeEnabled)
@@ -59,11 +57,12 @@ fun Player.getQueueWindows(): List<Timeline.Window> {
             }
         }
         if (firstMediaItemIndex != C.INDEX_UNSET && queue.size < queueSize) {
-            firstMediaItemIndex = timeline.getPreviousWindowIndex(
-                firstMediaItemIndex,
-                REPEAT_MODE_OFF,
-                shuffleModeEnabled
-            )
+            firstMediaItemIndex =
+                timeline.getPreviousWindowIndex(
+                    firstMediaItemIndex,
+                    REPEAT_MODE_OFF,
+                    shuffleModeEnabled,
+                )
             if (firstMediaItemIndex != C.INDEX_UNSET) {
                 queue.addFirst(timeline.getWindow(firstMediaItemIndex, Timeline.Window()))
             }
@@ -79,11 +78,12 @@ fun Player.getCurrentQueueIndex(): Int {
     var index = 0
     var currentMediaItemIndex = currentMediaItemIndex
     while (currentMediaItemIndex != C.INDEX_UNSET) {
-        currentMediaItemIndex = currentTimeline.getPreviousWindowIndex(
-            currentMediaItemIndex,
-            REPEAT_MODE_OFF,
-            shuffleModeEnabled
-        )
+        currentMediaItemIndex =
+            currentTimeline.getPreviousWindowIndex(
+                currentMediaItemIndex,
+                REPEAT_MODE_OFF,
+                shuffleModeEnabled,
+            )
         if (currentMediaItemIndex != C.INDEX_UNSET) {
             index++
         }
@@ -137,7 +137,10 @@ fun Player.removeWindows(windows: Collection<Timeline.Window>) {
         .forEach { removeMediaItem(it) }
 }
 
-/** Restores a removed [mediaItem] at its previous queue position, preserving shuffle order when active. */
+/**
+ * Restores a removed [mediaItem] at its previous queue position, preserving shuffle order when
+ * active.
+ */
 fun Player.restoreMediaItem(mediaItem: MediaItem, displayIndex: Int, timelineIndex: Int) {
     if (!availableCommands.contains(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return
     if (shuffleModeEnabled && this is ExoPlayer) {
@@ -154,17 +157,21 @@ fun Player.restoreMediaItem(mediaItem: MediaItem, displayIndex: Int, timelineInd
 }
 
 fun Player.setOffloadEnabled(enabled: Boolean) {
-    trackSelectionParameters = trackSelectionParameters.buildUpon()
-        .setAudioOffloadPreferences(
-            TrackSelectionParameters.AudioOffloadPreferences
-                .Builder()
-                .setAudioOffloadMode(
-                    if (enabled) {
-                        TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
-                    } else {
-                        TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
-                    }
-                )
-                .build()
-        ).build()
+    trackSelectionParameters =
+        trackSelectionParameters
+            .buildUpon()
+            .setAudioOffloadPreferences(
+                TrackSelectionParameters.AudioOffloadPreferences.Builder()
+                    .setAudioOffloadMode(
+                        if (enabled) {
+                            TrackSelectionParameters.AudioOffloadPreferences
+                                .AUDIO_OFFLOAD_MODE_ENABLED
+                        } else {
+                            TrackSelectionParameters.AudioOffloadPreferences
+                                .AUDIO_OFFLOAD_MODE_DISABLED
+                        },
+                    )
+                    .build(),
+            )
+            .build()
 }

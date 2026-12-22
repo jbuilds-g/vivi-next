@@ -1,10 +1,7 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.api
 
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -13,12 +10,10 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 
 object MistralService {
     private val client =
-        OkHttpClient
-            .Builder()
+        OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(90, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
@@ -46,7 +41,8 @@ object MistralService {
 
             while (currentAttempt < maxRetries) {
                 try {
-                    val systemPrompt = """You are a precise lyrics translation assistant. Your output must ALWAYS be a valid JSON array of strings.
+                    val systemPrompt =
+                        """You are a precise lyrics translation assistant. Your output must ALWAYS be a valid JSON array of strings.
 
 CRITICAL RULES:
 1. Output ONLY a JSON array: ["line1", "line2", "line3"]
@@ -141,14 +137,14 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                         }
 
                     val request =
-                        Request
-                            .Builder()
+                        Request.Builder()
                             .url("https://api.mistral.ai/v1/chat/completions")
                             .apply {
                                 if (apiKey.isNotBlank()) {
                                     addHeader("Authorization", "Bearer ${apiKey.trim()}")
                                 }
-                            }.addHeader("Content-Type", "application/json")
+                            }
+                            .addHeader("Content-Type", "application/json")
                             .post(jsonBody.toString().toRequestBody(JSON))
                             .build()
 
@@ -164,12 +160,16 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
 
                         val errorMsg =
                             try {
-                                JSONObject(responseBody ?: "").optJSONObject("error")?.optString("message")
+                                JSONObject(responseBody ?: "")
+                                    .optJSONObject("error")
+                                    ?.optString("message")
                                     ?: "HTTP ${response.code}: ${response.message}"
                             } catch (e: Exception) {
                                 "HTTP ${response.code}: ${response.message}"
                             }
-                        return@withContext Result.failure(Exception("Translation failed: $errorMsg"))
+                        return@withContext Result.failure(
+                            Exception("Translation failed: $errorMsg"),
+                        )
                     }
 
                     if (responseBody == null) {
@@ -189,14 +189,16 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                             // Strategy 1: Try direct JSON parsing
                             try {
                                 val jsonArray = JSONArray(content)
-                                translatedLines = (0 until jsonArray.length()).map { jsonArray.optString(it) }
+                                translatedLines =
+                                    (0 until jsonArray.length()).map { jsonArray.optString(it) }
                             } catch (e: Exception) {
                                 // Strategy 2: Extract JSON from markdown code blocks
                                 content = content.replace("```json", "").replace("```", "").trim()
 
                                 try {
                                     val jsonArray = JSONArray(content)
-                                    translatedLines = (0 until jsonArray.length()).map { jsonArray.optString(it) }
+                                    translatedLines =
+                                        (0 until jsonArray.length()).map { jsonArray.optString(it) }
                                 } catch (e2: Exception) {
                                     // Strategy 3: Find first [ and last ]
                                     val startIdx = content.indexOf('[')
@@ -206,14 +208,22 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                                         val jsonString = content.substring(startIdx, endIdx + 1)
                                         try {
                                             val jsonArray = JSONArray(jsonString)
-                                            translatedLines = (0 until jsonArray.length()).map { jsonArray.optString(it) }
+                                            translatedLines =
+                                                (0 until jsonArray.length()).map {
+                                                    jsonArray.optString(it)
+                                                }
                                         } catch (e3: Exception) {
-                                            // Strategy 4: Manual line-by-line parsing as last resort
+                                            // Strategy 4: Manual line-by-line parsing as last
+                                            // resort
                                             translatedLines =
                                                 content
                                                     .lines()
                                                     .filter { it.trim().isNotEmpty() }
-                                                    .map { it.trim().removeSurrounding("\"").removeSurrounding("'") }
+                                                    .map {
+                                                        it.trim()
+                                                            .removeSurrounding("\"")
+                                                            .removeSurrounding("'")
+                                                    }
                                         }
                                     }
                                 }
@@ -221,8 +231,10 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
 
                             if (translatedLines != null) {
                                 return@withContext when {
-                                    translatedLines.size == lineCount -> Result.success(translatedLines)
-                                    translatedLines.size > lineCount -> Result.success(translatedLines.take(lineCount))
+                                    translatedLines.size == lineCount ->
+                                        Result.success(translatedLines)
+                                    translatedLines.size > lineCount ->
+                                        Result.success(translatedLines.take(lineCount))
                                     else -> {
                                         // Pad with empty strings if we got fewer lines
                                         val paddedLines = translatedLines.toMutableList()

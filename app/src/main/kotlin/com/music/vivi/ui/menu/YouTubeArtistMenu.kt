@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
 
 import android.content.Intent
@@ -24,20 +20,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
 import com.music.innertube.models.ArtistItem
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
-import com.music.vivi.db.entities.SpeedDialItem
 import com.music.vivi.db.entities.ArtistEntity
+import com.music.vivi.db.entities.SpeedDialItem
 import com.music.vivi.playback.queues.YouTubeQueue
 import com.music.vivi.ui.component.Material3MenuGroup
 import com.music.vivi.ui.component.Material3MenuItemData
@@ -46,10 +43,8 @@ import com.music.vivi.ui.component.NewActionGrid
 import com.music.vivi.ui.component.YouTubeListItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 
 @OptIn(ExperimentalMaterial3Api::class)
-
 @Composable
 fun YouTubeArtistMenu(
     artist: ArtistItem,
@@ -78,129 +73,145 @@ fun YouTubeArtistMenu(
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
     LazyColumn(
-        contentPadding = PaddingValues(
-            start = 0.dp,
-            top = 0.dp,
-            end = 0.dp,
-            bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-        ),
+        contentPadding =
+            PaddingValues(
+                start = 0.dp,
+                top = 0.dp,
+                end = 0.dp,
+                bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+            ),
     ) {
         item {
             NewActionGrid(
-                actions = buildList {
-                    if (!isGuest) {
-                        artist.radioEndpoint?.let { watchEndpoint ->
-                            add(
-                                NewAction(
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.radio),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(28.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    },
-                                    text = stringResource(R.string.start_an_radio),
-                                    onClick = {
-                                        playerConnection.playQueue(YouTubeQueue(watchEndpoint))
-                                        onDismiss()
-                                    }
+                actions =
+                    buildList {
+                        if (!isGuest) {
+                            artist.radioEndpoint?.let { watchEndpoint ->
+                                add(
+                                    NewAction(
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.radio),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(28.dp),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
+                                        text = stringResource(R.string.start_an_radio),
+                                        onClick = {
+                                            playerConnection.playQueue(YouTubeQueue(watchEndpoint))
+                                            onDismiss()
+                                        },
+                                    ),
                                 )
-                            )
+                            }
                         }
-                    }
 
-                    add(
-                        NewAction(
-                            icon = {
-                                Icon(
-                                    painter = painterResource(if (isPinned) R.drawable.remove else R.drawable.add),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(28.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            text = if (isPinned) "Unpin" else "Pin",
-                            onClick = {
-                                coroutineScope.launch(Dispatchers.IO) {
-                                    if (isPinned) {
-                                        database.speedDialDao.delete(artist.id)
-                                    } else {
-                                        database.speedDialDao.insert(SpeedDialItem.fromYTItem(artist))
+                        add(
+                            NewAction(
+                                icon = {
+                                    Icon(
+                                        painter =
+                                            painterResource(
+                                                if (isPinned) R.drawable.remove else R.drawable.add,
+                                            ),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(28.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                text = if (isPinned) "Unpin" else "Pin",
+                                onClick = {
+                                    coroutineScope.launch(Dispatchers.IO) {
+                                        if (isPinned) {
+                                            database.speedDialDao.delete(artist.id)
+                                        } else {
+                                            database.speedDialDao.insert(
+                                                SpeedDialItem.fromYTItem(artist),
+                                            )
+                                        }
                                     }
-                                }
-                                onDismiss()
-                            }
+                                    onDismiss()
+                                },
+                            ),
                         )
-                    )
 
-                    add(
-                        NewAction(
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.share),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(28.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            text = stringResource(R.string.share),
-                            onClick = {
-                                val intent = Intent().apply {
-                                    action = Intent.ACTION_SEND
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, artist.shareLink)
-                                }
-                                context.startActivity(Intent.createChooser(intent, null))
-                                onDismiss()
-                            }
+                        add(
+                            NewAction(
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.share),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(28.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                text = stringResource(R.string.share),
+                                onClick = {
+                                    val intent =
+                                        Intent().apply {
+                                            action = Intent.ACTION_SEND
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, artist.shareLink)
+                                        }
+                                    context.startActivity(Intent.createChooser(intent, null))
+                                    onDismiss()
+                                },
+                            ),
                         )
-                    )
-                },
+                    },
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
-                columns = if (isGuest) 1 else 3
+                columns = if (isGuest) 1 else 3,
             )
         }
 
         item {
             Material3MenuGroup(
                 expressive = true,
-                items = listOf(
-                    Material3MenuItemData(
-                        title = {
-                            Text(text = if (libraryArtist?.artist?.bookmarkedAt != null) stringResource(R.string.subscribed) else stringResource(R.string.subscribe))
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (libraryArtist?.artist?.bookmarkedAt != null) {
-                                        R.drawable.subscribed
+                items =
+                    listOf(
+                        Material3MenuItemData(
+                            title = {
+                                Text(
+                                    text =
+                                        if (libraryArtist?.artist?.bookmarkedAt != null)
+                                            stringResource(R.string.subscribed)
+                                        else stringResource(R.string.subscribe),
+                                )
+                            },
+                            icon = {
+                                Icon(
+                                    painter =
+                                        painterResource(
+                                            if (libraryArtist?.artist?.bookmarkedAt != null) {
+                                                R.drawable.subscribed
+                                            } else {
+                                                R.drawable.subscribe
+                                            },
+                                        ),
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                database.query {
+                                    val libraryArtist = libraryArtist
+                                    if (libraryArtist != null) {
+                                        update(libraryArtist.artist.toggleLike())
                                     } else {
-                                        R.drawable.subscribe
+                                        insert(
+                                            ArtistEntity(
+                                                    id = artist.id,
+                                                    name = artist.title,
+                                                    channelId = artist.channelId,
+                                                    thumbnailUrl = artist.thumbnail,
+                                                )
+                                                .toggleLike(),
+                                        )
                                     }
-                                ),
-                                contentDescription = null,
-                            )
-                        },
-                        onClick = {
-                            database.query {
-                                val libraryArtist = libraryArtist
-                                if (libraryArtist != null) {
-                                    update(libraryArtist.artist.toggleLike())
-                                } else {
-                                    insert(
-                                        ArtistEntity(
-                                            id = artist.id,
-                                            name = artist.title,
-                                            channelId = artist.channelId,
-                                            thumbnailUrl = artist.thumbnail,
-                                        ).toggleLike()
-                                    )
                                 }
-                            }
-                        }
-                    )
-                )
+                            },
+                        ),
+                    ),
             )
         }
     }

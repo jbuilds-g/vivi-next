@@ -1,14 +1,10 @@
 @file:OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalFoundationApi::class
+    ExperimentalFoundationApi::class,
 )
 
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.recognition
 
 import android.Manifest
@@ -33,9 +29,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +53,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -66,7 +63,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -118,14 +114,14 @@ import com.music.vivi.recognition.MusicRecognitionService
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.listItemShape
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDateTime
 
 @Composable
 fun RecognitionScreen(
-    navController: NavController
+    navController: NavController,
 ) {
     val context = LocalContext.current
     val database = LocalDatabase.current
@@ -157,18 +153,19 @@ fun RecognitionScreen(
     var hasPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                    PackageManager.PERMISSION_GRANTED
+                PackageManager.PERMISSION_GRANTED,
         )
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        hasPermission = isGranted
-        if (isGranted) {
-            MusicRecognitionService.startRecognizing(context)
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { isGranted ->
+            hasPermission = isGranted
+            if (isGranted) {
+                MusicRecognitionService.startRecognizing(context)
+            }
         }
-    }
 
     fun startRecognition() {
         lastSavedTrackId = null
@@ -204,8 +201,8 @@ fun RecognitionScreen(
                         spotifyUrl = result.spotifyUrl,
                         isrc = result.isrc,
                         youtubeVideoId = result.youtubeVideoId,
-                        recognizedAt = LocalDateTime.now()
-                    )
+                        recognizedAt = LocalDateTime.now(),
+                    ),
                 )
             }
         }
@@ -222,18 +219,19 @@ fun RecognitionScreen(
             val query = "${result.title} ${result.artist}"
             val searchResult = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
             val songs = searchResult?.items?.filterIsInstance<SongItem>().orEmpty()
-            val bestMatch = songs.firstOrNull { s ->
-                s.title.contains(result.title, ignoreCase = true) ||
-                s.artists.any { a -> a.name.contains(result.artist, ignoreCase = true) }
-            } ?: songs.firstOrNull()
+            val bestMatch =
+                songs.firstOrNull { s ->
+                    s.title.contains(result.title, ignoreCase = true) ||
+                        s.artists.any { a -> a.name.contains(result.artist, ignoreCase = true) }
+                } ?: songs.firstOrNull()
 
             withContext(Dispatchers.Main) {
                 if (bestMatch != null && playerConnection != null) {
                     playerConnection.playQueue(
                         YouTubeQueue(
                             WatchEndpoint(videoId = bestMatch.id),
-                            bestMatch.toMediaMetadata()
-                        )
+                            bestMatch.toMediaMetadata(),
+                        ),
                     )
                 } else {
                     navController.navigate("search/${java.net.URLEncoder.encode(query, "UTF-8")}")
@@ -250,14 +248,14 @@ fun RecognitionScreen(
                 title = {
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Text(
                             text = stringResource(R.string.recognize_music),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         )
                     }
                 },
@@ -273,85 +271,90 @@ fun RecognitionScreen(
                         onLongClick = {
                             resetToReady()
                             navController.backToMain()
-                        }
+                        },
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.arrow_back),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     }
                 },
                 actions = {
                     IconButton(
                         onClick = { navController.navigate("recognition_history") },
-                        onLongClick = {}
+                        onLongClick = {},
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.history),
-                            contentDescription = stringResource(R.string.recognition_history)
+                            contentDescription = stringResource(R.string.recognition_history),
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                    ),
             )
-        }
+        },
     ) { paddingValues ->
         AnimatedContent(
             targetState = recognitionStatus,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
             transitionSpec = { fadeIn(tween(250)).togetherWith(fadeOut(tween(150))) },
-            label = "recognition_content"
+            label = "recognition_content",
         ) { status ->
             when (status) {
-                is RecognitionStatus.Ready -> ReadyState(
-                    onStartRecognition = ::startRecognition,
-                    onGoogleSongSearch = ::tryGoogleSongSearch,
-                    isLandscape = isLandscape
-                )
+                is RecognitionStatus.Ready ->
+                    ReadyState(
+                        onStartRecognition = ::startRecognition,
+                        onGoogleSongSearch = ::tryGoogleSongSearch,
+                        isLandscape = isLandscape,
+                    )
 
-                is RecognitionStatus.Listening -> ListeningState(
-                    onCancel = ::resetToReady,
-                    isLandscape = isLandscape
-                )
+                is RecognitionStatus.Listening ->
+                    ListeningState(
+                        onCancel = ::resetToReady,
+                        isLandscape = isLandscape,
+                    )
 
-                is RecognitionStatus.Processing -> ProcessingState(
-                    isLandscape = isLandscape
-                )
+                is RecognitionStatus.Processing ->
+                    ProcessingState(
+                        isLandscape = isLandscape,
+                    )
 
-                is RecognitionStatus.Success -> SuccessState(
-                    result = status.result,
-                    onPlayOnApp = ::playRecognizedSong,
-                    onTryAgain = ::startRecognition,
-                    onClose = ::resetToReady,
-                    onSaveToHistory = ::saveToHistory,
-                    isLandscape = isLandscape
-                )
+                is RecognitionStatus.Success ->
+                    SuccessState(
+                        result = status.result,
+                        onPlayOnApp = ::playRecognizedSong,
+                        onTryAgain = ::startRecognition,
+                        onClose = ::resetToReady,
+                        onSaveToHistory = ::saveToHistory,
+                        isLandscape = isLandscape,
+                    )
 
-                is RecognitionStatus.NoMatch -> MessageState(
-                    shape = MaterialShapes.Sunny.toShape(),
-                    icon = R.drawable.close,
-                    title = stringResource(R.string.no_match_found),
-                    message = status.message,
-                    onCancel = ::resetToReady,
-                    onTryAgain = ::startRecognition,
-                    onGoogleSongSearch = ::tryGoogleSongSearch,
-                    isLandscape = isLandscape
-                )
+                is RecognitionStatus.NoMatch ->
+                    MessageState(
+                        shape = MaterialShapes.Sunny.toShape(),
+                        icon = R.drawable.close,
+                        title = stringResource(R.string.no_match_found),
+                        message = status.message,
+                        onCancel = ::resetToReady,
+                        onTryAgain = ::startRecognition,
+                        onGoogleSongSearch = ::tryGoogleSongSearch,
+                        isLandscape = isLandscape,
+                    )
 
-                is RecognitionStatus.Error -> MessageState(
-                    shape = MaterialShapes.Sunny.toShape(),
-                    icon = R.drawable.error,
-                    title = stringResource(R.string.recognition_error),
-                    message = status.message,
-                    onCancel = ::resetToReady,
-                    onTryAgain = ::startRecognition,
-                    onGoogleSongSearch = ::tryGoogleSongSearch,
-                    isLandscape = isLandscape
-                )
+                is RecognitionStatus.Error ->
+                    MessageState(
+                        shape = MaterialShapes.Sunny.toShape(),
+                        icon = R.drawable.error,
+                        title = stringResource(R.string.recognition_error),
+                        message = status.message,
+                        onCancel = ::resetToReady,
+                        onTryAgain = ::startRecognition,
+                        onGoogleSongSearch = ::tryGoogleSongSearch,
+                        isLandscape = isLandscape,
+                    )
             }
         }
     }
@@ -360,24 +363,33 @@ fun RecognitionScreen(
 private const val GOOGLE_APP_PACKAGE = "com.google.android.googlequicksearchbox"
 
 private fun openGoogleSongSearch(context: Context) {
-    fun launch(intent: Intent): Boolean = try {
-        context.startActivity(intent)
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        false
-    }
+    fun launch(intent: Intent): Boolean =
+        try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
 
-    // shortcut: Google's Song Search action is undocumented; fall back to the Google app if it changes.
-    if (launch(Intent("com.google.android.googlequicksearchbox.MUSIC_SEARCH").setPackage(GOOGLE_APP_PACKAGE))) return
+    // shortcut: Google's Song Search action is undocumented; fall back to the Google app if it
+    // changes.
+    if (
+        launch(
+            Intent("com.google.android.googlequicksearchbox.MUSIC_SEARCH")
+                .setPackage(GOOGLE_APP_PACKAGE),
+        )
+    )
+        return
 
     val appIntent = context.packageManager.getLaunchIntentForPackage(GOOGLE_APP_PACKAGE)
-    val message = if (appIntent != null && launch(appIntent)) {
-        R.string.google_song_search_fallback
-    } else {
-        R.string.google_song_search_unavailable
-    }
+    val message =
+        if (appIntent != null && launch(appIntent)) {
+            R.string.google_song_search_fallback
+        } else {
+            R.string.google_song_search_unavailable
+        }
     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 }
 
@@ -387,14 +399,17 @@ private fun GoogleSongSearchButton(onClick: () -> Unit) {
         Icon(
             painter = painterResource(R.drawable.open_in_new_icon),
             contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize)
+            modifier = Modifier.size(ButtonDefaults.IconSize),
         )
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
         Text(stringResource(R.string.try_google_song_search))
     }
 }
 
-/** A Material expressive shape (cookie, clover, sunny...) filled with a colour, with optional content on top. */
+/**
+ * A Material expressive shape (cookie, clover, sunny...) filled with a colour, with optional
+ * content on top.
+ */
 @Composable
 private fun ShapeBadge(
     shape: Shape,
@@ -402,17 +417,17 @@ private fun ShapeBadge(
     size: Dp,
     modifier: Modifier = Modifier,
     rotation: () -> Float = { 0f },
-    content: @Composable () -> Unit = {}
+    content: @Composable () -> Unit = {},
 ) {
     Box(
         modifier = modifier.size(size),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer { rotationZ = rotation() }
-                .background(color, shape)
+            modifier =
+                Modifier.matchParentSize()
+                    .graphicsLayer { rotationZ = rotation() }
+                    .background(color, shape),
         )
         content()
     }
@@ -424,28 +439,33 @@ private fun ScreenHeading(
     title: String,
     subtitle: String,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
-    isLandscape: Boolean = false
+    isLandscape: Boolean = false,
 ) {
     Column(
-        modifier = Modifier.padding(
-            horizontal = if (isLandscape) 0.dp else 24.dp,
-            vertical = if (isLandscape) 0.dp else 8.dp
-        ),
-        horizontalAlignment = if (isLandscape) Alignment.CenterHorizontally else Alignment.Start
+        modifier =
+            Modifier.padding(
+                horizontal = if (isLandscape) 0.dp else 24.dp,
+                vertical = if (isLandscape) 0.dp else 8.dp,
+            ),
+        horizontalAlignment = if (isLandscape) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Text(
             text = title,
-            style = if (isLandscape) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
+            style =
+                if (isLandscape) MaterialTheme.typography.headlineMedium
+                else MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.ExtraBold,
             color = titleColor,
-            textAlign = if (isLandscape) TextAlign.Center else TextAlign.Start
+            textAlign = if (isLandscape) TextAlign.Center else TextAlign.Start,
         )
         Text(
             text = subtitle,
-            style = if (isLandscape) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+            style =
+                if (isLandscape) MaterialTheme.typography.bodyMedium
+                else MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = if (isLandscape) TextAlign.Center else TextAlign.Start,
-            modifier = Modifier.padding(top = if (isLandscape) 4.dp else 8.dp)
+            modifier = Modifier.padding(top = if (isLandscape) 4.dp else 8.dp),
         )
     }
 }
@@ -454,7 +474,7 @@ private fun ScreenHeading(
 private fun ReadyState(
     onStartRecognition: () -> Unit,
     onGoogleSongSearch: () -> Unit,
-    isLandscape: Boolean = false
+    isLandscape: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val cookie9 = MaterialShapes.Cookie9Sided.toShape()
@@ -462,63 +482,57 @@ private fun ReadyState(
 
     if (isLandscape) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
         ) {
             Box(
                 modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 ShapeBadge(
                     shape = cookie12,
                     color = colors.primaryContainer,
                     size = 190.dp,
-                    rotation = { -8f }
+                    rotation = { -8f },
                 )
                 ShapeBadge(
                     shape = cookie9,
                     color = colors.primary,
                     size = 136.dp,
                     rotation = { 12f },
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onStartRecognition)
+                    modifier = Modifier.clip(CircleShape).clickable(onClick = onStartRecognition),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.hearing),
                         contentDescription = stringResource(R.string.tap_to_recognize),
                         modifier = Modifier.size(58.dp),
-                        tint = colors.onPrimary
+                        tint = colors.onPrimary,
                     )
                 }
             }
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             ) {
                 ScreenHeading(
                     title = stringResource(R.string.recognize_music),
                     subtitle = stringResource(R.string.hold_near_music),
-                    isLandscape = true
+                    isLandscape = true,
                 )
 
                 Box(
                     modifier = Modifier.height(36.dp),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = stringResource(R.string.tap_to_recognize_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                 }
                 GoogleSongSearchButton(onClick = onGoogleSongSearch)
@@ -528,37 +542,34 @@ private fun ReadyState(
         Column(modifier = Modifier.fillMaxSize()) {
             ScreenHeading(
                 title = stringResource(R.string.recognize_music),
-                subtitle = stringResource(R.string.hold_near_music)
+                subtitle = stringResource(R.string.hold_near_music),
             )
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically)
+                verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     ShapeBadge(
                         shape = cookie12,
                         color = colors.primaryContainer,
                         size = 290.dp,
-                        rotation = { -8f }
+                        rotation = { -8f },
                     )
                     ShapeBadge(
                         shape = cookie9,
                         color = colors.primary,
                         size = 206.dp,
                         rotation = { 12f },
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable(onClick = onStartRecognition)
+                        modifier =
+                            Modifier.clip(CircleShape).clickable(onClick = onStartRecognition),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.hearing),
                             contentDescription = stringResource(R.string.tap_to_recognize),
                             modifier = Modifier.size(88.dp),
-                            tint = colors.onPrimary
+                            tint = colors.onPrimary,
                         )
                     }
                 }
@@ -567,20 +578,20 @@ private fun ReadyState(
 
                 Box(
                     modifier = Modifier.height(36.dp),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = stringResource(R.string.tap_to_recognize_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
 
             Box(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 GoogleSongSearchButton(onClick = onGoogleSongSearch)
             }
@@ -593,7 +604,7 @@ private val EqualizerHeights = listOf(20, 36, 56, 30, 68, 42, 24, 58, 34)
 @Composable
 private fun ListeningState(
     onCancel: () -> Unit,
-    isLandscape: Boolean = false
+    isLandscape: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val cookie9 = MaterialShapes.Cookie9Sided.toShape()
@@ -604,75 +615,76 @@ private fun ListeningState(
 
     if (isLandscape) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
         ) {
             Box(
                 modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 ShapeBadge(
                     shape = cookie12,
                     color = colors.primaryContainer,
                     size = 190.dp,
-                    rotation = { -8f }
+                    rotation = { -8f },
                 )
                 ShapeBadge(
                     shape = cookie9,
                     color = colors.primary,
                     size = 136.dp,
-                    rotation = { 12f }
+                    rotation = { 12f },
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.hearing),
                         contentDescription = null,
                         modifier = Modifier.size(58.dp),
-                        tint = colors.onPrimary
+                        tint = colors.onPrimary,
                     )
                 }
             }
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             ) {
                 ScreenHeading(
                     title = stringResource(R.string.listening),
                     subtitle = stringResource(R.string.keep_phone_close),
                     titleColor = colors.primary,
-                    isLandscape = true
+                    isLandscape = true,
                 )
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.height(52.dp)
+                    modifier = Modifier.height(52.dp),
                 ) {
                     EqualizerHeights.forEachIndexed { index, barHeight ->
-                        val level by transition.animateFloat(
-                            initialValue = 0.3f,
-                            targetValue = 1f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(450 + index * 60, easing = FastOutSlowInEasing),
-                                repeatMode = RepeatMode.Reverse,
-                                initialStartOffset = StartOffset(index * 80)
-                            ),
-                            label = "bar$index"
-                        )
+                        val level by
+                            transition.animateFloat(
+                                initialValue = 0.3f,
+                                targetValue = 1f,
+                                animationSpec =
+                                    infiniteRepeatable(
+                                        animation =
+                                            tween(450 + index * 60, easing = FastOutSlowInEasing),
+                                        repeatMode = RepeatMode.Reverse,
+                                        initialStartOffset = StartOffset(index * 80),
+                                    ),
+                                label = "bar$index",
+                            )
                         Box(
-                            modifier = Modifier
-                                .width(8.dp)
-                                .height(((barHeight * 0.7f) * level).dp)
-                                .background(
-                                    color = if (index % 2 == 0) colors.primary else colors.primary.copy(alpha = 0.5f),
-                                    shape = CircleShape
-                                )
+                            modifier =
+                                Modifier.width(8.dp)
+                                    .height(((barHeight * 0.7f) * level).dp)
+                                    .background(
+                                        color =
+                                            if (index % 2 == 0) colors.primary
+                                            else colors.primary.copy(alpha = 0.5f),
+                                        shape = CircleShape,
+                                    ),
                         )
                     }
                 }
@@ -681,14 +693,14 @@ private fun ListeningState(
                     onClick = onCancel,
                     shape = RoundedCornerShape(8.dp),
                     color = colors.surfaceContainerHighest,
-                    contentColor = colors.onSurface
+                    contentColor = colors.onSurface,
                 ) {
                     Text(
                         text = stringResource(R.string.cancel),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                     )
                 }
             }
@@ -698,34 +710,32 @@ private fun ListeningState(
             ScreenHeading(
                 title = stringResource(R.string.listening),
                 subtitle = stringResource(R.string.keep_phone_close),
-                titleColor = colors.primary
+                titleColor = colors.primary,
             )
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically)
+                verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     ShapeBadge(
                         shape = cookie12,
                         color = colors.primaryContainer,
                         size = 290.dp,
-                        rotation = { -8f }
+                        rotation = { -8f },
                     )
                     ShapeBadge(
                         shape = cookie9,
                         color = colors.primary,
                         size = 206.dp,
-                        rotation = { 12f }
+                        rotation = { 12f },
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.hearing),
                             contentDescription = null,
                             modifier = Modifier.size(88.dp),
-                            tint = colors.onPrimary
+                            tint = colors.onPrimary,
                         )
                     }
                 }
@@ -733,27 +743,32 @@ private fun ListeningState(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.height(72.dp)
+                    modifier = Modifier.height(72.dp),
                 ) {
                     EqualizerHeights.forEachIndexed { index, barHeight ->
-                        val level by transition.animateFloat(
-                            initialValue = 0.3f,
-                            targetValue = 1f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(450 + index * 60, easing = FastOutSlowInEasing),
-                                repeatMode = RepeatMode.Reverse,
-                                initialStartOffset = StartOffset(index * 80)
-                            ),
-                            label = "bar$index"
-                        )
+                        val level by
+                            transition.animateFloat(
+                                initialValue = 0.3f,
+                                targetValue = 1f,
+                                animationSpec =
+                                    infiniteRepeatable(
+                                        animation =
+                                            tween(450 + index * 60, easing = FastOutSlowInEasing),
+                                        repeatMode = RepeatMode.Reverse,
+                                        initialStartOffset = StartOffset(index * 80),
+                                    ),
+                                label = "bar$index",
+                            )
                         Box(
-                            modifier = Modifier
-                                .width(10.dp)
-                                .height((barHeight * level).dp)
-                                .background(
-                                    color = if (index % 2 == 0) colors.primary else colors.primary.copy(alpha = 0.5f),
-                                    shape = CircleShape
-                                )
+                            modifier =
+                                Modifier.width(10.dp)
+                                    .height((barHeight * level).dp)
+                                    .background(
+                                        color =
+                                            if (index % 2 == 0) colors.primary
+                                            else colors.primary.copy(alpha = 0.5f),
+                                        shape = CircleShape,
+                                    ),
                         )
                     }
                 }
@@ -762,14 +777,14 @@ private fun ListeningState(
                     onClick = onCancel,
                     shape = RoundedCornerShape(8.dp),
                     color = colors.surfaceContainerHighest,
-                    contentColor = colors.onSurface
+                    contentColor = colors.onSurface,
                 ) {
                     Text(
                         text = stringResource(R.string.cancel),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                     )
                 }
             }
@@ -786,79 +801,79 @@ private fun ProcessingState(isLandscape: Boolean = false) {
     val cookie12 = MaterialShapes.Cookie12Sided.toShape()
 
     val infiniteTransition = rememberInfiniteTransition(label = "processing_rotate")
-    val rotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "rotation"
-    )
+    val rotation by
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(2000, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "rotation",
+        )
 
     if (isLandscape) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
         ) {
             Box(
                 modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 ShapeBadge(
                     shape = cookie12,
                     color = colors.primaryContainer,
                     size = 190.dp,
-                    rotation = { -rotation * 0.25f }
+                    rotation = { -rotation * 0.25f },
                 )
                 ShapeBadge(
                     shape = cookie9,
                     color = colors.primary,
                     size = 136.dp,
-                    rotation = { rotation * 0.5f }
+                    rotation = { rotation * 0.5f },
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(92.dp)
-                            .graphicsLayer { rotationZ = rotation }
-                            .border(
-                                width = 3.dp,
-                                brush = Brush.sweepGradient(
-                                    colors = listOf(
-                                        colors.onPrimary,
-                                        colors.onPrimary.copy(alpha = 0.5f),
-                                        Color.Transparent,
-                                        colors.onPrimary.copy(alpha = 0.5f),
-                                        colors.onPrimary
-                                    )
+                        modifier =
+                            Modifier.size(92.dp)
+                                .graphicsLayer { rotationZ = rotation }
+                                .border(
+                                    width = 3.dp,
+                                    brush =
+                                        Brush.sweepGradient(
+                                            colors =
+                                                listOf(
+                                                    colors.onPrimary,
+                                                    colors.onPrimary.copy(alpha = 0.5f),
+                                                    Color.Transparent,
+                                                    colors.onPrimary.copy(alpha = 0.5f),
+                                                    colors.onPrimary,
+                                                ),
+                                        ),
+                                    shape = CircleShape,
                                 ),
-                                shape = CircleShape
-                            )
                     )
                     Icon(
                         painter = painterResource(R.drawable.hearing),
                         contentDescription = null,
                         modifier = Modifier.size(44.dp),
-                        tint = colors.onPrimary
+                        tint = colors.onPrimary,
                     )
                 }
             }
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             ) {
                 ScreenHeading(
                     title = stringResource(R.string.processing),
                     subtitle = stringResource(R.string.identifying_song),
                     titleColor = colors.primary,
-                    isLandscape = true
+                    isLandscape = true,
                 )
             }
         }
@@ -867,63 +882,63 @@ private fun ProcessingState(isLandscape: Boolean = false) {
             ScreenHeading(
                 title = stringResource(R.string.processing),
                 subtitle = stringResource(R.string.identifying_song),
-                titleColor = colors.primary
+                titleColor = colors.primary,
             )
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically)
+                verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     ShapeBadge(
                         shape = cookie12,
                         color = colors.primaryContainer,
                         size = 290.dp,
-                        rotation = { -rotation * 0.25f }
+                        rotation = { -rotation * 0.25f },
                     )
                     ShapeBadge(
                         shape = cookie9,
                         color = colors.primary,
                         size = 206.dp,
-                        rotation = { rotation * 0.5f }
+                        rotation = { rotation * 0.5f },
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(140.dp)
-                                .graphicsLayer { rotationZ = rotation }
-                            .border(
-                                width = 4.dp,
-                                brush = Brush.sweepGradient(
-                                    colors = listOf(
-                                        colors.onPrimary,
-                                        colors.onPrimary.copy(alpha = 0.5f),
-                                        Color.Transparent,
-                                        colors.onPrimary.copy(alpha = 0.5f),
-                                        colors.onPrimary
-                                    )
-                                ),
-                                shape = CircleShape
-                            )
-                    )
-                    Icon(
-                        painter = painterResource(R.drawable.hearing),
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = colors.onPrimary
-                    )
+                            modifier =
+                                Modifier.size(140.dp)
+                                    .graphicsLayer { rotationZ = rotation }
+                                    .border(
+                                        width = 4.dp,
+                                        brush =
+                                            Brush.sweepGradient(
+                                                colors =
+                                                    listOf(
+                                                        colors.onPrimary,
+                                                        colors.onPrimary.copy(alpha = 0.5f),
+                                                        Color.Transparent,
+                                                        colors.onPrimary.copy(alpha = 0.5f),
+                                                        colors.onPrimary,
+                                                    ),
+                                            ),
+                                        shape = CircleShape,
+                                    ),
+                        )
+                        Icon(
+                            painter = painterResource(R.drawable.hearing),
+                            contentDescription = null,
+                            modifier = Modifier.size(64.dp),
+                            tint = colors.onPrimary,
+                        )
+                    }
                 }
+
+                Spacer(Modifier.height(72.dp))
+
+                Spacer(Modifier.height(36.dp))
             }
 
-            Spacer(Modifier.height(72.dp))
-
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(88.dp))
         }
-
-        Spacer(Modifier.height(88.dp))
-    }
     }
 }
 
@@ -931,7 +946,7 @@ private data class DetailRow(
     val icon: Int,
     val title: String,
     val label: String,
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
 )
 
 @Composable
@@ -941,7 +956,7 @@ private fun SuccessState(
     onTryAgain: () -> Unit,
     onClose: () -> Unit,
     onSaveToHistory: (RecognitionResult) -> Unit,
-    isLandscape: Boolean = false
+    isLandscape: Boolean = false,
 ) {
     LaunchedEffect(result) { onSaveToHistory(result) }
 
@@ -951,33 +966,36 @@ private fun SuccessState(
     val clover = MaterialShapes.Clover4Leaf.toShape()
 
     var artistImageUrl by remember(result.artist) { mutableStateOf<String?>(null) }
-    var albumImageUrl by remember(result.album, result.coverArtHqUrl, result.coverArtUrl) {
-        mutableStateOf(result.coverArtHqUrl ?: result.coverArtUrl)
-    }
+    var albumImageUrl by
+        remember(result.album, result.coverArtHqUrl, result.coverArtUrl) {
+            mutableStateOf(result.coverArtHqUrl ?: result.coverArtUrl)
+        }
 
     LaunchedEffect(result.artist) {
-        val localThumb: String? = withContext(Dispatchers.IO) {
-            try {
-                database.artistByName(result.artist)?.thumbnailUrl
-            } catch (_: Exception) {
-                null
-            }
-        }
-        if (localThumb != null) {
-            artistImageUrl = localThumb
-        } else {
-            val onlineThumb: String? = withContext(Dispatchers.IO) {
+        val localThumb: String? =
+            withContext(Dispatchers.IO) {
                 try {
-                    YouTube.search(result.artist, YouTube.SearchFilter.FILTER_ARTIST)
-                        .getOrNull()
-                        ?.items
-                        ?.filterIsInstance<ArtistItem>()
-                        ?.firstOrNull()
-                        ?.thumbnail
+                    database.artistByName(result.artist)?.thumbnailUrl
                 } catch (_: Exception) {
                     null
                 }
             }
+        if (localThumb != null) {
+            artistImageUrl = localThumb
+        } else {
+            val onlineThumb: String? =
+                withContext(Dispatchers.IO) {
+                    try {
+                        YouTube.search(result.artist, YouTube.SearchFilter.FILTER_ARTIST)
+                            .getOrNull()
+                            ?.items
+                            ?.filterIsInstance<ArtistItem>()
+                            ?.firstOrNull()
+                            ?.thumbnail
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
             if (onlineThumb != null) {
                 artistImageUrl = onlineThumb
             }
@@ -986,18 +1004,22 @@ private fun SuccessState(
 
     LaunchedEffect(result.album, result.artist) {
         if (albumImageUrl == null && !result.album.isNullOrBlank()) {
-            val onlineThumb: String? = withContext(Dispatchers.IO) {
-                try {
-                    YouTube.search("${result.album} ${result.artist}", YouTube.SearchFilter.FILTER_ALBUM)
-                        .getOrNull()
-                        ?.items
-                        ?.filterIsInstance<AlbumItem>()
-                        ?.firstOrNull()
-                        ?.thumbnail
-                } catch (_: Exception) {
-                    null
+            val onlineThumb: String? =
+                withContext(Dispatchers.IO) {
+                    try {
+                        YouTube.search(
+                                "${result.album} ${result.artist}",
+                                YouTube.SearchFilter.FILTER_ALBUM,
+                            )
+                            .getOrNull()
+                            ?.items
+                            ?.filterIsInstance<AlbumItem>()
+                            ?.firstOrNull()
+                            ?.thumbnail
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
-            }
             if (onlineThumb != null) {
                 albumImageUrl = onlineThumb
             }
@@ -1011,82 +1033,89 @@ private fun SuccessState(
                 icon = R.drawable.person,
                 title = result.artist,
                 label = stringResource(R.string.artist),
-                imageUrl = artistImageUrl
-            )
+                imageUrl = artistImageUrl,
+            ),
         )
-        result.album?.takeIf { it.isNotBlank() }
+        result.album
+            ?.takeIf { it.isNotBlank() }
             ?.let {
                 add(
                     DetailRow(
                         icon = R.drawable.album,
                         title = it,
                         label = stringResource(R.string.album),
-                        imageUrl = albumImageUrl
-                    )
+                        imageUrl = albumImageUrl,
+                    ),
                 )
             }
-        result.genre?.takeIf { it.isNotBlank() }
+        result.genre
+            ?.takeIf { it.isNotBlank() }
             ?.let { add(DetailRow(R.drawable.label, it, stringResource(R.string.genre))) }
-        result.releaseDate?.toString()?.takeIf { it.isNotBlank() }
-            ?.let { add(DetailRow(R.drawable.calendar_today, it, stringResource(R.string.released))) }
+        result.releaseDate
+            ?.toString()
+            ?.takeIf { it.isNotBlank() }
+            ?.let {
+                add(DetailRow(R.drawable.calendar_today, it, stringResource(R.string.released)))
+            }
     }
 
     if (isLandscape) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp)
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         ) {
             Column(
-                modifier = Modifier
-                    .weight(0.85f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
+                modifier =
+                    Modifier.weight(0.85f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                verticalArrangement = Arrangement.Center,
             ) {
                 Box(
-                    modifier = Modifier.size(160.dp)
+                    modifier = Modifier.size(160.dp),
                 ) {
                     Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .shadow(8.dp, cookie9)
-                            .clip(cookie9)
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(colors.primary, colors.primaryContainer, colors.tertiaryContainer)
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
+                        modifier =
+                            Modifier.matchParentSize()
+                                .shadow(8.dp, cookie9)
+                                .clip(cookie9)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            colors.primary,
+                                            colors.primaryContainer,
+                                            colors.tertiaryContainer,
+                                        ),
+                                    ),
+                                ),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.music_note),
                             contentDescription = null,
                             modifier = Modifier.size(64.dp),
-                            tint = colors.onPrimary
+                            tint = colors.onPrimary,
                         )
                         AsyncImage(
                             model = result.coverArtHqUrl ?: result.coverArtUrl,
                             contentDescription = null,
                             modifier = Modifier.matchParentSize(),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.Crop,
                         )
                     }
                     ShapeBadge(
                         shape = clover,
                         color = colors.tertiaryContainer,
                         size = 46.dp,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .offset(x = 4.dp, y = (-2).dp)
+                        modifier =
+                            Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = (-2).dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.check),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
-                            tint = colors.onTertiaryContainer
+                            tint = colors.onTertiaryContainer,
                         )
                     }
                 }
@@ -1095,13 +1124,13 @@ private fun SuccessState(
                     shape = RoundedCornerShape(12.dp),
                     color = colors.primaryContainer,
                     contentColor = colors.onPrimaryContainer,
-                    modifier = Modifier.padding(top = 10.dp)
+                    modifier = Modifier.padding(top = 10.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.match_found_saved),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
 
@@ -1113,19 +1142,19 @@ private fun SuccessState(
                     maxLines = 2,
                     textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp)
+                    modifier = Modifier.padding(top = 6.dp),
                 )
             }
 
             Spacer(Modifier.width(16.dp))
 
             Column(
-                modifier = Modifier
-                    .weight(1.15f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                modifier =
+                    Modifier.weight(1.15f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 rows.forEachIndexed { index, row ->
                     DetailRowItem(row = row, shape = listItemShape(index, rows.size))
@@ -1135,7 +1164,7 @@ private fun SuccessState(
                 ActionButtonGroup(
                     onPlay = { onPlayOnApp(result) },
                     onTryAgain = onTryAgain,
-                    onClose = onClose
+                    onClose = onClose,
                 )
 
                 Spacer(Modifier.height(50.dp))
@@ -1143,70 +1172,71 @@ private fun SuccessState(
         }
     } else {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         ) {
             // Large cookie album art with a clover check badge
             Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(236.dp)
+                modifier = Modifier.align(Alignment.CenterHorizontally).size(236.dp),
             ) {
                 Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .shadow(12.dp, cookie9)
-                        .clip(cookie9)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(colors.primary, colors.primaryContainer, colors.tertiaryContainer)
-                            )
-                        ),
-                    contentAlignment = Alignment.Center
+                    modifier =
+                        Modifier.matchParentSize()
+                            .shadow(12.dp, cookie9)
+                            .clip(cookie9)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        colors.primary,
+                                        colors.primaryContainer,
+                                        colors.tertiaryContainer,
+                                    ),
+                                ),
+                            ),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.music_note),
                         contentDescription = null,
                         modifier = Modifier.size(92.dp),
-                        tint = colors.onPrimary
+                        tint = colors.onPrimary,
                     )
                     AsyncImage(
                         model = result.coverArtHqUrl ?: result.coverArtUrl,
                         contentDescription = null,
                         modifier = Modifier.matchParentSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
                     )
                 }
                 ShapeBadge(
                     shape = clover,
                     color = colors.tertiaryContainer,
                     size = 68.dp,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .offset(x = 6.dp, y = (-4).dp)
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = (-4).dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.check),
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
-                        tint = colors.onTertiaryContainer
+                        tint = colors.onTertiaryContainer,
                     )
                 }
             }
 
             // Title block
-            Column(modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 16.dp)) {
+            Column(
+                modifier =
+                    Modifier.padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 16.dp),
+            ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer
+                    contentColor = colors.onPrimaryContainer,
                 ) {
                     Text(
                         text = stringResource(R.string.match_found_saved),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                     )
                 }
                 Text(
@@ -1216,14 +1246,14 @@ private fun SuccessState(
                     letterSpacing = (-0.8).sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 10.dp)
+                    modifier = Modifier.padding(top = 10.dp),
                 )
             }
 
             // Segmented rows: big outer corners, small inner corners
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 rows.forEachIndexed { index, row ->
                     DetailRowItem(row = row, shape = listItemShape(index, rows.size))
@@ -1234,7 +1264,7 @@ private fun SuccessState(
             ActionButtonGroup(
                 onPlay = { onPlayOnApp(result) },
                 onTryAgain = onTryAgain,
-                onClose = onClose
+                onClose = onClose,
             )
 
             Spacer(Modifier.height(50.dp))
@@ -1247,34 +1277,32 @@ private fun DetailRowItem(row: DetailRow, shape: Shape) {
     Surface(
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(64.dp)
+        modifier = Modifier.fillMaxWidth().height(64.dp),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier.size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(row.icon),
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 if (row.imageUrl != null) {
                     AsyncImage(
                         model = row.imageUrl,
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
                     )
                 }
             }
@@ -1285,12 +1313,12 @@ private fun DetailRowItem(row: DetailRow, shape: Shape) {
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = row.label,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -1302,71 +1330,77 @@ private fun DetailRowItem(row: DetailRow, shape: Shape) {
 private fun ActionButtonGroup(
     onPlay: () -> Unit,
     onTryAgain: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val outer = 32.dp
     val inner = 8.dp
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Button(
             onClick = onPlay,
-            shape = RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner),
-            modifier = Modifier
-                .weight(1f)
-                .height(64.dp)
+            shape =
+                RoundedCornerShape(
+                    topStart = outer,
+                    bottomStart = outer,
+                    topEnd = inner,
+                    bottomEnd = inner,
+                ),
+            modifier = Modifier.weight(1f).height(64.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.play),
                 contentDescription = null,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(10.dp))
             Text(
                 text = stringResource(R.string.play_on_app),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
         }
         Button(
             onClick = onTryAgain,
             shape = RoundedCornerShape(inner),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer
-            ),
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ),
             contentPadding = PaddingValues(0.dp),
-            modifier = Modifier
-                .width(68.dp)
-                .height(64.dp)
+            modifier = Modifier.width(68.dp).height(64.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.hearing),
                 contentDescription = stringResource(R.string.re_listen),
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(26.dp),
             )
         }
         Button(
             onClick = onClose,
-            shape = RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = outer, bottomEnd = outer),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.surfaceContainerHighest,
-                contentColor = colors.onSurface
-            ),
+            shape =
+                RoundedCornerShape(
+                    topStart = inner,
+                    bottomStart = inner,
+                    topEnd = outer,
+                    bottomEnd = outer,
+                ),
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = colors.surfaceContainerHighest,
+                    contentColor = colors.onSurface,
+                ),
             contentPadding = PaddingValues(0.dp),
-            modifier = Modifier
-                .width(68.dp)
-                .height(64.dp)
+            modifier = Modifier.width(68.dp).height(64.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.close),
                 contentDescription = stringResource(R.string.close),
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(26.dp),
             )
         }
     }
@@ -1381,7 +1415,7 @@ private fun MessageState(
     onCancel: () -> Unit,
     onTryAgain: () -> Unit,
     onGoogleSongSearch: () -> Unit,
-    isLandscape: Boolean = false
+    isLandscape: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val outer = 28.dp
@@ -1389,94 +1423,100 @@ private fun MessageState(
 
     if (isLandscape) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
         ) {
             Box(
                 modifier = Modifier.weight(0.9f),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 ShapeBadge(shape = shape, color = colors.errorContainer, size = 130.dp) {
                     Icon(
                         painter = painterResource(icon),
                         contentDescription = null,
                         modifier = Modifier.size(44.dp),
-                        tint = colors.onErrorContainer
+                        tint = colors.onErrorContainer,
                     )
                 }
             }
 
             Column(
-                modifier = Modifier
-                    .weight(1.1f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.weight(1.1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
             ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = colors.onSurface
+                    color = colors.onSurface,
                 )
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Button(
                         onClick = onCancel,
-                        shape = RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.surfaceContainerHighest,
-                            contentColor = colors.onSurface
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp)
+                        shape =
+                            RoundedCornerShape(
+                                topStart = outer,
+                                bottomStart = outer,
+                                topEnd = inner,
+                                bottomEnd = inner,
+                            ),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = colors.surfaceContainerHighest,
+                                contentColor = colors.onSurface,
+                            ),
+                        modifier = Modifier.weight(1f).height(50.dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.close),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.cancel),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                     Button(
                         onClick = onTryAgain,
-                        shape = RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = outer, bottomEnd = outer),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.primary,
-                            contentColor = colors.onPrimary
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp)
+                        shape =
+                            RoundedCornerShape(
+                                topStart = inner,
+                                bottomStart = inner,
+                                topEnd = outer,
+                                bottomEnd = outer,
+                            ),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = colors.primary,
+                                contentColor = colors.onPrimary,
+                            ),
+                        modifier = Modifier.weight(1f).height(50.dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.refresh),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.try_again),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
@@ -1487,79 +1527,87 @@ private fun MessageState(
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
         ) {
             ShapeBadge(shape = shape, color = colors.errorContainer, size = 160.dp) {
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = null,
                     modifier = Modifier.size(56.dp),
-                    tint = colors.onErrorContainer
+                    tint = colors.onErrorContainer,
                 )
             }
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = colors.onSurface
+                color = colors.onSurface,
             )
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 32.dp)
+                modifier = Modifier.padding(horizontal = 32.dp),
             )
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Button(
                     onClick = onCancel,
-                    shape = RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.surfaceContainerHighest,
-                        contentColor = colors.onSurface
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp)
+                    shape =
+                        RoundedCornerShape(
+                            topStart = outer,
+                            bottomStart = outer,
+                            topEnd = inner,
+                            bottomEnd = inner,
+                        ),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.surfaceContainerHighest,
+                            contentColor = colors.onSurface,
+                        ),
+                    modifier = Modifier.weight(1f).height(56.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.close),
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.cancel),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                 }
                 Button(
                     onClick = onTryAgain,
-                    shape = RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = outer, bottomEnd = outer),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp)
+                    shape =
+                        RoundedCornerShape(
+                            topStart = inner,
+                            bottomStart = inner,
+                            topEnd = outer,
+                            bottomEnd = outer,
+                        ),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.primary,
+                            contentColor = colors.onPrimary,
+                        ),
+                    modifier = Modifier.weight(1f).height(56.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.refresh),
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.try_again),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }

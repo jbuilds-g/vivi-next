@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.models
 
 import androidx.compose.runtime.Immutable
@@ -60,7 +56,7 @@ data class MediaMetadata(
             inLibrary = inLibrary,
             libraryAddToken = libraryAddToken,
             libraryRemoveToken = libraryRemoveToken,
-            isVideo = isVideoSong
+            isVideo = isVideoSong,
         )
 }
 
@@ -69,28 +65,32 @@ fun Song.toMediaMetadata() =
         id = song.id,
         title = song.title,
         artists =
-        artists.map {
-            MediaMetadata.Artist(
-                id = it.id,
-                name = it.name,
-            )
-        },
+            artists.map {
+                MediaMetadata.Artist(
+                    id = it.id,
+                    name = it.name,
+                )
+            },
         duration = song.duration,
-        thumbnailUrl = song.thumbnailUrl?.resize(544, 544).also { resized ->
-            Timber.d("[Thumbnail] Song.toMediaMetadata id=${song.id}: raw=${song.thumbnailUrl} -> resized=$resized")
-        },
+        thumbnailUrl =
+            song.thumbnailUrl?.resize(544, 544).also { resized ->
+                Timber.d(
+                    "[Thumbnail] Song.toMediaMetadata id=${song.id}: raw=${song.thumbnailUrl} -> resized=$resized",
+                )
+            },
         album =
-        album?.let {
-            MediaMetadata.Album(
-                id = it.id,
-                title = it.title,
-            )
-        } ?: song.albumId?.let { albumId ->
-            MediaMetadata.Album(
-                id = albumId,
-                title = song.albumName.orEmpty(),
-            )
-        },
+            album?.let {
+                MediaMetadata.Album(
+                    id = it.id,
+                    title = it.title,
+                )
+            }
+                ?: song.albumId?.let { albumId ->
+                    MediaMetadata.Album(
+                        id = albumId,
+                        title = song.albumName.orEmpty(),
+                    )
+                },
         explicit = song.explicit,
         // Use a non-ATV type if isVideo is true to indicate it's a video song
         musicVideoType = if (song.isVideo) "MUSIC_VIDEO_TYPE_OMV" else null,
@@ -102,25 +102,25 @@ fun SongItem.toMediaMetadata() =
         id = id,
         title = title,
         artists =
-        artists.map {
-            MediaMetadata.Artist(
-                id = it.id,
-                name = it.name,
-            )
-        },
+            artists.map {
+                MediaMetadata.Artist(
+                    id = it.id,
+                    name = it.name,
+                )
+            },
         duration = duration ?: -1,
         thumbnailUrl = thumbnail.resize(1200, 1200),
         album =
-        album?.let {
-            MediaMetadata.Album(
-                id = it.id,
-                title = it.name,
-            )
-        },
+            album?.let {
+                MediaMetadata.Album(
+                    id = it.id,
+                    title = it.name,
+                )
+            },
         explicit = explicit,
         setVideoId = setVideoId,
         musicVideoType = musicVideoType,
         libraryAddToken = libraryAddToken,
         libraryRemoveToken = libraryRemoveToken,
-        suggestedBy = null
+        suggestedBy = null,
     )

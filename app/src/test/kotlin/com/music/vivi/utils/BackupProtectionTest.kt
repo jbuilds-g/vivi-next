@@ -4,7 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BackupProtectionTest {
-    @Test fun encryptRoundTripAndRejectWrongPassword() {
+    @Test
+    fun encryptRoundTripAndRejectWrongPassword() {
         val password = "example archive password".toCharArray()
         val data = "example credential data".toByteArray()
         val encrypted = BackupProtection.encrypt(data, password)

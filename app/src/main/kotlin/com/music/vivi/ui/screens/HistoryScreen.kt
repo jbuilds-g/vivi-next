@@ -1,11 +1,8 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -19,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -62,8 +60,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachReversed
-import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.padding
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavController
@@ -79,7 +75,6 @@ import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.models.toMediaMetadata
 import com.music.vivi.playback.queues.ListQueue
 import com.music.vivi.playback.queues.YouTubeQueue
-import com.music.vivi.ui.component.ChipsRow
 import com.music.vivi.ui.component.ExpressiveConnectedButtonGroup
 import com.music.vivi.ui.component.ExpressiveConnectedButtonItem
 import com.music.vivi.ui.component.HideOnScrollFAB
@@ -98,7 +93,6 @@ import com.music.vivi.viewmodels.DateAgo
 import com.music.vivi.viewmodels.FlatHistoryItem
 import com.music.vivi.viewmodels.HistoryViewModel
 import java.time.format.DateTimeFormatter
-import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -115,21 +109,26 @@ fun HistoryScreen(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
 
     var inSelectMode by rememberSaveable { mutableStateOf(false) }
-    val selection = rememberSaveable(
-        saver = listSaver<MutableList<Long>, Long>(
-            save = { it.toList() },
-            restore = { it.toMutableStateList() }
-        )
-    ) { mutableStateListOf() }
+    val selection =
+        rememberSaveable(
+            saver =
+                listSaver<MutableList<Long>, Long>(
+                    save = { it.toList() },
+                    restore = { it.toMutableStateList() },
+                ),
+        ) {
+            mutableStateListOf()
+        }
     val onExitSelectionMode = {
         inSelectMode = false
         selection.clear()
     }
 
     var isSearching by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue())
-    }
+    var query by
+        rememberSaveable(stateSaver = TextFieldValue.Saver) {
+            mutableStateOf(TextFieldValue())
+        }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(isSearching) {
         if (isSearching) {
@@ -156,9 +155,10 @@ fun HistoryScreen(
     }
 
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
-    val isLoggedIn = remember(innerTubeCookie) {
-        "SAPISID" in parseCookieString(innerTubeCookie)
-    }
+    val isLoggedIn =
+        remember(innerTubeCookie) {
+            "SAPISID" in parseCookieString(innerTubeCookie)
+        }
     val keyboardController = LocalSoftwareKeyboardController.current
     fun dateAgoToString(dateAgo: DateAgo): String {
         return when (dateAgo) {
@@ -189,22 +189,25 @@ fun HistoryScreen(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = lazyListState,
-            contentPadding = LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                .asPaddingValues(),
-            modifier = Modifier.windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Top
-                )
-            )
+            contentPadding =
+                LocalPlayerAwareWindowInsets.current
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                    .asPaddingValues(),
+            modifier =
+                Modifier.windowInsetsPadding(
+                    LocalPlayerAwareWindowInsets.current.only(
+                        WindowInsetsSides.Top,
+                    ),
+                ),
         ) {
-
             if (historySource == HistorySource.REMOTE && isLoggedIn) {
                 items(
                     items = flatRemoteItems,
                     key = { item ->
                         when (item) {
                             is FlatHistoryItem.RemoteHeader -> "remote_header_${item.title}"
-                            is FlatHistoryItem.RemoteSong -> "remote_${item.sectionTitle}_${item.song.id}_${item.index}"
+                            is FlatHistoryItem.RemoteSong ->
+                                "remote_${item.sectionTitle}_${item.song.id}_${item.index}"
                             else -> item.hashCode()
                         }
                     },
@@ -214,16 +217,16 @@ fun HistoryScreen(
                             is FlatHistoryItem.RemoteSong -> "remote_song"
                             else -> "unknown"
                         }
-                    }
+                    },
                 ) { item ->
                     when (item) {
                         is FlatHistoryItem.RemoteHeader -> {
                             NavigationTitle(
                                 title = item.title,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.background)
-                                    .animateItem()
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.background)
+                                        .animateItem(),
                             )
                         }
                         is FlatHistoryItem.RemoteSong -> {
@@ -243,43 +246,43 @@ fun HistoryScreen(
                                                     onDismiss = menuState::dismiss,
                                                     onHistoryRemoved = {
                                                         viewModel.fetchRemoteHistory()
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.more_vert),
-                                            contentDescription = null
-                                        )
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            if (song.id == mediaMetadata?.id) {
-                                                playerConnection.togglePlayPause()
-                                            } else {
-                                                playerConnection.playQueue(
-                                                    YouTubeQueue.radio(song.toMediaMetadata())
+                                                    },
                                                 )
                                             }
                                         },
-                                        onLongClick = {
-                                            menuState.show {
-                                                YouTubeSongMenu(
-                                                    song = song,
-                                                    navController = navController,
-                                                    onDismiss = menuState::dismiss,
-                                                    onHistoryRemoved = {
-                                                        viewModel.fetchRemoteHistory()
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    )
-                                    .animateItem()
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.more_vert),
+                                            contentDescription = null,
+                                        )
+                                    }
+                                },
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .combinedClickable(
+                                            onClick = {
+                                                if (song.id == mediaMetadata?.id) {
+                                                    playerConnection.togglePlayPause()
+                                                } else {
+                                                    playerConnection.playQueue(
+                                                        YouTubeQueue.radio(song.toMediaMetadata()),
+                                                    )
+                                                }
+                                            },
+                                            onLongClick = {
+                                                menuState.show {
+                                                    YouTubeSongMenu(
+                                                        song = song,
+                                                        navController = navController,
+                                                        onDismiss = menuState::dismiss,
+                                                        onHistoryRemoved = {
+                                                            viewModel.fetchRemoteHistory()
+                                                        },
+                                                    )
+                                                }
+                                            },
+                                        )
+                                        .animateItem(),
                             )
                         }
                         else -> Unit
@@ -301,29 +304,30 @@ fun HistoryScreen(
                             is FlatHistoryItem.LocalSong -> "local_song"
                             else -> "unknown"
                         }
-                    }
+                    },
                 ) { item ->
                     when (item) {
                         is FlatHistoryItem.LocalHeader -> {
                             NavigationTitle(
                                 title = dateAgoToString(item.dateAgo),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .animateItem()
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.surface)
+                                        .animateItem(),
                             )
                         }
                         is FlatHistoryItem.LocalSong -> {
                             val event = item.event
-                            val onCheckedChange: (Boolean) -> Unit = remember(event.event.id) {
-                                { checked ->
-                                    if (checked) {
-                                        selection.add(event.event.id)
-                                    } else {
-                                        selection.remove(event.event.id)
+                            val onCheckedChange: (Boolean) -> Unit =
+                                remember(event.event.id) {
+                                    { checked ->
+                                        if (checked) {
+                                            selection.add(event.event.id)
+                                        } else {
+                                            selection.remove(event.event.id)
+                                        }
                                     }
                                 }
-                            }
                             SongListItem(
                                 song = event.song,
                                 isActive = event.song.id == mediaMetadata?.id,
@@ -335,7 +339,7 @@ fun HistoryScreen(
                                     if (inSelectMode) {
                                         Checkbox(
                                             checked = event.event.id in selection,
-                                            onCheckedChange = onCheckedChange
+                                            onCheckedChange = onCheckedChange,
                                         )
                                     } else {
                                         IconButton(
@@ -345,48 +349,57 @@ fun HistoryScreen(
                                                         originalSong = event.song,
                                                         event = event.event,
                                                         navController = navController,
-                                                        onDismiss = menuState::dismiss
+                                                        onDismiss = menuState::dismiss,
                                                     )
                                                 }
-                                            }
+                                            },
                                         ) {
                                             Icon(
                                                 painter = painterResource(R.drawable.more_vert),
-                                                contentDescription = null
+                                                contentDescription = null,
                                             )
                                         }
                                     }
                                 },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            if (inSelectMode) {
-                                                onCheckedChange(event.event.id !in selection)
-                                            } else if (event.song.id == mediaMetadata?.id) {
-                                                playerConnection.togglePlayPause()
-                                            } else {
-                                                playerConnection.playQueue(
-                                                    ListQueue(
-                                                        title = dateAgoToString(item.dateAgo),
-                                                        items = flatLocalItems
-                                                            .filterIsInstance<FlatHistoryItem.LocalSong>()
-                                                            .filter { it.dateAgo == item.dateAgo }
-                                                            .map { it.event.song.toMediaItem() },
-                                                        startIndex = item.index
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .combinedClickable(
+                                            onClick = {
+                                                if (inSelectMode) {
+                                                    onCheckedChange(event.event.id !in selection)
+                                                } else if (event.song.id == mediaMetadata?.id) {
+                                                    playerConnection.togglePlayPause()
+                                                } else {
+                                                    playerConnection.playQueue(
+                                                        ListQueue(
+                                                            title = dateAgoToString(item.dateAgo),
+                                                            items =
+                                                                flatLocalItems
+                                                                    .filterIsInstance<
+                                                                        FlatHistoryItem.LocalSong,
+                                                                    >()
+                                                                    .filter {
+                                                                        it.dateAgo == item.dateAgo
+                                                                    }
+                                                                    .map {
+                                                                        it.event.song.toMediaItem()
+                                                                    },
+                                                            startIndex = item.index,
+                                                        ),
                                                     )
-                                                )
-                                            }
-                                        },
-                                        onLongClick = {
-                                            if (!inSelectMode) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                inSelectMode = true
-                                                onCheckedChange(true)
-                                            }
-                                        }
-                                    )
-                                    .animateItem()
+                                                }
+                                            },
+                                            onLongClick = {
+                                                if (!inSelectMode) {
+                                                    haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress,
+                                                    )
+                                                    inSelectMode = true
+                                                    onCheckedChange(true)
+                                                }
+                                            },
+                                        )
+                                        .animateItem(),
                             )
                         }
                         else -> Unit
@@ -400,11 +413,12 @@ fun HistoryScreen(
         }
 
         HideOnScrollFAB(
-            visible = if (historySource == HistorySource.REMOTE) {
-                flatRemoteItems.any { it is FlatHistoryItem.RemoteSong }
-            } else {
-                allEvents.isNotEmpty()
-            },
+            visible =
+                if (historySource == HistorySource.REMOTE) {
+                    flatRemoteItems.any { it is FlatHistoryItem.RemoteSong }
+                } else {
+                    allEvents.isNotEmpty()
+                },
             lazyListState = lazyListState,
             icon = R.drawable.shuffle,
             onClick = {
@@ -414,19 +428,19 @@ fun HistoryScreen(
                         playerConnection.playQueue(
                             ListQueue(
                                 title = context.getString(R.string.history),
-                                items = songs.map { it.song.toMediaItem() }.shuffled()
-                            )
+                                items = songs.map { it.song.toMediaItem() }.shuffled(),
+                            ),
                         )
                     }
                 } else {
                     playerConnection.playQueue(
                         ListQueue(
                             title = context.getString(R.string.history),
-                            items = allEvents.map { it.song.toMediaItem() }.shuffled()
-                        )
+                            items = allEvents.map { it.song.toMediaItem() }.shuffled(),
+                        ),
                     )
                 }
-            }
+            },
         )
     }
     TopAppBar(
@@ -439,35 +453,40 @@ fun HistoryScreen(
                     onValueChange = { query = it },
                     placeholder = {
                         Text(
-                            text = stringResource(
-                                if (historySource == HistorySource.REMOTE && isLoggedIn) {
-                                    R.string.search_history_online
-                                } else {
-                                    R.string.search_history_offline
-                                }
-                            ),
-                            style = MaterialTheme.typography.bodyLarge
+                            text =
+                                stringResource(
+                                    if (historySource == HistorySource.REMOTE && isLoggedIn) {
+                                        R.string.search_history_online
+                                    } else {
+                                        R.string.search_history_offline
+                                    },
+                                ),
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-                        onSearch = { keyboardController?.hide() }
-                    ),
+                    keyboardActions =
+                        androidx.compose.foundation.text.KeyboardActions(
+                            onSearch = { keyboardController?.hide() },
+                        ),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = 12.dp)
-                        .height(52.dp)
-                        .focusRequester(focusRequester),
+                    colors =
+                        TextFieldDefaults.colors(
+                            focusedContainerColor =
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            unfocusedContainerColor =
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                        ),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(end = 12.dp)
+                            .height(52.dp)
+                            .focusRequester(focusRequester),
                     leadingIcon = {
                         IconButton(
                             onClick = {
@@ -482,11 +501,11 @@ fun HistoryScreen(
                                 if (!isSearching) {
                                     navController.backToMain()
                                 }
-                            }
+                            },
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.arrow_back),
-                                contentDescription = null
+                                contentDescription = null,
                             )
                         }
                     },
@@ -499,74 +518,119 @@ fun HistoryScreen(
                                 IconButton(onClick = { query = TextFieldValue("") }) {
                                     Icon(
                                         painter = painterResource(R.drawable.close),
-                                        contentDescription = null
+                                        contentDescription = null,
                                     )
                                 }
                             }
                             ExpressiveConnectedButtonGroup(
                                 modifier = Modifier.width(88.dp),
                                 accentLast = false,
-                                items = listOf(
-                                    ExpressiveConnectedButtonItem(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            viewModel.historySource.value = HistorySource.LOCAL
+                                items =
+                                    listOf(
+                                        ExpressiveConnectedButtonItem(
+                                            onClick = {
+                                                haptic.performHapticFeedback(
+                                                    HapticFeedbackType.TextHandleMove,
+                                                )
+                                                viewModel.historySource.value = HistorySource.LOCAL
+                                            },
+                                            containerColor =
+                                                if (
+                                                    historySource != HistorySource.REMOTE ||
+                                                        !isLoggedIn
+                                                ) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    Color.Transparent
+                                                },
+                                            contentColor =
+                                                if (
+                                                    historySource != HistorySource.REMOTE ||
+                                                        !isLoggedIn
+                                                ) {
+                                                    MaterialTheme.colorScheme.onPrimary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                            border =
+                                                if (
+                                                    historySource != HistorySource.REMOTE ||
+                                                        !isLoggedIn
+                                                ) {
+                                                    null
+                                                } else {
+                                                    BorderStroke(
+                                                        1.dp,
+                                                        MaterialTheme.colorScheme.outline,
+                                                    )
+                                                },
+                                        ) {
+                                            Icon(
+                                                painter =
+                                                    painterResource(
+                                                        R.drawable.cloud_off_listentogether,
+                                                    ),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp),
+                                            )
                                         },
-                                        containerColor = if (historySource != HistorySource.REMOTE || !isLoggedIn) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            Color.Transparent
+                                        ExpressiveConnectedButtonItem(
+                                            onClick = {
+                                                haptic.performHapticFeedback(
+                                                    HapticFeedbackType.TextHandleMove,
+                                                )
+                                                viewModel.historySource.value = HistorySource.REMOTE
+                                                viewModel.fetchRemoteHistory()
+                                            },
+                                            enabled = isLoggedIn,
+                                            containerColor =
+                                                if (
+                                                    historySource == HistorySource.REMOTE &&
+                                                        isLoggedIn
+                                                ) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    Color.Transparent
+                                                },
+                                            contentColor =
+                                                when {
+                                                    historySource == HistorySource.REMOTE &&
+                                                        isLoggedIn ->
+                                                        MaterialTheme.colorScheme.onPrimary
+                                                    isLoggedIn ->
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    else ->
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                            .copy(alpha = 0.38f)
+                                                },
+                                            border =
+                                                when {
+                                                    historySource == HistorySource.REMOTE &&
+                                                        isLoggedIn -> null
+                                                    isLoggedIn ->
+                                                        BorderStroke(
+                                                            1.dp,
+                                                            MaterialTheme.colorScheme.outline,
+                                                        )
+                                                    else ->
+                                                        BorderStroke(
+                                                            1.dp,
+                                                            MaterialTheme.colorScheme.outline.copy(
+                                                                alpha = 0.38f,
+                                                            ),
+                                                        )
+                                                },
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.globe_search),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp),
+                                            )
                                         },
-                                        contentColor = if (historySource != HistorySource.REMOTE || !isLoggedIn) {
-                                            MaterialTheme.colorScheme.onPrimary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                        border = if (historySource != HistorySource.REMOTE || !isLoggedIn) {
-                                            null
-                                        } else {
-                                            BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                        },
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.cloud_off_listentogether),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    },
-                                    ExpressiveConnectedButtonItem(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            viewModel.historySource.value = HistorySource.REMOTE
-                                            viewModel.fetchRemoteHistory()
-                                        },
-                                        enabled = isLoggedIn,
-                                        containerColor = if (historySource == HistorySource.REMOTE && isLoggedIn) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            Color.Transparent
-                                        },
-                                        contentColor = when {
-                                            historySource == HistorySource.REMOTE && isLoggedIn -> MaterialTheme.colorScheme.onPrimary
-                                            isLoggedIn -> MaterialTheme.colorScheme.onSurfaceVariant
-                                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                                        },
-                                        border = when {
-                                            historySource == HistorySource.REMOTE && isLoggedIn -> null
-                                            isLoggedIn -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                            else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.38f))
-                                        },
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.globe_search),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    },
-                                ),
+                                    ),
                             )
                         }
-                    }
+                    },
                 )
             }
         },
@@ -591,29 +655,34 @@ fun HistoryScreen(
                             selection.clear()
                             selection.addAll(allEvents.map { it.event.id })
                         }
-                    }
+                    },
                 )
                 IconButton(
                     enabled = selection.isNotEmpty(),
                     onClick = {
                         menuState.show {
                             SelectionMediaMetadataMenu(
-                                songSelection = selection.mapNotNull { eventId ->
-                                    allEvents.find { it.event.id == eventId }?.song?.toMediaItem()?.metadata
-                                },
+                                songSelection =
+                                    selection.mapNotNull { eventId ->
+                                        allEvents
+                                            .find { it.event.id == eventId }
+                                            ?.song
+                                            ?.toMediaItem()
+                                            ?.metadata
+                                    },
                                 onDismiss = menuState::dismiss,
                                 clearAction = onExitSelectionMode,
-                                currentItems = emptyList()
+                                currentItems = emptyList(),
                             )
                         }
-                    }
+                    },
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.more_vert),
-                        contentDescription = null
+                        contentDescription = null,
                     )
                 }
             }
-        }
+        },
     )
 }

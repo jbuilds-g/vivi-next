@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.strategy
 
 import com.music.innertube.models.YouTubeClient
@@ -24,44 +21,49 @@ class ContentAwareFallbackStrategy {
         }
 
     private companion object {
-        val uploadedClients = listOf(
-            YouTubeClient.TVHTML5,
-            YouTubeClient.WEB_REMIX,
-            YouTubeClient.WEB_CREATOR,
-            YouTubeClient.IOS,
-        )
+        val uploadedClients =
+            listOf(
+                YouTubeClient.TVHTML5,
+                YouTubeClient.WEB_REMIX,
+                YouTubeClient.WEB_CREATOR,
+                YouTubeClient.IOS,
+            )
 
-        val defaultClients = listOf(
-            YouTubeClient.IOS,
-            YouTubeClient.VISIONOS,
-            YouTubeClient.ANDROID_VR_1_65_10,
-            YouTubeClient.ANDROID_VR_1_43_32,
-            YouTubeClient.WEB_REMIX,
-            YouTubeClient.TVHTML5,
-            YouTubeClient.TVHTML5_SIMPLY,
-        )
+        val defaultClients =
+            listOf(
+                YouTubeClient.IOS,
+                YouTubeClient.VISIONOS,
+                YouTubeClient.ANDROID_VR_1_65_10,
+                YouTubeClient.ANDROID_VR_1_43_32,
+                YouTubeClient.WEB_REMIX,
+                YouTubeClient.TVHTML5,
+                YouTubeClient.TVHTML5_SIMPLY,
+            )
 
-        val explicitClients = listOf(
-            YouTubeClient.IOS,
-            YouTubeClient.VISIONOS,
-            YouTubeClient.TVHTML5,
-            YouTubeClient.WEB_REMIX,
-        )
+        val explicitClients =
+            listOf(
+                YouTubeClient.IOS,
+                YouTubeClient.VISIONOS,
+                YouTubeClient.TVHTML5,
+                YouTubeClient.WEB_REMIX,
+            )
 
-        val kidsClients = listOf(
-            YouTubeClient.IOS,
-            YouTubeClient.TVHTML5,
-            YouTubeClient.WEB_REMIX,
-            YouTubeClient.TVHTML5_SIMPLY,
-            YouTubeClient.WEB_CREATOR,
-        )
+        val kidsClients =
+            listOf(
+                YouTubeClient.IOS,
+                YouTubeClient.TVHTML5,
+                YouTubeClient.WEB_REMIX,
+                YouTubeClient.TVHTML5_SIMPLY,
+                YouTubeClient.WEB_CREATOR,
+            )
 
-        val liveClients = listOf(
-            YouTubeClient.IOS,
-            YouTubeClient.TVHTML5,
-            YouTubeClient.WEB_REMIX,
-            YouTubeClient.WEB_CREATOR,
-            YouTubeClient.TVHTML5_SIMPLY,
-        )
+        val liveClients =
+            listOf(
+                YouTubeClient.IOS,
+                YouTubeClient.TVHTML5,
+                YouTubeClient.WEB_REMIX,
+                YouTubeClient.WEB_CREATOR,
+                YouTubeClient.TVHTML5_SIMPLY,
+            )
     }
 }

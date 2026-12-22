@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import android.annotation.SuppressLint
@@ -10,9 +6,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,29 +30,25 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.music.vivi.R
 import com.music.vivi.ui.screens.OptionStats
 import com.music.vivi.ui.theme.rememberReducedMotion
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 
 @Composable
 fun <E> ChipsRow(
@@ -70,10 +61,10 @@ fun <E> ChipsRow(
     val reducedMotion = rememberReducedMotion()
     Row(
         modifier =
-        modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
+            modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
     ) {
         Spacer(Modifier.width(16.dp))
 
@@ -81,42 +72,51 @@ fun <E> ChipsRow(
             val isSelected = currentValue == value
 
             // Animate the corner radius based on selection
-            val cornerRadius by animateDpAsState(
-                targetValue = if (isSelected) 20.dp else 8.dp,
-                animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Dp>(),
-                label = "corner_radius"
-            )
+            val cornerRadius by
+                animateDpAsState(
+                    targetValue = if (isSelected) 20.dp else 8.dp,
+                    animationSpec =
+                        if (reducedMotion) snap()
+                        else MaterialTheme.motionScheme.fastSpatialSpec<Dp>(),
+                    label = "corner_radius",
+                )
 
             FilterChip(
                 label = {
                     Text(
                         text = label,
-                        style = if (isSelected) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
+                        style =
+                            if (isSelected) MaterialTheme.typography.labelLargeEmphasized
+                            else MaterialTheme.typography.labelLarge,
                     )
                 },
                 selected = isSelected,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = containerColor,
-                ),
+                colors =
+                    FilterChipDefaults.filterChipColors(
+                        containerColor = containerColor,
+                    ),
                 onClick = { onValueUpdate(value) },
-                leadingIcon = if (isSelected) {
-                    {
-                        Icon(
-                            painter = painterResource(R.drawable.done),
-                            contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize),
-                        )
-                    }
-                } else {
-                    null
-                },
+                leadingIcon =
+                    if (isSelected) {
+                        {
+                            Icon(
+                                painter = painterResource(R.drawable.done),
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 shape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp)),
                 border = null,
-                modifier = Modifier
-                    .height(36.dp)
-                    .animateContentSize(
-                        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-                    )
+                modifier =
+                    Modifier.height(36.dp)
+                        .animateContentSize(
+                            animationSpec =
+                                if (reducedMotion) snap()
+                                else MaterialTheme.motionScheme.fastSpatialSpec<IntSize>(),
+                        ),
             )
 
             Spacer(Modifier.width(if (index == chips.lastIndex) 16.dp else 8.dp))
@@ -140,37 +140,42 @@ fun <Int> ChoiceChipsRow(
     var menuExpanded by remember { mutableStateOf(false) }
 
     var expandIconDegree by remember { mutableFloatStateOf(0f) }
-    val rotationAnimation by animateFloatAsState(
-        targetValue = expandIconDegree,
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
-        label = "rotation",
-    )
+    val rotationAnimation by
+        animateFloatAsState(
+            targetValue = expandIconDegree,
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
+            label = "rotation",
+        )
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .windowInsetsPadding(
+                        WindowInsets.systemBars.only(WindowInsetsSides.Horizontal),
+                    ),
         ) {
             Spacer(Modifier.width(12.dp))
             Box(contentAlignment = Alignment.Center) {
                 FilterChip(
                     selected = false,
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp),
                     onClick = {
                         menuExpanded = !menuExpanded
                         expandIconDegree -= 180
                     },
                     label = {
                         Text(
-                            text = when (selectedOption) {
-                                OptionStats.WEEKS -> stringResource(id = R.string.weeks)
-                                OptionStats.MONTHS -> stringResource(id = R.string.months)
-                                OptionStats.YEARS -> stringResource(id = R.string.years)
-                                OptionStats.CONTINUOUS -> stringResource(id = R.string.continuous)
-                            }
+                            text =
+                                when (selectedOption) {
+                                    OptionStats.WEEKS -> stringResource(id = R.string.weeks)
+                                    OptionStats.MONTHS -> stringResource(id = R.string.months)
+                                    OptionStats.YEARS -> stringResource(id = R.string.years)
+                                    OptionStats.CONTINUOUS ->
+                                        stringResource(id = R.string.continuous)
+                                },
                         )
                     },
                     leadingIcon = {
@@ -184,18 +189,18 @@ fun <Int> ChoiceChipsRow(
                         Icon(
                             painter = painterResource(R.drawable.expand_more),
                             contentDescription = null,
-                            modifier = Modifier
-                                .graphicsLayer(rotationZ = rotationAnimation)
+                            modifier = Modifier.graphicsLayer(rotationZ = rotationAnimation),
                         )
                     },
                     shape = RoundedCornerShape(16.dp),
                     border = null,
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = containerColor,
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        labelColor = MaterialTheme.colorScheme.onSurface,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            containerColor = containerColor,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
                 )
 
                 DropdownMenu(
@@ -219,10 +224,9 @@ fun <Int> ChoiceChipsRow(
             }
 
             Box(
-                Modifier
-                    .height(FilterChipDefaults.Height)
+                Modifier.height(FilterChipDefaults.Height)
                     .padding(horizontal = 4.dp)
-                    .align(Alignment.CenterVertically)
+                    .align(Alignment.CenterVertically),
             ) {
                 VerticalDivider()
             }
@@ -230,37 +234,51 @@ fun <Int> ChoiceChipsRow(
             chips.forEach { (value, label) ->
                 val isSelected = currentValue == value
 
-                val cornerRadius by animateDpAsState(
-                    targetValue = if (isSelected) 20.dp else 8.dp,
-                    animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Dp>(),
-                    label = "corner_radius"
-                )
+                val cornerRadius by
+                    animateDpAsState(
+                        targetValue = if (isSelected) 20.dp else 8.dp,
+                        animationSpec =
+                            if (reducedMotion) snap()
+                            else MaterialTheme.motionScheme.fastSpatialSpec<Dp>(),
+                        label = "corner_radius",
+                    )
 
                 FilterChip(
-                    label = { Text(label, style = if (isSelected) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge) },
-                    selected = isSelected,
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = containerColor,
-                    ),
-                    onClick = { onValueUpdate(value) },
-                    leadingIcon = if (isSelected) {
-                        {
-                            Icon(
-                                painter = painterResource(R.drawable.done),
-                                contentDescription = null,
-                                modifier = Modifier.size(FilterChipDefaults.IconSize),
-                            )
-                        }
-                    } else {
-                        null
+                    label = {
+                        Text(
+                            label,
+                            style =
+                                if (isSelected) MaterialTheme.typography.labelLargeEmphasized
+                                else MaterialTheme.typography.labelLarge,
+                        )
                     },
+                    selected = isSelected,
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            containerColor = containerColor,
+                        ),
+                    onClick = { onValueUpdate(value) },
+                    leadingIcon =
+                        if (isSelected) {
+                            {
+                                Icon(
+                                    painter = painterResource(R.drawable.done),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                )
+                            }
+                        } else {
+                            null
+                        },
                     shape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp)),
                     border = null,
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .animateContentSize(
-                            animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-                        )
+                    modifier =
+                        Modifier.padding(horizontal = 4.dp)
+                            .animateContentSize(
+                                animationSpec =
+                                    if (reducedMotion) snap()
+                                    else MaterialTheme.motionScheme.fastSpatialSpec<IntSize>(),
+                            ),
                 )
             }
         }

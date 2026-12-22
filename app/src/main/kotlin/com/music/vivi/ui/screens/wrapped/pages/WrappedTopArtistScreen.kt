@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped.pages
 
 import androidx.compose.animation.AnimatedVisibility
@@ -64,24 +60,25 @@ fun WrappedTopArtistScreen(topArtist: Artist?, isVisible: Boolean) {
     val cookie9 = MaterialShapes.Cookie9Sided.toShape()
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(600, delayMillis = 120)) + slideInVertically(tween(600, delayMillis = 120)) { -20 }
+            enter =
+                fadeIn(tween(600, delayMillis = 120)) +
+                    slideInVertically(tween(600, delayMillis = 120)) { -20 },
         ) {
             Text(
                 text = stringResource(id = R.string.wrapped_top_artist_title),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFlexFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center
-                )
+                style =
+                    MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = GoogleSansFlexFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center,
+                    ),
             )
         }
 
@@ -89,33 +86,35 @@ fun WrappedTopArtistScreen(topArtist: Artist?, isVisible: Boolean) {
 
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(700, delayMillis = 240)) + scaleIn(initialScale = 0.9f, animationSpec = tween(700, delayMillis = 240))
+            enter =
+                fadeIn(tween(700, delayMillis = 240)) +
+                    scaleIn(initialScale = 0.9f, animationSpec = tween(700, delayMillis = 240)),
         ) {
             Box(contentAlignment = Alignment.TopEnd) {
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(topArtist?.artist?.thumbnailUrl)
-                        .build(),
-                    contentDescription = stringResource(id = R.string.wrapped_top_artist_image_content_description),
-                    modifier = Modifier
-                        .size(236.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop
+                    model =
+                        ImageRequest.Builder(LocalContext.current)
+                            .data(topArtist?.artist?.thumbnailUrl)
+                            .build(),
+                    contentDescription =
+                        stringResource(id = R.string.wrapped_top_artist_image_content_description),
+                    modifier = Modifier.size(236.dp).clip(CircleShape),
+                    contentScale = ContentScale.Crop,
                 )
                 Box(
-                    modifier = Modifier
-                        .offset(x = (-4).dp, y = 4.dp)
-                        .size(54.dp)
-                        .clip(cookie9)
-                        .background(Color(0xFFFB923C)),
-                    contentAlignment = Alignment.Center
+                    modifier =
+                        Modifier.offset(x = (-4).dp, y = 4.dp)
+                            .size(54.dp)
+                            .clip(cookie9)
+                            .background(Color(0xFFFB923C)),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = "#1",
                         fontFamily = GoogleSansFlexFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,
-                        color = Color(0xFF090D16)
+                        color = Color(0xFF090D16),
                     )
                 }
             }
@@ -125,38 +124,44 @@ fun WrappedTopArtistScreen(topArtist: Artist?, isVisible: Boolean) {
 
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(600, delayMillis = 380)) + slideInVertically(tween(600, delayMillis = 380)) { 24 }
+            enter =
+                fadeIn(tween(600, delayMillis = 380)) +
+                    slideInVertically(tween(600, delayMillis = 380)) { 24 },
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFFF97316)
+                color = Color(0xFFF97316),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = topArtist?.artist?.name ?: stringResource(id = R.string.wrapped_no_data),
+                        text =
+                            topArtist?.artist?.name
+                                ?: stringResource(id = R.string.wrapped_no_data),
                         fontFamily = GoogleSansFlexFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 28.sp,
                         color = Color(0xFF090D16),
                         textAlign = TextAlign.Center,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = stringResource(
-                            id = R.string.wrapped_top_artist_listening_time,
-                            topArtist?.timeListened?.div(60000) ?: 0
-                        ),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            color = Color(0xFF090D16).copy(alpha = 0.8f),
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
-                        )
+                        text =
+                            stringResource(
+                                id = R.string.wrapped_top_artist_listening_time,
+                                topArtist?.timeListened?.div(60000) ?: 0,
+                            ),
+                        style =
+                            MaterialTheme.typography.bodyLarge.copy(
+                                color = Color(0xFF090D16).copy(alpha = 0.8f),
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                            ),
                     )
                 }
             }

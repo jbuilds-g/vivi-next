@@ -1,12 +1,8 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.player
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,14 +15,14 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -45,6 +41,7 @@ internal class PlaybackArtworkTransition(
     var ready by mutableStateOf(false)
 
     fun artworkBounds(): Pair<Rect, Rect>? = bounds(mini, full, overlay)
+
     fun titleBounds(): Pair<Rect, Rect>? = bounds(miniTitle, fullTitle, titleOverlay)
 
     private fun bounds(
@@ -53,9 +50,14 @@ internal class PlaybackArtworkTransition(
         container: LayoutCoordinates?,
     ): Pair<Rect, Rect>? {
         if (compact == null || expanded == null || container == null) return null
-        if (!ready || sheet.progress !in 0.015f..0.985f ||
-            !compact.isAttached || !expanded.isAttached || !container.isAttached
-        ) return null
+        if (
+            !ready ||
+                sheet.progress !in 0.015f..0.985f ||
+                !compact.isAttached ||
+                !expanded.isAttached ||
+                !container.isAttached
+        )
+            return null
 
         val start = container.localBoundingBoxOf(compact, clipBounds = false)
         val end = container.localBoundingBoxOf(expanded, clipBounds = false)
@@ -71,26 +73,27 @@ internal class PlaybackArtworkTransition(
             contentScale = ContentScale.Crop,
             onSuccess = { ready = true },
             onError = { ready = false },
-            modifier = Modifier
-                .size(80.dp)
-                .onGloballyPositioned { overlay = it }
-                .graphicsLayer {
-                    val endpoints = artworkBounds()
-                    alpha = if (endpoints == null) 0f else 1f
-                    if (endpoints != null && size.width > 0f && size.height > 0f) {
-                        val (start, end) = endpoints
-                        val fraction = sheet.progress
-                        fun between(a: Float, b: Float) = a + (b - a) * fraction
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        translationX = between(start.left, end.left)
-                        translationY = between(start.top, end.top)
-                        scaleX = between(start.width, end.width) / size.width
-                        scaleY = between(start.height, end.height) / size.height
-                        val radius = between(start.width / 2f, endCorner.toPx())
-                        shape = RoundedCornerShape((radius / scaleX.coerceAtLeast(0.01f)).toDp())
-                        clip = true
-                    }
-                }
+            modifier =
+                Modifier.size(80.dp)
+                    .onGloballyPositioned { overlay = it }
+                    .graphicsLayer {
+                        val endpoints = artworkBounds()
+                        alpha = if (endpoints == null) 0f else 1f
+                        if (endpoints != null && size.width > 0f && size.height > 0f) {
+                            val (start, end) = endpoints
+                            val fraction = sheet.progress
+                            fun between(a: Float, b: Float) = a + (b - a) * fraction
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            translationX = between(start.left, end.left)
+                            translationY = between(start.top, end.top)
+                            scaleX = between(start.width, end.width) / size.width
+                            scaleY = between(start.height, end.height) / size.height
+                            val radius = between(start.width / 2f, endCorner.toPx())
+                            shape =
+                                RoundedCornerShape((radius / scaleX.coerceAtLeast(0.01f)).toDp())
+                            clip = true
+                        }
+                    },
         )
     }
 
@@ -102,54 +105,62 @@ internal class PlaybackArtworkTransition(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.headlineSmallEmphasized,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clearAndSetSemantics {}
-                .onGloballyPositioned { titleOverlay = it }
-                .graphicsLayer {
-                    val endpoints = titleBounds()
-                    alpha = if (endpoints == null) 0f else 1f
-                    if (endpoints != null && size.height > 0f) {
-                        val (start, end) = endpoints
-                        val fraction = sheet.progress
-                        fun between(a: Float, b: Float) = a + (b - a) * fraction
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        translationX = between(start.left, end.left)
-                        translationY = between(start.top, end.top)
-                        scaleY = between(start.height, end.height) / size.height
-                        scaleX = scaleY
-                    }
-                }
-                .drawWithContent {
-                    val endpoints = titleBounds() ?: return@drawWithContent
-                    val (start, end) = endpoints
-                    val fraction = sheet.progress
-                    val height = start.height + (end.height - start.height) * fraction
-                    val width = start.width + (end.width - start.width) * fraction
-                    if (height > 0f) {
-                        clipRect(right = width * size.height / height) {
-                            this@drawWithContent.drawContent()
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clearAndSetSemantics {}
+                    .onGloballyPositioned { titleOverlay = it }
+                    .graphicsLayer {
+                        val endpoints = titleBounds()
+                        alpha = if (endpoints == null) 0f else 1f
+                        if (endpoints != null && size.height > 0f) {
+                            val (start, end) = endpoints
+                            val fraction = sheet.progress
+                            fun between(a: Float, b: Float) = a + (b - a) * fraction
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            translationX = between(start.left, end.left)
+                            translationY = between(start.top, end.top)
+                            scaleY = between(start.height, end.height) / size.height
+                            scaleX = scaleY
                         }
                     }
-                }
+                    .drawWithContent {
+                        val endpoints = titleBounds() ?: return@drawWithContent
+                        val (start, end) = endpoints
+                        val fraction = sheet.progress
+                        val height = start.height + (end.height - start.height) * fraction
+                        val width = start.width + (end.width - start.width) * fraction
+                        if (height > 0f) {
+                            clipRect(right = width * size.height / height) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
+                    },
         )
     }
 }
 
-internal fun Modifier.playbackArtworkAnchor(transition: PlaybackArtworkTransition?, expanded: Boolean): Modifier {
+internal fun Modifier.playbackArtworkAnchor(
+    transition: PlaybackArtworkTransition?,
+    expanded: Boolean,
+): Modifier {
     if (transition == null) return this
     return onGloballyPositioned {
         if (expanded) transition.full = it else transition.mini = it
-    }.graphicsLayer {
-        alpha = if (transition.artworkBounds() == null) 1f else 0f
     }
+        .graphicsLayer {
+            alpha = if (transition.artworkBounds() == null) 1f else 0f
+        }
 }
 
-internal fun Modifier.playbackTitleAnchor(transition: PlaybackArtworkTransition?, expanded: Boolean): Modifier {
+internal fun Modifier.playbackTitleAnchor(
+    transition: PlaybackArtworkTransition?,
+    expanded: Boolean,
+): Modifier {
     if (transition == null) return this
     return onGloballyPositioned {
         if (expanded) transition.fullTitle = it else transition.miniTitle = it
-    }.graphicsLayer {
-        alpha = if (transition.titleBounds() == null) 1f else 0f
     }
+        .graphicsLayer {
+            alpha = if (transition.titleBounds() == null) 1f else 0f
+        }
 }

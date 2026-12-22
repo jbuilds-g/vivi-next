@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped.components
 
 import androidx.compose.animation.core.Animatable
@@ -18,8 +14,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 @Composable
 fun AnimatedDecorativeElement(modifier: Modifier = Modifier, isVisible: Boolean) {
@@ -30,10 +26,11 @@ fun AnimatedDecorativeElement(modifier: Modifier = Modifier, isVisible: Boolean)
             delay(Random.nextLong(500))
             rotation.animateTo(
                 targetValue = 360f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(Random.nextInt(1000, 3000)),
-                    repeatMode = RepeatMode.Restart
-                )
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(Random.nextInt(1000, 3000)),
+                        repeatMode = RepeatMode.Restart,
+                    ),
             )
         }
     }

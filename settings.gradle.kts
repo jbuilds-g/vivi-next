@@ -25,17 +25,29 @@ dependencyResolutionManagement {
 // }
 
 rootProject.name = "vivimusic"
+
 include(":app")
+
 // Previous canvas included below
 include(":innertube")
+
 include(":kizzy")
+
 include(":lastfm")
+
 include(":shazamkit")
+
 include(":artistvideo")
+
 include(":Motionartwork")
+
 include(":jiosaavn")
+
 include(":spotify")
-include(":lyricsProvider")
+
+include(
+    ":lyricsProvider",
+)
 
 // Use a local copy of NewPipe Extractor by uncommenting the lines below.
 // We assume, that vivimusic and NewPipe Extractor have the same parent directory.
@@ -47,8 +59,8 @@ include(":lyricsProvider")
 //      implementation(libs.newpipe.extractor)
 // To:
 //      implementation("com.github.teamnewpipe:NewPipeExtractor")
-//includeBuild("../NewPipeExtractor") {
+// includeBuild("../NewPipeExtractor") {
 //    dependencySubstitution {
 //        substitute(module("com.github.teamnewpipe:NewPipeExtractor")).using(project(":extractor"))
 //    }
-//}
+// }

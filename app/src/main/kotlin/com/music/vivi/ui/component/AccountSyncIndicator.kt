@@ -1,13 +1,8 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -37,7 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.music.vivi.utils.SyncStatus
 
 /**
- * Computes a continuous, fluid sinusoidal wave intensity (0f..1f) across a normalized progress cycle.
+ * Computes a continuous, fluid sinusoidal wave intensity (0f..1f) across a normalized progress
+ * cycle.
  */
 private fun computeWaveIntensity(progress: Float, peakCenter: Float): Float {
     var diff = kotlin.math.abs(progress - peakCenter)
@@ -66,7 +62,8 @@ private fun rememberSegmentBlink(status: SyncStatus): Float {
 }
 
 /**
- * 3-segment curved library sync indicator positioned directly on the right side of the round avatar image.
+ * 3-segment curved library sync indicator positioned directly on the right side of the round avatar
+ * image.
  *
  * Behaviors:
  * - Loads already at 100% if library was previously synced (lastSyncTime > 0L).
@@ -89,17 +86,24 @@ fun AccountSyncIndicator(
     errorColor: Color = MaterialTheme.colorScheme.error,
     avatarContent: @Composable () -> Unit,
 ) {
-    val isAnySyncing = artistsStatus is SyncStatus.Syncing ||
+    val isAnySyncing =
+        artistsStatus is SyncStatus.Syncing ||
             playlistsStatus is SyncStatus.Syncing ||
             albumsStatus is SyncStatus.Syncing
 
     val isLoadedBefore = lastSyncTime > 0L
 
-    val isSegment1Complete = artistsStatus is SyncStatus.Completed || (isLoadedBefore && artistsStatus is SyncStatus.Idle)
-    val isSegment2Complete = playlistsStatus is SyncStatus.Completed || (isLoadedBefore && playlistsStatus is SyncStatus.Idle)
-    val isSegment3Complete = albumsStatus is SyncStatus.Completed || (isLoadedBefore && albumsStatus is SyncStatus.Idle)
+    val isSegment1Complete =
+        artistsStatus is SyncStatus.Completed ||
+            (isLoadedBefore && artistsStatus is SyncStatus.Idle)
+    val isSegment2Complete =
+        playlistsStatus is SyncStatus.Completed ||
+            (isLoadedBefore && playlistsStatus is SyncStatus.Idle)
+    val isSegment3Complete =
+        albumsStatus is SyncStatus.Completed || (isLoadedBefore && albumsStatus is SyncStatus.Idle)
 
-    val isAll100Percent = isSegment1Complete && isSegment2Complete && isSegment3Complete && !isAnySyncing
+    val isAll100Percent =
+        isSegment1Complete && isSegment2Complete && isSegment3Complete && !isAnySyncing
 
     // Unison 3-blink animation when everything is 100% and user triggers sync
     val unisonBlinkAnim = remember { Animatable(1f) }
@@ -122,76 +126,85 @@ fun AccountSyncIndicator(
     val blink2 = rememberSegmentBlink(playlistsStatus)
     val blink3 = rememberSegmentBlink(albumsStatus)
 
-    // Master fluid clock for syncing wave (active whenever background or foreground sync is happening)
+    // Master fluid clock for syncing wave (active whenever background or foreground sync is
+    // happening)
     val infiniteTransition = rememberInfiniteTransition(label = "syncFluidTransition")
-    val fluidProgress by if (isAnySyncing) {
-        infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1300, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "fluidFlowProgress"
-        )
-    } else {
-        remember { mutableStateOf(0f) }
-    }
+    val fluidProgress by
+        if (isAnySyncing) {
+            infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(1300, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+                label = "fluidFlowProgress",
+            )
+        } else {
+            remember { mutableStateOf(0f) }
+        }
 
     val wave1 = if (isAnySyncing) computeWaveIntensity(fluidProgress, 0.18f) else 0f
     val wave2 = if (isAnySyncing) computeWaveIntensity(fluidProgress, 0.50f) else 0f
     val wave3 = if (isAnySyncing) computeWaveIntensity(fluidProgress, 0.82f) else 0f
 
     // Calculate colors and opacities
-    val targetColor1 = when {
-        artistsStatus is SyncStatus.Error -> errorColor
-        isSegment1Complete || artistsStatus is SyncStatus.Syncing -> activeColor
-        else -> trackColor
-    }
+    val targetColor1 =
+        when {
+            artistsStatus is SyncStatus.Error -> errorColor
+            isSegment1Complete || artistsStatus is SyncStatus.Syncing -> activeColor
+            else -> trackColor
+        }
     val animatedColor1 by animateColorAsState(targetColor1, tween(500), label = "c1")
-    val alpha1 = when {
-        artistsStatus is SyncStatus.Error -> 0.90f
-        artistsStatus is SyncStatus.Syncing -> (0.35f + 0.65f * wave1) * blink1
-        isSegment1Complete -> 0.95f
-        else -> 0.25f
-    } * unisonBlinkAnim.value
+    val alpha1 =
+        when {
+            artistsStatus is SyncStatus.Error -> 0.90f
+            artistsStatus is SyncStatus.Syncing -> (0.35f + 0.65f * wave1) * blink1
+            isSegment1Complete -> 0.95f
+            else -> 0.25f
+        } * unisonBlinkAnim.value
 
-    val targetColor2 = when {
-        playlistsStatus is SyncStatus.Error -> errorColor
-        isSegment2Complete || playlistsStatus is SyncStatus.Syncing -> activeColor
-        else -> trackColor
-    }
+    val targetColor2 =
+        when {
+            playlistsStatus is SyncStatus.Error -> errorColor
+            isSegment2Complete || playlistsStatus is SyncStatus.Syncing -> activeColor
+            else -> trackColor
+        }
     val animatedColor2 by animateColorAsState(targetColor2, tween(500), label = "c2")
-    val alpha2 = when {
-        playlistsStatus is SyncStatus.Error -> 0.90f
-        playlistsStatus is SyncStatus.Syncing -> (0.35f + 0.65f * wave2) * blink2
-        isSegment2Complete -> 0.95f
-        else -> 0.25f
-    } * unisonBlinkAnim.value
+    val alpha2 =
+        when {
+            playlistsStatus is SyncStatus.Error -> 0.90f
+            playlistsStatus is SyncStatus.Syncing -> (0.35f + 0.65f * wave2) * blink2
+            isSegment2Complete -> 0.95f
+            else -> 0.25f
+        } * unisonBlinkAnim.value
 
-    val targetColor3 = when {
-        albumsStatus is SyncStatus.Error -> errorColor
-        isSegment3Complete || albumsStatus is SyncStatus.Syncing -> activeColor
-        else -> trackColor
-    }
+    val targetColor3 =
+        when {
+            albumsStatus is SyncStatus.Error -> errorColor
+            isSegment3Complete || albumsStatus is SyncStatus.Syncing -> activeColor
+            else -> trackColor
+        }
     val animatedColor3 by animateColorAsState(targetColor3, tween(500), label = "c3")
-    val alpha3 = when {
-        albumsStatus is SyncStatus.Error -> 0.90f
-        albumsStatus is SyncStatus.Syncing -> (0.35f + 0.65f * wave3) * blink3
-        isSegment3Complete -> 0.95f
-        else -> 0.25f
-    } * unisonBlinkAnim.value
+    val alpha3 =
+        when {
+            albumsStatus is SyncStatus.Error -> 0.90f
+            albumsStatus is SyncStatus.Syncing -> (0.35f + 0.65f * wave3) * blink3
+            isSegment3Complete -> 0.95f
+            else -> 0.25f
+        } * unisonBlinkAnim.value
 
     val containerWidth = avatarSize + 18.dp
     val containerHeight = avatarSize + 18.dp
 
     Box(
         modifier = modifier.size(width = containerWidth, height = containerHeight),
-        contentAlignment = Alignment.CenterStart
+        contentAlignment = Alignment.CenterStart,
     ) {
         // Round Avatar positioned at CenterStart
         Box(
-            modifier = Modifier.size(avatarSize)
+            modifier = Modifier.size(avatarSize),
         ) {
             avatarContent()
         }
@@ -211,9 +224,10 @@ fun AccountSyncIndicator(
             val sweep = 28f
             val gap = 5.5f
 
-            val startAngleMiddle = -(sweep / 2f)                  // -14f .. +14f (Middle / Playlists)
-            val startAngleTop = startAngleMiddle - gap - sweep    // -47.5f .. -19.5f (Top / Artists)
-            val startAngleBottom = startAngleMiddle + sweep + gap // +19.5f .. +47.5f (Bottom / Albums)
+            val startAngleMiddle = -(sweep / 2f) // -14f .. +14f (Middle / Playlists)
+            val startAngleTop = startAngleMiddle - gap - sweep // -47.5f .. -19.5f (Top / Artists)
+            val startAngleBottom =
+                startAngleMiddle + sweep + gap // +19.5f .. +47.5f (Bottom / Albums)
 
             // 1. Top segment: Artists (Rounded top start, flat bottom end)
             drawSegmentPath(
@@ -224,7 +238,7 @@ fun AccountSyncIndicator(
                 sweepAngle = sweep,
                 hasRoundStart = true,
                 hasRoundEnd = false,
-                color = animatedColor1.copy(alpha = alpha1)
+                color = animatedColor1.copy(alpha = alpha1),
             )
 
             // 2. Middle segment: Playlists (Flat top end, flat bottom end)
@@ -236,7 +250,7 @@ fun AccountSyncIndicator(
                 sweepAngle = sweep,
                 hasRoundStart = false,
                 hasRoundEnd = false,
-                color = animatedColor2.copy(alpha = alpha2)
+                color = animatedColor2.copy(alpha = alpha2),
             )
 
             // 3. Bottom segment: Liked Albums (Flat top start, rounded bottom end)
@@ -248,7 +262,7 @@ fun AccountSyncIndicator(
                 sweepAngle = sweep,
                 hasRoundStart = false,
                 hasRoundEnd = true,
-                color = animatedColor3.copy(alpha = alpha3)
+                color = animatedColor3.copy(alpha = alpha3),
             )
         }
     }
@@ -264,21 +278,22 @@ private fun DrawScope.drawSegmentPath(
     hasRoundEnd: Boolean,
     color: Color,
 ) {
-    val path = buildSegmentPath(
-        center = center,
-        gaugeRadius = gaugeRadius,
-        halfStroke = halfStroke,
-        startAngle = startAngle,
-        sweepAngle = sweepAngle,
-        hasRoundStart = hasRoundStart,
-        hasRoundEnd = hasRoundEnd
-    )
+    val path =
+        buildSegmentPath(
+            center = center,
+            gaugeRadius = gaugeRadius,
+            halfStroke = halfStroke,
+            startAngle = startAngle,
+            sweepAngle = sweepAngle,
+            hasRoundStart = hasRoundStart,
+            hasRoundEnd = hasRoundEnd,
+        )
     drawPath(path = path, color = color)
 }
 
 /**
- * Builds a single contiguous filled Path for an arc segment.
- * The outward rounded cap is drawn as a true geometric continuation with zero double-draw.
+ * Builds a single contiguous filled Path for an arc segment. The outward rounded cap is drawn as a
+ * true geometric continuation with zero double-draw.
  */
 private fun buildSegmentPath(
     center: Offset,
@@ -297,33 +312,38 @@ private fun buildSegmentPath(
     val innerRect = Rect(center.x - rInner, center.y - rInner, center.x + rInner, center.y + rInner)
 
     val radStart = Math.toRadians(startAngle.toDouble())
-    val capStartCenter = Offset(
-        center.x + gaugeRadius * kotlin.math.cos(radStart).toFloat(),
-        center.y + gaugeRadius * kotlin.math.sin(radStart).toFloat()
-    )
-    val capStartRect = Rect(
-        capStartCenter.x - halfStroke,
-        capStartCenter.y - halfStroke,
-        capStartCenter.x + halfStroke,
-        capStartCenter.y + halfStroke
-    )
+    val capStartCenter =
+        Offset(
+            center.x + gaugeRadius * kotlin.math.cos(radStart).toFloat(),
+            center.y + gaugeRadius * kotlin.math.sin(radStart).toFloat(),
+        )
+    val capStartRect =
+        Rect(
+            capStartCenter.x - halfStroke,
+            capStartCenter.y - halfStroke,
+            capStartCenter.x + halfStroke,
+            capStartCenter.y + halfStroke,
+        )
 
     val radEnd = Math.toRadians(endAngle.toDouble())
-    val capEndCenter = Offset(
-        center.x + gaugeRadius * kotlin.math.cos(radEnd).toFloat(),
-        center.y + gaugeRadius * kotlin.math.sin(radEnd).toFloat()
-    )
-    val capEndRect = Rect(
-        capEndCenter.x - halfStroke,
-        capEndCenter.y - halfStroke,
-        capEndCenter.x + halfStroke,
-        capEndCenter.y + halfStroke
-    )
+    val capEndCenter =
+        Offset(
+            center.x + gaugeRadius * kotlin.math.cos(radEnd).toFloat(),
+            center.y + gaugeRadius * kotlin.math.sin(radEnd).toFloat(),
+        )
+    val capEndRect =
+        Rect(
+            capEndCenter.x - halfStroke,
+            capEndCenter.y - halfStroke,
+            capEndCenter.x + halfStroke,
+            capEndCenter.y + halfStroke,
+        )
 
-    val pInnerStart = Offset(
-        center.x + rInner * kotlin.math.cos(radStart).toFloat(),
-        center.y + rInner * kotlin.math.sin(radStart).toFloat()
-    )
+    val pInnerStart =
+        Offset(
+            center.x + rInner * kotlin.math.cos(radStart).toFloat(),
+            center.y + rInner * kotlin.math.sin(radStart).toFloat(),
+        )
 
     return Path().apply {
         moveTo(pInnerStart.x, pInnerStart.y)

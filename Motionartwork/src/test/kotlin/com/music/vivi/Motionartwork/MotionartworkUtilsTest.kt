@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.Motionartwork
 
 import org.junit.Assert.assertEquals
@@ -18,8 +15,14 @@ class MotionartworkUtilsTest {
         assertEquals("cancion", "canción".normalizeForComparison())
 
         // Punctuation and spacing
-        assertEquals("mexico en la piel edicion diamante", "México en la Piel (Edición Diamante)".normalizeForComparison())
-        assertEquals("mexico en la piel edicion diamante", "Mexico en la Piel (edicion diamante)".normalizeForComparison())
+        assertEquals(
+            "mexico en la piel edicion diamante",
+            "México en la Piel (Edición Diamante)".normalizeForComparison(),
+        )
+        assertEquals(
+            "mexico en la piel edicion diamante",
+            "Mexico en la Piel (edicion diamante)".normalizeForComparison(),
+        )
 
         // Full match check
         val normalized1 = "México en la Piel (Edición Diamante)".normalizeForComparison()

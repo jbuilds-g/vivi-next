@@ -1,14 +1,11 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.youlyplus.models
 
 import kotlinx.serialization.Serializable
 
 /**
- * Response model for the LyricsPlus / KPoe API (/v2/lyrics/get).
- * Fields mirror what YouLyPlus extension parses from the backend.
+ * Response model for the LyricsPlus / KPoe API (/v2/lyrics/get). Fields mirror what YouLyPlus
+ * extension parses from the backend.
  */
 @Serializable
 data class LyricsResponse(
@@ -31,8 +28,8 @@ data class LyricsResponse(
 @Serializable
 data class LyricsItem(
     val text: String? = null,
-    val time: Long? = null,         // milliseconds
-    val duration: Long? = null,     // milliseconds
+    val time: Long? = null, // milliseconds
+    val duration: Long? = null, // milliseconds
     val syllabus: List<Syllable>? = null,
     val element: LyricsElement? = null,
 )
@@ -46,9 +43,7 @@ data class LyricsElement(
 @Serializable
 data class Syllable(
     val text: String? = null,
-    val time: Long? = null,         // milliseconds
-    val duration: Long? = null,     // milliseconds
+    val time: Long? = null, // milliseconds
+    val duration: Long? = null, // milliseconds
     val isBackground: Boolean? = null,
 )
-
-

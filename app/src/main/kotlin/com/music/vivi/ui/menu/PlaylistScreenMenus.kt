@@ -1,57 +1,48 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.offline.Download
-import android.widget.Toast
-import android.net.Uri
-import kotlinx.coroutines.launch
-import com.music.vivi.utils.PlaylistExporter
-import com.music.vivi.utils.getExportFileUri
-import com.music.vivi.utils.saveToPublicDocuments
 import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.R
-import com.music.vivi.models.SmartPlaylistDefinition
 import com.music.vivi.db.entities.Playlist
 import com.music.vivi.db.entities.PlaylistSong
 import com.music.vivi.db.entities.PlaylistSongMap
 import com.music.vivi.db.entities.Song
+import com.music.vivi.models.SmartPlaylistDefinition
 import com.music.vivi.ui.component.DefaultDialog
 import com.music.vivi.ui.component.Material3MenuGroup
 import com.music.vivi.ui.component.Material3MenuItemData
+import com.music.vivi.utils.PlaylistExporter
+import com.music.vivi.utils.getExportFileUri
+import com.music.vivi.utils.saveToPublicDocuments
+import kotlinx.coroutines.launch
 
-/**
- * Menu for Local Playlist Screen
- */
+/** Menu for Local Playlist Screen */
 @Composable
 fun LocalPlaylistMenu(
     playlist: Playlist,
@@ -73,49 +64,54 @@ fun LocalPlaylistMenu(
     val localContext = LocalContext.current
     val (showExportDialog, setShowExportDialog) = remember { mutableStateOf(false) }
 
-    val downloadMenuItem = when (downloadState) {
-        Download.STATE_COMPLETED -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.remove_download)) },
-            description = { Text(stringResource(R.string.remove_download_playlist_desc)) },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.offline),
-                    contentDescription = null
+    val downloadMenuItem =
+        when (downloadState) {
+            Download.STATE_COMPLETED ->
+                Material3MenuItemData(
+                    title = { Text(stringResource(R.string.remove_download)) },
+                    description = { Text(stringResource(R.string.remove_download_playlist_desc)) },
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.offline),
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        onDownload()
+                        onDismiss()
+                    },
                 )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-        Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.downloading)) },
-            description = { Text(stringResource(R.string.download_in_progress_desc)) },
-            icon = {
-                CircularWavyProgressIndicator(
-                    modifier = Modifier.size(24.dp)
+            Download.STATE_QUEUED,
+            Download.STATE_DOWNLOADING ->
+                Material3MenuItemData(
+                    title = { Text(stringResource(R.string.downloading)) },
+                    description = { Text(stringResource(R.string.download_in_progress_desc)) },
+                    icon = {
+                        CircularWavyProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    onClick = {
+                        onDownload()
+                        onDismiss()
+                    },
                 )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-        else -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.action_download)) },
-            description = { Text(stringResource(R.string.download_playlist_desc)) },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.download),
-                    contentDescription = null
+            else ->
+                Material3MenuItemData(
+                    title = { Text(stringResource(R.string.action_download)) },
+                    description = { Text(stringResource(R.string.download_playlist_desc)) },
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.download),
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        onDownload()
+                        onDismiss()
+                    },
                 )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-    }
+        }
 
     val isYouTubePlaylist = playlist.playlist.browseId != null
 
@@ -123,41 +119,62 @@ fun LocalPlaylistMenu(
         add(
             Material3MenuItemData(
                 title = { Text(stringResource(R.string.edit)) },
-                description = { Text(stringResource(when {
-                    smartPlaylist == null -> R.string.edit_playlist
-                    smartPlaylist.aiPrompt != null -> R.string.ai_playlist_regenerate_edit
-                    else -> R.string.smart_playlist_edit
-                })) },
+                description = {
+                    Text(
+                        stringResource(
+                            when {
+                                smartPlaylist == null -> R.string.edit_playlist
+                                smartPlaylist.aiPrompt != null ->
+                                    R.string.ai_playlist_regenerate_edit
+                                else -> R.string.smart_playlist_edit
+                            },
+                        ),
+                    )
+                },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.edit),
-                        contentDescription = null
+                        contentDescription = null,
                     )
                 },
                 onClick = {
                     onEdit()
                     onDismiss()
-                }
-            )
+                },
+            ),
         )
 
         // Show sync button only for YouTube playlists
         if (isYouTubePlaylist || canSyncSmart) {
             add(
                 Material3MenuItemData(
-                    title = { Text(stringResource(if (smartPlaylist == null) R.string.action_sync else R.string.ai_playlist_sync_title)) },
-                    description = { Text(stringResource(if (smartPlaylist == null) R.string.sync_playlist_desc else R.string.ai_playlist_sync_description)) },
+                    title = {
+                        Text(
+                            stringResource(
+                                if (smartPlaylist == null) R.string.action_sync
+                                else R.string.ai_playlist_sync_title,
+                            ),
+                        )
+                    },
+                    description = {
+                        Text(
+                            stringResource(
+                                if (smartPlaylist == null) R.string.sync_playlist_desc
+                                else R.string.ai_playlist_sync_description,
+                            ),
+                        )
+                    },
                     icon = {
                         Icon(
                             painter = painterResource(R.drawable.sync),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     },
                     onClick = {
                         onSync()
                         onDismiss()
-                    }
-                )
+                    },
+                ),
             )
         }
 
@@ -169,14 +186,14 @@ fun LocalPlaylistMenu(
                     icon = {
                         Icon(
                             painter = painterResource(R.drawable.queue_music),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     },
                     onClick = {
                         onQueue()
                         onDismiss()
-                    }
-                )
+                    },
+                ),
             )
         }
 
@@ -189,26 +206,28 @@ fun LocalPlaylistMenu(
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.share),
-                        contentDescription = null
+                        contentDescription = null,
                     )
                 },
                 onClick = {
                     val shareId = smartPlaylist?.remotePlaylistId ?: playlist.playlist.browseId
-                    val shareText = if (shareId != null) {
-                        "https://music.youtube.com/playlist?list=$shareId"
-                    } else {
-                        songs.joinToString("\n") { it.song.song.title }
-                    }
-                    val sendIntent: Intent = Intent().apply {
-                        action = Intent.ACTION_SEND
-                        putExtra(Intent.EXTRA_TEXT, shareText)
-                        type = "text/plain"
-                    }
+                    val shareText =
+                        if (shareId != null) {
+                            "https://music.youtube.com/playlist?list=$shareId"
+                        } else {
+                            songs.joinToString("\n") { it.song.song.title }
+                        }
+                    val sendIntent: Intent =
+                        Intent().apply {
+                            action = Intent.ACTION_SEND
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                            type = "text/plain"
+                        }
                     val shareIntent = Intent.createChooser(sendIntent, null)
                     context.startActivity(shareIntent)
                     onDismiss()
-                }
-            )
+                },
+            ),
         )
 
         // Export menu group
@@ -218,11 +237,11 @@ fun LocalPlaylistMenu(
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.share),
-                        contentDescription = null
+                        contentDescription = null,
                     )
                 },
-                onClick = { setShowExportDialog(true) }
-            )
+                onClick = { setShowExportDialog(true) },
+            ),
         )
 
         add(
@@ -232,14 +251,14 @@ fun LocalPlaylistMenu(
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.delete),
-                        contentDescription = null
+                        contentDescription = null,
                     )
                 },
                 onClick = {
                     onDelete()
                     onDismiss()
-                }
-            )
+                },
+            ),
         )
     }
 
@@ -250,57 +269,97 @@ fun LocalPlaylistMenu(
             onDismiss = { setShowExportDialog(false) },
             onShare = { format ->
                 coroutineScope.launch {
-                    val result = when (format) {
-                        "csv" -> PlaylistExporter.exportPlaylistAsCSV(localContext, playlist.playlist.name, songs)
-                        "m3u" -> PlaylistExporter.exportPlaylistAsM3U(localContext, playlist.playlist.name, songs)
-                        else -> Result.failure(IllegalArgumentException("Unknown format"))
-                    }
-                    result.onSuccess { file ->
-                        val uri = getExportFileUri(localContext, file)
-                        val mimeType = when (format) {
-                            "csv" -> "text/csv"
-                            "m3u" -> "audio/x-mpegurl"
-                            else -> "*/*"
+                    val result =
+                        when (format) {
+                            "csv" ->
+                                PlaylistExporter.exportPlaylistAsCSV(
+                                    localContext,
+                                    playlist.playlist.name,
+                                    songs,
+                                )
+                            "m3u" ->
+                                PlaylistExporter.exportPlaylistAsM3U(
+                                    localContext,
+                                    playlist.playlist.name,
+                                    songs,
+                                )
+                            else -> Result.failure(IllegalArgumentException("Unknown format"))
                         }
-                        shareExportFile(localContext, uri, mimeType)
-                    }.onFailure {
-                        Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT).show()
-                    }
+                    result
+                        .onSuccess { file ->
+                            val uri = getExportFileUri(localContext, file)
+                            val mimeType =
+                                when (format) {
+                                    "csv" -> "text/csv"
+                                    "m3u" -> "audio/x-mpegurl"
+                                    else -> "*/*"
+                                }
+                            shareExportFile(localContext, uri, mimeType)
+                        }
+                        .onFailure {
+                            Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT)
+                                .show()
+                        }
                 }
                 onDismiss()
             },
             onSave = { format ->
                 coroutineScope.launch {
-                    val exportResult = when (format) {
-                        "csv" -> PlaylistExporter.exportPlaylistAsCSV(localContext, playlist.playlist.name, songs)
-                        "m3u" -> PlaylistExporter.exportPlaylistAsM3U(localContext, playlist.playlist.name, songs)
-                        else -> Result.failure(IllegalArgumentException("Unknown format"))
-                    }
-                    exportResult.onSuccess { file ->
-                        val mimeType = when (format) {
-                            "csv" -> "text/csv"
-                            "m3u" -> "audio/x-mpegurl"
-                            else -> "application/octet-stream"
+                    val exportResult =
+                        when (format) {
+                            "csv" ->
+                                PlaylistExporter.exportPlaylistAsCSV(
+                                    localContext,
+                                    playlist.playlist.name,
+                                    songs,
+                                )
+                            "m3u" ->
+                                PlaylistExporter.exportPlaylistAsM3U(
+                                    localContext,
+                                    playlist.playlist.name,
+                                    songs,
+                                )
+                            else -> Result.failure(IllegalArgumentException("Unknown format"))
                         }
-                        val saveResult = saveToPublicDocuments(localContext, file, mimeType)
-                        saveResult.onSuccess {
-                            Toast.makeText(localContext, R.string.export_success, Toast.LENGTH_SHORT).show()
-                        }.onFailure {
-                            Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT).show()
+                    exportResult
+                        .onSuccess { file ->
+                            val mimeType =
+                                when (format) {
+                                    "csv" -> "text/csv"
+                                    "m3u" -> "audio/x-mpegurl"
+                                    else -> "application/octet-stream"
+                                }
+                            val saveResult = saveToPublicDocuments(localContext, file, mimeType)
+                            saveResult
+                                .onSuccess {
+                                    Toast.makeText(
+                                            localContext,
+                                            R.string.export_success,
+                                            Toast.LENGTH_SHORT,
+                                        )
+                                        .show()
+                                }
+                                .onFailure {
+                                    Toast.makeText(
+                                            localContext,
+                                            R.string.export_failed,
+                                            Toast.LENGTH_SHORT,
+                                        )
+                                        .show()
+                                }
                         }
-                    }.onFailure {
-                        Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT).show()
-                    }
+                        .onFailure {
+                            Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT)
+                                .show()
+                        }
                 }
                 onDismiss()
-            }
+            },
         )
     }
 }
 
-/**
- * Menu for Auto Playlist Screen (Liked Songs, Downloaded Songs, etc.)
- */
+/** Menu for Auto Playlist Screen (Liked Songs, Downloaded Songs, etc.) */
 @Composable
 fun AutoPlaylistMenu(
     downloadState: Int,
@@ -308,7 +367,7 @@ fun AutoPlaylistMenu(
     onDownload: () -> Unit,
     onDismiss: () -> Unit,
     songs: List<Song> = emptyList(),
-    playlistName: String = "Playlist"
+    playlistName: String = "Playlist",
 ) {
     val listenTogetherManager = LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
@@ -317,94 +376,101 @@ fun AutoPlaylistMenu(
 
     val (showExportDialog, setShowExportDialog) = remember { mutableStateOf(false) }
 
-    val downloadMenuItem = when (downloadState) {
-        Download.STATE_COMPLETED -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.remove_download)) },
-            description = { Text(stringResource(R.string.remove_download_playlist_desc)) },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.offline),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-        Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.downloading)) },
-            description = { Text(stringResource(R.string.download_in_progress_desc)) },
-            icon = {
-                CircularWavyProgressIndicator(
-                    modifier = Modifier.size(24.dp)
-                )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-        else -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.action_download)) },
-            description = { Text(stringResource(R.string.download_playlist_desc)) },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.download),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-    }
-
-    Material3MenuGroup(
-        expressive = true,
-        items = listOfNotNull(
-            if (!isGuest) {
+    val downloadMenuItem =
+        when (downloadState) {
+            Download.STATE_COMPLETED ->
                 Material3MenuItemData(
-                    title = { Text(stringResource(R.string.add_to_queue)) },
-                    description = { Text(stringResource(R.string.add_to_queue_desc)) },
+                    title = { Text(stringResource(R.string.remove_download)) },
+                    description = { Text(stringResource(R.string.remove_download_playlist_desc)) },
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.queue_music),
-                            contentDescription = null
+                            painter = painterResource(R.drawable.offline),
+                            contentDescription = null,
                         )
                     },
                     onClick = {
-                        onQueue()
+                        onDownload()
                         onDismiss()
-                    }
+                    },
                 )
-            } else null,
-            if (songs.isNotEmpty()) {
+            Download.STATE_QUEUED,
+            Download.STATE_DOWNLOADING ->
                 Material3MenuItemData(
-                    title = { Text(stringResource(R.string.export_playlist)) },
+                    title = { Text(stringResource(R.string.downloading)) },
+                    description = { Text(stringResource(R.string.download_in_progress_desc)) },
                     icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.share),
-                            contentDescription = null
+                        CircularWavyProgressIndicator(
+                            modifier = Modifier.size(24.dp),
                         )
                     },
-                    onClick = { setShowExportDialog(true) }
+                    onClick = {
+                        onDownload()
+                        onDismiss()
+                    },
                 )
-            } else null,
-            downloadMenuItem
-        )
+            else ->
+                Material3MenuItemData(
+                    title = { Text(stringResource(R.string.action_download)) },
+                    description = { Text(stringResource(R.string.download_playlist_desc)) },
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.download),
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        onDownload()
+                        onDismiss()
+                    },
+                )
+        }
+
+    Material3MenuGroup(
+        expressive = true,
+        items =
+            listOfNotNull(
+                if (!isGuest) {
+                    Material3MenuItemData(
+                        title = { Text(stringResource(R.string.add_to_queue)) },
+                        description = { Text(stringResource(R.string.add_to_queue_desc)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.queue_music),
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            onQueue()
+                            onDismiss()
+                        },
+                    )
+                } else null,
+                if (songs.isNotEmpty()) {
+                    Material3MenuItemData(
+                        title = { Text(stringResource(R.string.export_playlist)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.share),
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = { setShowExportDialog(true) },
+                    )
+                } else null,
+                downloadMenuItem,
+            ),
     )
 
     if (showExportDialog) {
         val playlistSongs = songs.map { song ->
             PlaylistSong(
-                map = PlaylistSongMap(
-                    songId = song.id,
-                    playlistId = "auto_playlist",
-                    position = 0
-                ),
-                song = song
+                map =
+                    PlaylistSongMap(
+                        songId = song.id,
+                        playlistId = "auto_playlist",
+                        position = 0,
+                    ),
+                song = song,
             )
         }
 
@@ -412,227 +478,280 @@ fun AutoPlaylistMenu(
             onDismiss = { setShowExportDialog(false) },
             onShare = { format ->
                 coroutineScope.launch {
-                    val result = when (format) {
-                        "csv" -> PlaylistExporter.exportPlaylistAsCSV(localContext, playlistName, playlistSongs)
-                        "m3u" -> PlaylistExporter.exportPlaylistAsM3U(localContext, playlistName, playlistSongs)
-                        else -> Result.failure(IllegalArgumentException("Unknown format"))
-                    }
-                    result.onSuccess { file ->
-                        val uri = getExportFileUri(localContext, file)
-                        val mimeType = when (format) {
-                            "csv" -> "text/csv"
-                            "m3u" -> "audio/x-mpegurl"
-                            else -> "*/*"
+                    val result =
+                        when (format) {
+                            "csv" ->
+                                PlaylistExporter.exportPlaylistAsCSV(
+                                    localContext,
+                                    playlistName,
+                                    playlistSongs,
+                                )
+                            "m3u" ->
+                                PlaylistExporter.exportPlaylistAsM3U(
+                                    localContext,
+                                    playlistName,
+                                    playlistSongs,
+                                )
+                            else -> Result.failure(IllegalArgumentException("Unknown format"))
                         }
-                        shareExportFile(localContext, uri, mimeType)
-                    }.onFailure {
-                        Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT).show()
-                    }
+                    result
+                        .onSuccess { file ->
+                            val uri = getExportFileUri(localContext, file)
+                            val mimeType =
+                                when (format) {
+                                    "csv" -> "text/csv"
+                                    "m3u" -> "audio/x-mpegurl"
+                                    else -> "*/*"
+                                }
+                            shareExportFile(localContext, uri, mimeType)
+                        }
+                        .onFailure {
+                            Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT)
+                                .show()
+                        }
                 }
                 onDismiss()
             },
             onSave = { format ->
                 coroutineScope.launch {
-                    val exportResult = when (format) {
-                        "csv" -> PlaylistExporter.exportPlaylistAsCSV(localContext, playlistName, playlistSongs)
-                        "m3u" -> PlaylistExporter.exportPlaylistAsM3U(localContext, playlistName, playlistSongs)
-                        else -> Result.failure(IllegalArgumentException("Unknown format"))
-                    }
-                    exportResult.onSuccess { file ->
-                        val mimeType = when (format) {
-                            "csv" -> "text/csv"
-                            "m3u" -> "audio/x-mpegurl"
-                            else -> "application/octet-stream"
+                    val exportResult =
+                        when (format) {
+                            "csv" ->
+                                PlaylistExporter.exportPlaylistAsCSV(
+                                    localContext,
+                                    playlistName,
+                                    playlistSongs,
+                                )
+                            "m3u" ->
+                                PlaylistExporter.exportPlaylistAsM3U(
+                                    localContext,
+                                    playlistName,
+                                    playlistSongs,
+                                )
+                            else -> Result.failure(IllegalArgumentException("Unknown format"))
                         }
-                        val saveResult = saveToPublicDocuments(localContext, file, mimeType)
-                        saveResult.onSuccess {
-                            Toast.makeText(localContext, R.string.export_success, Toast.LENGTH_SHORT).show()
-                        }.onFailure {
-                            Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT).show()
+                    exportResult
+                        .onSuccess { file ->
+                            val mimeType =
+                                when (format) {
+                                    "csv" -> "text/csv"
+                                    "m3u" -> "audio/x-mpegurl"
+                                    else -> "application/octet-stream"
+                                }
+                            val saveResult = saveToPublicDocuments(localContext, file, mimeType)
+                            saveResult
+                                .onSuccess {
+                                    Toast.makeText(
+                                            localContext,
+                                            R.string.export_success,
+                                            Toast.LENGTH_SHORT,
+                                        )
+                                        .show()
+                                }
+                                .onFailure {
+                                    Toast.makeText(
+                                            localContext,
+                                            R.string.export_failed,
+                                            Toast.LENGTH_SHORT,
+                                        )
+                                        .show()
+                                }
                         }
-                    }.onFailure {
-                        Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT).show()
-                    }
+                        .onFailure {
+                            Toast.makeText(localContext, R.string.export_failed, Toast.LENGTH_SHORT)
+                                .show()
+                        }
                 }
                 onDismiss()
-            }
+            },
         )
     }
 }
 
-/**
- * Menu for Top Playlist Screen
- */
+/** Menu for Top Playlist Screen */
 @Composable
 fun TopPlaylistMenu(
     downloadState: Int,
     onQueue: () -> Unit,
     onDownload: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val listenTogetherManager = LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
 
-    val downloadMenuItem = when (downloadState) {
-        Download.STATE_COMPLETED -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.remove_download)) },
-            description = { Text(stringResource(R.string.remove_download_playlist_desc)) },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.offline),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-        Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.downloading)) },
-            description = { Text(stringResource(R.string.download_in_progress_desc)) },
-            icon = {
-                CircularWavyProgressIndicator(
-                    modifier = Modifier.size(24.dp)
-                )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-        else -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.action_download)) },
-            description = { Text(stringResource(R.string.download_playlist_desc)) },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.download),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-    }
-
-    Material3MenuGroup(
-        expressive = true,
-        items = listOfNotNull(
-            if (!isGuest) {
+    val downloadMenuItem =
+        when (downloadState) {
+            Download.STATE_COMPLETED ->
                 Material3MenuItemData(
-                    title = { Text(stringResource(R.string.add_to_queue)) },
-                    description = { Text(stringResource(R.string.add_to_queue_desc)) },
+                    title = { Text(stringResource(R.string.remove_download)) },
+                    description = { Text(stringResource(R.string.remove_download_playlist_desc)) },
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.queue_music),
-                            contentDescription = null
+                            painter = painterResource(R.drawable.offline),
+                            contentDescription = null,
                         )
                     },
                     onClick = {
-                        onQueue()
+                        onDownload()
                         onDismiss()
-                    }
+                    },
                 )
-            } else null,
-            downloadMenuItem
-        )
+            Download.STATE_QUEUED,
+            Download.STATE_DOWNLOADING ->
+                Material3MenuItemData(
+                    title = { Text(stringResource(R.string.downloading)) },
+                    description = { Text(stringResource(R.string.download_in_progress_desc)) },
+                    icon = {
+                        CircularWavyProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    onClick = {
+                        onDownload()
+                        onDismiss()
+                    },
+                )
+            else ->
+                Material3MenuItemData(
+                    title = { Text(stringResource(R.string.action_download)) },
+                    description = { Text(stringResource(R.string.download_playlist_desc)) },
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.download),
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        onDownload()
+                        onDismiss()
+                    },
+                )
+        }
+
+    Material3MenuGroup(
+        expressive = true,
+        items =
+            listOfNotNull(
+                if (!isGuest) {
+                    Material3MenuItemData(
+                        title = { Text(stringResource(R.string.add_to_queue)) },
+                        description = { Text(stringResource(R.string.add_to_queue_desc)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.queue_music),
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            onQueue()
+                            onDismiss()
+                        },
+                    )
+                } else null,
+                downloadMenuItem,
+            ),
     )
 }
 
-/**
- * Menu for Cache Playlist Screen
- */
+/** Menu for Cache Playlist Screen */
 @Composable
 fun CachePlaylistMenu(
     downloadState: Int,
     onQueue: () -> Unit,
     onDownload: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val listenTogetherManager = LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
 
-    val downloadMenuItem = when (downloadState) {
-        Download.STATE_COMPLETED -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.remove_download)) },
-            description = { Text(stringResource(R.string.remove_download_playlist_desc)) },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.offline),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-        Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.downloading)) },
-            description = { Text(stringResource(R.string.download_in_progress_desc)) },
-            icon = {
-                CircularWavyProgressIndicator(
-                    modifier = Modifier.size(24.dp)
-                )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-        else -> Material3MenuItemData(
-            title = { Text(stringResource(R.string.action_download)) },
-            description = { Text(stringResource(R.string.download_playlist_desc)) },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.download),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-    }
-
-    Material3MenuGroup(
-        expressive = true,
-        items = listOfNotNull(
-            if (!isGuest) {
+    val downloadMenuItem =
+        when (downloadState) {
+            Download.STATE_COMPLETED ->
                 Material3MenuItemData(
-                    title = { Text(stringResource(R.string.add_to_queue)) },
-                    description = { Text(stringResource(R.string.add_to_queue_desc)) },
+                    title = { Text(stringResource(R.string.remove_download)) },
+                    description = { Text(stringResource(R.string.remove_download_playlist_desc)) },
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.queue_music),
-                            contentDescription = null
+                            painter = painterResource(R.drawable.offline),
+                            contentDescription = null,
                         )
                     },
                     onClick = {
-                        onQueue()
+                        onDownload()
                         onDismiss()
-                    }
+                    },
                 )
-            } else null,
-            downloadMenuItem
-        )
+            Download.STATE_QUEUED,
+            Download.STATE_DOWNLOADING ->
+                Material3MenuItemData(
+                    title = { Text(stringResource(R.string.downloading)) },
+                    description = { Text(stringResource(R.string.download_in_progress_desc)) },
+                    icon = {
+                        CircularWavyProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    onClick = {
+                        onDownload()
+                        onDismiss()
+                    },
+                )
+            else ->
+                Material3MenuItemData(
+                    title = { Text(stringResource(R.string.action_download)) },
+                    description = { Text(stringResource(R.string.download_playlist_desc)) },
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.download),
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        onDownload()
+                        onDismiss()
+                    },
+                )
+        }
+
+    Material3MenuGroup(
+        expressive = true,
+        items =
+            listOfNotNull(
+                if (!isGuest) {
+                    Material3MenuItemData(
+                        title = { Text(stringResource(R.string.add_to_queue)) },
+                        description = { Text(stringResource(R.string.add_to_queue_desc)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.queue_music),
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            onQueue()
+                            onDismiss()
+                        },
+                    )
+                } else null,
+                downloadMenuItem,
+            ),
     )
 }
 
 private fun shareExportFile(
     context: Context,
     uri: Uri,
-    mimeType: String
+    mimeType: String,
 ) {
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = mimeType
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.export_playlist)))
+    val shareIntent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    context.startActivity(
+        Intent.createChooser(shareIntent, context.getString(R.string.export_playlist)),
+    )
 }
 
 @Composable
@@ -640,7 +759,7 @@ fun ExportDialog(
     onDismiss: () -> Unit,
     initialFormat: String = "csv",
     onShare: (format: String) -> Unit,
-    onSave: (format: String) -> Unit
+    onSave: (format: String) -> Unit,
 ) {
     val (selected, setSelected) = remember { mutableStateOf(initialFormat) }
 
@@ -658,15 +777,15 @@ fun ExportDialog(
                 Text(text = stringResource(R.string.export_option_share))
             }
         },
-        horizontalAlignment = Alignment.Start
+        horizontalAlignment = Alignment.Start,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { setSelected("csv") }
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .clickable { setSelected("csv") }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 RadioButton(selected = selected == "csv", onClick = null)
                 Column(modifier = Modifier.padding(start = 12.dp)) {
@@ -676,10 +795,10 @@ fun ExportDialog(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { setSelected("m3u") }
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .clickable { setSelected("m3u") }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 RadioButton(selected = selected == "m3u", onClick = null)
                 Column(modifier = Modifier.padding(start = 12.dp)) {

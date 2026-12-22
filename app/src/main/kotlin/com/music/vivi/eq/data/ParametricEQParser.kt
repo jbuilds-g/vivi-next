@@ -1,33 +1,25 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.eq.data
 
 import java.io.File
 
 /**
- * Parser for AutoEq ParametricEQ.txt files.
- * These files contain parametric EQ settings that can be applied to audio devices.
+ * Parser for AutoEq ParametricEQ.txt files. These files contain parametric EQ settings that can be
+ * applied to audio devices.
  *
- * File format:
- *   Preamp: -5.2 dB
- *   Filter 1: ON LSC Fc 105 Hz Gain 8.8 dB Q 0.70
- *   Filter 2: ON PK Fc 70 Hz Gain -6.7 dB Q 0.29
- *   ...
+ * File format: Preamp: -5.2 dB Filter 1: ON LSC Fc 105 Hz Gain 8.8 dB Q 0.70 Filter 2: ON PK Fc 70
+ * Hz Gain -6.7 dB Q 0.29 ...
  *
  * Where:
- *   - LSC = Low Shelf
- *   - HSC = High Shelf
- *   - PK = Peaking filter
- *   - LPQ = Low Pass
- *   - HPQ = High Pass
+ * - LSC = Low Shelf
+ * - HSC = High Shelf
+ * - PK = Peaking filter
+ * - LPQ = Low Pass
+ * - HPQ = High Pass
  */
 object ParametricEQParser {
 
-    /**
-     * Parse a ParametricEQ file
-     */
+    /** Parse a ParametricEQ file */
     fun parseFile(file: File): ParametricEQ {
         if (!file.exists()) {
             throw IllegalArgumentException("File does not exist: ${file.absolutePath}")
@@ -36,16 +28,12 @@ object ParametricEQParser {
         return parseText(file.readText())
     }
 
-    /**
-     * Parse a ParametricEQ file from a path string
-     */
+    /** Parse a ParametricEQ file from a path string */
     fun parseFile(filePath: String): ParametricEQ {
         return parseFile(File(filePath))
     }
 
-    /**
-     * Parse ParametricEQ text content
-     */
+    /** Parse ParametricEQ text content */
     fun parseText(content: String): ParametricEQ {
         val lines = content.lines()
         var preamp = 0.0
@@ -83,24 +71,18 @@ object ParametricEQParser {
         return ParametricEQ(
             preamp = preamp,
             bands = bands,
-            metadata = metadata
+            metadata = metadata,
         )
     }
 
-    /**
-     * Parse the preamp line
-     * Example: "Preamp: -5.2 dB"
-     */
+    /** Parse the preamp line Example: "Preamp: -5.2 dB" */
     private fun parsePreamp(line: String): Double {
         val regex = Regex("""Preamp:\s*([-+]?\d+\.?\d*)\s*dB""", RegexOption.IGNORE_CASE)
         val match = regex.find(line)
         return match?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
     }
 
-    /**
-     * Parse a filter line
-     * Example: "Filter 1: ON LSC Fc 105 Hz Gain 8.8 dB Q 0.70"
-     */
+    /** Parse a filter line Example: "Filter 1: ON LSC Fc 105 Hz Gain 8.8 dB Q 0.70" */
     private fun parseFilterLine(line: String): ParametricEQBand? {
         try {
             // Check if filter is ON
@@ -124,7 +106,7 @@ object ParametricEQParser {
                 filterType = filterType,
                 frequency = frequency,
                 gain = gain,
-                q = q
+                q = q,
             )
         } catch (e: Exception) {
             println("Warning: Failed to parse filter line: $line")
@@ -133,9 +115,7 @@ object ParametricEQParser {
         }
     }
 
-    /**
-     * Parse filter type from line
-     */
+    /** Parse filter type from line */
     private fun parseFilterType(line: String): FilterType? {
         return when {
             line.contains("LSC", ignoreCase = true) -> FilterType.LSC
@@ -148,8 +128,8 @@ object ParametricEQParser {
     }
 
     /**
-     * Parse a numeric value from the line
-     * Example: parseValue("... Fc 105 Hz ...", "Fc", "Hz") -> 105.0
+     * Parse a numeric value from the line Example: parseValue("... Fc 105 Hz ...", "Fc", "Hz") ->
+     * 105.0
      */
     private fun parseValue(line: String, keyword: String, unit: String?): Double? {
         val unitPattern = if (unit != null) "\\s*$unit" else ""
@@ -158,41 +138,37 @@ object ParametricEQParser {
         return match?.groupValues?.get(1)?.toDoubleOrNull()
     }
 
-    /**
-     * Convert ParametricEQ to a human-readable string
-     */
+    /** Convert ParametricEQ to a human-readable string */
     fun toString(eq: ParametricEQ): String {
         val sb = StringBuilder()
         sb.appendLine("Preamp: ${eq.preamp} dB")
         eq.bands.forEachIndexed { index, band ->
             sb.appendLine(
                 "Filter ${index + 1}: ${band.filterType} Fc ${band.frequency} Hz " +
-                        "Gain ${band.gain} dB Q ${band.q}"
+                    "Gain ${band.gain} dB Q ${band.q}",
             )
         }
         return sb.toString()
     }
 
-    /**
-     * Format ParametricEQ for export to file
-     */
+    /** Format ParametricEQ for export to file */
     fun toFileFormat(eq: ParametricEQ): String {
         val sb = StringBuilder()
         sb.appendLine("Preamp: ${eq.preamp} dB")
         eq.bands.forEachIndexed { index, band ->
             sb.appendLine(
                 "Filter ${index + 1}: ON ${band.filterType} " +
-                        "Fc ${band.frequency.toInt()} Hz " +
-                        "Gain ${band.gain} dB " +
-                        "Q ${String.format("%.2f", band.q)}"
+                    "Fc ${band.frequency.toInt()} Hz " +
+                    "Gain ${band.gain} dB " +
+                    "Q ${String.format("%.2f", band.q)}",
             )
         }
         return sb.toString()
     }
 
     /**
-     * Validate a ParametricEQ profile
-     * Returns a list of validation error messages (empty list if valid)
+     * Validate a ParametricEQ profile Returns a list of validation error messages (empty list if
+     * valid)
      */
     fun validate(eq: ParametricEQ): List<String> {
         val errors = mutableListOf<String>()
@@ -209,19 +185,25 @@ object ParametricEQParser {
 
         // Validate number of bands
         if (eq.bands.size > ParametricEQ.MAX_BANDS) {
-            errors.add("EQ profile has ${eq.bands.size} bands, maximum is ${ParametricEQ.MAX_BANDS}")
+            errors.add(
+                "EQ profile has ${eq.bands.size} bands, maximum is ${ParametricEQ.MAX_BANDS}",
+            )
         }
 
         // Validate each band
         eq.bands.forEachIndexed { index, band ->
             // Validate frequency
             if (band.frequency <= 0.0 || band.frequency > 100000.0) {
-                errors.add("Band ${index + 1}: Frequency ${band.frequency} Hz is out of range (1 to 100000 Hz)")
+                errors.add(
+                    "Band ${index + 1}: Frequency ${band.frequency} Hz is out of range (1 to 100000 Hz)",
+                )
             }
 
             // Validate gain
             if (band.gain < -30.0 || band.gain > 30.0) {
-                errors.add("Band ${index + 1}: Gain ${band.gain} dB is out of range (-30 to +30 dB)")
+                errors.add(
+                    "Band ${index + 1}: Gain ${band.gain} dB is out of range (-30 to +30 dB)",
+                )
             }
 
             // Validate Q factor

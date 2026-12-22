@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.github.news.ui
 
 import androidx.compose.foundation.layout.Column
@@ -10,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -50,66 +45,76 @@ fun RichMarkdownText(
                 line.startsWith("### ") -> {
                     Text(
                         text = line.removePrefix("### ").trim(),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = fontFamily,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
+                        style =
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontFamily,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
                         modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
                     )
                 }
                 line.startsWith("## ") -> {
                     Text(
                         text = line.removePrefix("## ").trim(),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = fontFamily,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
+                        style =
+                            MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontFamily,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
                         modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
                     )
                 }
                 line.startsWith("# ") -> {
                     Text(
                         text = line.removePrefix("# ").trim(),
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = fontFamily,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
+                        style =
+                            MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontFamily,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
                         modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
                     )
                 }
                 line.startsWith("- ") || line.startsWith("* ") -> {
                     val bulletText = line.substring(2).trim()
-                    val annotated = buildMarkdownAnnotatedString(
-                        raw = bulletText,
-                        linkColor = MaterialTheme.colorScheme.primary,
-                    )
+                    val annotated =
+                        buildMarkdownAnnotatedString(
+                            raw = bulletText,
+                            linkColor = MaterialTheme.colorScheme.primary,
+                        )
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
                         Text(
                             text = "•",
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            ),
+                            style =
+                                MaterialTheme.typography.bodyLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                ),
                             modifier = Modifier.padding(start = 4.dp, end = 8.dp),
                         )
                         ClickableText(
                             text = annotated,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontFamily = fontFamily,
-                                lineHeight = 20.sp,
-                            ),
+                            style =
+                                MaterialTheme.typography.bodyMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontFamily = fontFamily,
+                                    lineHeight = 20.sp,
+                                ),
                             onClick = { offset ->
-                                annotated.getStringAnnotations(tag = LINK_TAG, start = offset, end = offset)
-                                    .firstOrNull()?.let { annotation ->
+                                annotated
+                                    .getStringAnnotations(
+                                        tag = LINK_TAG,
+                                        start = offset,
+                                        end = offset,
+                                    )
+                                    .firstOrNull()
+                                    ?.let { annotation ->
                                         try {
                                             uriHandler.openUri(annotation.item)
                                         } catch (_: Exception) {
@@ -121,21 +126,25 @@ fun RichMarkdownText(
                     }
                 }
                 else -> {
-                    val annotated = buildMarkdownAnnotatedString(
-                        raw = line,
-                        linkColor = MaterialTheme.colorScheme.primary,
-                    )
+                    val annotated =
+                        buildMarkdownAnnotatedString(
+                            raw = line,
+                            linkColor = MaterialTheme.colorScheme.primary,
+                        )
                     ClickableText(
                         text = annotated,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = fontFamily,
-                            lineHeight = 22.sp,
-                        ),
+                        style =
+                            MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontFamily = fontFamily,
+                                lineHeight = 22.sp,
+                            ),
                         modifier = Modifier.padding(vertical = 3.dp),
                         onClick = { offset ->
-                            annotated.getStringAnnotations(tag = LINK_TAG, start = offset, end = offset)
-                                .firstOrNull()?.let { annotation ->
+                            annotated
+                                .getStringAnnotations(tag = LINK_TAG, start = offset, end = offset)
+                                .firstOrNull()
+                                ?.let { annotation ->
                                     try {
                                         uriHandler.openUri(annotation.item)
                                     } catch (_: Exception) {
@@ -150,9 +159,7 @@ fun RichMarkdownText(
     }
 }
 
-/**
- * Parses markdown inline styles: [label](url), **bold**, *italic*, and raw https:// links.
- */
+/** Parses markdown inline styles: [label](url), **bold**, *italic*, and raw https:// links. */
 private fun buildMarkdownAnnotatedString(
     raw: String,
     linkColor: androidx.compose.ui.graphics.Color,
@@ -178,11 +185,12 @@ private fun buildMarkdownAnnotatedString(
             val end = length
 
             addStyle(
-                style = SpanStyle(
-                    color = linkColor,
-                    fontWeight = FontWeight.SemiBold,
-                    textDecoration = TextDecoration.Underline,
-                ),
+                style =
+                    SpanStyle(
+                        color = linkColor,
+                        fontWeight = FontWeight.SemiBold,
+                        textDecoration = TextDecoration.Underline,
+                    ),
                 start = start,
                 end = end,
             )

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component.shimmer
 
 import androidx.compose.foundation.background
@@ -35,29 +31,27 @@ fun GridItemPlaceHolder(
     fillMaxWidth: Boolean = false,
 ) {
     val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
-    val gridHeight = if (gridItemSize == GridItemSize.BIG) GridThumbnailHeight else SmallGridThumbnailHeight
-    
+    val gridHeight =
+        if (gridItemSize == GridItemSize.BIG) GridThumbnailHeight else SmallGridThumbnailHeight
+
     Column(
         modifier =
-        if (fillMaxWidth) {
-            modifier
-                .padding(12.dp)
-                .fillMaxWidth()
-        } else {
-            modifier
-                .padding(12.dp)
-                .width(gridHeight)
-        },
+            if (fillMaxWidth) {
+                modifier.padding(12.dp).fillMaxWidth()
+            } else {
+                modifier.padding(12.dp).width(gridHeight)
+            },
     ) {
         Spacer(
             modifier =
-            if (fillMaxWidth) {
-                Modifier.fillMaxWidth()
-            } else {
-                Modifier.height(gridHeight)
-            }.aspectRatio(1f)
-                .clip(thumbnailShape)
-                .background(MaterialTheme.colorScheme.onSurface),
+                if (fillMaxWidth) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier.height(gridHeight)
+                    }
+                    .aspectRatio(1f)
+                    .clip(thumbnailShape)
+                    .background(MaterialTheme.colorScheme.onSurface),
         )
 
         Spacer(modifier = Modifier.height(6.dp))

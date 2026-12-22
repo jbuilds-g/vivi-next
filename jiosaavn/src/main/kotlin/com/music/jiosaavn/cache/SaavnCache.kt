@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.jiosaavn.cache
 
 import android.util.LruCache
@@ -52,4 +49,3 @@ object SaavnCache {
         songMatchCache.evictAll()
     }
 }
-

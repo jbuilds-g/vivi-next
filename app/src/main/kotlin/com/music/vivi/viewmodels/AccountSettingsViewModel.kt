@@ -1,12 +1,9 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
 import android.content.Intent
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.music.vivi.App
@@ -19,25 +16,22 @@ import com.music.vivi.constants.VisitorDataKey
 import com.music.vivi.utils.SyncUtils
 import com.music.vivi.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import androidx.datastore.preferences.core.edit
 
 @HiltViewModel
-class AccountSettingsViewModel @Inject constructor(
+class AccountSettingsViewModel
+@Inject
+constructor(
     private val syncUtils: SyncUtils,
 ) : ViewModel() {
 
-    /**
-     * Live sync progress — observe this in the UI to show per-category status badges.
-     */
+    /** Live sync progress — observe this in the UI to show per-category status badges. */
     val syncState = syncUtils.syncState
 
-    /**
-     * Logout user and clear all synced content to prevent data mixing between accounts
-     */
+    /** Logout user and clear all synced content to prevent data mixing between accounts */
     fun logoutAndClearSyncedContent(context: Context, onCookieChange: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             // Clear all YouTube Music synced content first
@@ -51,9 +45,7 @@ class AccountSettingsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Just logout without clearing library data
-     */
+    /** Just logout without clearing library data */
     fun logoutKeepData(context: Context, onCookieChange: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             App.forgetAccount(context)
@@ -65,33 +57,36 @@ class AccountSettingsViewModel @Inject constructor(
 
     // Individual force sync methods
     fun forceSyncSongs() {
-        viewModelScope.launch(Dispatchers.IO) { 
-            syncUtils.syncLikedSongsSuspend() 
+        viewModelScope.launch(Dispatchers.IO) {
+            syncUtils.syncLikedSongsSuspend()
             syncUtils.updateLastSyncTime()
         }
     }
+
     fun forceSyncAlbums() {
-        viewModelScope.launch(Dispatchers.IO) { 
-            syncUtils.syncLikedAlbumsSuspend() 
+        viewModelScope.launch(Dispatchers.IO) {
+            syncUtils.syncLikedAlbumsSuspend()
             syncUtils.updateLastSyncTime()
         }
     }
+
     fun forceSyncArtists() {
-        viewModelScope.launch(Dispatchers.IO) { 
-            syncUtils.syncArtistsSubscriptionsSuspend() 
+        viewModelScope.launch(Dispatchers.IO) {
+            syncUtils.syncArtistsSubscriptionsSuspend()
             syncUtils.updateLastSyncTime()
         }
     }
+
     fun forceSyncPlaylists() {
-        viewModelScope.launch(Dispatchers.IO) { 
-            syncUtils.syncSavedPlaylistsSuspend() 
+        viewModelScope.launch(Dispatchers.IO) {
+            syncUtils.syncSavedPlaylistsSuspend()
             syncUtils.updateLastSyncTime()
         }
     }
 
     /**
-     * Bypass the 30-min cooldown and force-sync all library categories in parallel.
-     * Liked songs, library songs, albums, artists and playlists all run concurrently.
+     * Bypass the 30-min cooldown and force-sync all library categories in parallel. Liked songs,
+     * library songs, albums, artists and playlists all run concurrently.
      */
     fun forceSyncLibrary() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -100,10 +95,9 @@ class AccountSettingsViewModel @Inject constructor(
     }
 
     /**
-     * Save token credentials atomically to DataStore, then restart the app.
-     * This ensures all writes complete before the process is killed,
-     * preventing the race condition where Runtime.exit(0) kills the process
-     * before async DataStore coroutines finish writing.
+     * Save token credentials atomically to DataStore, then restart the app. This ensures all writes
+     * complete before the process is killed, preventing the race condition where Runtime.exit(0)
+     * kills the process before async DataStore coroutines finish writing.
      */
     fun saveTokenAndRestart(
         context: Context,

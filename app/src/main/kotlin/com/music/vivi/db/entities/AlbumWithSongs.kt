@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.db.entities
 
 import androidx.compose.runtime.Immutable
@@ -12,18 +8,17 @@ import androidx.room.Relation
 
 @Immutable
 data class AlbumWithSongs(
-    @Embedded
-    val album: AlbumEntity,
+    @Embedded val album: AlbumEntity,
     @Relation(
         entity = ArtistEntity::class,
         entityColumn = "id",
         parentColumn = "id",
         associateBy =
-        Junction(
-            value = AlbumArtistMap::class,
-            parentColumn = "albumId",
-            entityColumn = "artistId",
-        ),
+            Junction(
+                value = AlbumArtistMap::class,
+                parentColumn = "albumId",
+                entityColumn = "artistId",
+            ),
     )
     val artists: List<ArtistEntity>,
     @Relation(
@@ -31,11 +26,11 @@ data class AlbumWithSongs(
         entityColumn = "id",
         parentColumn = "id",
         associateBy =
-        Junction(
-            value = SortedSongAlbumMap::class,
-            parentColumn = "albumId",
-            entityColumn = "songId",
-        ),
+            Junction(
+                value = SortedSongAlbumMap::class,
+                parentColumn = "albumId",
+                entityColumn = "songId",
+            ),
     )
     val songs: List<Song>,
 )

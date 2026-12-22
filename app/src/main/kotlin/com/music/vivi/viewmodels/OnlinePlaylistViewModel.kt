@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
@@ -10,11 +6,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.music.innertube.YouTube
+import com.music.innertube.models.AiChannelFilter
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.YTItem
-import com.music.innertube.models.AiChannelFilter
-import kotlinx.coroutines.flow.combine
 import com.music.innertube.models.filterVideoSongs
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.db.MusicDatabase
@@ -23,29 +18,35 @@ import com.music.vivi.utils.get
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
-class OnlinePlaylistViewModel @Inject constructor(
+class OnlinePlaylistViewModel
+@Inject
+constructor(
     @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
-    database: MusicDatabase
+    database: MusicDatabase,
 ) : ViewModel() {
     private val playlistId = savedStateHandle.get<String>("playlistId")!!
 
     val playlist = MutableStateFlow<PlaylistItem?>(null)
     private val allSongs = MutableStateFlow<List<SongItem>>(emptyList())
-    val playlistSongs = allSongs.combine(AiChannelFilter.active) { songs, filter ->
-        if (filter == null) songs else songs.filterNot(filter::matches)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val playlistSongs =
+        allSongs
+            .combine(AiChannelFilter.active) { songs, filter ->
+                if (filter == null) songs else songs.filterNot(filter::matches)
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val relatedItems = MutableStateFlow<List<YTItem>>(emptyList())
     val relatedTitle = MutableStateFlow<String?>(null)
 
@@ -58,8 +59,8 @@ class OnlinePlaylistViewModel @Inject constructor(
     private val _isLoadingMore = MutableStateFlow(false)
     val isLoadingMore = _isLoadingMore.asStateFlow()
 
-    val dbPlaylist = database.playlistByBrowseId(playlistId)
-        .stateIn(viewModelScope, SharingStarted.Lazily, null)
+    val dbPlaylist =
+        database.playlistByBrowseId(playlistId).stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     var continuation: String? = null
         private set
@@ -88,7 +89,8 @@ class OnlinePlaylistViewModel @Inject constructor(
                     if (continuation != null) {
                         startProactiveBackgroundLoading()
                     }
-                }.onFailure { throwable ->
+                }
+                .onFailure { throwable ->
                     _error.value = throwable.message ?: "Failed to load playlist"
                     _isLoading.value = false
                     reportException(throwable)
@@ -98,36 +100,39 @@ class OnlinePlaylistViewModel @Inject constructor(
 
     private fun startProactiveBackgroundLoading() {
         proactiveLoadJob?.cancel() // Cancel previous job if any
-        proactiveLoadJob = viewModelScope.launch(Dispatchers.IO) {
-            var currentProactiveToken = continuation
-            while (currentProactiveToken != null && isActive) {
-                // If a manual loadMore is happening, pause proactive loading
-                if (_isLoadingMore.value) {
-                    // Wait until manual load is finished, then re-evaluate
-                    // This simple break and restart strategy from loadMoreSongs is preferred
-                    break 
-                }
-
-                YouTube.playlistContinuation(currentProactiveToken)
-                    .onSuccess { playlistContinuationPage ->
-                        val currentSongs = allSongs.value.toMutableList()
-                        currentSongs.addAll(playlistContinuationPage.songs)
-                        allSongs.value = applySongFilters(currentSongs)
-                        currentProactiveToken = playlistContinuationPage.continuation
-                        // Update the class-level continuation for manual loadMore if needed
-                        this@OnlinePlaylistViewModel.continuation = currentProactiveToken 
-                    }.onFailure { throwable ->
-                        reportException(throwable)
-                        currentProactiveToken = null // Stop proactive loading on error
+        proactiveLoadJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                var currentProactiveToken = continuation
+                while (currentProactiveToken != null && isActive) {
+                    // If a manual loadMore is happening, pause proactive loading
+                    if (_isLoadingMore.value) {
+                        // Wait until manual load is finished, then re-evaluate
+                        // This simple break and restart strategy from loadMoreSongs is preferred
+                        break
                     }
+
+                    YouTube.playlistContinuation(currentProactiveToken)
+                        .onSuccess { playlistContinuationPage ->
+                            val currentSongs = allSongs.value.toMutableList()
+                            currentSongs.addAll(playlistContinuationPage.songs)
+                            allSongs.value = applySongFilters(currentSongs)
+                            currentProactiveToken = playlistContinuationPage.continuation
+                            // Update the class-level continuation for manual loadMore if needed
+                            this@OnlinePlaylistViewModel.continuation = currentProactiveToken
+                        }
+                        .onFailure { throwable ->
+                            reportException(throwable)
+                            currentProactiveToken = null // Stop proactive loading on error
+                        }
+                }
+                // If loop finishes because currentProactiveToken is null, all songs are loaded
+                // proactively.
             }
-            // If loop finishes because currentProactiveToken is null, all songs are loaded proactively.
-        }
     }
 
     fun loadMoreSongs() {
         if (_isLoadingMore.value) return // Already loading more (manually)
-        
+
         val tokenForManualLoad = continuation ?: return // No more songs to load
 
         proactiveLoadJob?.cancel() // Cancel proactive loading to prioritize manual scroll
@@ -140,9 +145,11 @@ class OnlinePlaylistViewModel @Inject constructor(
                     currentSongs.addAll(playlistContinuationPage.songs)
                     allSongs.value = applySongFilters(currentSongs)
                     continuation = playlistContinuationPage.continuation
-                }.onFailure { throwable ->
+                }
+                .onFailure { throwable ->
                     reportException(throwable)
-                }.also {
+                }
+                .also {
                     _isLoadingMore.value = false
                     // Resume proactive loading if there's still a continuation
                     if (continuation != null && isActive) {
@@ -159,9 +166,7 @@ class OnlinePlaylistViewModel @Inject constructor(
 
     private fun applySongFilters(songs: List<SongItem>): List<SongItem> {
         val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-        return songs
-            .distinctBy { it.id }
-            .filterVideoSongs(hideVideoSongs)
+        return songs.distinctBy { it.id }.filterVideoSongs(hideVideoSongs)
     }
 
     override fun onCleared() {

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens
 
 import android.app.Activity
@@ -18,6 +14,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -31,58 +28,55 @@ import com.music.vivi.ui.screens.artist.ArtistItemsScreen
 import com.music.vivi.ui.screens.artist.ArtistScreen
 import com.music.vivi.ui.screens.artist.ArtistSongsScreen
 import com.music.vivi.ui.screens.equalizer.EqScreen
+import com.music.vivi.ui.screens.equalizer.axion.AxionEqScreen
 import com.music.vivi.ui.screens.library.LibraryScreen
 import com.music.vivi.ui.screens.playlist.AutoPlaylistScreen
 import com.music.vivi.ui.screens.playlist.CachePlaylistScreen
 import com.music.vivi.ui.screens.playlist.LocalPlaylistScreen
 import com.music.vivi.ui.screens.playlist.OnlinePlaylistScreen
 import com.music.vivi.ui.screens.playlist.TopPlaylistScreen
+import com.music.vivi.ui.screens.recognition.RecognitionHistoryScreen
+import com.music.vivi.ui.screens.recognition.RecognitionScreen
 import com.music.vivi.ui.screens.search.OnlineSearchResult
 import com.music.vivi.ui.screens.search.SearchScreen
 import com.music.vivi.ui.screens.settings.AboutScreen
+import com.music.vivi.ui.screens.settings.AccountSettingsScreen
+import com.music.vivi.ui.screens.settings.AiSettings
 import com.music.vivi.ui.screens.settings.AppearanceSettings
-import com.music.vivi.ui.screens.settings.MotionartworkSelection
-import com.music.vivi.ui.screens.settings.FontSelectionScreen
-import com.music.vivi.ui.screens.settings.BackupAndRestore
 import com.music.vivi.ui.screens.settings.AutoBackupSettings
-import com.music.vivi.ui.screens.settings.SpotifyLoginScreen
-import com.music.vivi.ui.screens.settings.SpotifyPlaylistScreen
-import com.music.vivi.viewmodels.SpotifyViewModel
-import androidx.hilt.navigation.compose.hiltViewModel
+import com.music.vivi.ui.screens.settings.BackupAndRestore
 import com.music.vivi.ui.screens.settings.ContentSettings
 import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.screens.settings.DiscordLoginScreen
-import com.music.vivi.ui.screens.settings.PlayerSettings
+import com.music.vivi.ui.screens.settings.FontSelectionScreen
 import com.music.vivi.ui.screens.settings.JioSettings
-import com.music.vivi.ui.screens.settings.SponsorBlockSettings
+import com.music.vivi.ui.screens.settings.MotionartworkSelection
+import com.music.vivi.ui.screens.settings.NotificationPermission
+import com.music.vivi.ui.screens.settings.PlayerSettings
 import com.music.vivi.ui.screens.settings.PrivacySettings
+import com.music.vivi.ui.screens.settings.RepairScreen
 import com.music.vivi.ui.screens.settings.RomanizationSettings
 import com.music.vivi.ui.screens.settings.SettingsScreen
-import com.music.vivi.ui.screens.settings.AccountSettingsScreen
-import com.music.vivi.ui.screens.ListeningSummaryScreen
-import com.music.vivi.ui.screens.DetailedListeningHistoryScreen
-import com.music.vivi.ui.screens.settings.RepairScreen
+import com.music.vivi.ui.screens.settings.SponsorBlockSettings
+import com.music.vivi.ui.screens.settings.SpotifyLoginScreen
+import com.music.vivi.ui.screens.settings.SpotifyPlaylistScreen
+import com.music.vivi.ui.screens.settings.SpotifyScreen
 import com.music.vivi.ui.screens.settings.StorageSettings
 import com.music.vivi.ui.screens.settings.ThemeSettings
-import com.music.vivi.ui.screens.settings.AiSettings
+import com.music.vivi.ui.screens.settings.UpdatePreferenceSetting
+import com.music.vivi.ui.screens.settings.UpdateSettings
 import com.music.vivi.ui.screens.settings.integrations.DiscordSettings
 import com.music.vivi.ui.screens.settings.integrations.IntegrationScreen
 import com.music.vivi.ui.screens.settings.integrations.LastFMSettings
 import com.music.vivi.ui.screens.settings.integrations.ListenBrainzSettings
 import com.music.vivi.ui.screens.settings.integrations.ListenTogetherSettings
-import com.music.vivi.ui.screens.recognition.RecognitionScreen
-import com.music.vivi.ui.screens.recognition.RecognitionHistoryScreen
-import com.music.vivi.ui.screens.settings.UpdateSettings
-import com.music.vivi.ui.screens.settings.UpdatePreferenceSetting
-import com.music.vivi.ui.screens.settings.NotificationPermission
 import com.music.vivi.ui.screens.wrapped.WrappedScreen
-import com.music.vivi.vivimusic.updater.UpdateScreen
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
-import com.music.vivi.vivimusic.changelog.ChangelogScreen
-import com.music.vivi.ui.screens.equalizer.axion.AxionEqScreen
-import com.music.vivi.ui.screens.settings.SpotifyScreen
 import com.music.vivi.viewmodels.HomeViewModel
+import com.music.vivi.viewmodels.SpotifyViewModel
+import com.music.vivi.vivimusic.changelog.ChangelogScreen
+import com.music.vivi.vivimusic.updater.UpdateScreen
 
 internal const val SEARCH_FOCUS_REQUEST = "focusSearch"
 
@@ -92,27 +86,30 @@ fun NavGraphBuilder.navigationBuilder(
     scrollBehavior: TopAppBarScrollBehavior,
     activity: Activity,
     snackbarHostState: SnackbarHostState,
-    homeViewModel: HomeViewModel
+    homeViewModel: HomeViewModel,
 ) {
     composable(Screens.Home.route) {
         HomeScreen(
             navController = navController,
             snackbarHostState = snackbarHostState,
-            viewModel = homeViewModel
+            viewModel = homeViewModel,
         )
     }
 
     composable(Screens.Search.route) { entry ->
-        val focusRequested by entry.savedStateHandle.getStateFlow(SEARCH_FOCUS_REQUEST, false).collectAsState()
+        val focusRequested by
+            entry.savedStateHandle.getStateFlow(SEARCH_FOCUS_REQUEST, false).collectAsState()
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
         val isSystemInDarkTheme = isSystemInDarkTheme()
-        val useDarkTheme = remember(darkTheme, isSystemInDarkTheme) {
-            if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
-        }
-        val pureBlack = remember(pureBlackEnabled, useDarkTheme) {
-            pureBlackEnabled && useDarkTheme
-        }
+        val useDarkTheme =
+            remember(darkTheme, isSystemInDarkTheme) {
+                if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+            }
+        val pureBlack =
+            remember(pureBlackEnabled, useDarkTheme) {
+                pureBlackEnabled && useDarkTheme
+            }
         SearchScreen(
             navController = navController,
             pureBlack = pureBlack,
@@ -124,8 +121,6 @@ fun NavGraphBuilder.navigationBuilder(
     composable(Screens.Library.route) {
         LibraryScreen(navController)
     }
-
-
 
     composable(Screens.ListenTogether.route) {
         ListenTogetherScreen(navController, showTopBar = false)
@@ -167,26 +162,28 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable(
         route = "browse/{browseId}",
-        arguments = listOf(
-            navArgument("browseId") {
-                type = NavType.StringType
-            }
-        )
+        arguments =
+            listOf(
+                navArgument("browseId") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         BrowseScreen(
             navController,
             scrollBehavior,
-            it.arguments?.getString("browseId")
+            it.arguments?.getString("browseId"),
         )
     }
 
     composable(
         route = "search/{query}",
-        arguments = listOf(
-            navArgument("query") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("query") {
+                    type = NavType.StringType
+                },
+            ),
         enterTransition = {
             fadeIn(tween(250))
         },
@@ -213,158 +210,191 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable(
         route = "album/{albumId}",
-        arguments = listOf(
-            navArgument("albumId") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("albumId") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         AlbumScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "artist/{artistId}",
-        arguments = listOf(
-            navArgument("artistId") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("artistId") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         ArtistScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "artist/{artistId}/songs",
-        arguments = listOf(
-            navArgument("artistId") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("artistId") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         ArtistSongsScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "artist/{artistId}/albums",
-        arguments = listOf(
-            navArgument("artistId") {
-                type = NavType.StringType
-            }
-        )
+        arguments =
+            listOf(
+                navArgument("artistId") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         ArtistAlbumsScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "artist/{artistId}/items?browseId={browseId}?params={params}",
-        arguments = listOf(
-            navArgument("artistId") {
-                type = NavType.StringType
-            },
-            navArgument("browseId") {
-                type = NavType.StringType
-                nullable = true
-            },
-            navArgument("params") {
-                type = NavType.StringType
-                nullable = true
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("artistId") {
+                    type = NavType.StringType
+                },
+                navArgument("browseId") {
+                    type = NavType.StringType
+                    nullable = true
+                },
+                navArgument("params") {
+                    type = NavType.StringType
+                    nullable = true
+                },
+            ),
     ) {
         ArtistItemsScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "online_playlist/{playlistId}",
-        arguments = listOf(
-            navArgument("playlistId") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("playlistId") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         OnlinePlaylistScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "local_playlist/{playlistId}",
-        arguments = listOf(
-            navArgument("playlistId") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("playlistId") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         LocalPlaylistScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "smart_playlists?create={create}",
-        arguments = listOf(navArgument("create") { type = NavType.BoolType; defaultValue = false }),
+        arguments =
+            listOf(
+                navArgument("create") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
+            ),
     ) { entry ->
-        com.music.vivi.ui.screens.playlist.SmartPlaylistsScreen(navController, scrollBehavior,
-            create = entry.arguments?.getBoolean("create") == true)
+        com.music.vivi.ui.screens.playlist.SmartPlaylistsScreen(
+            navController,
+            scrollBehavior,
+            create = entry.arguments?.getBoolean("create") == true,
+        )
     }
 
     composable(
         route = "smart_ai_playlist?playlistId={playlistId}",
-        arguments = listOf(navArgument("playlistId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        arguments =
+            listOf(
+                navArgument("playlistId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
     ) { entry ->
-        com.music.vivi.ui.screens.playlist.AiSmartPlaylistScreen(navController, scrollBehavior,
-            playlistId = entry.arguments?.getString("playlistId"))
+        com.music.vivi.ui.screens.playlist.AiSmartPlaylistScreen(
+            navController,
+            scrollBehavior,
+            playlistId = entry.arguments?.getString("playlistId"),
+        )
     }
 
     composable(
         route = "smart_playlist/{playlistId}",
         arguments = listOf(navArgument("playlistId") { type = NavType.StringType }),
     ) { entry ->
-        com.music.vivi.ui.screens.playlist.SmartPlaylistsScreen(navController, scrollBehavior,
-            playlistId = entry.arguments?.getString("playlistId"))
+        com.music.vivi.ui.screens.playlist.SmartPlaylistsScreen(
+            navController,
+            scrollBehavior,
+            playlistId = entry.arguments?.getString("playlistId"),
+        )
     }
 
     composable(
         route = "auto_playlist/{playlist}",
-        arguments = listOf(
-            navArgument("playlist") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("playlist") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         AutoPlaylistScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "cache_playlist/{playlist}",
-        arguments = listOf(
-            navArgument("playlist") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("playlist") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         CachePlaylistScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "top_playlist/{top}",
-        arguments = listOf(
-            navArgument("top") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("top") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         TopPlaylistScreen(navController, scrollBehavior)
     }
 
     composable(
         route = "youtube_browse/{browseId}?params={params}",
-        arguments = listOf(
-            navArgument("browseId") {
-                type = NavType.StringType
-                nullable = true
-            },
-            navArgument("params") {
-                type = NavType.StringType
-                nullable = true
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("browseId") {
+                    type = NavType.StringType
+                    nullable = true
+                },
+                navArgument("params") {
+                    type = NavType.StringType
+                    nullable = true
+                },
+            ),
     ) {
         YouTubeBrowseScreen(navController)
     }
@@ -374,7 +404,7 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable("settings/update") {
-       UpdateSettings(navController, scrollBehavior)
+        UpdateSettings(navController, scrollBehavior)
     }
 
     composable("settings/update/preferences") {
@@ -394,11 +424,12 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable(
         route = "detailed_listening_history/{startTimestamp}",
-        arguments = listOf(
-            navArgument("startTimestamp") {
-                type = NavType.StringType
-            },
-        ),
+        arguments =
+            listOf(
+                navArgument("startTimestamp") {
+                    type = NavType.StringType
+                },
+            ),
     ) {
         DetailedListeningHistoryScreen(navController)
     }
@@ -434,7 +465,7 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/ai") {
         AiSettings(navController, scrollBehavior)
     }
-    
+
     composable("settings/player") {
         PlayerSettings(navController, scrollBehavior)
     }
@@ -506,7 +537,7 @@ fun NavGraphBuilder.navigationBuilder(
             navController = navController,
             onCookiesCaptured = { spDc, spKey ->
                 viewModel.connectWithCookies(spDc, spKey)
-            }
+            },
         )
     }
 
@@ -552,6 +583,6 @@ fun NavGraphBuilder.navigationBuilder(
         RecognitionHistoryScreen(navController)
     }
     composable("settings/changelog") {
-        ChangelogScreen(navController,scrollBehavior)
+        ChangelogScreen(navController, scrollBehavior)
     }
 }

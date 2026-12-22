@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,15 +53,16 @@ fun WavySlider(
     strokeWidth: Dp = 4.dp,
     thumbRadius: Dp = 8.dp,
     wavelength: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength,
-    waveSpeed: Dp = wavelength
+    waveSpeed: Dp = wavelength,
 ) {
     val density = LocalDensity.current
     val strokeWidthPx = with(density) { strokeWidth.toPx() }
     val thumbRadiusPx = with(density) { thumbRadius.toPx() }
-    val stroke = remember(strokeWidthPx) { 
-        Stroke(width = strokeWidthPx, cap = StrokeCap.Round) 
-    }
-    
+    val stroke =
+        remember(strokeWidthPx) {
+            Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+        }
+
     val rangeStart = valueRange.start
     val rangeEnd = valueRange.endInclusive
     val rangeLength = rangeEnd - rangeStart
@@ -81,29 +78,32 @@ fun WavySlider(
     fun seekToFraction(fraction: Float) {
         currentOnValueChange(rangeStart + fraction * rangeLength)
     }
-    
+
     val reducedMotion = rememberReducedMotion()
-    val animatedAmplitude by animateFloatAsState(
-        targetValue = if (isPlaying && enabled && !reducedMotion) 1f else 0f,
-        animationSpec = if (reducedMotion) snap() else ProgressIndicatorDefaults.ProgressAnimationSpec,
-        label = "amplitude"
-    )
-    
+    val animatedAmplitude by
+        animateFloatAsState(
+            targetValue = if (isPlaying && enabled && !reducedMotion) 1f else 0f,
+            animationSpec =
+                if (reducedMotion) snap() else ProgressIndicatorDefaults.ProgressAnimationSpec,
+            label = "amplitude",
+        )
+
     val activeColor = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
-    val inactiveColor = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
+    val inactiveColor =
+        if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
     val thumbColor = if (enabled) colors.thumbColor else colors.disabledThumbColor
-    
+
     // Calculate container height to accommodate thumb
-    val containerHeight = maxOf(48.dp, WavyProgressIndicatorDefaults.LinearContainerHeight, thumbRadius * 2)
-    
-    val baseModifier = modifier
-        .fillMaxWidth()
-        .height(containerHeight)
-        .semantics(mergeDescendants = true) {
-            progressBarRangeInfo = ProgressBarRangeInfo(
-                current = displayValue,
-                range = 0f..1f
-            )
+    val containerHeight =
+        maxOf(48.dp, WavyProgressIndicatorDefaults.LinearContainerHeight, thumbRadius * 2)
+
+    val baseModifier =
+        modifier.fillMaxWidth().height(containerHeight).semantics(mergeDescendants = true) {
+            progressBarRangeInfo =
+                ProgressBarRangeInfo(
+                    current = displayValue,
+                    range = 0f..1f,
+                )
             if (canSeek) {
                 setProgress { target ->
                     if (!target.isFinite()) return@setProgress false
@@ -116,49 +116,51 @@ fun WavySlider(
             }
         }
 
-    val interactiveModifier = if (canSeek) {
-        baseModifier
-            .pointerInput(valueRange) {
-                detectTapGestures { offset ->
-                    if (size.width <= 0) return@detectTapGestures
-                    seekToFraction(wavySliderFraction(offset.x, 0f, size.width.toFloat()))
-                    currentOnValueChangeFinished?.invoke()
-                }
-            }
-            .pointerInput(valueRange) {
-                detectHorizontalDragGestures(
-                    onDragStart = { offset ->
-                        if (size.width > 0) {
-                            dragValue = wavySliderFraction(offset.x, 0f, size.width.toFloat())
-                            isDragging = true
-                            seekToFraction(dragValue)
-                        }
-                    },
-                    onDragEnd = {
-                        if (isDragging) {
-                            isDragging = false
-                            currentOnValueChangeFinished?.invoke()
-                        }
-                    },
-                    onDragCancel = {
-                        isDragging = false
-                    },
-                    onHorizontalDrag = { _, dragAmount ->
-                        if (isDragging && size.width > 0) {
-                            val width = size.width.toFloat()
-                            dragValue = wavySliderFraction(dragValue * width + dragAmount, 0f, width)
-                            seekToFraction(dragValue)
-                        }
+    val interactiveModifier =
+        if (canSeek) {
+            baseModifier
+                .pointerInput(valueRange) {
+                    detectTapGestures { offset ->
+                        if (size.width <= 0) return@detectTapGestures
+                        seekToFraction(wavySliderFraction(offset.x, 0f, size.width.toFloat()))
+                        currentOnValueChangeFinished?.invoke()
                     }
-                )
-            }
-    } else {
-        baseModifier
-    }
+                }
+                .pointerInput(valueRange) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            if (size.width > 0) {
+                                dragValue = wavySliderFraction(offset.x, 0f, size.width.toFloat())
+                                isDragging = true
+                                seekToFraction(dragValue)
+                            }
+                        },
+                        onDragEnd = {
+                            if (isDragging) {
+                                isDragging = false
+                                currentOnValueChangeFinished?.invoke()
+                            }
+                        },
+                        onDragCancel = {
+                            isDragging = false
+                        },
+                        onHorizontalDrag = { _, dragAmount ->
+                            if (isDragging && size.width > 0) {
+                                val width = size.width.toFloat()
+                                dragValue =
+                                    wavySliderFraction(dragValue * width + dragAmount, 0f, width)
+                                seekToFraction(dragValue)
+                            }
+                        },
+                    )
+                }
+        } else {
+            baseModifier
+        }
 
     Box(
         modifier = interactiveModifier,
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         LinearWavyProgressIndicator(
             progress = { displayValue },
@@ -171,18 +173,18 @@ fun WavySlider(
             stopSize = WavyProgressIndicatorDefaults.LinearTrackStopIndicatorSize,
             amplitude = { progress -> if (progress > 0f) animatedAmplitude else 0f },
             wavelength = wavelength,
-            waveSpeed = if (reducedMotion || !isPlaying || !enabled) 0.dp else waveSpeed
+            waveSpeed = if (reducedMotion || !isPlaying || !enabled) 0.dp else waveSpeed,
         )
-        
+
         // Draw circular thumb - synced with progress indicator position
         Canvas(modifier = Modifier.fillMaxSize()) {
             val thumbX = size.width * displayValue
             val thumbY = size.height / 2
-            
+
             drawCircle(
                 color = thumbColor,
                 radius = thumbRadiusPx,
-                center = Offset(thumbX, thumbY)
+                center = Offset(thumbX, thumbY),
             )
         }
     }

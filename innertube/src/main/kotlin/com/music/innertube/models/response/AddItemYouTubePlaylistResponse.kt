@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models.response
 
 import kotlinx.serialization.Serializable
@@ -9,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AddItemYouTubePlaylistResponse(
     val status: String,
-    val playlistEditResults: List<PlaylistEditResult>
+    val playlistEditResults: List<PlaylistEditResult>,
 ) {
     @Serializable
     data class PlaylistEditResult(
@@ -18,7 +15,7 @@ data class AddItemYouTubePlaylistResponse(
         @Serializable
         data class PlaylistEditVideoAddedResultData(
             val setVideoId: String,
-            val videoId: String
+            val videoId: String,
         )
     }
 }

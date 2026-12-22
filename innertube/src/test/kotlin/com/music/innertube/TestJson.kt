@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube
 
 import com.music.innertube.models.response.NextResponse
@@ -13,39 +10,47 @@ class TestJson {
     @Test
     fun parsesMusicQueueChipCloud() {
         val json = Json { ignoreUnknownKeys = true }
-        val response = json.decodeFromString<NextResponse>(
-            """
-            {
-              "contents": {
-                "twoColumnWatchNextResults": null,
-                "singleColumnMusicWatchNextResultsRenderer": {
-                  "tabbedRenderer": {
-                    "watchNextTabbedResultsRenderer": {
-                      "tabs": [{"tabRenderer": {
-                        "title": null,
-                        "endpoint": null,
-                        "content": {
-                          "sectionListRenderer": null,
-                          "musicQueueRenderer": {
-                            "content": null,
-                            "header": null,
-                            "subHeaderChipCloud": {"chipCloudRenderer": {"chips": []}}
-                          }
+        val response =
+            json.decodeFromString<NextResponse>(
+                """
+                {
+                  "contents": {
+                    "twoColumnWatchNextResults": null,
+                    "singleColumnMusicWatchNextResultsRenderer": {
+                      "tabbedRenderer": {
+                        "watchNextTabbedResultsRenderer": {
+                          "tabs": [{"tabRenderer": {
+                            "title": null,
+                            "endpoint": null,
+                            "content": {
+                              "sectionListRenderer": null,
+                              "musicQueueRenderer": {
+                                "content": null,
+                                "header": null,
+                                "subHeaderChipCloud": {"chipCloudRenderer": {"chips": []}}
+                              }
+                            }
+                          }}]
                         }
-                      }}]
+                      }
                     }
-                  }
+                  },
+                  "continuationContents": null,
+                  "currentVideoEndpoint": null
                 }
-              },
-              "continuationContents": null,
-              "currentVideoEndpoint": null
-            }
-            """.trimIndent()
-        )
+                """
+                    .trimIndent(),
+            )
 
-        val queue = response.contents.singleColumnMusicWatchNextResultsRenderer
-            ?.tabbedRenderer?.watchNextTabbedResultsRenderer?.tabs?.firstOrNull()
-            ?.tabRenderer?.content?.musicQueueRenderer
+        val queue =
+            response.contents.singleColumnMusicWatchNextResultsRenderer
+                ?.tabbedRenderer
+                ?.watchNextTabbedResultsRenderer
+                ?.tabs
+                ?.firstOrNull()
+                ?.tabRenderer
+                ?.content
+                ?.musicQueueRenderer
         assertNotNull(queue?.subHeaderChipCloud?.chipCloudRenderer)
     }
 }

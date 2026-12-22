@@ -12,6 +12,8 @@ import com.music.vivi.extensions.filterExplicit
 import com.music.vivi.extensions.filterVideoSongs
 import com.music.vivi.utils.dataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,12 +27,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @Singleton
-class CachedSongs @Inject constructor(
+class CachedSongs
+@Inject
+constructor(
     @ApplicationContext context: Context,
     database: MusicDatabase,
     @PlayerCache playerCache: SimpleCache,
@@ -38,28 +40,37 @@ class CachedSongs @Inject constructor(
     changes: AudioCacheChanges,
     @ApplicationScope scope: CoroutineScope,
 ) {
-    val songs = combine(
-        database.cachedSongIds(),
-        context.dataStore.data.map {
-            (it[HideExplicitKey] ?: false) to (it[HideVideoSongsKey] ?: false)
-        }.distinctUntilChanged(),
-        changes.updates.debounce(350).onStart { emit(Unit) },
-    ) { ids, filters, _ -> ids to filters }
-        .mapLatest { (ids, filters) ->
-            if (ids.isEmpty()) return@mapLatest emptyList()
-            val keys = playerCache.keys + downloadCache.keys
-            val (hideExplicit, hideVideoSongs) = filters
-            ids.filter { it in keys }.chunked(900).flatMap { database.getSongsByIds(it) }
-                .filter { song ->
-                    val length = song.format?.contentLength
-                    song.song.isDownloaded || (length != null && length > 0 && (
-                        downloadCache.isCached(song.id, 0, length) || playerCache.isCached(song.id, 0, length)
-                    ))
-                }
-                .sortedByDescending { it.song.dateDownload }
-                .filterExplicit(hideExplicit)
-                .filterVideoSongs(hideVideoSongs)
-        }
-        .flowOn(Dispatchers.IO)
-        .stateIn(scope, SharingStarted.WhileSubscribed(), emptyList())
+    val songs =
+        combine(
+                database.cachedSongIds(),
+                context.dataStore.data
+                    .map {
+                        (it[HideExplicitKey] ?: false) to (it[HideVideoSongsKey] ?: false)
+                    }
+                    .distinctUntilChanged(),
+                changes.updates.debounce(350).onStart { emit(Unit) },
+            ) { ids, filters, _ ->
+                ids to filters
+            }
+            .mapLatest { (ids, filters) ->
+                if (ids.isEmpty()) return@mapLatest emptyList()
+                val keys = playerCache.keys + downloadCache.keys
+                val (hideExplicit, hideVideoSongs) = filters
+                ids.filter { it in keys }
+                    .chunked(900)
+                    .flatMap { database.getSongsByIds(it) }
+                    .filter { song ->
+                        val length = song.format?.contentLength
+                        song.song.isDownloaded ||
+                            (length != null &&
+                                length > 0 &&
+                                (downloadCache.isCached(song.id, 0, length) ||
+                                    playerCache.isCached(song.id, 0, length)))
+                    }
+                    .sortedByDescending { it.song.dateDownload }
+                    .filterExplicit(hideExplicit)
+                    .filterVideoSongs(hideVideoSongs)
+            }
+            .flowOn(Dispatchers.IO)
+            .stateIn(scope, SharingStarted.WhileSubscribed(), emptyList())
 }

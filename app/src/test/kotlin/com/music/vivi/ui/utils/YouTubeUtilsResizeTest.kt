@@ -24,13 +24,13 @@ class YouTubeUtilsResizeTest {
         val url = "https://lh3.googleusercontent.com/abc=w60-h60-l90-rj?sqp=123"
         assertEquals(
             "https://lh3.googleusercontent.com/abc=w544-h544-l90-rj?sqp=123",
-            url.resize(544, 544)
+            url.resize(544, 544),
         )
 
         val avatar = "https://yt3.googleusercontent.com/ytc/AIdro_123=s48-c-k-c0x00ffffff-no-rj"
         assertEquals(
             "https://yt3.googleusercontent.com/ytc/AIdro_123=w544-h544-p-l90-rj",
-            avatar.resize(544, 544)
+            avatar.resize(544, 544),
         )
     }
 
@@ -52,11 +52,13 @@ class YouTubeUtilsResizeTest {
             listOf(
                 "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
                 "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
-                raw
+                raw,
             ),
-            candidates
+            candidates,
         )
         assertTrue(isLetterboxedYtThumbnail("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"))
-        assertFalse(isLetterboxedYtThumbnail("https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"))
+        assertFalse(
+            isLetterboxedYtThumbnail("https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"),
+        )
     }
 }

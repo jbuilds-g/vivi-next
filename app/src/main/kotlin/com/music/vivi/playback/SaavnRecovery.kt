@@ -15,6 +15,7 @@ internal fun recoverSaavnStream(
     statusCode: Int?,
 ): SaavnRecovery? {
     if (client != "JioSaavn" || cachedUrl == null || cachedUrl != requestUrl) return null
-    if (statusCode != 401 && statusCode != 403 && statusCode != 404 && statusCode != 410) return null
+    if (statusCode != 401 && statusCode != 403 && statusCode != 404 && statusCode != 410)
+        return null
     return SaavnRecovery(mediaId, cachedUrl, useYouTube = previous?.mediaId == mediaId)
 }

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped
 
 import com.music.innertube.models.AccountInfo
@@ -22,5 +18,5 @@ data class WrappedState(
     val totalAlbums: Int = 0,
     val isDataReady: Boolean = false,
     val trackMap: Map<WrappedScreenType, String?> = emptyMap(),
-    val playlistCreationState: PlaylistCreationState = PlaylistCreationState.Idle
+    val playlistCreationState: PlaylistCreationState = PlaylistCreationState.Idle,
 )

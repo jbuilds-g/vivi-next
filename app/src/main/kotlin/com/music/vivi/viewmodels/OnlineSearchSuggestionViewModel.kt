@@ -1,15 +1,10 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.music.innertube.YouTube
-import com.music.innertube.models.WatchEndpoint
 import com.music.innertube.models.YTItem
 import com.music.innertube.models.filterExplicit
 import com.music.innertube.models.filterVideoSongs
@@ -17,23 +12,23 @@ import com.music.innertube.utils.YouTubeUrlParser
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.db.MusicDatabase
+import com.music.vivi.db.entities.EventWithSong
 import com.music.vivi.db.entities.SearchHistory
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import com.music.vivi.db.entities.EventWithSong
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -50,8 +45,7 @@ constructor(
     init {
         viewModelScope.launch {
             combine(
-                query
-                    .flatMapLatest { query ->
+                    query.flatMapLatest { query ->
                         if (query.isEmpty()) {
                             database.searchHistory().map { history ->
                                 SearchSuggestionViewState(
@@ -60,9 +54,12 @@ constructor(
                             }
                         } else {
                             val parsedUrl = YouTubeUrlParser.parse(query)
-                            val parsedItem = if (parsedUrl != null) fetchParsedUrlItem(parsedUrl) else null
-                            
-                            val result = if (parsedUrl != null) null else YouTube.searchSuggestions(query).getOrNull()
+                            val parsedItem =
+                                if (parsedUrl != null) fetchParsedUrlItem(parsedUrl) else null
+
+                            val result =
+                                if (parsedUrl != null) null
+                                else YouTube.searchSuggestions(query).getOrNull()
                             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
 
@@ -73,65 +70,76 @@ constructor(
                                     SearchSuggestionViewState(
                                         history = history,
                                         suggestions =
-                                        result
-                                            ?.queries
-                                            ?.distinct()
-                                            ?.filter { suggestionQuery ->
-                                                history.none { it.query == suggestionQuery }
-                                            }.orEmpty(),
-                                        items = listOfNotNull(parsedItem) +
-                                        result
-                                            ?.recommendedItems
-                                            ?.distinctBy { it.id }
-                                            ?.filter { it.id != parsedItem?.id }
-                                            ?.filterExplicit(hideExplicit)
-                                            ?.filterVideoSongs(hideVideoSongs)
-                                            .orEmpty(),
+                                            result
+                                                ?.queries
+                                                ?.distinct()
+                                                ?.filter { suggestionQuery ->
+                                                    history.none { it.query == suggestionQuery }
+                                                }
+                                                .orEmpty(),
+                                        items =
+                                            listOfNotNull(parsedItem) +
+                                                result
+                                                    ?.recommendedItems
+                                                    ?.distinctBy { it.id }
+                                                    ?.filter { it.id != parsedItem?.id }
+                                                    ?.filterExplicit(hideExplicit)
+                                                    ?.filterVideoSongs(hideVideoSongs)
+                                                    .orEmpty(),
                                         isFromLink = parsedUrl != null,
                                         query = query,
                                     )
                                 }
                         }
                     },
-                context.dataStore.data
-                    .map { it[com.music.vivi.constants.SearchListenHistoryKey] }
-                    .distinctUntilChanged()
-                    .mapLatest { history ->
-                        val ids = history.orEmpty().split(',').filter(String::isNotEmpty).take(9)
-                        if (ids.isEmpty()) return@mapLatest emptyList()
-                        val songs = database.getSongsByIds(ids.distinct()).associateBy { it.id }
-                        val now = java.time.LocalDateTime.now()
-                        ids.mapNotNull { id ->
-                            songs[id]?.let { song ->
-                                EventWithSong(
-                                    com.music.vivi.db.entities.Event(songId = id, timestamp = now, playTime = 0),
-                                    song,
-                                )
+                    context.dataStore.data
+                        .map { it[com.music.vivi.constants.SearchListenHistoryKey] }
+                        .distinctUntilChanged()
+                        .mapLatest { history ->
+                            val ids =
+                                history.orEmpty().split(',').filter(String::isNotEmpty).take(9)
+                            if (ids.isEmpty()) return@mapLatest emptyList()
+                            val songs = database.getSongsByIds(ids.distinct()).associateBy { it.id }
+                            val now = java.time.LocalDateTime.now()
+                            ids.mapNotNull { id ->
+                                songs[id]?.let { song ->
+                                    EventWithSong(
+                                        com.music.vivi.db.entities.Event(
+                                            songId = id,
+                                            timestamp = now,
+                                            playTime = 0,
+                                        ),
+                                        song,
+                                    )
+                                }
                             }
                         }
-                    }
-                    .flowOn(kotlinx.coroutines.Dispatchers.IO)
-            ) { state, recentEvents ->
-                state.copy(recentEvents = recentEvents)
-            }.collect {
-                _viewState.value = it
-            }
+                        .flowOn(kotlinx.coroutines.Dispatchers.IO),
+                ) { state, recentEvents ->
+                    state.copy(recentEvents = recentEvents)
+                }
+                .collect {
+                    _viewState.value = it
+                }
         }
     }
 
     private suspend fun fetchParsedUrlItem(parsedUrl: YouTubeUrlParser.ParsedUrl): YTItem? {
         println("[LINK_PARSE_DEBUG] Fetching metadata for: $parsedUrl")
         return try {
-            val item = when (parsedUrl) {
-                is YouTubeUrlParser.ParsedUrl.Video -> {
-                    YouTube.queue(listOf(parsedUrl.id)).getOrNull()?.firstOrNull()
-                }
+            val item =
+                when (parsedUrl) {
+                    is YouTubeUrlParser.ParsedUrl.Video -> {
+                        YouTube.queue(listOf(parsedUrl.id)).getOrNull()?.firstOrNull()
+                    }
 
-                is YouTubeUrlParser.ParsedUrl.Artist -> {
-                    YouTube.artist(parsedUrl.id).getOrNull()?.artist
+                    is YouTubeUrlParser.ParsedUrl.Artist -> {
+                        YouTube.artist(parsedUrl.id).getOrNull()?.artist
+                    }
                 }
-            }
-            println("[LINK_PARSE_DEBUG] Fetch successful: ${item?.id} (${item?.javaClass?.simpleName})")
+            println(
+                "[LINK_PARSE_DEBUG] Fetch successful: ${item?.id} (${item?.javaClass?.simpleName})",
+            )
             item
         } catch (e: Exception) {
             println("[LINK_PARSE_DEBUG] Fetch failed: ${e.message}")

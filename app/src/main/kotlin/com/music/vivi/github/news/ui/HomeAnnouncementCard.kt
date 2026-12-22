@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.github.news.ui
 
 import androidx.compose.foundation.background
@@ -56,25 +53,23 @@ fun HomeAnnouncementCard(
 ) {
     Card(
         shape = StoryCardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(StoryCardShape)
-            .clickable(onClick = onClick),
+        modifier = modifier.fillMaxWidth().clip(StoryCardShape).clickable(onClick = onClick),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Harmonic HN Large Media Banner (176dp height, 10dp insets, 8dp corner radius)
             if (announcement.hasMedia) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(176.dp)
-                        .padding(start = 10.dp, top = 10.dp, end = 10.dp)
-                        .clip(StoryImageRadius)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .height(176.dp)
+                            .padding(start = 10.dp, top = 10.dp, end = 10.dp)
+                            .clip(StoryImageRadius)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (announcement.shouldPlayVideoInCard) {
@@ -87,10 +82,11 @@ fun HomeAnnouncementCard(
                         )
                     } else if (!announcement.imageUrl.isNullOrBlank()) {
                         AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(announcement.imageUrl)
-                                .crossfade(true)
-                                .build(),
+                            model =
+                                ImageRequest.Builder(LocalContext.current)
+                                    .data(announcement.imageUrl)
+                                    .crossfade(true)
+                                    .build(),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
@@ -100,10 +96,11 @@ fun HomeAnnouncementCard(
                         if (!announcement.videoUrl.isNullOrBlank()) {
                             Surface(
                                 shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(8.dp),
+                                color =
+                                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(
+                                        alpha = 0.85f,
+                                    ),
+                                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -118,11 +115,12 @@ fun HomeAnnouncementCard(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "Video",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
-                                        ),
+                                        style =
+                                            MaterialTheme.typography.labelSmall.copy(
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 11.sp,
+                                            ),
                                     )
                                 }
                             }
@@ -133,9 +131,7 @@ fun HomeAnnouncementCard(
 
             // Text & Metadata content area (Harmonic HN Stories style)
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 // Header Row: Tag chip + Date + subtle Close button
                 Row(
@@ -152,12 +148,15 @@ fun HomeAnnouncementCard(
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         ) {
                             Text(
-                                text = announcement.tag ?: stringResource(R.string.announcement_tag_news),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
+                                text =
+                                    announcement.tag
+                                        ?: stringResource(R.string.announcement_tag_news),
+                                style =
+                                    MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                         }
@@ -166,18 +165,26 @@ fun HomeAnnouncementCard(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "•",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                    fontSize = 11.sp,
-                                ),
+                                style =
+                                    MaterialTheme.typography.labelSmall.copy(
+                                        color =
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                                alpha = 0.5f,
+                                            ),
+                                        fontSize = 11.sp,
+                                    ),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = announcement.date,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                    fontSize = 11.sp,
-                                ),
+                                style =
+                                    MaterialTheme.typography.labelSmall.copy(
+                                        color =
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                                alpha = 0.7f,
+                                            ),
+                                        fontSize = 11.sp,
+                                    ),
                             )
                         }
                     }
@@ -202,11 +209,12 @@ fun HomeAnnouncementCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = announcement.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
+                        style =
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )

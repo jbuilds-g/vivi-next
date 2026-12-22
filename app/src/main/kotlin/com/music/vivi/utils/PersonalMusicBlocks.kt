@@ -1,6 +1,7 @@
 package com.music.vivi.utils
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.PlaylistItem
@@ -13,7 +14,6 @@ import com.music.vivi.db.entities.Artist
 import com.music.vivi.db.entities.LocalItem
 import com.music.vivi.db.entities.Song
 import com.music.vivi.models.MediaMetadata
-import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -30,20 +30,27 @@ data class MusicBlocks(
         id in songs || artistIds.any { it != null && it in artists }
 
     fun blocks(item: MediaMetadata) = blocksSong(item.id, item.artists.map { it.id })
-    fun blocks(item: YTItem): Boolean = when (item) {
-        is SongItem -> blocksSong(item.id, item.artists.map { it.id })
-        is AlbumItem -> item.artists.orEmpty().any { it.id?.let(artists::containsKey) == true }
-        is ArtistItem -> item.id in artists || item.channelId?.let(artists::containsKey) == true
-        is PlaylistItem -> item.author?.id?.let(artists::containsKey) == true
-        else -> false
-    }
 
-    fun blocks(item: LocalItem): Boolean = when (item) {
-        is Song -> blocksSong(item.id, item.artists.flatMap { listOf(it.id, it.channelId) })
-        is Album -> item.artists.any { it.id in artists || it.channelId?.let(artists::containsKey) == true }
-        is Artist -> item.id in artists || item.artist.channelId?.let(artists::containsKey) == true
-        else -> false
-    }
+    fun blocks(item: YTItem): Boolean =
+        when (item) {
+            is SongItem -> blocksSong(item.id, item.artists.map { it.id })
+            is AlbumItem -> item.artists.orEmpty().any { it.id?.let(artists::containsKey) == true }
+            is ArtistItem -> item.id in artists || item.channelId?.let(artists::containsKey) == true
+            is PlaylistItem -> item.author?.id?.let(artists::containsKey) == true
+            else -> false
+        }
+
+    fun blocks(item: LocalItem): Boolean =
+        when (item) {
+            is Song -> blocksSong(item.id, item.artists.flatMap { listOf(it.id, it.channelId) })
+            is Album ->
+                item.artists.any {
+                    it.id in artists || it.channelId?.let(artists::containsKey) == true
+                }
+            is Artist ->
+                item.id in artists || item.artist.channelId?.let(artists::containsKey) == true
+            else -> false
+        }
 }
 
 object PersonalMusicBlocks {
@@ -53,7 +60,8 @@ object PersonalMusicBlocks {
 
     fun decode(value: String?): MusicBlocks = runCatching {
         if (value.isNullOrBlank()) MusicBlocks() else json.decodeFromString<MusicBlocks>(value)
-    }.getOrDefault(MusicBlocks())
+    }
+        .getOrDefault(MusicBlocks())
 
     fun update(value: String?) {
         _active.value = decode(value)
@@ -74,9 +82,14 @@ object PersonalMusicBlocks {
     }
 }
 
-fun <T : YTItem> List<T>.filterPersonalRecommendations(blocks: MusicBlocks = PersonalMusicBlocks.active.value): List<T> =
-    if (blocks.songs.isEmpty() && blocks.artists.isEmpty()) this else filterNot { blocks.blocks(it) }
+fun <T : YTItem> List<T>.filterPersonalRecommendations(
+    blocks: MusicBlocks = PersonalMusicBlocks.active.value,
+): List<T> =
+    if (blocks.songs.isEmpty() && blocks.artists.isEmpty()) this
+    else filterNot { blocks.blocks(it) }
 
-fun <T : LocalItem> List<T>.filterPersonalLocal(blocks: MusicBlocks = PersonalMusicBlocks.active.value): List<T> =
-    if (blocks.songs.isEmpty() && blocks.artists.isEmpty()) this else filterNot { blocks.blocks(it) }
-
+fun <T : LocalItem> List<T>.filterPersonalLocal(
+    blocks: MusicBlocks = PersonalMusicBlocks.active.value,
+): List<T> =
+    if (blocks.songs.isEmpty() && blocks.artists.isEmpty()) this
+    else filterNot { blocks.blocks(it) }

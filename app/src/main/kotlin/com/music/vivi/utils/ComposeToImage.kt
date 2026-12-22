@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
 import android.content.ContentValues
@@ -12,8 +8,6 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -32,17 +26,17 @@ import coil3.SingletonImageLoader
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
-import timber.log.Timber
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.music.vivi.R
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.ui.component.LyricsBackgroundStyle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 object ComposeToImage {
 
@@ -56,21 +50,22 @@ object ComposeToImage {
         backgroundStyle: LyricsBackgroundStyle = LyricsBackgroundStyle.BLUR,
         textColor: Int? = null,
         secondaryTextColor: Int? = null,
-        lyricsAlignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL
-    ): Bitmap = createLyricsImage(
-        context = context,
-        coverArtUrl = mediaMetadata.thumbnailUrl,
-        songTitle = mediaMetadata.title,
-        artistName = mediaMetadata.artists.joinToString { it.name },
-        lyrics = lyrics,
-        width = width,
-        height = height,
-        backgroundColor = backgroundColor,
-        backgroundStyle = backgroundStyle,
-        textColor = textColor,
-        secondaryTextColor = secondaryTextColor,
-        lyricsAlignment = lyricsAlignment
-    )
+        lyricsAlignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
+    ): Bitmap =
+        createLyricsImage(
+            context = context,
+            coverArtUrl = mediaMetadata.thumbnailUrl,
+            songTitle = mediaMetadata.title,
+            artistName = mediaMetadata.artists.joinToString { it.name },
+            lyrics = lyrics,
+            width = width,
+            height = height,
+            backgroundColor = backgroundColor,
+            backgroundStyle = backgroundStyle,
+            textColor = textColor,
+            secondaryTextColor = secondaryTextColor,
+            lyricsAlignment = lyricsAlignment,
+        )
 
     suspend fun createLyricsImage(
         context: Context,
@@ -84,264 +79,332 @@ object ComposeToImage {
         backgroundStyle: LyricsBackgroundStyle = LyricsBackgroundStyle.SOLID,
         textColor: Int? = null,
         secondaryTextColor: Int? = null,
-        lyricsAlignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL
-    ): Bitmap = withContext(Dispatchers.Default) {
-        val defaultBackgroundColor = 0xFF121212.toInt()
-        val defaultTextColor = 0xFFFFFFFF.toInt()
-        val defaultSecondaryTextColor = 0xB3FFFFFF.toInt()
+        lyricsAlignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
+    ): Bitmap =
+        withContext(Dispatchers.Default) {
+            val defaultBackgroundColor = 0xFF121212.toInt()
+            val defaultTextColor = 0xFFFFFFFF.toInt()
+            val defaultSecondaryTextColor = 0xB3FFFFFF.toInt()
 
-        val bgColor = backgroundColor ?: defaultBackgroundColor
-        val mainTextColor = textColor ?: defaultTextColor
-        val secondaryTxtColor = secondaryTextColor ?: defaultSecondaryTextColor
+            val bgColor = backgroundColor ?: defaultBackgroundColor
+            val mainTextColor = textColor ?: defaultTextColor
+            val secondaryTxtColor = secondaryTextColor ?: defaultSecondaryTextColor
 
-        val imageWidth = 1080
-        val scale = imageWidth / 360f
+            val imageWidth = 1080
+            val scale = imageWidth / 360f
 
-        val padding = 20f * scale
-        val logoBoxSize = 22f * scale
-        val topSpacer = 18f * scale
-        val bottomSpacer = 22f * scale
-        val coverArtSize = 44f * scale
+            val padding = 20f * scale
+            val logoBoxSize = 22f * scale
+            val topSpacer = 18f * scale
+            val bottomSpacer = 22f * scale
+            val coverArtSize = 44f * scale
 
-        // Pre-calculate lyrics layout to dynamically determine image height based on line count
-        val lyricsWidth = imageWidth - (padding * 2)
-        val lyricsPaint = TextPaint().apply {
-            color = mainTextColor
-            textSize = 18f * scale
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            isAntiAlias = true
-            letterSpacing = 0.005f
-        }
-
-        val lyricsLayout = StaticLayout.Builder.obtain(lyrics, 0, lyrics.length, lyricsPaint, lyricsWidth.toInt())
-            .setAlignment(lyricsAlignment)
-            .setLineSpacing(0f, 1.4f)
-            .setIncludePad(false)
-            .build()
-
-        val textHeight = lyricsLayout.height
-        val calculatedHeight = (padding + logoBoxSize + topSpacer + textHeight + bottomSpacer + coverArtSize + padding).roundToInt()
-        val minHeight = (imageWidth * 0.45f).roundToInt()
-        val imageHeight = maxOf(calculatedHeight, minHeight)
-        
-        val bitmap = createBitmap(imageWidth, imageHeight)
-        val canvas = Canvas(bitmap)
-
-        // Pre-load cover art using application's SingletonImageLoader (with memory/disk cache)
-        var coverArtBitmap: Bitmap? = null
-        if (!coverArtUrl.isNullOrBlank()) {
-            try {
-                val request = ImageRequest.Builder(context)
-                    .data(coverArtUrl)
-                    .size(1024) 
-                    .allowHardware(false)
-                    .build()
-                val result = SingletonImageLoader.get(context).execute(request)
-                if (result is SuccessResult) {
-                    coverArtBitmap = result.image.toBitmap()
-                } else if (result is ErrorResult) {
-                    Timber.e(result.throwable, "ComposeToImage: Failed to load cover art: $coverArtUrl")
+            // Pre-calculate lyrics layout to dynamically determine image height based on line count
+            val lyricsWidth = imageWidth - (padding * 2)
+            val lyricsPaint =
+                TextPaint().apply {
+                    color = mainTextColor
+                    textSize = 18f * scale
+                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    isAntiAlias = true
+                    letterSpacing = 0.005f
                 }
-            } catch (e: Exception) {
-                Timber.e(e, "ComposeToImage: Exception loading cover art: $coverArtUrl")
+
+            val lyricsLayout =
+                StaticLayout.Builder.obtain(
+                        lyrics,
+                        0,
+                        lyrics.length,
+                        lyricsPaint,
+                        lyricsWidth.toInt(),
+                    )
+                    .setAlignment(lyricsAlignment)
+                    .setLineSpacing(0f, 1.4f)
+                    .setIncludePad(false)
+                    .build()
+
+            val textHeight = lyricsLayout.height
+            val calculatedHeight =
+                (padding +
+                        logoBoxSize +
+                        topSpacer +
+                        textHeight +
+                        bottomSpacer +
+                        coverArtSize +
+                        padding)
+                    .roundToInt()
+            val minHeight = (imageWidth * 0.45f).roundToInt()
+            val imageHeight = maxOf(calculatedHeight, minHeight)
+
+            val bitmap = createBitmap(imageWidth, imageHeight)
+            val canvas = Canvas(bitmap)
+
+            // Pre-load cover art using application's SingletonImageLoader (with memory/disk cache)
+            var coverArtBitmap: Bitmap? = null
+            if (!coverArtUrl.isNullOrBlank()) {
+                try {
+                    val request =
+                        ImageRequest.Builder(context)
+                            .data(coverArtUrl)
+                            .size(1024)
+                            .allowHardware(false)
+                            .build()
+                    val result = SingletonImageLoader.get(context).execute(request)
+                    if (result is SuccessResult) {
+                        coverArtBitmap = result.image.toBitmap()
+                    } else if (result is ErrorResult) {
+                        Timber.e(
+                            result.throwable,
+                            "ComposeToImage: Failed to load cover art: $coverArtUrl",
+                        )
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "ComposeToImage: Exception loading cover art: $coverArtUrl")
+                }
             }
-        }
 
-        // Draw Background
-        val backgroundRect = RectF(0f, 0f, imageWidth.toFloat(), imageHeight.toFloat())
-        val backgroundPaint = Paint().apply {
-            isAntiAlias = true
-        }
+            // Draw Background
+            val backgroundRect = RectF(0f, 0f, imageWidth.toFloat(), imageHeight.toFloat())
+            val backgroundPaint =
+                Paint().apply {
+                    isAntiAlias = true
+                }
 
-        when (backgroundStyle) {
-            LyricsBackgroundStyle.SOLID -> {
-                backgroundPaint.color = bgColor
-                canvas.drawRect(backgroundRect, backgroundPaint)
-            }
-            LyricsBackgroundStyle.BLUR -> {
-                // Draw black base
-                backgroundPaint.color = 0xFF000000.toInt()
-                canvas.drawRect(backgroundRect, backgroundPaint)
+            when (backgroundStyle) {
+                LyricsBackgroundStyle.SOLID -> {
+                    backgroundPaint.color = bgColor
+                    canvas.drawRect(backgroundRect, backgroundPaint)
+                }
+                LyricsBackgroundStyle.BLUR -> {
+                    // Draw black base
+                    backgroundPaint.color = 0xFF000000.toInt()
+                    canvas.drawRect(backgroundRect, backgroundPaint)
 
-                if (coverArtBitmap != null) {
-                    try {
-                        // Create a scaled down version for blurring (performance)
-                        val scaledBitmap = Bitmap.createScaledBitmap(coverArtBitmap, imageWidth / 10, imageHeight / 10, true)
-                        val blurredBitmap = fastBlur(scaledBitmap, 1f, 20) // Radius 20 on small image is large blur
-                        
-                        if (blurredBitmap != null) {
-                            val blurRect = RectF(0f, 0f, imageWidth.toFloat(), imageHeight.toFloat())
-                            canvas.drawBitmap(blurredBitmap, null, blurRect, null)
-                            
-                            // High-contrast gradient scrim to prevent white/light cover art from washing out text
-                            val overlayPaint = Paint().apply {
-                                shader = LinearGradient(
-                                    0f, 0f, 0f, imageHeight.toFloat(),
-                                    intArrayOf(
-                                        0x9E000000.toInt(), // ~62% black at top
-                                        0x7D000000.toInt(), // ~49% black at center
-                                        0x9E000000.toInt()  // ~62% black at bottom
-                                    ),
-                                    null,
-                                    Shader.TileMode.CLAMP
+                    if (coverArtBitmap != null) {
+                        try {
+                            // Create a scaled down version for blurring (performance)
+                            val scaledBitmap =
+                                Bitmap.createScaledBitmap(
+                                    coverArtBitmap,
+                                    imageWidth / 10,
+                                    imageHeight / 10,
+                                    true,
                                 )
-                                isAntiAlias = true
+                            val blurredBitmap =
+                                fastBlur(
+                                    scaledBitmap,
+                                    1f,
+                                    20,
+                                ) // Radius 20 on small image is large blur
+
+                            if (blurredBitmap != null) {
+                                val blurRect =
+                                    RectF(0f, 0f, imageWidth.toFloat(), imageHeight.toFloat())
+                                canvas.drawBitmap(blurredBitmap, null, blurRect, null)
+
+                                // High-contrast gradient scrim to prevent white/light cover art
+                                // from washing out text
+                                val overlayPaint =
+                                    Paint().apply {
+                                        shader =
+                                            LinearGradient(
+                                                0f,
+                                                0f,
+                                                0f,
+                                                imageHeight.toFloat(),
+                                                intArrayOf(
+                                                    0x9E000000.toInt(), // ~62% black at top
+                                                    0x7D000000.toInt(), // ~49% black at center
+                                                    0x9E000000.toInt(), // ~62% black at bottom
+                                                ),
+                                                null,
+                                                Shader.TileMode.CLAMP,
+                                            )
+                                        isAntiAlias = true
+                                    }
+                                canvas.drawRect(blurRect, overlayPaint)
                             }
-                            canvas.drawRect(blurRect, overlayPaint)
+                        } catch (e: Exception) {
+                            // Fallback to solid
+                            backgroundPaint.color = bgColor
+                            canvas.drawRect(backgroundRect, backgroundPaint)
                         }
-                    } catch (e: Exception) {
-                        // Fallback to solid
+                    } else {
                         backgroundPaint.color = bgColor
                         canvas.drawRect(backgroundRect, backgroundPaint)
                     }
-                } else {
-                    backgroundPaint.color = bgColor
-                    canvas.drawRect(backgroundRect, backgroundPaint)
+                }
+                LyricsBackgroundStyle.GRADIENT -> {
+                    if (coverArtBitmap != null) {
+                        val palette = Palette.from(coverArtBitmap).generate()
+                        val vibrant = palette.getVibrantColor(bgColor)
+                        val darkVibrant = palette.getDarkVibrantColor(bgColor)
+
+                        val gradient =
+                            LinearGradient(
+                                0f,
+                                0f,
+                                imageWidth.toFloat(),
+                                imageHeight.toFloat(),
+                                intArrayOf(vibrant, darkVibrant),
+                                null,
+                                Shader.TileMode.CLAMP,
+                            )
+                        backgroundPaint.shader = gradient
+                        canvas.drawRect(backgroundRect, backgroundPaint)
+                    } else {
+                        backgroundPaint.color = bgColor
+                        canvas.drawRect(backgroundRect, backgroundPaint)
+                    }
                 }
             }
-            LyricsBackgroundStyle.GRADIENT -> {
-                if (coverArtBitmap != null) {
-                    val palette = Palette.from(coverArtBitmap).generate()
-                    val vibrant = palette.getVibrantColor(bgColor)
-                    val darkVibrant = palette.getDarkVibrantColor(bgColor)
-                    
-                    val gradient = LinearGradient(
-                        0f, 0f, imageWidth.toFloat(), imageHeight.toFloat(),
-                        intArrayOf(vibrant, darkVibrant),
-                        null,
-                        Shader.TileMode.CLAMP
+
+            val cornerRadius = 18f * scale
+
+            // Draw inner border
+            val borderPaint =
+                Paint().apply {
+                    color = mainTextColor
+                    alpha = (255 * 0.12).toInt()
+                    style = Paint.Style.STROKE
+                    strokeWidth = 1f * scale
+                    isAntiAlias = true
+                }
+            canvas.drawRoundRect(backgroundRect, cornerRadius, cornerRadius, borderPaint)
+
+            // --- Top Right Section: App Name & Badge ---
+            val logoIconSize = 20f * scale
+            val headerY = padding
+
+            val appName = context.getString(R.string.app_name)
+            val appNamePaint =
+                TextPaint().apply {
+                    color = 0xFFFFFFFF.toInt() // Solid crisp white text
+                    textSize = 13f * scale
+                    typeface = Typeface.DEFAULT_BOLD
+                    isAntiAlias = true
+                    letterSpacing = 0.05f
+                }
+            val appNameWidth = appNamePaint.measureText(appName)
+
+            val headerRight = imageWidth - padding
+            val logoX = headerRight - logoIconSize
+            val appNameX = logoX - (7f * scale) - appNameWidth
+            val appNameY =
+                headerY + logoIconSize / 2f - (appNamePaint.descent() + appNamePaint.ascent()) / 2f
+            canvas.drawText(appName, appNameX, appNameY, appNamePaint)
+
+            // Draw Official New Vivi Music App Icon (R.drawable.icon) with circular clipping
+            val rawLogo =
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.icon)
+                    ?.toBitmap(
+                        width = logoIconSize.roundToInt(),
+                        height = logoIconSize.roundToInt(),
                     )
-                    backgroundPaint.shader = gradient
-                    canvas.drawRect(backgroundRect, backgroundPaint)
-                } else {
-                    backgroundPaint.color = bgColor
-                    canvas.drawRect(backgroundRect, backgroundPaint)
+            rawLogo?.let {
+                val logoRect = RectF(logoX, headerY, logoX + logoIconSize, headerY + logoIconSize)
+                val logoPath =
+                    Path().apply {
+                        addOval(logoRect, Path.Direction.CW)
+                    }
+                canvas.save()
+                canvas.clipPath(logoPath)
+                canvas.drawBitmap(it, null, logoRect, null)
+                canvas.restore()
+            }
+
+            // --- Bottom Left Section: Song Details & Cover Art ---
+            val coverCornerRadius = 8f * scale
+            val footerY = imageHeight - padding - coverArtSize
+
+            coverArtBitmap?.let {
+                val rect = RectF(padding, footerY, padding + coverArtSize, footerY + coverArtSize)
+                val path =
+                    Path().apply {
+                        addRoundRect(rect, coverCornerRadius, coverCornerRadius, Path.Direction.CW)
+                    }
+
+                val coverBorderPaint =
+                    Paint().apply {
+                        color = mainTextColor
+                        alpha = (255 * 0.16).toInt()
+                        style = Paint.Style.STROKE
+                        strokeWidth = 1f * scale
+                        isAntiAlias = true
+                    }
+
+                canvas.save()
+                canvas.clipPath(path)
+                canvas.drawBitmap(it, null, rect, null)
+                canvas.restore()
+                canvas.drawRoundRect(rect, coverCornerRadius, coverCornerRadius, coverBorderPaint)
+            }
+
+            val textStartX = padding + coverArtSize + (12f * scale)
+            val textMaxWidth = imageWidth - textStartX - padding
+
+            val titlePaint =
+                TextPaint().apply {
+                    color = mainTextColor
+                    textSize = 18f * scale
+                    typeface = Typeface.DEFAULT_BOLD
+                    isAntiAlias = true
                 }
-            }
-        }
-        
-        val cornerRadius = 18f * scale
 
-        // Draw inner border
-        val borderPaint = Paint().apply {
-            color = mainTextColor
-            alpha = (255 * 0.12).toInt()
-            style = Paint.Style.STROKE
-            strokeWidth = 1f * scale
-            isAntiAlias = true
-        }
-        canvas.drawRoundRect(backgroundRect, cornerRadius, cornerRadius, borderPaint)
+            val artistPaint =
+                TextPaint().apply {
+                    color = secondaryTxtColor
+                    textSize = 14f * scale
+                    typeface = Typeface.DEFAULT
+                    isAntiAlias = true
+                }
 
-        // --- Top Right Section: App Name & Badge ---
-        val logoIconSize = 20f * scale
-        val headerY = padding
+            val titleLayout =
+                StaticLayout.Builder.obtain(
+                        songTitle,
+                        0,
+                        songTitle.length,
+                        titlePaint,
+                        textMaxWidth.toInt(),
+                    )
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setMaxLines(1)
+                    .setEllipsize(android.text.TextUtils.TruncateAt.END)
+                    .build()
 
-        val appName = context.getString(R.string.app_name)
-        val appNamePaint = TextPaint().apply {
-            color = 0xFFFFFFFF.toInt() // Solid crisp white text
-            textSize = 13f * scale
-            typeface = Typeface.DEFAULT_BOLD
-            isAntiAlias = true
-            letterSpacing = 0.05f
-        }
-        val appNameWidth = appNamePaint.measureText(appName)
+            val artistLayout =
+                StaticLayout.Builder.obtain(
+                        artistName,
+                        0,
+                        artistName.length,
+                        artistPaint,
+                        textMaxWidth.toInt(),
+                    )
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setMaxLines(1)
+                    .setEllipsize(android.text.TextUtils.TruncateAt.END)
+                    .build()
 
-        val headerRight = imageWidth - padding
-        val logoX = headerRight - logoIconSize
-        val appNameX = logoX - (7f * scale) - appNameWidth
-        val appNameY = headerY + logoIconSize / 2f - (appNamePaint.descent() + appNamePaint.ascent()) / 2f
-        canvas.drawText(appName, appNameX, appNameY, appNamePaint)
-
-        // Draw Official New Vivi Music App Icon (R.drawable.icon) with circular clipping
-        val rawLogo = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.icon)?.toBitmap(
-            width = logoIconSize.roundToInt(),
-            height = logoIconSize.roundToInt()
-        )
-        rawLogo?.let {
-            val logoRect = RectF(logoX, headerY, logoX + logoIconSize, headerY + logoIconSize)
-            val logoPath = Path().apply {
-                addOval(logoRect, Path.Direction.CW)
-            }
-            canvas.save()
-            canvas.clipPath(logoPath)
-            canvas.drawBitmap(it, null, logoRect, null)
-            canvas.restore()
-        }
-
-        // --- Bottom Left Section: Song Details & Cover Art ---
-        val coverCornerRadius = 8f * scale
-        val footerY = imageHeight - padding - coverArtSize
-
-        coverArtBitmap?.let {
-            val rect = RectF(padding, footerY, padding + coverArtSize, footerY + coverArtSize)
-            val path = Path().apply {
-                addRoundRect(rect, coverCornerRadius, coverCornerRadius, Path.Direction.CW)
-            }
-
-            val coverBorderPaint = Paint().apply {
-                color = mainTextColor
-                alpha = (255 * 0.16).toInt()
-                style = Paint.Style.STROKE
-                strokeWidth = 1f * scale
-                isAntiAlias = true
-            }
+            val footerTextHeight = titleLayout.height + artistLayout.height + (2f * scale)
+            val footerCenterY = footerY + coverArtSize / 2f
+            val titleY = footerCenterY - footerTextHeight / 2f
 
             canvas.save()
-            canvas.clipPath(path)
-            canvas.drawBitmap(it, null, rect, null)
+            canvas.translate(textStartX, titleY)
+            titleLayout.draw(canvas)
+            canvas.translate(0f, titleLayout.height.toFloat() + (2f * scale))
+            artistLayout.draw(canvas)
             canvas.restore()
-            canvas.drawRoundRect(rect, coverCornerRadius, coverCornerRadius, coverBorderPaint)
+
+            // --- Center Lyrics Section ---
+            val lyricsTop = headerY + logoBoxSize + topSpacer
+            canvas.save()
+            canvas.translate(padding, lyricsTop)
+            lyricsLayout.draw(canvas)
+            canvas.restore()
+
+            return@withContext bitmap
         }
-
-        val textStartX = padding + coverArtSize + (12f * scale)
-        val textMaxWidth = imageWidth - textStartX - padding
-
-        val titlePaint = TextPaint().apply {
-            color = mainTextColor
-            textSize = 18f * scale
-            typeface = Typeface.DEFAULT_BOLD
-            isAntiAlias = true
-        }
-
-        val artistPaint = TextPaint().apply {
-            color = secondaryTxtColor
-            textSize = 14f * scale
-            typeface = Typeface.DEFAULT
-            isAntiAlias = true
-        }
-
-        val titleLayout = StaticLayout.Builder.obtain(songTitle, 0, songTitle.length, titlePaint, textMaxWidth.toInt())
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setMaxLines(1)
-            .setEllipsize(android.text.TextUtils.TruncateAt.END)
-            .build()
-
-        val artistLayout = StaticLayout.Builder.obtain(artistName, 0, artistName.length, artistPaint, textMaxWidth.toInt())
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setMaxLines(1)
-            .setEllipsize(android.text.TextUtils.TruncateAt.END)
-            .build()
-
-        val footerTextHeight = titleLayout.height + artistLayout.height + (2f * scale)
-        val footerCenterY = footerY + coverArtSize / 2f
-        val titleY = footerCenterY - footerTextHeight / 2f
-
-        canvas.save()
-        canvas.translate(textStartX, titleY)
-        titleLayout.draw(canvas)
-        canvas.translate(0f, titleLayout.height.toFloat() + (2f * scale))
-        artistLayout.draw(canvas)
-        canvas.restore()
-
-        // --- Center Lyrics Section ---
-        val lyricsTop = headerY + logoBoxSize + topSpacer
-        canvas.save()
-        canvas.translate(padding, lyricsTop)
-        lyricsLayout.draw(canvas)
-        canvas.restore()
-
-        return@withContext bitmap
-    }
 
     // Stack Blur v1.0 from http://www.quasimondo.com/StackBlurForCanvas/StackBlurDemo.html
     // Java Author: Mario Klingemann <mario at quasimondo.com>
@@ -354,9 +417,9 @@ object ComposeToImage {
     private fun fastBlur(sentBitmap: Bitmap, scale: Float, radius: Int): Bitmap? {
         val width = (sentBitmap.width * scale).roundToInt()
         val height = (sentBitmap.height * scale).roundToInt()
-        
+
         if (width <= 0 || height <= 0) return null
-        
+
         val bitmap = Bitmap.createScaledBitmap(sentBitmap, width, height, false)
         val w = bitmap.width
         val h = bitmap.height
@@ -558,15 +621,20 @@ object ComposeToImage {
 
     fun saveBitmapAsFile(context: Context, bitmap: Bitmap, fileName: String): Uri {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val contentValues = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, "$fileName.png")
-                put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/VIVIN")
-            }
-            val uri = context.contentResolver.insert(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                contentValues
-            ) ?: throw IllegalStateException("Failed to create new MediaStore record")
+            val contentValues =
+                ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, "$fileName.png")
+                    put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+                    put(
+                        MediaStore.MediaColumns.RELATIVE_PATH,
+                        Environment.DIRECTORY_PICTURES + "/VIVIN",
+                    )
+                }
+            val uri =
+                context.contentResolver.insert(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    contentValues,
+                ) ?: throw IllegalStateException("Failed to create new MediaStore record")
 
             context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
@@ -582,7 +650,7 @@ object ComposeToImage {
             FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.FileProvider",
-                imageFile
+                imageFile,
             )
         }
     }

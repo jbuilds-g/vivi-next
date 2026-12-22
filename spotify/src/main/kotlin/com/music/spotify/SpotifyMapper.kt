@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.spotify
 
 import com.music.spotify.models.SpotifyPlaylist
@@ -20,19 +17,29 @@ object SpotifyMapper {
     private const val NORM_CACHE_MAX_SIZE = 256
     private const val EARLY_EXIT_THRESHOLD = 0.95
 
-    private val normalizeCache = object : LinkedHashMap<String, String>(
-        NORM_CACHE_MAX_SIZE, 0.75f, true
-    ) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
-            size > NORM_CACHE_MAX_SIZE
-    }
+    private val normalizeCache =
+        object :
+            LinkedHashMap<String, String>(
+                NORM_CACHE_MAX_SIZE,
+                0.75f,
+                true,
+            ) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, String>?,
+            ): Boolean = size > NORM_CACHE_MAX_SIZE
+        }
 
-    private val bigramCache = object : LinkedHashMap<String, Set<String>>(
-        NORM_CACHE_MAX_SIZE, 0.75f, true
-    ) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Set<String>>?): Boolean =
-            size > NORM_CACHE_MAX_SIZE
-    }
+    private val bigramCache =
+        object :
+            LinkedHashMap<String, Set<String>>(
+                NORM_CACHE_MAX_SIZE,
+                0.75f,
+                true,
+            ) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, Set<String>>?,
+            ): Boolean = size > NORM_CACHE_MAX_SIZE
+        }
 
     data class PrecomputedTrack(
         val normalizedTitle: String,
@@ -50,15 +57,13 @@ object SpotifyMapper {
 
     fun getPlaylistThumbnail(playlist: SpotifyPlaylist): String? {
         return playlist.images.let { images ->
-            images.firstOrNull { it.width in 200..400 }?.url
-                ?: images.firstOrNull()?.url
+            images.firstOrNull { it.width in 200..400 }?.url ?: images.firstOrNull()?.url
         }
     }
 
     fun getTrackThumbnail(track: SpotifyTrack): String? {
         return track.album?.images?.let { images ->
-            images.firstOrNull { it.width in 200..400 }?.url
-                ?: images.firstOrNull()?.url
+            images.firstOrNull { it.width in 200..400 }?.url ?: images.firstOrNull()?.url
         }
     }
 
@@ -91,14 +96,20 @@ object SpotifyMapper {
         val normSpotifyArtist = cachedNormalize(spotifyArtist)
         val normCandidateArtist = cachedNormalize(candidateArtist)
 
-        val titleScore = bigramSimilarity(
-            normSpotifyTitle, cachedBigrams(normSpotifyTitle),
-            normCandidateTitle, cachedBigrams(normCandidateTitle),
-        )
-        val artistScore = bigramSimilarity(
-            normSpotifyArtist, cachedBigrams(normSpotifyArtist),
-            normCandidateArtist, cachedBigrams(normCandidateArtist),
-        )
+        val titleScore =
+            bigramSimilarity(
+                normSpotifyTitle,
+                cachedBigrams(normSpotifyTitle),
+                normCandidateTitle,
+                cachedBigrams(normCandidateTitle),
+            )
+        val artistScore =
+            bigramSimilarity(
+                normSpotifyArtist,
+                cachedBigrams(normSpotifyArtist),
+                normCandidateArtist,
+                cachedBigrams(normCandidateArtist),
+            )
 
         val durationScore = durationScore(spotifyDurationMs, candidateDurationSec)
         return titleScore * 0.45 + artistScore * 0.35 + durationScore * 0.20
@@ -113,14 +124,20 @@ object SpotifyMapper {
         val normCandidateTitle = cachedNormalize(candidateTitle)
         val normCandidateArtist = cachedNormalize(candidateArtist)
 
-        val titleScore = bigramSimilarity(
-            precomputed.normalizedTitle, precomputed.titleBigrams,
-            normCandidateTitle, cachedBigrams(normCandidateTitle),
-        )
-        val artistScore = bigramSimilarity(
-            precomputed.normalizedArtist, precomputed.artistBigrams,
-            normCandidateArtist, cachedBigrams(normCandidateArtist),
-        )
+        val titleScore =
+            bigramSimilarity(
+                precomputed.normalizedTitle,
+                precomputed.titleBigrams,
+                normCandidateTitle,
+                cachedBigrams(normCandidateTitle),
+            )
+        val artistScore =
+            bigramSimilarity(
+                precomputed.normalizedArtist,
+                precomputed.artistBigrams,
+                normCandidateArtist,
+                cachedBigrams(normCandidateArtist),
+            )
 
         val durationScore = durationScore(precomputed.durationMs, candidateDurationSec)
         return titleScore * 0.45 + artistScore * 0.35 + durationScore * 0.20
@@ -141,21 +158,26 @@ object SpotifyMapper {
     }
 
     private fun cachedNormalize(title: String): String {
-        normalizeCache[title]?.let { return it }
+        normalizeCache[title]?.let {
+            return it
+        }
         val normalized = normalizeTitle(title)
         normalizeCache[title] = normalized
         return normalized
     }
 
     private fun cachedBigrams(normalized: String): Set<String> {
-        bigramCache[normalized]?.let { return it }
+        bigramCache[normalized]?.let {
+            return it
+        }
         val bigrams = if (normalized.length < 2) emptySet() else normalized.windowed(2).toSet()
         bigramCache[normalized] = bigrams
         return bigrams
     }
 
     private fun normalizeTitle(title: String): String {
-        return title.lowercase()
+        return title
+            .lowercase()
             .replace(FEAT_PATTERN, "")
             .replace(FT_PATTERN, "")
             .replace(BRACKET_PATTERN, "")
@@ -167,8 +189,10 @@ object SpotifyMapper {
     }
 
     private fun bigramSimilarity(
-        a: String, bigramsA: Set<String>,
-        b: String, bigramsB: Set<String>,
+        a: String,
+        bigramsA: Set<String>,
+        b: String,
+        bigramsB: Set<String>,
     ): Double {
         if (a == b) return 1.0
         if (bigramsA.isEmpty() || bigramsB.isEmpty()) return 0.0

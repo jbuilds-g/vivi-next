@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.github.news.ui
 
 import android.view.LayoutInflater
@@ -79,84 +76,90 @@ fun AnnouncementVideoPlayer(
             .setConnectTimeoutMs(20000)
             .setReadTimeoutMs(20000)
     }
-    val mediaSourceFactory = remember(context) {
-        DefaultMediaSourceFactory(DefaultDataSource.Factory(context, httpDataSourceFactory))
-    }
+    val mediaSourceFactory =
+        remember(context) {
+            DefaultMediaSourceFactory(DefaultDataSource.Factory(context, httpDataSourceFactory))
+        }
 
-    val renderersFactory = remember(context) {
-        DefaultRenderersFactory(context).apply {
-            setEnableDecoderFallback(true)
-            setMediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
-                val decoders = MediaCodecSelector.DEFAULT.getDecoderInfos(
-                    mimeType,
-                    requiresSecureDecoder,
-                    requiresTunnelingDecoder,
-                )
-                if (decoders.any { it.name.contains("goldfish", ignoreCase = true) }) {
-                    decoders.sortedByDescending {
-                        it.name.contains("android", ignoreCase = true) || it.name.contains("google", ignoreCase = true)
+    val renderersFactory =
+        remember(context) {
+            DefaultRenderersFactory(context).apply {
+                setEnableDecoderFallback(true)
+                setMediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+                    val decoders =
+                        MediaCodecSelector.DEFAULT.getDecoderInfos(
+                            mimeType,
+                            requiresSecureDecoder,
+                            requiresTunnelingDecoder,
+                        )
+                    if (decoders.any { it.name.contains("goldfish", ignoreCase = true) }) {
+                        decoders.sortedByDescending {
+                            it.name.contains("android", ignoreCase = true) ||
+                                it.name.contains("google", ignoreCase = true)
+                        }
+                    } else {
+                        decoders
                     }
-                } else {
-                    decoders
                 }
             }
         }
-    }
 
-    val exoPlayer = remember(videoUrl) {
-        ExoPlayer.Builder(context, renderersFactory)
-            .setMediaSourceFactory(mediaSourceFactory)
-            .build()
-            .apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                        .build(),
-                    /* handleAudioFocus = */ false, // Do not interrupt background song playback
-                )
-                volume = if (isMuted) 0f else 1f
-                repeatMode = Player.REPEAT_MODE_ONE
-                playWhenReady = autoPlay
-            }
-    }
+    val exoPlayer =
+        remember(videoUrl) {
+            ExoPlayer.Builder(context, renderersFactory)
+                .setMediaSourceFactory(mediaSourceFactory)
+                .build()
+                .apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(C.USAGE_MEDIA)
+                            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                            .build(),
+                        /* handleAudioFocus = */ false, // Do not interrupt background song playback
+                    )
+                    volume = if (isMuted) 0f else 1f
+                    repeatMode = Player.REPEAT_MODE_ONE
+                    playWhenReady = autoPlay
+                }
+        }
 
     DisposableEffect(exoPlayer, videoUrl) {
-        val listener = object : Player.Listener {
-            override fun onRenderedFirstFrame() {
-                isVideoReady = true
-                isLoading = false
-                hasError = false
-            }
+        val listener =
+            object : Player.Listener {
+                override fun onRenderedFirstFrame() {
+                    isVideoReady = true
+                    isLoading = false
+                    hasError = false
+                }
 
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                when (playbackState) {
-                    Player.STATE_READY -> {
-                        isVideoReady = true
-                        isLoading = false
-                        hasError = false
-                    }
-                    Player.STATE_BUFFERING -> {
-                        isLoading = true
-                    }
-                    Player.STATE_ENDED -> {
-                        isLoading = false
-                    }
-                    Player.STATE_IDLE -> {
-                        isLoading = false
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    when (playbackState) {
+                        Player.STATE_READY -> {
+                            isVideoReady = true
+                            isLoading = false
+                            hasError = false
+                        }
+                        Player.STATE_BUFFERING -> {
+                            isLoading = true
+                        }
+                        Player.STATE_ENDED -> {
+                            isLoading = false
+                        }
+                        Player.STATE_IDLE -> {
+                            isLoading = false
+                        }
                     }
                 }
-            }
 
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
-            }
+                override fun onIsPlayingChanged(playing: Boolean) {
+                    isPlaying = playing
+                }
 
-            override fun onPlayerError(error: PlaybackException) {
-                isLoading = false
-                hasError = true
+                override fun onPlayerError(error: PlaybackException) {
+                    isLoading = false
+                    hasError = true
+                }
             }
-        }
         exoPlayer.addListener(listener)
         onDispose {
             exoPlayer.removeListener(listener)
@@ -167,14 +170,15 @@ fun AnnouncementVideoPlayer(
 
     LaunchedEffect(videoUrl, exoPlayer) {
         val cleanUrl = videoUrl.trim()
-        val mediaItem = MediaItem.Builder()
-            .setUri(cleanUrl)
-            .apply {
-                if (cleanUrl.endsWith(".mp4", ignoreCase = true)) {
-                    setMimeType(MimeTypes.APPLICATION_MP4)
+        val mediaItem =
+            MediaItem.Builder()
+                .setUri(cleanUrl)
+                .apply {
+                    if (cleanUrl.endsWith(".mp4", ignoreCase = true)) {
+                        setMimeType(MimeTypes.APPLICATION_MP4)
+                    }
                 }
-            }
-            .build()
+                .build()
         exoPlayer.setMediaItem(mediaItem)
         exoPlayer.prepare()
         if (autoPlay) {
@@ -183,19 +187,22 @@ fun AnnouncementVideoPlayer(
     }
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(height)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
         AndroidView(
             factory = { ctx ->
-                (LayoutInflater.from(ctx).inflate(R.layout.announcement_video_player, null) as PlayerView).apply {
-                    layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-                    player = exoPlayer
-                }
+                (LayoutInflater.from(ctx).inflate(R.layout.announcement_video_player, null)
+                        as PlayerView)
+                    .apply {
+                        layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+                        player = exoPlayer
+                    }
             },
             update = { playerView ->
                 playerView.player = exoPlayer
@@ -214,9 +221,8 @@ fun AnnouncementVideoPlayer(
 
         // Tap overlay to Play / Pause
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable {
+            modifier =
+                Modifier.fillMaxSize().clickable {
                     if (hasError) {
                         hasError = false
                         isLoading = true
@@ -238,12 +244,14 @@ fun AnnouncementVideoPlayer(
                 exit = fadeOut(),
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(
-                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
-                            CircleShape,
-                        ),
+                    modifier =
+                        Modifier.size(48.dp)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainerHighest.copy(
+                                    alpha = 0.85f,
+                                ),
+                                CircleShape,
+                            ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -260,9 +268,7 @@ fun AnnouncementVideoPlayer(
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(8.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
         ) {
             IconButton(
                 onClick = {
@@ -272,7 +278,10 @@ fun AnnouncementVideoPlayer(
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    painter = painterResource(if (isMuted) R.drawable.volume_off else R.drawable.volume_up),
+                    painter =
+                        painterResource(
+                            if (isMuted) R.drawable.volume_off else R.drawable.volume_up,
+                        ),
                     contentDescription = if (isMuted) "Unmute" else "Mute",
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(16.dp),

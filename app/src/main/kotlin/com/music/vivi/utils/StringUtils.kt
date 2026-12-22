@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
 import java.math.BigInteger
@@ -30,7 +26,7 @@ fun md5(str: String): String {
 }
 
 fun joinByBullet(vararg str: String?) =
-    str
-        .filterNot {
+    str.filterNot {
             it.isNullOrEmpty()
-        }.joinToString(separator = " • ")
+        }
+        .joinToString(separator = " • ")

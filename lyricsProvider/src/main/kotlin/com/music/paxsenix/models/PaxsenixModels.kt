@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.paxsenix.models
 
 import kotlinx.serialization.Serializable
@@ -16,10 +13,13 @@ data class SearchResult(
     val artistName: String? = null,
     val albumName: String? = null,
     val duration: Int? = null,
-    val artwork: String? = null
+    val artwork: String? = null,
 ) {
-    val displayName: String get() = trackName ?: songName ?: ""
-    val displayArtist: String get() = artistName ?: ""
+    val displayName: String
+        get() = trackName ?: songName ?: ""
+
+    val displayArtist: String
+        get() = artistName ?: ""
 }
 
 @Serializable
@@ -31,7 +31,7 @@ data class LyricsContent(
     val text: List<LyricText> = emptyList(),
     val background: Boolean = false,
     val backgroundText: List<LyricText> = emptyList(),
-    val oppositeTurn: Boolean = false
+    val oppositeTurn: Boolean = false,
 )
 
 @Serializable
@@ -40,12 +40,12 @@ data class LyricText(
     val timestamp: Long,
     val endtime: Long,
     val duration: Long,
-    val part: Boolean = false
+    val part: Boolean = false,
 )
 
 @Serializable
 data class LyricsMetadata(
-    val songwriters: List<String> = emptyList()
+    val songwriters: List<String> = emptyList(),
 )
 
 @Serializable
@@ -56,7 +56,7 @@ data class LyricsResponse(
     val elrc: String? = null,
     val elrcMultiPerson: String? = null,
     val ttmlContent: String? = null,
-    val plain: String? = null
+    val plain: String? = null,
 )
 
 // Apple Music API search response models
@@ -64,33 +64,33 @@ data class LyricsResponse(
 @Serializable
 data class AppleMusicSearchResponse(
     val results: AppleMusicResults,
-    val resources: AppleMusicResources? = null
+    val resources: AppleMusicResources? = null,
 )
 
 @Serializable
 data class AppleMusicResults(
-    val songs: AppleMusicSongsResult? = null
+    val songs: AppleMusicSongsResult? = null,
 )
 
 @Serializable
 data class AppleMusicSongsResult(
-    val data: List<AppleMusicSongData> = emptyList()
+    val data: List<AppleMusicSongData> = emptyList(),
 )
 
 @Serializable
 data class AppleMusicSongData(
     val id: String,
-    val type: String
+    val type: String,
 )
 
 @Serializable
 data class AppleMusicResources(
-    val songs: Map<String, AppleMusicSongDetail>? = null
+    val songs: Map<String, AppleMusicSongDetail>? = null,
 )
 
 @Serializable
 data class AppleMusicSongDetail(
-    val attributes: AppleMusicSongAttributes
+    val attributes: AppleMusicSongAttributes,
 )
 
 @Serializable
@@ -100,10 +100,10 @@ data class AppleMusicSongAttributes(
     val albumName: String? = null,
     val artwork: AppleMusicArtwork? = null,
     val url: String? = null,
-    val durationInMillis: Long? = null
+    val durationInMillis: Long? = null,
 )
 
 @Serializable
 data class AppleMusicArtwork(
-    val url: String
+    val url: String,
 )

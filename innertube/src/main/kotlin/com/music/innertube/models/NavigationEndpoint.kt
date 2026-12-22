@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models
 
 import kotlinx.serialization.Serializable
@@ -33,12 +30,12 @@ data class NavigationEndpoint(
                 ?: shareEntityEndpoint
 
     val anyWatchEndpoint: WatchEndpoint?
-        get() = watchEndpoint
-            ?: watchPlaylistEndpoint
+        get() = watchEndpoint ?: watchPlaylistEndpoint
 
     val musicVideoType: String?
-        get() = anyWatchEndpoint
-            ?.watchEndpointMusicSupportedConfigs
-            ?.watchEndpointMusicConfig
-            ?.musicVideoType
+        get() =
+            anyWatchEndpoint
+                ?.watchEndpointMusicSupportedConfigs
+                ?.watchEndpointMusicConfig
+                ?.musicVideoType
 }

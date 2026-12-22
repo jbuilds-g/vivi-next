@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
@@ -14,11 +10,11 @@ import com.music.vivi.utils.MoodThumbnailHelper
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class MoodAndGenresViewModel
@@ -36,15 +32,15 @@ constructor(
         _thumbnails.value = MoodThumbnailHelper.loadAllCached(context)
 
         viewModelScope.launch {
-            YouTube
-                .moodAndGenres()
+            YouTube.moodAndGenres()
                 .onSuccess { list ->
                     moodAndGenres.value = list
                     // Parallel preloading of ALL categories
                     MoodThumbnailHelper.preloadAll(context, list) { key, url ->
                         _thumbnails.update { it + (key to url) }
                     }
-                }.onFailure {
+                }
+                .onFailure {
                     reportException(it)
                 }
         }

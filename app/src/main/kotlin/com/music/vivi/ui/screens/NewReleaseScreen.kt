@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -63,7 +59,11 @@ fun NewReleaseScreen(
     val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = GridThumbnailHeight + if (gridItemSize == GridItemSize.BIG) 24.dp else (-24).dp),
+        columns =
+            GridCells.Adaptive(
+                minSize =
+                    GridThumbnailHeight + if (gridItemSize == GridItemSize.BIG) 24.dp else (-24).dp,
+            ),
         contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
     ) {
         items(
@@ -77,8 +77,7 @@ fun NewReleaseScreen(
                 fillMaxWidth = true,
                 coroutineScope = coroutineScope,
                 modifier =
-                Modifier
-                    .combinedClickable(
+                    Modifier.combinedClickable(
                         onClick = {
                             navController.navigate("album/${album.id}")
                         },

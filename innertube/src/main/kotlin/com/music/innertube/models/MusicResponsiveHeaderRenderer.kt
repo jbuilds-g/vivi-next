@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models
 
 import kotlinx.serialization.Serializable
@@ -74,10 +71,23 @@ data class MusicResponsiveHeaderRenderer(
         fun getAuthorName(): String? = avatarStackViewModel?.text?.content
 
         fun getAuthorThumbnailUrl(): String? =
-            avatarStackViewModel?.avatars?.firstOrNull()?.avatarViewModel?.image?.sources?.lastOrNull()?.url
+            avatarStackViewModel
+                ?.avatars
+                ?.firstOrNull()
+                ?.avatarViewModel
+                ?.image
+                ?.sources
+                ?.lastOrNull()
+                ?.url
 
         fun getAuthorBrowseId(): String? =
-            avatarStackViewModel?.rendererContext?.commandContext?.onTap?.innertubeCommand?.browseEndpoint?.browseId
+            avatarStackViewModel
+                ?.rendererContext
+                ?.commandContext
+                ?.onTap
+                ?.innertubeCommand
+                ?.browseEndpoint
+                ?.browseId
     }
 
     @Serializable
@@ -88,7 +98,7 @@ data class MusicResponsiveHeaderRenderer(
     @Serializable
     data class Button(
         val musicPlayButtonRenderer: MusicPlayButtonRenderer?,
-        val menuRenderer: Menu.MenuRenderer?
+        val menuRenderer: Menu.MenuRenderer?,
     ) {
         @Serializable
         data class MusicPlayButtonRenderer(

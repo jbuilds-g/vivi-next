@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.utils
 
 import com.music.innertube.YouTube
@@ -18,16 +15,16 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching
     var requestCount = 0
     val maxRequests = 50
     var consecutiveEmptyResponses = 0
-    
+
     while (continuation != null && requestCount < maxRequests) {
         if (continuation in seenContinuations) {
             break
         }
         seenContinuations.add(continuation)
         requestCount++
-        
+
         val continuationPage = YouTube.playlistContinuation(continuation).getOrNull() ?: break
-        
+
         if (continuationPage.songs.isEmpty()) {
             consecutiveEmptyResponses++
             if (consecutiveEmptyResponses >= 2) break
@@ -35,14 +32,14 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching
             consecutiveEmptyResponses = 0
             songs += continuationPage.songs
         }
-        
+
         continuation = continuationPage.continuation
     }
     PlaylistPage(
         playlist = page.playlist,
         songs = songs,
         songsContinuation = null,
-        continuation = page.continuation
+        continuation = page.continuation,
     )
 }
 
@@ -55,16 +52,16 @@ suspend fun Result<LibraryPage>.completed(): Result<LibraryPage> = runCatching {
     var requestCount = 0
     val maxRequests = 50
     var consecutiveEmptyResponses = 0
-    
+
     while (continuation != null && requestCount < maxRequests) {
         if (continuation in seenContinuations) {
             break
         }
         seenContinuations.add(continuation)
         requestCount++
-        
+
         val continuationPage = YouTube.libraryContinuation(continuation).getOrNull() ?: break
-        
+
         if (continuationPage.items.isEmpty()) {
             consecutiveEmptyResponses++
             if (consecutiveEmptyResponses >= 2) break
@@ -72,12 +69,12 @@ suspend fun Result<LibraryPage>.completed(): Result<LibraryPage> = runCatching {
             consecutiveEmptyResponses = 0
             items += continuationPage.items
         }
-        
+
         continuation = continuationPage.continuation
     }
     LibraryPage(
         items = items,
-        continuation = null
+        continuation = null,
     )
 }
 
@@ -86,7 +83,8 @@ fun ByteArray.toHex(): String = joinToString(separator = "") { eachByte -> "%02x
 fun sha1(str: String): String = MessageDigest.getInstance("SHA-1").digest(str.toByteArray()).toHex()
 
 fun parseCookieString(cookie: String): Map<String, String> =
-    cookie.split(';')
+    cookie
+        .split(';')
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .mapNotNull { part ->

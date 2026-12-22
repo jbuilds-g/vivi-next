@@ -1,19 +1,14 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.utils
 
 import com.music.innertube.models.WatchEndpoint
 
 /**
- * Utility class for parsing YouTube and YouTube Music URLs.
- * Extracts video IDs, playlist IDs, and creates WatchEndpoints from URLs.
+ * Utility class for parsing YouTube and YouTube Music URLs. Extracts video IDs, playlist IDs, and
+ * creates WatchEndpoints from URLs.
  */
 object YouTubeUrlParser {
-    /**
-     * Represents the type of YouTube link parsed.
-     */
+    /** Represents the type of YouTube link parsed. */
     sealed class ParsedUrl {
         abstract val id: String
 
@@ -26,29 +21,27 @@ object YouTubeUrlParser {
         ) : ParsedUrl()
     }
 
-    /**
-     * Pattern for matching YouTube video URLs.
-     */
+    /** Pattern for matching YouTube video URLs. */
     private val VIDEO_URL_PATTERNS =
         listOf(
-            Regex("""(?:https?://)?(?:www\.)?(?:music\.)?youtube\.com/watch\?.*v=([a-zA-Z0-9_-]{11})"""),
-            Regex("""(?:https?://)?(?:www\.)?(?:music\.)?youtube\.com/watch\?v=([a-zA-Z0-9_-]{11})"""),
+            Regex(
+                """(?:https?://)?(?:www\.)?(?:music\.)?youtube\.com/watch\?.*v=([a-zA-Z0-9_-]{11})""",
+            ),
+            Regex(
+                """(?:https?://)?(?:www\.)?(?:music\.)?youtube\.com/watch\?v=([a-zA-Z0-9_-]{11})""",
+            ),
             Regex("""(?:https?://)?youtu\.be/([a-zA-Z0-9_-]{11})"""),
             Regex("""(?:https?://)?(?:www\.)?youtube\.com/shorts/([a-zA-Z0-9_-]{11})"""),
         )
 
-    /**
-     * Pattern for matching YouTube Music artist URLs.
-     */
+    /** Pattern for matching YouTube Music artist URLs. */
     private val ARTIST_URL_PATTERNS =
         listOf(
             Regex("""(?:https?://)?(?:www\.)?music\.youtube\.com/channel/([a-zA-Z0-9_-]+)"""),
             Regex("""(?:https?://)?(?:www\.)?music\.youtube\.com/browse/(MPRE[a-zA-Z0-9_-]+)"""),
         )
 
-    /**
-     * Checks if the given text is a YouTube URL.
-     */
+    /** Checks if the given text is a YouTube URL. */
     fun isYouTubeUrl(text: String): Boolean = parse(text) != null
 
     /**
@@ -87,14 +80,10 @@ object YouTubeUrlParser {
         return null
     }
 
-    /**
-     * Extracts video ID from a YouTube URL.
-     */
+    /** Extracts video ID from a YouTube URL. */
     fun extractVideoId(url: String): String? = (parse(url) as? ParsedUrl.Video)?.id
 
-    /**
-     * Creates a WatchEndpoint from a YouTube video URL.
-     */
+    /** Creates a WatchEndpoint from a YouTube video URL. */
     fun createWatchEndpoint(url: String): WatchEndpoint? =
         extractVideoId(url)?.let { videoId ->
             WatchEndpoint(videoId = videoId)

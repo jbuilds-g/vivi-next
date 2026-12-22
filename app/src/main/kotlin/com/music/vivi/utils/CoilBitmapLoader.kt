@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
 import android.content.Context
@@ -33,11 +29,10 @@ class CoilBitmapLoader(
     private val context: Context,
     private val scope: CoroutineScope,
 ) : BitmapLoader {
-    
+
     override fun supportsMimeType(mimeType: String): Boolean = mimeType.startsWith("image/")
 
-    private fun createFallbackBitmap(): Bitmap =
-        createBitmap(64, 64)
+    private fun createFallbackBitmap(): Bitmap = createBitmap(64, 64)
 
     private fun Bitmap.copyIfNeeded(): Bitmap {
         return if (isRecycled) {
@@ -64,8 +59,9 @@ class CoilBitmapLoader(
 
     private fun placeholderBitmap(): Bitmap {
         return try {
-            val drawable = AppCompatResources.getDrawable(context, R.drawable.music_note)
-                ?: return createFallbackBitmap()
+            val drawable =
+                AppCompatResources.getDrawable(context, R.drawable.music_note)
+                    ?: return createFallbackBitmap()
             val size = (256 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
             val bitmap = createBitmap(size, size)
             drawable.setBounds(0, 0, size, size)
@@ -83,17 +79,19 @@ class CoilBitmapLoader(
             // disk-cache entry the UI precaches (Thumbnail.kt, DownloadUtil).
             // MediaItem artwork URIs are stored in arbitrary sizes, which caused
             // cache misses (and an empty shade icon) when offline.
-            val normalized = try {
-                uri.toString().resize(1200, 1200).toUri()
-            } catch (e: Exception) {
-                uri
-            }
-            val request = ImageRequest.Builder(context)
-                .data(normalized)
-                .allowHardware(false)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .diskCachePolicy(CachePolicy.ENABLED)
-                .build()
+            val normalized =
+                try {
+                    uri.toString().resize(1200, 1200).toUri()
+                } catch (e: Exception) {
+                    uri
+                }
+            val request =
+                ImageRequest.Builder(context)
+                    .data(normalized)
+                    .allowHardware(false)
+                    .memoryCachePolicy(CachePolicy.ENABLED)
+                    .diskCachePolicy(CachePolicy.ENABLED)
+                    .build()
 
             val result = context.imageLoader.execute(request)
 

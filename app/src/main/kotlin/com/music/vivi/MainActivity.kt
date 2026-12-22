@@ -1,26 +1,20 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.ServiceConnection
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.datastore.preferences.core.edit
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
@@ -41,7 +35,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
@@ -52,28 +45,25 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
-import com.music.vivi.ui.component.snackbar.SnackbarManager
-import com.music.vivi.ui.component.snackbar.LocalSnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
@@ -95,10 +85,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -107,20 +98,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.datastore.preferences.core.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.lifecycleScope
@@ -150,47 +140,30 @@ import com.music.vivi.constants.DynamicThemeKey
 import com.music.vivi.constants.EnableHighRefreshRateKey
 import com.music.vivi.constants.EnableLandscapeScalingKey
 import com.music.vivi.constants.EnableSettingsPopupKey
+import com.music.vivi.constants.FloatingNavBarKey
+import com.music.vivi.constants.FrostedBarsKey
+import com.music.vivi.constants.FrostedMiniPlayerKey
 import com.music.vivi.constants.ListenTogetherInTopBarKey
 import com.music.vivi.constants.ListenTogetherServerUrlKey
 import com.music.vivi.constants.ListenTogetherUsernameKey
-import com.music.vivi.listentogether.ListenTogetherServers
 import com.music.vivi.constants.MiniPlayerBottomSpacing
 import com.music.vivi.constants.MiniPlayerHeight
 import com.music.vivi.constants.NavigationBarHeight
-import com.music.vivi.vivimusic.updater.checkForUpdate
-import com.music.vivi.vivimusic.updater.getAutoUpdateCheckSetting
-import com.music.vivi.vivimusic.updater.saveUpdateAvailableState
-import com.music.vivi.vivimusic.updater.getUpdateNotificationsSetting
-import com.music.vivi.vivimusic.updater.getUpdateAvailableState
-import com.music.vivi.vivimusic.UpdateNotificationHelper
-import android.util.Log
-import androidx.compose.ui.platform.LocalContext
 import com.music.vivi.constants.PauseListenHistoryKey
 import com.music.vivi.constants.PauseSearchHistoryKey
 import com.music.vivi.constants.PureBlackKey
 import com.music.vivi.constants.SYSTEM_DEFAULT
 import com.music.vivi.constants.SelectedThemeColorKey
 import com.music.vivi.constants.SetupWizardCompletedKey
-import com.music.vivi.ui.screens.setup.SetupWizardScreen
 import com.music.vivi.constants.SlimNavBarHeight
 import com.music.vivi.constants.SlimNavBarKey
-import com.music.vivi.constants.FloatingNavBarKey
-import com.music.vivi.constants.FrostedBarsKey
-import com.music.vivi.constants.FrostedMiniPlayerKey
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import com.music.vivi.constants.StopMusicOnTaskClearKey
-import com.music.vivi.constants.UseNewMiniPlayerDesignKey
 import com.music.vivi.constants.UseAppleMiniPlayerKey
+import com.music.vivi.constants.UseNewMiniPlayerDesignKey
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.SearchHistory
 import com.music.vivi.extensions.toEnum
+import com.music.vivi.listentogether.ListenTogetherServers
 import com.music.vivi.models.toMediaMetadata
 import com.music.vivi.playback.DownloadUtil
 import com.music.vivi.playback.MusicService
@@ -199,26 +172,29 @@ import com.music.vivi.playback.PlayerConnection
 import com.music.vivi.playback.queues.YouTubeQueue
 import com.music.vivi.ui.component.AppNavigationBar
 import com.music.vivi.ui.component.AppNavigationRail
-import com.music.vivi.ui.component.shouldUseNavigationRail
 import com.music.vivi.ui.component.BottomSheetMenu
 import com.music.vivi.ui.component.BottomSheetPage
 import com.music.vivi.ui.component.LocalBottomSheetPageState
 import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.rememberBottomSheetState
 import com.music.vivi.ui.component.shimmer.ShimmerTheme
+import com.music.vivi.ui.component.shouldUseNavigationRail
+import com.music.vivi.ui.component.snackbar.LocalSnackbarHostState
+import com.music.vivi.ui.component.snackbar.SnackbarManager
 import com.music.vivi.ui.menu.YouTubeSongMenu
 import com.music.vivi.ui.player.BottomSheetPlayer
-import com.music.vivi.ui.screens.Screens
 import com.music.vivi.ui.screens.SEARCH_FOCUS_REQUEST
+import com.music.vivi.ui.screens.Screens
 import com.music.vivi.ui.screens.SettingsDropdownMenu
 import com.music.vivi.ui.screens.navigationBuilder
 import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.screens.settings.NavigationTab
+import com.music.vivi.ui.screens.setup.SetupWizardScreen
 import com.music.vivi.ui.theme.ColorSaver
 import com.music.vivi.ui.theme.DefaultThemeColor
-import com.music.vivi.ui.theme.vivimusicTheme
 import com.music.vivi.ui.theme.extractThemeColor
 import com.music.vivi.ui.theme.rememberReducedMotion
+import com.music.vivi.ui.theme.vivimusicTheme
 import com.music.vivi.ui.utils.appBarScrollBehavior
 import com.music.vivi.ui.utils.resetHeightOffset
 import com.music.vivi.utils.SyncUtils
@@ -228,12 +204,30 @@ import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.utils.reportException
 import com.music.vivi.utils.setAppLocale
-import com.music.vivi.viewmodels.HistoryViewModel
 import com.music.vivi.viewmodels.ChartsViewModel
+import com.music.vivi.viewmodels.HistoryViewModel
 import com.music.vivi.viewmodels.HomeViewModel
 import com.music.vivi.viewmodels.NewReleaseViewModel
+import com.music.vivi.vivimusic.UpdateNotificationHelper
+import com.music.vivi.vivimusic.updater.checkForUpdate
+import com.music.vivi.vivimusic.updater.getAutoUpdateCheckSetting
+import com.music.vivi.vivimusic.updater.getUpdateAvailableState
+import com.music.vivi.vivimusic.updater.getUpdateNotificationsSetting
+import com.music.vivi.vivimusic.updater.saveUpdateAvailableState
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeProgressive
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.util.Locale
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -242,11 +236,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.net.URLDecoder
-import java.net.URLEncoder
-import java.util.Locale
-import javax.inject.Inject
-import androidx.compose.material3.LocalContentColor
 
 @Suppress("DEPRECATION", "ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
 @AndroidEntryPoint
@@ -256,65 +245,76 @@ class MainActivity : ComponentActivity() {
         private const val ACTION_LIBRARY = "com.music.vivi.action.LIBRARY"
     }
 
-    @Inject
-    lateinit var database: MusicDatabase
+    @Inject lateinit var database: MusicDatabase
 
-    @Inject
-    lateinit var downloadUtil: DownloadUtil
+    @Inject lateinit var downloadUtil: DownloadUtil
 
-    @Inject
-    lateinit var syncUtils: SyncUtils
+    @Inject lateinit var syncUtils: SyncUtils
 
-    @Inject
-    lateinit var listenTogetherManager: com.music.vivi.listentogether.ListenTogetherManager
-
+    @Inject lateinit var listenTogetherManager: com.music.vivi.listentogether.ListenTogetherManager
 
     private lateinit var navController: NavHostController
     private var pendingIntent: Intent? = null
 
     private var playerConnection by mutableStateOf<PlayerConnection?>(null)
 
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            if (service is MusicBinder) {
-                try {
-                    playerConnection?.dispose()
-                    playerConnection = PlayerConnection(applicationContext, service, database, lifecycleScope)
-                    Timber.tag("MainActivity").d("PlayerConnection created successfully")
-                    // Connect Listen Together manager to player
-                    listenTogetherManager.setPlayerConnection(playerConnection)
-                } catch (e: Exception) {
-                    Timber.tag("MainActivity").e(e, "Failed to create PlayerConnection")
-                    // Retry after a delay of 500ms
-                    lifecycleScope.launch {
-                        delay(500)
-                        try {
-                            playerConnection?.dispose()
-                            playerConnection = PlayerConnection(applicationContext, service, database, lifecycleScope)
-                            listenTogetherManager.setPlayerConnection(playerConnection)
-                        } catch (e2: Exception) {
-                            Timber.tag("MainActivity").e(e2, "Failed to create PlayerConnection on retry")
+    private val serviceConnection =
+        object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                if (service is MusicBinder) {
+                    try {
+                        playerConnection?.dispose()
+                        playerConnection =
+                            PlayerConnection(applicationContext, service, database, lifecycleScope)
+                        Timber.tag("MainActivity").d("PlayerConnection created successfully")
+                        // Connect Listen Together manager to player
+                        listenTogetherManager.setPlayerConnection(playerConnection)
+                    } catch (e: Exception) {
+                        Timber.tag("MainActivity").e(e, "Failed to create PlayerConnection")
+                        // Retry after a delay of 500ms
+                        lifecycleScope.launch {
+                            delay(500)
+                            try {
+                                playerConnection?.dispose()
+                                playerConnection =
+                                    PlayerConnection(
+                                        applicationContext,
+                                        service,
+                                        database,
+                                        lifecycleScope,
+                                    )
+                                listenTogetherManager.setPlayerConnection(playerConnection)
+                            } catch (e2: Exception) {
+                                Timber.tag("MainActivity")
+                                    .e(e2, "Failed to create PlayerConnection on retry")
+                            }
                         }
                     }
                 }
             }
-        }
 
-        override fun onServiceDisconnected(name: ComponentName?) {
-            // Disconnect Listen Together manager
-            listenTogetherManager.setPlayerConnection(null)
-            playerConnection?.dispose()
-            playerConnection = null
+            override fun onServiceDisconnected(name: ComponentName?) {
+                // Disconnect Listen Together manager
+                listenTogetherManager.setPlayerConnection(null)
+                playerConnection?.dispose()
+                playerConnection = null
+            }
         }
-    }
 
     override fun onStart() {
         super.onStart()
         // Request notification permission on Android 13+ only if setup wizard is already completed
         val isSetupDone = dataStore.get(SetupWizardCompletedKey, false)
         if (isSetupDone && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1000)
+            if (
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED
+            ) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    1000,
+                )
             }
         }
 
@@ -324,7 +324,7 @@ class MainActivity : ComponentActivity() {
         bindService(
             Intent(this, MusicService::class.java),
             serviceConnection,
-            BIND_AUTO_CREATE
+            BIND_AUTO_CREATE,
         )
     }
 
@@ -335,9 +335,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (dataStore.get(StopMusicOnTaskClearKey, false) &&
-            playerConnection?.isPlaying?.value == true &&
-            isFinishing
+        if (
+            dataStore.get(StopMusicOnTaskClearKey, false) &&
+                playerConnection?.isPlaying?.value == true &&
+                isFinishing
         ) {
             stopService(Intent(this, MusicService::class.java))
         }
@@ -375,10 +376,10 @@ class MainActivity : ComponentActivity() {
         listenTogetherManager.initialize()
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            val locale = dataStore[AppLanguageKey]
-                ?.takeUnless { it == SYSTEM_DEFAULT }
-                ?.let { Locale.forLanguageTag(it) }
-                ?: Locale.getDefault()
+            val locale =
+                dataStore[AppLanguageKey]
+                    ?.takeUnless { it == SYSTEM_DEFAULT }
+                    ?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
             setAppLocale(this, locale)
         }
 
@@ -418,7 +419,8 @@ class MainActivity : ComponentActivity() {
         syncUtils: SyncUtils,
     ) {
         val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
-        val enableHighRefreshRate by rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
+        val enableHighRefreshRate by
+            rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
         val context = LocalContext.current
         val snackbarHostState = remember { SnackbarHostState() }
 
@@ -427,11 +429,12 @@ class MainActivity : ComponentActivity() {
                 snackbarHostState.currentSnackbarData?.dismiss()
                 val messageStr = context.getString(event.messageResource)
                 val actionLabelStr = event.actionLabel?.let { context.getString(it) }
-                val result = snackbarHostState.showSnackbar(
-                    message = messageStr,
-                    actionLabel = actionLabelStr,
-                    duration = event.duration
-                )
+                val result =
+                    snackbarHostState.showSnackbar(
+                        message = messageStr,
+                        actionLabel = actionLabelStr,
+                        duration = event.duration,
+                    )
                 if (result == SnackbarResult.ActionPerformed) {
                     event.onAction?.invoke()
                 }
@@ -461,32 +464,33 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val layoutParams = window.attributes
                 val oldModeId = layoutParams.preferredDisplayModeId
-                
+
                 if (enableHighRefreshRate) {
                     layoutParams.preferredDisplayModeId = 0
                 } else {
                     val modes = window.windowManager.defaultDisplay.supportedModes
-                    val mode60 = modes.firstOrNull { kotlin.math.abs(it.refreshRate - 60f) < 1f }
-                        ?: modes.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
+                    val mode60 =
+                        modes.firstOrNull { kotlin.math.abs(it.refreshRate - 60f) < 1f }
+                            ?: modes.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
 
                     if (mode60 != null) {
                         layoutParams.preferredDisplayModeId = mode60.modeId
                     }
                 }
-                
+
                 if (layoutParams.preferredDisplayModeId != oldModeId) {
                     window.attributes = layoutParams
                 }
             } else {
                 val params = window.attributes
                 val oldRefreshRate = params.preferredRefreshRate
-                
+
                 if (enableHighRefreshRate) {
                     params.preferredRefreshRate = 0f
                 } else {
                     params.preferredRefreshRate = 60f
                 }
-                
+
                 if (params.preferredRefreshRate != oldRefreshRate) {
                     window.attributes = params
                 }
@@ -495,30 +499,33 @@ class MainActivity : ComponentActivity() {
 
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
         val initialSetupCompleted = remember { dataStore.get(SetupWizardCompletedKey, false) }
-        val (isSetupCompleted, onSetupCompletedChange) = rememberPreference(SetupWizardCompletedKey, defaultValue = initialSetupCompleted)
-
-
+        val (isSetupCompleted, onSetupCompletedChange) =
+            rememberPreference(SetupWizardCompletedKey, defaultValue = initialSetupCompleted)
 
         val isSystemInDarkTheme = isSystemInDarkTheme()
-        val useDarkTheme = remember(darkTheme, isSystemInDarkTheme) {
-            if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
-        }
+        val useDarkTheme =
+            remember(darkTheme, isSystemInDarkTheme) {
+                if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+            }
 
         LaunchedEffect(useDarkTheme) {
             setSystemBarAppearance(useDarkTheme)
         }
 
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-        val pureBlack = remember(pureBlackEnabled, useDarkTheme) {
-            pureBlackEnabled && useDarkTheme
-        }
+        val pureBlack =
+            remember(pureBlackEnabled, useDarkTheme) {
+                pureBlackEnabled && useDarkTheme
+            }
 
-        val (selectedThemeColorInt) = rememberPreference(SelectedThemeColorKey, defaultValue = DefaultThemeColor.toArgb())
+        val (selectedThemeColorInt) =
+            rememberPreference(SelectedThemeColorKey, defaultValue = DefaultThemeColor.toArgb())
         val selectedThemeColor = Color(selectedThemeColorInt)
 
-        var themeColor by rememberSaveable(stateSaver = ColorSaver) {
-            mutableStateOf(selectedThemeColor)
-        }
+        var themeColor by
+            rememberSaveable(stateSaver = ColorSaver) {
+                mutableStateOf(selectedThemeColor)
+            }
 
         LaunchedEffect(selectedThemeColor) {
             if (!enableDynamicTheme) {
@@ -537,17 +544,19 @@ class MainActivity : ComponentActivity() {
                 if (song?.thumbnailUrl != null) {
                     withContext(Dispatchers.IO) {
                         try {
-                            val result = imageLoader.execute(
-                                ImageRequest.Builder(this@MainActivity)
-                                    .data(song.thumbnailUrl)
-                                    .allowHardware(false)
-                                    .memoryCachePolicy(CachePolicy.ENABLED)
-                                    .diskCachePolicy(CachePolicy.ENABLED)
-                                    .networkCachePolicy(CachePolicy.ENABLED)
-                                    .crossfade(false)
-                                    .build()
-                            )
-                            themeColor = result.image?.toBitmap()?.extractThemeColor() ?: selectedThemeColor
+                            val result =
+                                imageLoader.execute(
+                                    ImageRequest.Builder(this@MainActivity)
+                                        .data(song.thumbnailUrl)
+                                        .allowHardware(false)
+                                        .memoryCachePolicy(CachePolicy.ENABLED)
+                                        .diskCachePolicy(CachePolicy.ENABLED)
+                                        .networkCachePolicy(CachePolicy.ENABLED)
+                                        .crossfade(false)
+                                        .build(),
+                                )
+                            themeColor =
+                                result.image?.toBitmap()?.extractThemeColor() ?: selectedThemeColor
                         } catch (e: Exception) {
                             // Fallback to default on error
                             themeColor = selectedThemeColor
@@ -560,873 +569,1203 @@ class MainActivity : ComponentActivity() {
         }
 
         val (densityScale) = rememberPreference(DensityScaleKey, defaultValue = 1.0f)
-        val (enableLandscapeScaling) = rememberPreference(EnableLandscapeScalingKey, defaultValue = true)
+        val (enableLandscapeScaling) =
+            rememberPreference(EnableLandscapeScalingKey, defaultValue = true)
         val systemDensity = LocalDensity.current
         val windowSize = LocalWindowInfo.current.containerDpSize
         val smallestDimensionDp = minOf(windowSize.width, windowSize.height).value
-        val landscapeScale = if (enableLandscapeScaling) {
-            when {
-                smallestDimensionDp >= 840f -> 1.15f
-                smallestDimensionDp >= 720f -> 1.1f
-                smallestDimensionDp >= 600f -> 1.05f
-                else -> 1f
+        val landscapeScale =
+            if (enableLandscapeScaling) {
+                when {
+                    smallestDimensionDp >= 840f -> 1.15f
+                    smallestDimensionDp >= 720f -> 1.1f
+                    smallestDimensionDp >= 600f -> 1.05f
+                    else -> 1f
+                }
+            } else {
+                1f
             }
-        } else {
-            1f
-        }
         val userScale = densityScale.takeIf { it.isFinite() && it > 0f } ?: 1f
-        val appDensity = Density(
-            density = systemDensity.density * landscapeScale * userScale,
-            fontScale = systemDensity.fontScale
-        )
+        val appDensity =
+            Density(
+                density = systemDensity.density * landscapeScale * userScale,
+                fontScale = systemDensity.fontScale,
+            )
 
         CompositionLocalProvider(LocalDensity provides appDensity) {
-        vivimusicTheme(
-            darkTheme = useDarkTheme,
-            pureBlack = pureBlack,
-            themeColor = themeColor,
-        ) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+            vivimusicTheme(
+                darkTheme = useDarkTheme,
+                pureBlack = pureBlack,
+                themeColor = themeColor,
             ) {
-                val focusManager = LocalFocusManager.current
-                val density = LocalDensity.current
-                val configuration = LocalWindowInfo.current
-                val motionScheme = MaterialTheme.motionScheme
-                val reducedMotion = rememberReducedMotion()
-                val pageSpatialSpec = if (reducedMotion) snap<IntOffset>() else motionScheme.defaultSpatialSpec<IntOffset>()
-                val pageEffectsSpec = if (reducedMotion) snap<Float>() else motionScheme.defaultEffectsSpec<Float>()
-                val cutoutInsets = WindowInsets.displayCutout
-                val windowsInsets = WindowInsets.systemBars
-                val bottomInset = with(density) { windowsInsets.getBottom(density).toDp() }
-                val bottomInsetDp = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
-                val isThreeButtonNav = WindowInsets.tappableElement.getBottom(density) > 0
-
-                val navController = rememberNavController()
-                val homeViewModel: HomeViewModel = hiltViewModel()
-                // Pre-warm HistoryViewModel and ChartsViewModel at Activity scope so data loads
-                // in background immediately — zero lag when user opens History or Search
-                hiltViewModel<HistoryViewModel>()
-                hiltViewModel<ChartsViewModel>()
-                hiltViewModel<NewReleaseViewModel>()
-                val accountImageUrl by homeViewModel.accountImageUrl.collectAsState()
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }
-
-                val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
-                val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
-                val slimBottomNav = slimNav && !floatingNav
-                val (listenTogetherInTopBarPref) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
-                val listenTogetherInTopBar = listenTogetherInTopBarPref && !floatingNav
-                val navigationItems = remember(listenTogetherInTopBar) {
-                    if (listenTogetherInTopBar) {
-                        Screens.MainScreens.filter { it != Screens.ListenTogether }
-                    } else {
-                        Screens.MainScreens
-                    }
-                }
-                val (frostedNavBar) = rememberPreference(FrostedBarsKey, defaultValue = true)
-                val (frostedMiniPlayer) = rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
-                val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
-                val (useAppleMiniPlayer) = rememberPreference(UseAppleMiniPlayerKey, defaultValue = false)
-                val defaultOpenTab = remember {
-                    dataStore[DefaultOpenTabKey].toEnum(defaultValue = NavigationTab.HOME)
-                }
-                val tabOpenedFromShortcut = remember {
-                    when (intent?.action) {
-                        ACTION_SEARCH -> NavigationTab.LIBRARY
-                        ACTION_LIBRARY -> NavigationTab.SEARCH
-                        else -> null
-                    }
-                }
-
-                val topLevelScreens = remember {
-                    listOf(
-                        Screens.Home.route,
-                        Screens.Library.route,
-                        Screens.ListenTogether.route,
-                        "settings",
-                    )
-                }
-
-                val (query, onQueryChange) = rememberSaveable(stateSaver = TextFieldValue.Saver) {
-                    mutableStateOf(TextFieldValue())
-                }
-
-                val onSearch: (String) -> Unit = remember {
-                    { searchQuery ->
-                        if (searchQuery.isNotEmpty()) {
-                            navController.navigate("search/${URLEncoder.encode(searchQuery, "UTF-8")}")
-
-                            if (dataStore[PauseSearchHistoryKey] != true) {
-                                lifecycleScope.launch(Dispatchers.IO) {
-                                    database.query {
-                                        insert(SearchHistory(query = searchQuery))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Use derivedStateOf to avoid unnecessary recompositions
-                val currentRoute by remember {
-                    derivedStateOf { navBackStackEntry?.destination?.route }
-                }
-
-                val inSearchScreen by remember {
-                    derivedStateOf { currentRoute?.startsWith("search/") == true }
-                }
-                val navigationItemRoutes = remember(navigationItems) {
-                    navigationItems.map { it.route }.toSet()
-                }
-
-                val windowSize = configuration.containerDpSize
-                val useNavigationRail = shouldUseNavigationRail(windowSize.width, windowSize.height)
-
-                val shouldShowNavigationBar = remember(currentRoute, navigationItemRoutes, useNavigationRail) {
-                    (currentRoute == null ||
-                        navigationItemRoutes.contains(currentRoute) ||
-                        currentRoute!!.startsWith("search/")) &&
-                        !(useNavigationRail && inSearchScreen)
-                }
-
-                val hideRailRoutes = currentRoute?.let { route ->
-                    route.startsWith("album/") ||
-                        route.startsWith("artist/") ||
-                        route.startsWith("online_playlist/") ||
-                        route.startsWith("local_playlist/") ||
-                        route.startsWith("auto_playlist/") ||
-                        route.startsWith("smart_playlist") ||
-                        route.startsWith("smart_ai_playlist") ||
-                        route.startsWith("cache_playlist/") ||
-                        route.startsWith("top_playlist/")
-                } == true
-
-                val showRail = useNavigationRail && !hideRailRoutes
-                val navHazeState = if ((frostedNavBar && !showRail) || frostedMiniPlayer) rememberHazeState() else null
-                val barsHazeState = if (frostedNavBar && !showRail) navHazeState else null
-
-                val navHeight = if (slimBottomNav) SlimNavBarHeight else NavigationBarHeight
-                val navPadding = if (shouldShowNavigationBar && !showRail) {
-                    navHeight
-                } else {
-                    0.dp
-                }
-
-                val navigationBarHeight by animateDpAsState(
-                    targetValue = navPadding,
-                    animationSpec = if (reducedMotion) snap() else motionScheme.defaultSpatialSpec<Dp>(),
-                    label = "navBarHeight",
-                )
-
-                val isSnackbarShowing = snackbarHostState.currentSnackbarData != null
-                val extraSnackbarHeight by animateDpAsState(
-                    targetValue = if (isSnackbarShowing) 64.dp else 0.dp,
-                    label = "snackbarHeight"
-                )
-
-                val playerBottomSheetState = rememberBottomSheetState(
-                    dismissedBound = 0.dp,
-                    collapsedBound = bottomInset +
-                        (if (!showRail && shouldShowNavigationBar) navPadding else 0.dp) +
-                        extraSnackbarHeight +
-                        (if (useNewMiniPlayerDesign || useAppleMiniPlayer) MiniPlayerBottomSpacing else 0.dp) +
-                        MiniPlayerHeight,
-                    expandedBound = maxHeight,
-                )
-
-                val miniPlayerBottomGap =
-                    if (!playerBottomSheetState.isDismissed && (useNewMiniPlayerDesign || useAppleMiniPlayer)) {
-                        MiniPlayerBottomSpacing
-                    } else {
-                        0.dp
-                    }
-                val playerAwareWindowInsets = remember(
-                    bottomInset,
-                    navPadding,
-                    shouldShowNavigationBar,
-                    playerBottomSheetState.isDismissed,
-                    showRail,
-                    extraSnackbarHeight,
-                    miniPlayerBottomGap
+                BoxWithConstraints(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .background(
+                                if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                            ),
                 ) {
-                    var bottom = bottomInset
-                    if (shouldShowNavigationBar && !showRail) {
-                        bottom += navPadding
-                    }
-                    bottom += extraSnackbarHeight + miniPlayerBottomGap
-                    if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerHeight
-                    windowsInsets
-                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-                        .add(WindowInsets(top = AppBarHeight, bottom = bottom))
-                }
-                appBarScrollBehavior(
-                    canScroll = {
-                        !inSearchScreen &&
-                            (playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed)
-                    }
-                )
+                    val focusManager = LocalFocusManager.current
+                    val density = LocalDensity.current
+                    val configuration = LocalWindowInfo.current
+                    val motionScheme = MaterialTheme.motionScheme
+                    val reducedMotion = rememberReducedMotion()
+                    val pageSpatialSpec =
+                        if (reducedMotion) snap<IntOffset>()
+                        else motionScheme.defaultSpatialSpec<IntOffset>()
+                    val pageEffectsSpec =
+                        if (reducedMotion) snap<Float>()
+                        else motionScheme.defaultEffectsSpec<Float>()
+                    val cutoutInsets = WindowInsets.displayCutout
+                    val windowsInsets = WindowInsets.systemBars
+                    val bottomInset = with(density) { windowsInsets.getBottom(density).toDp() }
+                    val bottomInsetDp =
+                        WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+                    val isThreeButtonNav = WindowInsets.tappableElement.getBottom(density) > 0
 
-                val topAppBarScrollBehavior = appBarScrollBehavior(
-                    canScroll = {
-                        !inSearchScreen &&
-                            (playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed)
-                    },
-                )
+                    val navController = rememberNavController()
+                    val homeViewModel: HomeViewModel = hiltViewModel()
+                    // Pre-warm HistoryViewModel and ChartsViewModel at Activity scope so data loads
+                    // in background immediately — zero lag when user opens History or Search
+                    hiltViewModel<HistoryViewModel>()
+                    hiltViewModel<ChartsViewModel>()
+                    hiltViewModel<NewReleaseViewModel>()
+                    val accountImageUrl by homeViewModel.accountImageUrl.collectAsState()
+                    val navBackStackEntry by navController.currentBackStackEntryAsState()
+                    val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }
 
-                // Navigation tracking
-                LaunchedEffect(navBackStackEntry) {
-                    if (inSearchScreen) {
-                        val searchQuery = withContext(Dispatchers.IO) {
-                            val rawQuery = navBackStackEntry?.arguments?.getString("query").orEmpty()
-                            try {
-                                URLDecoder.decode(rawQuery, "UTF-8")
-                            } catch (_: Exception) {
-                                rawQuery
+                    val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
+                    val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
+                    val slimBottomNav = slimNav && !floatingNav
+                    val (listenTogetherInTopBarPref) =
+                        rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
+                    val listenTogetherInTopBar = listenTogetherInTopBarPref && !floatingNav
+                    val navigationItems =
+                        remember(listenTogetherInTopBar) {
+                            if (listenTogetherInTopBar) {
+                                Screens.MainScreens.filter { it != Screens.ListenTogether }
+                            } else {
+                                Screens.MainScreens
                             }
                         }
-                        onQueryChange(
-                            TextFieldValue(
-                                searchQuery,
-                                TextRange(searchQuery.length)
-                            )
+                    val (frostedNavBar) = rememberPreference(FrostedBarsKey, defaultValue = true)
+                    val (frostedMiniPlayer) =
+                        rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
+                    val (useNewMiniPlayerDesign) =
+                        rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
+                    val (useAppleMiniPlayer) =
+                        rememberPreference(UseAppleMiniPlayerKey, defaultValue = false)
+                    val defaultOpenTab = remember {
+                        dataStore[DefaultOpenTabKey].toEnum(defaultValue = NavigationTab.HOME)
+                    }
+                    val tabOpenedFromShortcut = remember {
+                        when (intent?.action) {
+                            ACTION_SEARCH -> NavigationTab.LIBRARY
+                            ACTION_LIBRARY -> NavigationTab.SEARCH
+                            else -> null
+                        }
+                    }
+
+                    val topLevelScreens = remember {
+                        listOf(
+                            Screens.Home.route,
+                            Screens.Library.route,
+                            Screens.ListenTogether.route,
+                            "settings",
                         )
-                    } else if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route }) {
-                        onQueryChange(TextFieldValue())
                     }
 
-                    // Reset scroll behavior for main navigation items
-                    if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route }) {
-                        if (navigationItems.fastAny { it.route == previousTab }) {
-                            topAppBarScrollBehavior.state.resetHeightOffset()
-                        }
-                    }
-
-                    topAppBarScrollBehavior.state.resetHeightOffset()
-
-                    // Track previous tab for animations
-                    navController.currentBackStackEntry?.destination?.route?.let {
-                        setPreviousTab(it)
-                    }
-                }
-
-                LaunchedEffect(playerConnection) {
-                    val player = playerConnection?.player ?: return@LaunchedEffect
-                    if (player.currentMediaItem == null) {
-                        if (!playerBottomSheetState.isDismissed) {
-                            playerBottomSheetState.dismiss()
-                        }
-                    } else {
-                        if (playerBottomSheetState.isDismissed) {
-                            playerBottomSheetState.collapseSoft()
-                        }
-                    }
-                }
-
-                DisposableEffect(playerConnection, playerBottomSheetState) {
-                    val player = playerConnection?.player ?: return@DisposableEffect onDispose { }
-                    val listener = object : Player.Listener {
-                        override fun onMediaItemTransition(
-                            mediaItem: MediaItem?,
-                            reason: Int,
-                        ) {
-                            if (mediaItem != null && playerBottomSheetState.isDismissed) {
-                                playerBottomSheetState.collapseSoft()
-                            }
+                    val (query, onQueryChange) =
+                        rememberSaveable(stateSaver = TextFieldValue.Saver) {
+                            mutableStateOf(TextFieldValue())
                         }
 
-                        override fun onPlaybackStateChanged(playbackState: Int) {
-                            if (playbackState == Player.STATE_READY &&
-                                player.playWhenReady &&
-                                player.currentMediaItem != null &&
-                                playerBottomSheetState.isDismissed
-                            ) {
-                                playerBottomSheetState.collapseSoft()
-                            }
-                        }
-                    }
-                    player.addListener(listener)
-                    onDispose {
-                        player.removeListener(listener)
-                    }
-                }
+                    val onSearch: (String) -> Unit = remember {
+                        { searchQuery ->
+                            if (searchQuery.isNotEmpty()) {
+                                navController.navigate(
+                                    "search/${URLEncoder.encode(searchQuery, "UTF-8")}",
+                                )
 
-                var shouldShowTopBar by rememberSaveable { mutableStateOf(false) }
-
-                LaunchedEffect(navBackStackEntry, listenTogetherInTopBar) {
-                    val currentRoute = navBackStackEntry?.destination?.route
-                    val isListenTogetherScreen = currentRoute == Screens.ListenTogether.route || 
-                        currentRoute == "listen_together_from_topbar"
-                    shouldShowTopBar = currentRoute in topLevelScreens &&
-                        currentRoute != "settings" &&
-                        !(isListenTogetherScreen && listenTogetherInTopBar)
-                }
-
-                val sharedPrefs = context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-                val isUpdateAvailable = remember { mutableStateOf(getUpdateAvailableState(context)) }
-                
-                val updateListener = remember {
-                    SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-                        if (key == "update_available") {
-                            isUpdateAvailable.value = getUpdateAvailableState(context)
-                        }
-                    }
-                }
-                
-                DisposableEffect(sharedPrefs, updateListener) {
-                    sharedPrefs.registerOnSharedPreferenceChangeListener(updateListener)
-                    onDispose {
-                        sharedPrefs.unregisterOnSharedPreferenceChangeListener(updateListener)
-                    }
-                }
-                // Snackbar is now triggered in checkForUpdate directly
-                val coroutineScope = rememberCoroutineScope()
-                var sharedSong: SongItem? by remember {
-                    mutableStateOf(null)
-                }
-
-                LaunchedEffect(Unit) {
-                    if (pendingIntent != null) {
-                        handleDeepLinkIntent(pendingIntent!!, navController)
-                        pendingIntent = null
-                    } else {
-                        handleDeepLinkIntent(intent, navController)
-                    }
-                }
-
-                DisposableEffect(Unit) {
-                    val listener = Consumer<Intent> { intent ->
-                        handleDeepLinkIntent(intent, navController)
-                    }
-
-                    addOnNewIntentListener(listener)
-                    onDispose { removeOnNewIntentListener(listener) }
-                }
-
-                val currentTitleRes = remember(navBackStackEntry) {
-                    when (navBackStackEntry?.destination?.route) {
-                        Screens.Home.route -> R.string.music
-                        Screens.Search.route -> R.string.search
-                        Screens.Library.route -> R.string.filter_library
-                        Screens.ListenTogether.route -> R.string.together
-                        else -> null
-                    }
-                }
-
-
-
-                val pauseListenHistory by rememberPreference(PauseListenHistoryKey, defaultValue = false)
-                val eventCount by database.eventCount().collectAsState(initial = 0)
-                val showHistoryButton = remember(pauseListenHistory, eventCount) {
-                    !(pauseListenHistory && eventCount == 0)
-                }
-
-                val baseBg = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-
-                CompositionLocalProvider(
-                    LocalDatabase provides database,
-                    LocalContentColor provides if (pureBlack) Color.White else contentColorFor(MaterialTheme.colorScheme.surface),
-                    LocalPlayerConnection provides playerConnection,
-                    LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
-                    LocalDownloadUtil provides downloadUtil,
-                    LocalShimmerTheme provides ShimmerTheme,
-                    LocalSyncUtils provides syncUtils,
-                    LocalListenTogetherManager provides listenTogetherManager,
-                    LocalSnackbarHostState provides snackbarHostState,
-                    LocalNavHazeState provides navHazeState,
-                ) {
-                    val onNavItemClick: (Screens, Boolean) -> Unit = remember(navController, coroutineScope, topAppBarScrollBehavior, playerBottomSheetState) {
-                        { screen: Screens, isSelected: Boolean ->
-                            if (playerBottomSheetState.isExpanded) {
-                                playerBottomSheetState.collapseSoft()
-                            }
-
-                            if (isSelected && screen != Screens.Search) {
-                                navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
-                                coroutineScope.launch {
-                                    topAppBarScrollBehavior.state.resetHeightOffset()
-                                }
-                            } else if (navController.currentDestination?.route != screen.route) {
-                                navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.startDestinationId) {
-                                        saveState = true
+                                if (dataStore[PauseSearchHistoryKey] != true) {
+                                    lifecycleScope.launch(Dispatchers.IO) {
+                                        database.query {
+                                            insert(SearchHistory(query = searchQuery))
+                                        }
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
                                 }
-                            }
-                            if (screen == Screens.Search) {
-                                navController.currentBackStackEntry?.savedStateHandle?.set(SEARCH_FOCUS_REQUEST, true)
                             }
                         }
                     }
 
-                    Scaffold(
-                        containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
-                        topBar = {
-                            AnimatedVisibility(
-                                visible = shouldShowTopBar,
-                                enter = fadeIn(animationSpec = tween(durationMillis = 300)),
-                                exit = fadeOut(animationSpec = tween(durationMillis = 200))
-                            ) {
-                                Row {
-                                    TopAppBar(
-                                        navigationIcon = {
-                                            Box(modifier = Modifier.padding(start = 16.dp)) {
-                                                Image(
-                                                    painter = painterResource(R.drawable.icon),
-                                                    contentDescription = null,
-                                                    modifier = Modifier
-                                                        .size(32.dp)
-                                                        .clip(CircleShape),
-                                                    contentScale = ContentScale.Crop
-                                                )
-                                            }
-                                        },
-                                        title = {
-                                            Text(
-                                                text = currentTitleRes?.let { stringResource(it) } ?: "",
-                                                style = MaterialTheme.typography.headlineSmallEmphasized,
-                                            )
-                                        },
-                                        actions = {
-                                            val (enableSettingsPopup) = rememberPreference(EnableSettingsPopupKey, defaultValue = true)
+                    // Use derivedStateOf to avoid unnecessary recompositions
+                    val currentRoute by remember {
+                        derivedStateOf { navBackStackEntry?.destination?.route }
+                    }
 
-                                            if (showHistoryButton) {
-                                                IconButton(onClick = { navController.navigate("history") }) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.music_history),
-                                                        contentDescription = stringResource(R.string.history)
+                    val inSearchScreen by remember {
+                        derivedStateOf { currentRoute?.startsWith("search/") == true }
+                    }
+                    val navigationItemRoutes =
+                        remember(navigationItems) {
+                            navigationItems.map { it.route }.toSet()
+                        }
+
+                    val windowSize = configuration.containerDpSize
+                    val useNavigationRail =
+                        shouldUseNavigationRail(windowSize.width, windowSize.height)
+
+                    val shouldShowNavigationBar =
+                        remember(currentRoute, navigationItemRoutes, useNavigationRail) {
+                            (currentRoute == null ||
+                                navigationItemRoutes.contains(currentRoute) ||
+                                currentRoute!!.startsWith("search/")) &&
+                                !(useNavigationRail && inSearchScreen)
+                        }
+
+                    val hideRailRoutes =
+                        currentRoute?.let { route ->
+                            route.startsWith("album/") ||
+                                route.startsWith("artist/") ||
+                                route.startsWith("online_playlist/") ||
+                                route.startsWith("local_playlist/") ||
+                                route.startsWith("auto_playlist/") ||
+                                route.startsWith("smart_playlist") ||
+                                route.startsWith("smart_ai_playlist") ||
+                                route.startsWith("cache_playlist/") ||
+                                route.startsWith("top_playlist/")
+                        } == true
+
+                    val showRail = useNavigationRail && !hideRailRoutes
+                    val navHazeState =
+                        if ((frostedNavBar && !showRail) || frostedMiniPlayer) rememberHazeState()
+                        else null
+                    val barsHazeState = if (frostedNavBar && !showRail) navHazeState else null
+
+                    val navHeight = if (slimBottomNav) SlimNavBarHeight else NavigationBarHeight
+                    val navPadding =
+                        if (shouldShowNavigationBar && !showRail) {
+                            navHeight
+                        } else {
+                            0.dp
+                        }
+
+                    val navigationBarHeight by
+                        animateDpAsState(
+                            targetValue = navPadding,
+                            animationSpec =
+                                if (reducedMotion) snap()
+                                else motionScheme.defaultSpatialSpec<Dp>(),
+                            label = "navBarHeight",
+                        )
+
+                    val isSnackbarShowing = snackbarHostState.currentSnackbarData != null
+                    val extraSnackbarHeight by
+                        animateDpAsState(
+                            targetValue = if (isSnackbarShowing) 64.dp else 0.dp,
+                            label = "snackbarHeight",
+                        )
+
+                    val playerBottomSheetState =
+                        rememberBottomSheetState(
+                            dismissedBound = 0.dp,
+                            collapsedBound =
+                                bottomInset +
+                                    (if (!showRail && shouldShowNavigationBar) navPadding
+                                    else 0.dp) +
+                                    extraSnackbarHeight +
+                                    (if (useNewMiniPlayerDesign || useAppleMiniPlayer)
+                                        MiniPlayerBottomSpacing
+                                    else 0.dp) +
+                                    MiniPlayerHeight,
+                            expandedBound = maxHeight,
+                        )
+
+                    val miniPlayerBottomGap =
+                        if (
+                            !playerBottomSheetState.isDismissed &&
+                                (useNewMiniPlayerDesign || useAppleMiniPlayer)
+                        ) {
+                            MiniPlayerBottomSpacing
+                        } else {
+                            0.dp
+                        }
+                    val playerAwareWindowInsets =
+                        remember(
+                            bottomInset,
+                            navPadding,
+                            shouldShowNavigationBar,
+                            playerBottomSheetState.isDismissed,
+                            showRail,
+                            extraSnackbarHeight,
+                            miniPlayerBottomGap,
+                        ) {
+                            var bottom = bottomInset
+                            if (shouldShowNavigationBar && !showRail) {
+                                bottom += navPadding
+                            }
+                            bottom += extraSnackbarHeight + miniPlayerBottomGap
+                            if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerHeight
+                            windowsInsets
+                                .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+                                .add(WindowInsets(top = AppBarHeight, bottom = bottom))
+                        }
+                    appBarScrollBehavior(
+                        canScroll = {
+                            !inSearchScreen &&
+                                (playerBottomSheetState.isCollapsed ||
+                                    playerBottomSheetState.isDismissed)
+                        },
+                    )
+
+                    val topAppBarScrollBehavior =
+                        appBarScrollBehavior(
+                            canScroll = {
+                                !inSearchScreen &&
+                                    (playerBottomSheetState.isCollapsed ||
+                                        playerBottomSheetState.isDismissed)
+                            },
+                        )
+
+                    // Navigation tracking
+                    LaunchedEffect(navBackStackEntry) {
+                        if (inSearchScreen) {
+                            val searchQuery =
+                                withContext(Dispatchers.IO) {
+                                    val rawQuery =
+                                        navBackStackEntry?.arguments?.getString("query").orEmpty()
+                                    try {
+                                        URLDecoder.decode(rawQuery, "UTF-8")
+                                    } catch (_: Exception) {
+                                        rawQuery
+                                    }
+                                }
+                            onQueryChange(
+                                TextFieldValue(
+                                    searchQuery,
+                                    TextRange(searchQuery.length),
+                                ),
+                            )
+                        } else if (
+                            navigationItems.fastAny {
+                                it.route == navBackStackEntry?.destination?.route
+                            }
+                        ) {
+                            onQueryChange(TextFieldValue())
+                        }
+
+                        // Reset scroll behavior for main navigation items
+                        if (
+                            navigationItems.fastAny {
+                                it.route == navBackStackEntry?.destination?.route
+                            }
+                        ) {
+                            if (navigationItems.fastAny { it.route == previousTab }) {
+                                topAppBarScrollBehavior.state.resetHeightOffset()
+                            }
+                        }
+
+                        topAppBarScrollBehavior.state.resetHeightOffset()
+
+                        // Track previous tab for animations
+                        navController.currentBackStackEntry?.destination?.route?.let {
+                            setPreviousTab(it)
+                        }
+                    }
+
+                    LaunchedEffect(playerConnection) {
+                        val player = playerConnection?.player ?: return@LaunchedEffect
+                        if (player.currentMediaItem == null) {
+                            if (!playerBottomSheetState.isDismissed) {
+                                playerBottomSheetState.dismiss()
+                            }
+                        } else {
+                            if (playerBottomSheetState.isDismissed) {
+                                playerBottomSheetState.collapseSoft()
+                            }
+                        }
+                    }
+
+                    DisposableEffect(playerConnection, playerBottomSheetState) {
+                        val player =
+                            playerConnection?.player ?: return@DisposableEffect onDispose {}
+                        val listener =
+                            object : Player.Listener {
+                                override fun onMediaItemTransition(
+                                    mediaItem: MediaItem?,
+                                    reason: Int,
+                                ) {
+                                    if (mediaItem != null && playerBottomSheetState.isDismissed) {
+                                        playerBottomSheetState.collapseSoft()
+                                    }
+                                }
+
+                                override fun onPlaybackStateChanged(playbackState: Int) {
+                                    if (
+                                        playbackState == Player.STATE_READY &&
+                                            player.playWhenReady &&
+                                            player.currentMediaItem != null &&
+                                            playerBottomSheetState.isDismissed
+                                    ) {
+                                        playerBottomSheetState.collapseSoft()
+                                    }
+                                }
+                            }
+                        player.addListener(listener)
+                        onDispose {
+                            player.removeListener(listener)
+                        }
+                    }
+
+                    var shouldShowTopBar by rememberSaveable { mutableStateOf(false) }
+
+                    LaunchedEffect(navBackStackEntry, listenTogetherInTopBar) {
+                        val currentRoute = navBackStackEntry?.destination?.route
+                        val isListenTogetherScreen =
+                            currentRoute == Screens.ListenTogether.route ||
+                                currentRoute == "listen_together_from_topbar"
+                        shouldShowTopBar =
+                            currentRoute in topLevelScreens &&
+                                currentRoute != "settings" &&
+                                !(isListenTogetherScreen && listenTogetherInTopBar)
+                    }
+
+                    val sharedPrefs =
+                        context.getSharedPreferences(
+                            "settings",
+                            android.content.Context.MODE_PRIVATE,
+                        )
+                    val isUpdateAvailable = remember {
+                        mutableStateOf(getUpdateAvailableState(context))
+                    }
+
+                    val updateListener = remember {
+                        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                            if (key == "update_available") {
+                                isUpdateAvailable.value = getUpdateAvailableState(context)
+                            }
+                        }
+                    }
+
+                    DisposableEffect(sharedPrefs, updateListener) {
+                        sharedPrefs.registerOnSharedPreferenceChangeListener(updateListener)
+                        onDispose {
+                            sharedPrefs.unregisterOnSharedPreferenceChangeListener(updateListener)
+                        }
+                    }
+                    // Snackbar is now triggered in checkForUpdate directly
+                    val coroutineScope = rememberCoroutineScope()
+                    var sharedSong: SongItem? by remember {
+                        mutableStateOf(null)
+                    }
+
+                    LaunchedEffect(Unit) {
+                        if (pendingIntent != null) {
+                            handleDeepLinkIntent(pendingIntent!!, navController)
+                            pendingIntent = null
+                        } else {
+                            handleDeepLinkIntent(intent, navController)
+                        }
+                    }
+
+                    DisposableEffect(Unit) {
+                        val listener =
+                            Consumer<Intent> { intent ->
+                                handleDeepLinkIntent(intent, navController)
+                            }
+
+                        addOnNewIntentListener(listener)
+                        onDispose { removeOnNewIntentListener(listener) }
+                    }
+
+                    val currentTitleRes =
+                        remember(navBackStackEntry) {
+                            when (navBackStackEntry?.destination?.route) {
+                                Screens.Home.route -> R.string.music
+                                Screens.Search.route -> R.string.search
+                                Screens.Library.route -> R.string.filter_library
+                                Screens.ListenTogether.route -> R.string.together
+                                else -> null
+                            }
+                        }
+
+                    val pauseListenHistory by
+                        rememberPreference(PauseListenHistoryKey, defaultValue = false)
+                    val eventCount by database.eventCount().collectAsState(initial = 0)
+                    val showHistoryButton =
+                        remember(pauseListenHistory, eventCount) {
+                            !(pauseListenHistory && eventCount == 0)
+                        }
+
+                    val baseBg =
+                        if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+
+                    CompositionLocalProvider(
+                        LocalDatabase provides database,
+                        LocalContentColor provides
+                            if (pureBlack) Color.White
+                            else contentColorFor(MaterialTheme.colorScheme.surface),
+                        LocalPlayerConnection provides playerConnection,
+                        LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
+                        LocalDownloadUtil provides downloadUtil,
+                        LocalShimmerTheme provides ShimmerTheme,
+                        LocalSyncUtils provides syncUtils,
+                        LocalListenTogetherManager provides listenTogetherManager,
+                        LocalSnackbarHostState provides snackbarHostState,
+                        LocalNavHazeState provides navHazeState,
+                    ) {
+                        val onNavItemClick: (Screens, Boolean) -> Unit =
+                            remember(
+                                navController,
+                                coroutineScope,
+                                topAppBarScrollBehavior,
+                                playerBottomSheetState,
+                            ) {
+                                { screen: Screens, isSelected: Boolean ->
+                                    if (playerBottomSheetState.isExpanded) {
+                                        playerBottomSheetState.collapseSoft()
+                                    }
+
+                                    if (isSelected && screen != Screens.Search) {
+                                        navController.currentBackStackEntry
+                                            ?.savedStateHandle
+                                            ?.set("scrollToTop", true)
+                                        coroutineScope.launch {
+                                            topAppBarScrollBehavior.state.resetHeightOffset()
+                                        }
+                                    } else if (
+                                        navController.currentDestination?.route != screen.route
+                                    ) {
+                                        navController.navigate(screen.route) {
+                                            popUpTo(navController.graph.startDestinationId) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    }
+                                    if (screen == Screens.Search) {
+                                        navController.currentBackStackEntry
+                                            ?.savedStateHandle
+                                            ?.set(SEARCH_FOCUS_REQUEST, true)
+                                    }
+                                }
+                            }
+
+                        Scaffold(
+                            containerColor =
+                                if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                            topBar = {
+                                AnimatedVisibility(
+                                    visible = shouldShowTopBar,
+                                    enter = fadeIn(animationSpec = tween(durationMillis = 300)),
+                                    exit = fadeOut(animationSpec = tween(durationMillis = 200)),
+                                ) {
+                                    Row {
+                                        TopAppBar(
+                                            navigationIcon = {
+                                                Box(modifier = Modifier.padding(start = 16.dp)) {
+                                                    Image(
+                                                        painter = painterResource(R.drawable.icon),
+                                                        contentDescription = null,
+                                                        modifier =
+                                                            Modifier.size(32.dp).clip(CircleShape),
+                                                        contentScale = ContentScale.Crop,
                                                     )
                                                 }
-                                            }
-                                            IconButton(onClick = { navController.navigate("stats") }) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.stats),
-                                                    contentDescription = stringResource(R.string.stats)
+                                            },
+                                            title = {
+                                                Text(
+                                                    text =
+                                                        currentTitleRes?.let { stringResource(it) }
+                                                            ?: "",
+                                                    style =
+                                                        MaterialTheme.typography
+                                                            .headlineSmallEmphasized,
                                                 )
-                                            }
-                                            if (listenTogetherInTopBar) {
-                                                IconButton(onClick = { navController.navigate("listen_together_from_topbar") }) {
+                                            },
+                                            actions = {
+                                                val (enableSettingsPopup) =
+                                                    rememberPreference(
+                                                        EnableSettingsPopupKey,
+                                                        defaultValue = true,
+                                                    )
+
+                                                if (showHistoryButton) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            navController.navigate("history")
+                                                        },
+                                                    ) {
+                                                        Icon(
+                                                            painter =
+                                                                painterResource(
+                                                                    R.drawable.music_history,
+                                                                ),
+                                                            contentDescription =
+                                                                stringResource(R.string.history),
+                                                        )
+                                                    }
+                                                }
+                                                IconButton(
+                                                    onClick = { navController.navigate("stats") },
+                                                ) {
                                                     Icon(
-                                                        painter = painterResource(R.drawable.group_outlined),
-                                                        contentDescription = stringResource(R.string.together)
+                                                        painter = painterResource(R.drawable.stats),
+                                                        contentDescription =
+                                                            stringResource(R.string.stats),
                                                     )
                                                 }
-                                            }
-                                            Box {
-                                                var showSettingsDropdown by remember { mutableStateOf(false) }
-                                                IconButton(onClick = { 
-                                                    if (enableSettingsPopup) {
-                                                        showSettingsDropdown = true 
-                                                    } else {
-                                                        navController.navigate("settings")
+                                                if (listenTogetherInTopBar) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            navController.navigate(
+                                                                "listen_together_from_topbar",
+                                                            )
+                                                        },
+                                                    ) {
+                                                        Icon(
+                                                            painter =
+                                                                painterResource(
+                                                                    R.drawable.group_outlined,
+                                                                ),
+                                                            contentDescription =
+                                                                stringResource(R.string.together),
+                                                        )
                                                     }
-                                                }) {
-                                                    BadgedBox(badge = {}) {
-                                                        if (accountImageUrl != null) {
-                                                            AsyncImage(
-                                                                model = accountImageUrl,
-                                                                contentDescription = stringResource(R.string.account),
-                                                                modifier = Modifier
-                                                                    .size(24.dp)
-                                                                    .clip(CircleShape)
-                                                            )
-                                                        } else {
-                                                            Icon(
-                                                                painter = painterResource(R.drawable.settings),
-                                                                contentDescription = stringResource(R.string.settings)
-                                                            )
+                                                }
+                                                Box {
+                                                    var showSettingsDropdown by remember {
+                                                        mutableStateOf(false)
+                                                    }
+                                                    IconButton(
+                                                        onClick = {
+                                                            if (enableSettingsPopup) {
+                                                                showSettingsDropdown = true
+                                                            } else {
+                                                                navController.navigate("settings")
+                                                            }
+                                                        },
+                                                    ) {
+                                                        BadgedBox(badge = {}) {
+                                                            if (accountImageUrl != null) {
+                                                                AsyncImage(
+                                                                    model = accountImageUrl,
+                                                                    contentDescription =
+                                                                        stringResource(
+                                                                            R.string.account,
+                                                                        ),
+                                                                    modifier =
+                                                                        Modifier.size(24.dp)
+                                                                            .clip(CircleShape),
+                                                                )
+                                                            } else {
+                                                                Icon(
+                                                                    painter =
+                                                                        painterResource(
+                                                                            R.drawable.settings,
+                                                                        ),
+                                                                    contentDescription =
+                                                                        stringResource(
+                                                                            R.string.settings,
+                                                                        ),
+                                                                )
+                                                            }
                                                         }
                                                     }
+                                                    SettingsDropdownMenu(
+                                                        expanded = showSettingsDropdown,
+                                                        onDismissRequest = {
+                                                            showSettingsDropdown = false
+                                                        },
+                                                        onNavigate = { route ->
+                                                            navController.navigate(route)
+                                                        },
+                                                        homeViewModel = homeViewModel,
+                                                    )
                                                 }
-                                                SettingsDropdownMenu(
-                                                    expanded = showSettingsDropdown,
-                                                    onDismissRequest = { showSettingsDropdown = false },
-                                                    onNavigate = { route -> navController.navigate(route) },
-                                                    homeViewModel = homeViewModel
-                                                )
+                                            },
+                                            scrollBehavior = topAppBarScrollBehavior,
+                                            colors =
+                                                run {
+                                                    val baseTopColor =
+                                                        if (pureBlack) Color.Black
+                                                        else MaterialTheme.colorScheme.surface
+                                                    val topBarColor =
+                                                        if (barsHazeState != null) Color.Transparent
+                                                        else baseTopColor
+                                                    TopAppBarDefaults.topAppBarColors(
+                                                        containerColor = topBarColor,
+                                                        scrolledContainerColor = topBarColor,
+                                                        titleContentColor =
+                                                            MaterialTheme.colorScheme.onSurface,
+                                                        actionIconContentColor =
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant,
+                                                        navigationIconContentColor =
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant,
+                                                    )
+                                                },
+                                            modifier =
+                                                run {
+                                                    val baseTopColor =
+                                                        if (pureBlack) Color.Black
+                                                        else MaterialTheme.colorScheme.surface
+                                                    val blurModifier =
+                                                        if (barsHazeState != null) {
+                                                            val topBlurStyle =
+                                                                remember(baseTopColor) {
+                                                                    HazeBlurStyle {
+                                                                        blurRadius(18.dp)
+                                                                        backgroundColor(
+                                                                            baseTopColor,
+                                                                        )
+                                                                        colorEffects(
+                                                                            listOf(
+                                                                                HazeColorEffect
+                                                                                    .tint(
+                                                                                        baseTopColor
+                                                                                            .copy(
+                                                                                                alpha =
+                                                                                                    0.65f,
+                                                                                            ),
+                                                                                    ),
+                                                                            ),
+                                                                        )
+                                                                    }
+                                                                }
+                                                            Modifier.hazeBlur(
+                                                                input =
+                                                                    HazeInput.Sources(
+                                                                        barsHazeState,
+                                                                    ),
+                                                                style = topBlurStyle,
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        }
+                                                    blurModifier.windowInsetsPadding(
+                                                        if (showRail) {
+                                                            WindowInsets(left = NavigationBarHeight)
+                                                                .add(
+                                                                    cutoutInsets.only(
+                                                                        WindowInsetsSides.Start,
+                                                                    ),
+                                                                )
+                                                        } else {
+                                                            cutoutInsets.only(
+                                                                WindowInsetsSides.Start +
+                                                                    WindowInsetsSides.End,
+                                                            )
+                                                        },
+                                                    )
+                                                },
+                                        )
+                                    }
+                                }
+                            },
+                            bottomBar = {
+                                val onSearchLongClick: () -> Unit =
+                                    remember(navController) {
+                                        {
+                                            navController.navigate("recognition") {
+                                                launchSingleTop = true
                                             }
-                                        },
-                                        scrollBehavior = topAppBarScrollBehavior,
-                                        colors = run {
-                                            val baseTopColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
-                                            val topBarColor = if (barsHazeState != null) Color.Transparent else baseTopColor
-                                            TopAppBarDefaults.topAppBarColors(
-                                                containerColor = topBarColor,
-                                                scrolledContainerColor = topBarColor,
-                                                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                                                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        },
-                                        modifier = run {
-                                            val baseTopColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
-                                            val blurModifier = if (barsHazeState != null) {
-                                                val topBlurStyle = remember(baseTopColor) {
+                                        }
+                                    }
+
+                                // Pre-calculate values for graphicsLayer to avoid reading state
+                                // during composition
+                                val navBarTotalHeight = bottomInset + navHeight
+
+                                if (
+                                    !showRail &&
+                                        currentRoute != "wrapped" &&
+                                        currentRoute != "update" &&
+                                        currentRoute != "listen_together/chat"
+                                ) {
+                                    Box {
+                                        // start: floating nav frosted blur backdrop
+                                        if (floatingNav && barsHazeState != null) {
+                                            val backdropBlurRadius =
+                                                remember(density) { with(density) { 60f.toDp() } }
+                                            val rampEndFraction =
+                                                remember(bottomInset) {
+                                                    (78f / (bottomInset.value + 78f)).coerceIn(
+                                                        0.4f,
+                                                        1f,
+                                                    )
+                                                }
+                                            val backdropBlurStyle =
+                                                remember(backdropBlurRadius, rampEndFraction) {
                                                     HazeBlurStyle {
-                                                        blurRadius(18.dp)
-                                                        backgroundColor(baseTopColor)
-                                                        colorEffects(listOf(HazeColorEffect.tint(baseTopColor.copy(alpha = 0.65f))))
+                                                        blurRadius(backdropBlurRadius)
+                                                        backgroundColor(Color.Transparent)
+                                                        progressive(
+                                                            HazeProgressive.verticalGradient(
+                                                                startIntensity = 0f,
+                                                                endIntensity = 1f,
+                                                                easing =
+                                                                    Easing { fraction ->
+                                                                        (fraction / rampEndFraction)
+                                                                            .coerceIn(0f, 1f)
+                                                                    },
+                                                            ),
+                                                        )
                                                     }
                                                 }
-                                                Modifier.hazeBlur(
-                                                    input = HazeInput.Sources(barsHazeState),
-                                                    style = topBlurStyle
-                                                )
-                                            } else {
-                                                Modifier
-                                            }
-                                            blurModifier.windowInsetsPadding(
-                                                if (showRail) {
-                                                    WindowInsets(left = NavigationBarHeight)
-                                                        .add(cutoutInsets.only(WindowInsetsSides.Start))
-                                                } else {
-                                                    cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End)
-                                                }
+                                            Box(
+                                                modifier =
+                                                    Modifier.align(Alignment.BottomCenter)
+                                                        .fillMaxWidth()
+                                                        .height(bottomInset + 78.dp)
+                                                        .graphicsLayer {
+                                                            val navBarHeightPx =
+                                                                navigationBarHeight.toPx()
+                                                            val totalHeightPx =
+                                                                navBarTotalHeight.toPx()
+
+                                                            translationY =
+                                                                if (navBarHeightPx == 0f) {
+                                                                    totalHeightPx
+                                                                } else {
+                                                                    val progress =
+                                                                        playerBottomSheetState
+                                                                            .progress
+                                                                            .coerceIn(0f, 1f)
+                                                                    val slideOffset =
+                                                                        totalHeightPx * progress
+                                                                    val hideOffset =
+                                                                        totalHeightPx *
+                                                                            (1 -
+                                                                                (navBarHeightPx /
+                                                                                        navHeight
+                                                                                            .toPx())
+                                                                                    .coerceIn(
+                                                                                        0f,
+                                                                                        1f,
+                                                                                    ))
+                                                                    slideOffset + hideOffset
+                                                                }
+                                                        }
+                                                        .hazeBlur(
+                                                            input =
+                                                                HazeInput.Sources(barsHazeState),
+                                                            style = backdropBlurStyle,
+                                                        )
+                                                        .background(
+                                                            Brush.verticalGradient(
+                                                                0f to Color.Transparent,
+                                                                rampEndFraction to
+                                                                    baseBg.copy(alpha = 0.65f),
+                                                                1f to baseBg.copy(alpha = 0.65f),
+                                                            ),
+                                                        ),
                                             )
                                         }
-                                    )
-                                }
-                            }
-                        },
-                        bottomBar = {
-                            val onSearchLongClick: () -> Unit = remember(navController) {
-                                {
-                                    navController.navigate("recognition") {
-                                        launchSingleTop = true
-                                    }
-                                }
-                            }
+                                        // end: floating nav frosted blur backdrop
 
-                            // Pre-calculate values for graphicsLayer to avoid reading state during composition
-                            val navBarTotalHeight = bottomInset + navHeight
+                                        BottomSheetPlayer(
+                                            state = playerBottomSheetState,
+                                            navController = navController,
+                                            pureBlack = pureBlack,
+                                        )
 
-                            if (!showRail && currentRoute != "wrapped" && currentRoute != "update" && currentRoute != "listen_together/chat") {
-                                Box {
-                                    // start: floating nav frosted blur backdrop
-                                    if (floatingNav && barsHazeState != null) {
-                                        val backdropBlurRadius = remember(density) { with(density) { 60f.toDp() } }
-                                        val rampEndFraction = remember(bottomInset) {
-                                            (78f / (bottomInset.value + 78f)).coerceIn(0.4f, 1f)
+                                        val snackbarBottomPadding = bottomInset + navPadding
+
+                                        SnackbarHost(
+                                            hostState = snackbarHostState,
+                                            modifier =
+                                                Modifier.align(Alignment.BottomCenter)
+                                                    .padding(bottom = snackbarBottomPadding)
+                                                    .graphicsLayer {
+                                                        alpha =
+                                                            (1f - playerBottomSheetState.progress)
+                                                                .coerceIn(0f, 1f)
+                                                    },
+                                        ) { data ->
+                                            Snackbar(
+                                                snackbarData = data,
+                                                containerColor =
+                                                    MaterialTheme.colorScheme.primaryContainer,
+                                                contentColor =
+                                                    MaterialTheme.colorScheme.onPrimaryContainer,
+                                                actionColor = MaterialTheme.colorScheme.primary,
+                                                actionContentColor =
+                                                    MaterialTheme.colorScheme.primary,
+                                                dismissActionContentColor =
+                                                    MaterialTheme.colorScheme.onPrimaryContainer,
+                                            )
                                         }
-                                        val backdropBlurStyle = remember(backdropBlurRadius, rampEndFraction) {
-                                            HazeBlurStyle {
-                                                blurRadius(backdropBlurRadius)
-                                                backgroundColor(Color.Transparent)
-                                                progressive(
-                                                    HazeProgressive.verticalGradient(
-                                                        startIntensity = 0f,
-                                                        endIntensity = 1f,
-                                                        easing = Easing { fraction -> (fraction / rampEndFraction).coerceIn(0f, 1f) }
-                                                    )
-                                                )
-                                            }
-                                        }
+
+                                        AppNavigationBar(
+                                            navigationItems = navigationItems,
+                                            currentRoute = currentRoute,
+                                            onItemClick = onNavItemClick,
+                                            pureBlack = pureBlack,
+                                            slimNav = slimBottomNav,
+                                            onSearchLongClick = onSearchLongClick,
+                                            floatingNav = floatingNav,
+                                            bottomInset = bottomInset,
+                                            hazeState = barsHazeState,
+                                            modifier =
+                                                Modifier.align(Alignment.BottomCenter)
+                                                    .height(bottomInset + navPadding)
+                                                    // Use graphicsLayer instead of offset to avoid
+                                                    // recomposition
+                                                    // graphicsLayer runs during draw phase, not
+                                                    // composition phase
+                                                    .graphicsLayer {
+                                                        val navBarHeightPx =
+                                                            navigationBarHeight.toPx()
+                                                        val totalHeightPx = navBarTotalHeight.toPx()
+
+                                                        translationY =
+                                                            if (navBarHeightPx == 0f) {
+                                                                totalHeightPx
+                                                            } else {
+                                                                // Read progress only during draw
+                                                                // phase
+                                                                val progress =
+                                                                    playerBottomSheetState.progress
+                                                                        .coerceIn(0f, 1f)
+                                                                val slideOffset =
+                                                                    totalHeightPx * progress
+                                                                val hideOffset =
+                                                                    totalHeightPx *
+                                                                        (1 -
+                                                                            (navBarHeightPx /
+                                                                                    navHeight
+                                                                                        .toPx())
+                                                                                .coerceIn(0f, 1f))
+                                                                slideOffset + hideOffset
+                                                            }
+                                                    },
+                                        )
+
+                                        val showBottomInsetBlur =
+                                            barsHazeState != null &&
+                                                isThreeButtonNav &&
+                                                !floatingNav
                                         Box(
-                                            modifier = Modifier
-                                                .align(Alignment.BottomCenter)
-                                                .fillMaxWidth()
-                                                .height(bottomInset + 78.dp)
-                                                .graphicsLayer {
-                                                    val navBarHeightPx = navigationBarHeight.toPx()
-                                                    val totalHeightPx = navBarTotalHeight.toPx()
-
-                                                    translationY = if (navBarHeightPx == 0f) {
-                                                        totalHeightPx
-                                                    } else {
-                                                        val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
-                                                        val slideOffset = totalHeightPx * progress
-                                                        val hideOffset = totalHeightPx * (1 - (navBarHeightPx / navHeight.toPx()).coerceIn(0f, 1f))
-                                                        slideOffset + hideOffset
+                                            modifier =
+                                                Modifier.fillMaxWidth()
+                                                    .align(Alignment.BottomCenter)
+                                                    .height(bottomInsetDp)
+                                                    // Use graphicsLayer for background color
+                                                    // changes
+                                                    .graphicsLayer {
+                                                        val progress =
+                                                            playerBottomSheetState.progress
+                                                        alpha =
+                                                            if (showBottomInsetBlur) {
+                                                                if (
+                                                                    progress > 0f ||
+                                                                        (shouldShowNavigationBar &&
+                                                                            !floatingNav)
+                                                                )
+                                                                    0f
+                                                                else 1f
+                                                            } else if (
+                                                                progress > 0f ||
+                                                                    (!shouldShowNavigationBar &&
+                                                                        (useNewMiniPlayerDesign ||
+                                                                            useAppleMiniPlayer ||
+                                                                            playerBottomSheetState
+                                                                                .isDismissed)) ||
+                                                                    floatingNav ||
+                                                                    frostedNavBar
+                                                            ) {
+                                                                0f
+                                                            } else {
+                                                                1f
+                                                            }
                                                     }
+                                                    .then(
+                                                        if (showBottomInsetBlur) {
+                                                            val bottomBlurStyle =
+                                                                remember(baseBg) {
+                                                                    HazeBlurStyle {
+                                                                        blurRadius(18.dp)
+                                                                        backgroundColor(baseBg)
+                                                                        colorEffects(
+                                                                            listOf(
+                                                                                HazeColorEffect
+                                                                                    .tint(
+                                                                                        baseBg.copy(
+                                                                                            alpha =
+                                                                                                0.65f,
+                                                                                        ),
+                                                                                    ),
+                                                                            ),
+                                                                        )
+                                                                    }
+                                                                }
+                                                            Modifier.hazeBlur(
+                                                                input =
+                                                                    HazeInput.Sources(
+                                                                        barsHazeState!!,
+                                                                    ),
+                                                                style = bottomBlurStyle,
+                                                            )
+                                                        } else {
+                                                            Modifier.background(baseBg)
+                                                        },
+                                                    ),
+                                        )
+                                    }
+                                } else {
+                                    if (
+                                        currentRoute != "wrapped" &&
+                                            currentRoute != "update" &&
+                                            currentRoute != "listen_together/chat"
+                                    ) {
+                                        BottomSheetPlayer(
+                                            state = playerBottomSheetState,
+                                            navController = navController,
+                                            pureBlack = pureBlack,
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier =
+                                            Modifier.fillMaxWidth()
+                                                .align(Alignment.BottomCenter)
+                                                .height(bottomInsetDp)
+                                                // Use graphicsLayer for background color changes
+                                                .graphicsLayer {
+                                                    val progress = playerBottomSheetState.progress
+                                                    alpha =
+                                                        if (
+                                                            progress > 0f ||
+                                                                (!shouldShowNavigationBar &&
+                                                                    (useNewMiniPlayerDesign ||
+                                                                        useAppleMiniPlayer ||
+                                                                        playerBottomSheetState
+                                                                            .isDismissed))
+                                                        )
+                                                            0f
+                                                        else 1f
                                                 }
-                                                .hazeBlur(input = HazeInput.Sources(barsHazeState), style = backdropBlurStyle)
-                                                .background(
-                                                    Brush.verticalGradient(
-                                                        0f to Color.Transparent,
-                                                        rampEndFraction to baseBg.copy(alpha = 0.65f),
-                                                        1f to baseBg.copy(alpha = 0.65f)
-                                                    )
-                                                )
-                                        )
-                                    }
-                                    // end: floating nav frosted blur backdrop
-
-                                    BottomSheetPlayer(
-                                        state = playerBottomSheetState,
-                                        navController = navController,
-                                        pureBlack = pureBlack
+                                                .background(baseBg),
                                     )
-
-                                    val snackbarBottomPadding = bottomInset + navPadding
-
-                                    SnackbarHost(
-                                        hostState = snackbarHostState,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .padding(bottom = snackbarBottomPadding)
-                                            .graphicsLayer {
-                                                alpha = (1f - playerBottomSheetState.progress).coerceIn(0f, 1f)
+                                }
+                            },
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                        ) {
+                            Row(Modifier.fillMaxSize()) {
+                                val onRailSearchLongClick: () -> Unit =
+                                    remember(navController) {
+                                        {
+                                            navController.navigate("recognition") {
+                                                launchSingleTop = true
                                             }
-                                    ) { data ->
-                                        Snackbar(
-                                            snackbarData = data,
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            actionColor = MaterialTheme.colorScheme.primary,
-                                            actionContentColor = MaterialTheme.colorScheme.primary,
-                                            dismissActionContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
+                                        }
                                     }
 
-                                    AppNavigationBar(
+                                if (
+                                    showRail &&
+                                        currentRoute != "wrapped" &&
+                                        currentRoute != "update"
+                                ) {
+                                    AppNavigationRail(
                                         navigationItems = navigationItems,
                                         currentRoute = currentRoute,
                                         onItemClick = onNavItemClick,
                                         pureBlack = pureBlack,
-                                        slimNav = slimBottomNav,
-                                        onSearchLongClick = onSearchLongClick,
-                                        floatingNav = floatingNav,
-                                        bottomInset = bottomInset,
-                                        hazeState = barsHazeState,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .height(bottomInset + navPadding)
-                                            // Use graphicsLayer instead of offset to avoid recomposition
-                                            // graphicsLayer runs during draw phase, not composition phase
-                                            .graphicsLayer {
-                                                val navBarHeightPx = navigationBarHeight.toPx()
-                                                val totalHeightPx = navBarTotalHeight.toPx()
-
-                                                translationY = if (navBarHeightPx == 0f) {
-                                                    totalHeightPx
-                                                } else {
-                                                    // Read progress only during draw phase
-                                                    val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
-                                                    val slideOffset = totalHeightPx * progress
-                                                    val hideOffset = totalHeightPx * (1 - (navBarHeightPx / navHeight.toPx()).coerceIn(0f, 1f))
-                                                    slideOffset + hideOffset
-                                                }
-                                            }
-                                    )
-
-                                    val showBottomInsetBlur = barsHazeState != null && isThreeButtonNav && !floatingNav
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .align(Alignment.BottomCenter)
-                                            .height(bottomInsetDp)
-                                            // Use graphicsLayer for background color changes
-                                            .graphicsLayer {
-                                                val progress = playerBottomSheetState.progress
-                                                alpha = if (showBottomInsetBlur) {
-                                                    if (progress > 0f || (shouldShowNavigationBar && !floatingNav)) 0f else 1f
-                                                } else if (progress > 0f || (!shouldShowNavigationBar && (useNewMiniPlayerDesign || useAppleMiniPlayer || playerBottomSheetState.isDismissed)) || floatingNav || frostedNavBar) {
-                                                    0f
-                                                } else {
-                                                    1f
-                                                }
-                                            }
-                                            .then(
-                                                if (showBottomInsetBlur) {
-                                                    val bottomBlurStyle = remember(baseBg) {
-                                                        HazeBlurStyle {
-                                                            blurRadius(18.dp)
-                                                            backgroundColor(baseBg)
-                                                            colorEffects(listOf(HazeColorEffect.tint(baseBg.copy(alpha = 0.65f))))
-                                                        }
-                                                    }
-                                                    Modifier.hazeBlur(
-                                                        input = HazeInput.Sources(barsHazeState!!),
-                                                        style = bottomBlurStyle
-                                                    )
-                                                } else {
-                                                    Modifier.background(baseBg)
-                                                }
-                                            )
+                                        slimNav = slimNav,
+                                        onSearchLongClick = onRailSearchLongClick,
                                     )
                                 }
-                            } else {
-                                if (currentRoute != "wrapped" && currentRoute != "update" && currentRoute != "listen_together/chat") {
-                                    BottomSheetPlayer(
-                                        state = playerBottomSheetState,
-                                        navController = navController,
-                                        pureBlack = pureBlack
-                                    )
-                                }
-
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .align(Alignment.BottomCenter)
-                                        .height(bottomInsetDp)
-                                        // Use graphicsLayer for background color changes
-                                        .graphicsLayer {
-                                            val progress = playerBottomSheetState.progress
-                                            alpha = if (progress > 0f || (!shouldShowNavigationBar && (useNewMiniPlayerDesign || useAppleMiniPlayer || playerBottomSheetState.isDismissed))) 0f else 1f
-                                        }
-                                        .background(baseBg)
-                                )
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                    ) {
-                        Row(Modifier.fillMaxSize()) {
-                            val onRailSearchLongClick: () -> Unit = remember(navController) {
-                                {
-                                    navController.navigate("recognition") {
-                                        launchSingleTop = true
-                                    }
-                                }
-                            }
-
-                            if (showRail && currentRoute != "wrapped" && currentRoute != "update") {
-                                AppNavigationRail(
-                                    navigationItems = navigationItems,
-                                    currentRoute = currentRoute,
-                                    onItemClick = onNavItemClick,
-                                    pureBlack = pureBlack,
-                                    slimNav = slimNav,
-                                    onSearchLongClick = onRailSearchLongClick
-                                )
-                            }
-                            Box(Modifier.weight(1f).let { if (navHazeState != null) it.hazeSource(navHazeState) else it }) {
-                                // NavHost with animations (Material 3 Expressive style)
-                                NavHost(
-                                    navController = navController,
-                                    startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
-                                        NavigationTab.HOME -> Screens.Home
-                                        NavigationTab.LIBRARY -> Screens.Library
-                                        else -> Screens.Home
-                                    }.route,
-                                    // Enter Transition - smoother with smaller offset and longer duration
-                                    enterTransition = {
-                                        val currentRouteIndex = navigationItems.indexOfFirst {
-                                            it.route == targetState.destination.route
-                                        }
-                                        val previousRouteIndex = navigationItems.indexOfFirst {
-                                            it.route == initialState.destination.route
-                                        }
-
-                                        if (currentRouteIndex == -1 || currentRouteIndex > previousRouteIndex)
-                                            slideInHorizontally(animationSpec = pageSpatialSpec) { it / 8 } + fadeIn(pageEffectsSpec)
-                                        else
-                                            slideInHorizontally(animationSpec = pageSpatialSpec) { -it / 8 } + fadeIn(pageEffectsSpec)
+                                    Modifier.weight(1f).let {
+                                        if (navHazeState != null) it.hazeSource(navHazeState)
+                                        else it
                                     },
-                                    // Exit Transition - smoother with smaller offset and longer duration
-                                    exitTransition = {
-                                        val currentRouteIndex = navigationItems.indexOfFirst {
-                                            it.route == initialState.destination.route
-                                        }
-                                        val targetRouteIndex = navigationItems.indexOfFirst {
-                                            it.route == targetState.destination.route
-                                        }
-
-                                        if (targetRouteIndex == -1 || targetRouteIndex > currentRouteIndex)
-                                            slideOutHorizontally(animationSpec = pageSpatialSpec) { -it / 8 } + fadeOut(pageEffectsSpec)
-                                        else
-                                            slideOutHorizontally(animationSpec = pageSpatialSpec) { it / 8 } + fadeOut(pageEffectsSpec)
-                                    },
-                                    // Pop Enter Transition - smoother with smaller offset and longer duration
-                                    popEnterTransition = {
-                                        val currentRouteIndex = navigationItems.indexOfFirst {
-                                            it.route == targetState.destination.route
-                                        }
-                                        val previousRouteIndex = navigationItems.indexOfFirst {
-                                            it.route == initialState.destination.route
-                                        }
-
-                                        if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex)
-                                            slideInHorizontally(animationSpec = pageSpatialSpec) { it / 8 } + fadeIn(pageEffectsSpec)
-                                        else
-                                            slideInHorizontally(animationSpec = pageSpatialSpec) { -it / 8 } + fadeIn(pageEffectsSpec)
-                                    },
-                                    // Pop Exit Transition - smoother with smaller offset and longer duration
-                                    popExitTransition = {
-                                        val currentRouteIndex = navigationItems.indexOfFirst {
-                                            it.route == initialState.destination.route
-                                        }
-                                        val targetRouteIndex = navigationItems.indexOfFirst {
-                                            it.route == targetState.destination.route
-                                        }
-
-                                        if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex)
-                                            slideOutHorizontally(animationSpec = pageSpatialSpec) { -it / 8 } + fadeOut(pageEffectsSpec)
-                                        else
-                                            slideOutHorizontally(animationSpec = pageSpatialSpec) { it / 8 } + fadeOut(pageEffectsSpec)
-                                    },
-                                    modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                                 ) {
-                                    navigationBuilder(
+                                    // NavHost with animations (Material 3 Expressive style)
+                                    NavHost(
                                         navController = navController,
-                                        scrollBehavior = topAppBarScrollBehavior,
-                                        activity = this@MainActivity,
-                                        snackbarHostState = snackbarHostState,
-                                        homeViewModel = homeViewModel
-                                    )
-                                }
-                            }
-                        }
-                    }
+                                        startDestination =
+                                            when (tabOpenedFromShortcut ?: defaultOpenTab) {
+                                                NavigationTab.HOME -> Screens.Home
+                                                NavigationTab.LIBRARY -> Screens.Library
+                                                else -> Screens.Home
+                                            }.route,
+                                        // Enter Transition - smoother with smaller offset and
+                                        // longer duration
+                                        enterTransition = {
+                                            val currentRouteIndex = navigationItems.indexOfFirst {
+                                                it.route == targetState.destination.route
+                                            }
+                                            val previousRouteIndex = navigationItems.indexOfFirst {
+                                                it.route == initialState.destination.route
+                                            }
 
-                    BottomSheetMenu(
-                        state = LocalMenuState.current,
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
+                                            if (
+                                                currentRouteIndex == -1 ||
+                                                    currentRouteIndex > previousRouteIndex
+                                            )
+                                                slideInHorizontally(
+                                                    animationSpec = pageSpatialSpec,
+                                                ) {
+                                                    it / 8
+                                                } + fadeIn(pageEffectsSpec)
+                                            else
+                                                slideInHorizontally(
+                                                    animationSpec = pageSpatialSpec,
+                                                ) {
+                                                    -it / 8
+                                                } + fadeIn(pageEffectsSpec)
+                                        },
+                                        // Exit Transition - smoother with smaller offset and longer
+                                        // duration
+                                        exitTransition = {
+                                            val currentRouteIndex = navigationItems.indexOfFirst {
+                                                it.route == initialState.destination.route
+                                            }
+                                            val targetRouteIndex = navigationItems.indexOfFirst {
+                                                it.route == targetState.destination.route
+                                            }
 
-                    BottomSheetPage(
-                        state = LocalBottomSheetPageState.current,
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
+                                            if (
+                                                targetRouteIndex == -1 ||
+                                                    targetRouteIndex > currentRouteIndex
+                                            )
+                                                slideOutHorizontally(
+                                                    animationSpec = pageSpatialSpec,
+                                                ) {
+                                                    -it / 8
+                                                } + fadeOut(pageEffectsSpec)
+                                            else
+                                                slideOutHorizontally(
+                                                    animationSpec = pageSpatialSpec,
+                                                ) {
+                                                    it / 8
+                                                } + fadeOut(pageEffectsSpec)
+                                        },
+                                        // Pop Enter Transition - smoother with smaller offset and
+                                        // longer duration
+                                        popEnterTransition = {
+                                            val currentRouteIndex = navigationItems.indexOfFirst {
+                                                it.route == targetState.destination.route
+                                            }
+                                            val previousRouteIndex = navigationItems.indexOfFirst {
+                                                it.route == initialState.destination.route
+                                            }
 
+                                            if (
+                                                previousRouteIndex != -1 &&
+                                                    previousRouteIndex < currentRouteIndex
+                                            )
+                                                slideInHorizontally(
+                                                    animationSpec = pageSpatialSpec,
+                                                ) {
+                                                    it / 8
+                                                } + fadeIn(pageEffectsSpec)
+                                            else
+                                                slideInHorizontally(
+                                                    animationSpec = pageSpatialSpec,
+                                                ) {
+                                                    -it / 8
+                                                } + fadeIn(pageEffectsSpec)
+                                        },
+                                        // Pop Exit Transition - smoother with smaller offset and
+                                        // longer duration
+                                        popExitTransition = {
+                                            val currentRouteIndex = navigationItems.indexOfFirst {
+                                                it.route == initialState.destination.route
+                                            }
+                                            val targetRouteIndex = navigationItems.indexOfFirst {
+                                                it.route == targetState.destination.route
+                                            }
 
-
-                    sharedSong?.let { song ->
-                        playerConnection?.let {
-                            Dialog(
-                                onDismissRequest = { sharedSong = null },
-                                properties = DialogProperties(usePlatformDefaultWidth = false),
-                            ) {
-                                Surface(
-                                    modifier = Modifier.padding(24.dp),
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = AlertDialogDefaults.containerColor,
-                                    tonalElevation = AlertDialogDefaults.TonalElevation,
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                            if (
+                                                currentRouteIndex != -1 &&
+                                                    currentRouteIndex < targetRouteIndex
+                                            )
+                                                slideOutHorizontally(
+                                                    animationSpec = pageSpatialSpec,
+                                                ) {
+                                                    -it / 8
+                                                } + fadeOut(pageEffectsSpec)
+                                            else
+                                                slideOutHorizontally(
+                                                    animationSpec = pageSpatialSpec,
+                                                ) {
+                                                    it / 8
+                                                } + fadeOut(pageEffectsSpec)
+                                        },
+                                        modifier =
+                                            Modifier.nestedScroll(
+                                                topAppBarScrollBehavior.nestedScrollConnection,
+                                            ),
                                     ) {
-                                        YouTubeSongMenu(
-                                            song = song,
+                                        navigationBuilder(
                                             navController = navController,
-                                            onDismiss = { sharedSong = null },
+                                            scrollBehavior = topAppBarScrollBehavior,
+                                            activity = this@MainActivity,
+                                            snackbarHostState = snackbarHostState,
+                                            homeViewModel = homeViewModel,
                                         )
                                     }
                                 }
                             }
                         }
+
+                        BottomSheetMenu(
+                            state = LocalMenuState.current,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+
+                        BottomSheetPage(
+                            state = LocalBottomSheetPageState.current,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+
+                        sharedSong?.let { song ->
+                            playerConnection?.let {
+                                Dialog(
+                                    onDismissRequest = { sharedSong = null },
+                                    properties = DialogProperties(usePlatformDefaultWidth = false),
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.padding(24.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = AlertDialogDefaults.containerColor,
+                                        tonalElevation = AlertDialogDefaults.TonalElevation,
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            YouTubeSongMenu(
+                                                song = song,
+                                                navController = navController,
+                                                onDismiss = { sharedSong = null },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = !isSetupCompleted,
+                        enter = fadeIn(tween(300)),
+                        exit = fadeOut(tween(300)),
+                    ) {
+                        SetupWizardScreen(
+                            onFinished = {
+                                onSetupCompletedChange(true)
+                            },
+                        )
                     }
                 }
-
-                AnimatedVisibility(
-                    visible = !isSetupCompleted,
-                    enter = fadeIn(tween(300)),
-                    exit = fadeOut(tween(300))
-                ) {
-                    SetupWizardScreen(
-                        onFinished = {
-                            onSetupCompletedChange(true)
-                        }
-                    )
-                }
             }
-        }
         }
     }
 
@@ -1441,13 +1780,17 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(Intent.EXTRA_TEXT)
         val coroutineScope = lifecycle.coroutineScope
 
-        val httpsInvite = uri.scheme == "https" && uri.pathSegments.firstOrNull() == "listen" &&
-            ListenTogetherServers.serverForInviteHost(uri.host) != null
+        val httpsInvite =
+            uri.scheme == "https" &&
+                uri.pathSegments.firstOrNull() == "listen" &&
+                ListenTogetherServers.serverForInviteHost(uri.host) != null
         val appInvite = uri.scheme == "vivimusic" && uri.host == "listen"
         if (httpsInvite || appInvite) {
-            val listenCode = (uri.getQueryParameter("code")
-                ?: uri.getQueryParameter("room")
-                ?: uri.pathSegments.getOrNull(1))?.uppercase(Locale.ROOT) ?: return
+            val listenCode =
+                (uri.getQueryParameter("code")
+                        ?: uri.getQueryParameter("room")
+                        ?: uri.pathSegments.getOrNull(1))
+                    ?.uppercase(Locale.ROOT) ?: return
             if (!listenCode.matches(Regex("[A-Z0-9]{8}"))) return
 
             val inviteHost = if (httpsInvite) uri.host else uri.getQueryParameter("server")
@@ -1459,7 +1802,12 @@ class MainActivity : ComponentActivity() {
                 val currentRoom = listenTogetherManager.roomState.value
                 if (currentRoom != null) {
                     if (currentRoom.roomCode != listenCode) {
-                        Toast.makeText(this@MainActivity, R.string.listen_together_leave_before_joining, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                                this@MainActivity,
+                                R.string.listen_together_leave_before_joining,
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
                     }
                     return@launch
                 }
@@ -1473,32 +1821,36 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-
-
         when (val path = uri.pathSegments.firstOrNull()) {
-            "playlist" -> uri.getQueryParameter("list")?.let { playlistId ->
-                if (playlistId.startsWith("OLAK5uy_")) {
-                    coroutineScope.launch(Dispatchers.IO) {
-                        YouTube.albumSongs(playlistId).onSuccess { songs ->
-                            songs.firstOrNull()?.album?.id?.let { browseId ->
-                                withContext(Dispatchers.Main) {
-                                    navController.navigate("album/$browseId")
+            "playlist" ->
+                uri.getQueryParameter("list")?.let { playlistId ->
+                    if (playlistId.startsWith("OLAK5uy_")) {
+                        coroutineScope.launch(Dispatchers.IO) {
+                            YouTube.albumSongs(playlistId)
+                                .onSuccess { songs ->
+                                    songs.firstOrNull()?.album?.id?.let { browseId ->
+                                        withContext(Dispatchers.Main) {
+                                            navController.navigate("album/$browseId")
+                                        }
+                                    }
                                 }
-                            }
-                        }.onFailure { reportException(it) }
+                                .onFailure { reportException(it) }
+                        }
+                    } else {
+                        navController.navigate("online_playlist/$playlistId")
                     }
-                } else {
-                    navController.navigate("online_playlist/$playlistId")
                 }
-            }
 
-            "browse" -> uri.lastPathSegment?.let { browseId ->
-                navController.navigate("album/$browseId")
-            }
+            "browse" ->
+                uri.lastPathSegment?.let { browseId ->
+                    navController.navigate("album/$browseId")
+                }
 
-            "channel", "c" -> uri.lastPathSegment?.let { artistId ->
-                navController.navigate("artist/$artistId")
-            }
+            "channel",
+            "c" ->
+                uri.lastPathSegment?.let { artistId ->
+                    navController.navigate("artist/$artistId")
+                }
 
             "search" -> {
                 uri.getQueryParameter("q")?.let {
@@ -1507,44 +1859,55 @@ class MainActivity : ComponentActivity() {
             }
 
             else -> {
-                val videoId = when {
-                    path == "watch" -> uri.getQueryParameter("v")
-                    uri.host == "youtu.be" -> uri.pathSegments.firstOrNull()
-                    else -> null
-                }
+                val videoId =
+                    when {
+                        path == "watch" -> uri.getQueryParameter("v")
+                        uri.host == "youtu.be" -> uri.pathSegments.firstOrNull()
+                        else -> null
+                    }
 
                 val playlistId = uri.getQueryParameter("list")
 
                 if (videoId != null) {
                     coroutineScope.launch(Dispatchers.IO) {
-                        YouTube.queue(listOf(videoId), playlistId).onSuccess { queue ->
-                            withContext(Dispatchers.Main) {
-                                playerConnection?.playQueue(
-                                    YouTubeQueue(
-                                        WatchEndpoint(videoId = queue.firstOrNull()?.id, playlistId = playlistId),
-                                        queue.firstOrNull()?.toMediaMetadata()
+                        YouTube.queue(listOf(videoId), playlistId)
+                            .onSuccess { queue ->
+                                withContext(Dispatchers.Main) {
+                                    playerConnection?.playQueue(
+                                        YouTubeQueue(
+                                            WatchEndpoint(
+                                                videoId = queue.firstOrNull()?.id,
+                                                playlistId = playlistId,
+                                            ),
+                                            queue.firstOrNull()?.toMediaMetadata(),
+                                        ),
                                     )
-                                )
+                                }
                             }
-                        }.onFailure {
-                            reportException(it)
-                        }
+                            .onFailure {
+                                reportException(it)
+                            }
                     }
                 } else if (playlistId != null) {
                     coroutineScope.launch(Dispatchers.IO) {
-                        YouTube.queue(null, playlistId).onSuccess { queue ->
-                            val firstItem = queue.firstOrNull()
-                            withContext(Dispatchers.Main) {
-                                playerConnection?.playQueue(
-                                    YouTubeQueue(
-                                        WatchEndpoint(videoId = firstItem?.id, playlistId = playlistId),
-                                        firstItem?.toMediaMetadata()
+                        YouTube.queue(null, playlistId)
+                            .onSuccess { queue ->
+                                val firstItem = queue.firstOrNull()
+                                withContext(Dispatchers.Main) {
+                                    playerConnection?.playQueue(
+                                        YouTubeQueue(
+                                            WatchEndpoint(
+                                                videoId = firstItem?.id,
+                                                playlistId = playlistId,
+                                            ),
+                                            firstItem?.toMediaMetadata(),
+                                        ),
                                     )
-                                )
+                                }
                             }
-                        }.onFailure {
-                            reportException(it)
-                        }
+                            .onFailure {
+                                reportException(it)
+                            }
                     }
                 }
             }
@@ -1558,19 +1921,24 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightNavigationBars = !isDark
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            window.statusBarColor = (if (isDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()
+            window.statusBarColor =
+                (if (isDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            window.navigationBarColor = (if (isDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()
+            window.navigationBarColor =
+                (if (isDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()
         }
     }
 }
 
 val LocalDatabase = staticCompositionLocalOf<MusicDatabase> { error("No database provided") }
-val LocalPlayerConnection = staticCompositionLocalOf<PlayerConnection?> { error("No PlayerConnection provided") }
-val LocalPlayerAwareWindowInsets = compositionLocalOf<WindowInsets> { error("No WindowInsets provided") }
+val LocalPlayerConnection =
+    staticCompositionLocalOf<PlayerConnection?> { error("No PlayerConnection provided") }
+val LocalPlayerAwareWindowInsets =
+    compositionLocalOf<WindowInsets> { error("No WindowInsets provided") }
 val LocalDownloadUtil = staticCompositionLocalOf<DownloadUtil> { error("No DownloadUtil provided") }
 val LocalSyncUtils = staticCompositionLocalOf<SyncUtils> { error("No SyncUtils provided") }
-val LocalListenTogetherManager = staticCompositionLocalOf<com.music.vivi.listentogether.ListenTogetherManager?> { null }
+val LocalListenTogetherManager =
+    staticCompositionLocalOf<com.music.vivi.listentogether.ListenTogetherManager?> { null }
 val LocalIsPlayerExpanded = compositionLocalOf { false }
 val LocalNavHazeState = compositionLocalOf<HazeState?> { null }

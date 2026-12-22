@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import androidx.compose.foundation.background
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -29,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,13 +39,11 @@ import com.music.spotify.SpotifyMapper
 import com.music.spotify.models.SpotifyPlaylist
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
-import com.music.vivi.ui.component.AnimatedActionButton
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.detachedItemShape
 import com.music.vivi.ui.component.endItemShape
 import com.music.vivi.ui.component.leadingItemShape
 import com.music.vivi.ui.component.middleItemShape
-import androidx.compose.ui.graphics.Color
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.viewmodels.SpotifyViewModel
 
@@ -62,52 +57,57 @@ fun SpotifyPlaylistScreen(
     val context = LocalContext.current
     val selectedIds = remember { mutableStateListOf<String>() }
 
-    val displayItems = remember(state.likedSongsCount, state.playlists) {
-        val list = mutableListOf<Any>()
-        if (state.likedSongsCount > 0) {
-            list.add("liked_songs")
+    val displayItems =
+        remember(state.likedSongsCount, state.playlists) {
+            val list = mutableListOf<Any>()
+            if (state.likedSongsCount > 0) {
+                list.add("liked_songs")
+            }
+            list.addAll(state.playlists)
+            list
         }
-        list.addAll(state.playlists)
-        list
-    }
 
     var searchQuery by remember { mutableStateOf("") }
 
-    val filteredDisplayItems = remember(displayItems, searchQuery) {
-        if (searchQuery.isBlank()) {
-            displayItems
-        } else {
-            displayItems.filter { item ->
-                if (item is String && item == "liked_songs") {
-                    val likedSongsText = context.getString(R.string.spotify_liked_songs)
-                    likedSongsText.contains(searchQuery, ignoreCase = true)
-                } else if (item is SpotifyPlaylist) {
-                    item.name.contains(searchQuery, ignoreCase = true) ||
-                    item.owner?.displayName.orEmpty().contains(searchQuery, ignoreCase = true)
-                } else {
-                    false
+    val filteredDisplayItems =
+        remember(displayItems, searchQuery) {
+            if (searchQuery.isBlank()) {
+                displayItems
+            } else {
+                displayItems.filter { item ->
+                    if (item is String && item == "liked_songs") {
+                        val likedSongsText = context.getString(R.string.spotify_liked_songs)
+                        likedSongsText.contains(searchQuery, ignoreCase = true)
+                    } else if (item is SpotifyPlaylist) {
+                        item.name.contains(searchQuery, ignoreCase = true) ||
+                            item.owner
+                                ?.displayName
+                                .orEmpty()
+                                .contains(searchQuery, ignoreCase = true)
+                    } else {
+                        false
+                    }
                 }
             }
         }
-    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier
-                .windowInsetsPadding(
-                    LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                )
-                .fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp) // Room for player
+            modifier =
+                Modifier.windowInsetsPadding(
+                        LocalPlayerAwareWindowInsets.current.only(
+                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                        ),
+                    )
+                    .fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp), // Room for player
         ) {
             item {
                 Spacer(
                     Modifier.windowInsetsPadding(
-                        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top)
-                    )
+                        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top),
+                    ),
                 )
-
-
 
                 // Search Text Field
                 TextField(
@@ -117,7 +117,7 @@ fun SpotifyPlaylistScreen(
                     leadingIcon = {
                         Icon(
                             painter = painterResource(R.drawable.search),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     },
                     trailingIcon = {
@@ -125,25 +125,24 @@ fun SpotifyPlaylistScreen(
                             androidx.compose.material3.IconButton(onClick = { searchQuery = "" }) {
                                 Icon(
                                     painter = painterResource(R.drawable.close),
-                                    contentDescription = null
+                                    contentDescription = null,
                                 )
                             }
                         }
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 8.dp)
-                        .height(52.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent
-                    )
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 8.dp)
+                            .height(52.dp),
+                    colors =
+                        TextFieldDefaults.colors(
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                        ),
                 )
-
-
             }
 
             // Playlist list
@@ -151,16 +150,17 @@ fun SpotifyPlaylistScreen(
                 items = filteredDisplayItems,
                 key = { _, item ->
                     if (item is String) item else (item as SpotifyPlaylist).id
-                }
+                },
             ) { index, item ->
                 // Apply horizontal padding around each item
                 Box(modifier = Modifier.padding(horizontal = 24.dp, vertical = 1.dp)) {
-                    val shape = when {
-                        filteredDisplayItems.size == 1 -> detachedItemShape()
-                        index == 0 -> leadingItemShape()
-                        index == filteredDisplayItems.size - 1 -> endItemShape()
-                        else -> middleItemShape()
-                    }
+                    val shape =
+                        when {
+                            filteredDisplayItems.size == 1 -> detachedItemShape()
+                            index == 0 -> leadingItemShape()
+                            index == filteredDisplayItems.size - 1 -> endItemShape()
+                            else -> middleItemShape()
+                        }
 
                     if (item is String && item == "liked_songs") {
                         SpotifySourceRow(
@@ -173,7 +173,7 @@ fun SpotifyPlaylistScreen(
                             onClick = {
                                 if ("liked_songs" in selectedIds) selectedIds.remove("liked_songs")
                                 else selectedIds.add("liked_songs")
-                            }
+                            },
                         )
                     } else if (item is SpotifyPlaylist) {
                         SpotifySourceRow(
@@ -186,14 +186,12 @@ fun SpotifyPlaylistScreen(
                             onClick = {
                                 if (item.id in selectedIds) selectedIds.remove(item.id)
                                 else selectedIds.add(item.id)
-                            }
+                            },
                         )
                     }
                 }
             }
         }
-
-
 
         // Transparent TopAppBar purely for back navigation and title
         TopAppBar(
@@ -220,19 +218,21 @@ fun SpotifyPlaylistScreen(
                         onClick = {
                             viewModel.startImport(selectedIds.toList())
                             navController.navigateUp()
-                        }
+                        },
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.download),
-                            contentDescription = stringResource(R.string.import_action)
+                            contentDescription = stringResource(R.string.import_action),
                         )
                     }
                 }
 
-                val isAllSelected = filteredDisplayItems.isNotEmpty() && filteredDisplayItems.all { item ->
-                    val id = if (item is String) item else (item as SpotifyPlaylist).id
-                    id in selectedIds
-                }
+                val isAllSelected =
+                    filteredDisplayItems.isNotEmpty() &&
+                        filteredDisplayItems.all { item ->
+                            val id = if (item is String) item else (item as SpotifyPlaylist).id
+                            id in selectedIds
+                        }
                 Checkbox(
                     checked = isAllSelected,
                     onCheckedChange = { checked ->
@@ -245,10 +245,9 @@ fun SpotifyPlaylistScreen(
                             }
                         }
                     },
-                    modifier = Modifier.padding(end = 4.dp)
+                    modifier = Modifier.padding(end = 4.dp),
                 )
             },
-
         )
     }
 }
@@ -266,26 +265,27 @@ private fun SpotifySourceRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        color = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
+        color =
+            if (selected) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
         onClick = onClick,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 76.dp)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 76.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                modifier =
+                    Modifier.size(48.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (!thumbnailUrl.isNullOrBlank()) {
@@ -315,7 +315,9 @@ private fun SpotifySourceRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = if (trackCount > 0) stringResource(R.string.spotify_track_count, trackCount) else subtitle,
+                    text =
+                        if (trackCount > 0) stringResource(R.string.spotify_track_count, trackCount)
+                        else subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

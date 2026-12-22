@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped.components
 
 import androidx.compose.animation.core.LinearEasing
@@ -21,7 +18,9 @@ import androidx.compose.ui.graphics.Color
 import kotlin.random.Random
 
 enum class ShapeType {
-    Circle, Rect, Line
+    Circle,
+    Rect,
+    Line,
 }
 
 private data class AnimatedElement(
@@ -32,13 +31,13 @@ private data class AnimatedElement(
     val targetY: Float,
     val size: Float, // radius for circle, width/height for rect, length multiplier for line
     val alpha: Float,
-    val duration: Int
+    val duration: Int,
 )
 
 @Composable
 internal fun AnimatedBackground(
     elementCount: Int = 20,
-    shapeTypes: List<ShapeType> = listOf(ShapeType.Circle)
+    shapeTypes: List<ShapeType> = listOf(ShapeType.Circle),
 ) {
     val random = remember { Random(System.currentTimeMillis()) }
     val elements = remember {
@@ -50,9 +49,11 @@ internal fun AnimatedBackground(
                 initialY = random.nextFloat(),
                 targetX = random.nextFloat(),
                 targetY = random.nextFloat(),
-                size = if (shapeType == ShapeType.Circle) random.nextFloat() * 15f + 5f else random.nextFloat() * 50f + 10f,
+                size =
+                    if (shapeType == ShapeType.Circle) random.nextFloat() * 15f + 5f
+                    else random.nextFloat() * 50f + 10f,
                 alpha = random.nextFloat() * 0.3f + 0.1f,
-                duration = random.nextInt(4000, 10000)
+                duration = random.nextInt(4000, 10000),
             )
         }
     }
@@ -62,11 +63,12 @@ internal fun AnimatedBackground(
         infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(it.duration, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "element_progress"
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(it.duration, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+            label = "element_progress",
         )
     }
 
@@ -81,14 +83,14 @@ internal fun AnimatedBackground(
                     drawCircle(
                         color = Color.White.copy(alpha = element.alpha),
                         radius = element.size,
-                        center = Offset(currentX * size.width, currentY * size.height)
+                        center = Offset(currentX * size.width, currentY * size.height),
                     )
                 }
                 ShapeType.Rect -> {
                     drawRect(
                         color = Color.White.copy(alpha = element.alpha),
                         topLeft = Offset(currentX * size.width, currentY * size.height),
-                        size = Size(element.size, element.size)
+                        size = Size(element.size, element.size),
                     )
                 }
                 ShapeType.Line -> {
@@ -98,7 +100,7 @@ internal fun AnimatedBackground(
                         color = Color.White.copy(alpha = element.alpha),
                         start = Offset(currentX * size.width, currentY * size.height),
                         end = Offset(endX * size.width, endY * size.height),
-                        strokeWidth = 2f
+                        strokeWidth = 2f,
                     )
                 }
             }

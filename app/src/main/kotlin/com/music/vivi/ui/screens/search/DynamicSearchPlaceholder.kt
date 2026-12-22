@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.search
 
 import androidx.compose.animation.AnimatedContent
@@ -33,7 +29,7 @@ fun DynamicSearchPlaceholder(
     searchSource: SearchSource,
     modifier: Modifier = Modifier,
     style: TextStyle = TextStyle(),
-    color: Color = Color.Unspecified
+    color: Color = Color.Unspecified,
 ) {
     if (searchSource == SearchSource.LOCAL) {
         Text(
@@ -42,7 +38,7 @@ fun DynamicSearchPlaceholder(
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = modifier
+            modifier = modifier,
         )
         return
     }
@@ -63,14 +59,15 @@ fun DynamicSearchPlaceholder(
 
     // Initialize placeholders and fetch taste-based recommendations from the database
     LaunchedEffect(database) {
-        val basePrompts = listOf(
-            defaultPrompt,
-            promptWhatsOnMind,
-            promptTodaysPick,
-            promptTrending,
-            promptVibe,
-            promptSongsArtists
-        )
+        val basePrompts =
+            listOf(
+                defaultPrompt,
+                promptWhatsOnMind,
+                promptTodaysPick,
+                promptTrending,
+                promptVibe,
+                promptSongsArtists,
+            )
         placeholders.clear()
         placeholders.addAll(basePrompts)
 
@@ -122,18 +119,19 @@ fun DynamicSearchPlaceholder(
         }
     }
 
-    val currentText = if (placeholders.isNotEmpty() && currentIndex < placeholders.size) {
-        placeholders[currentIndex]
-    } else {
-        defaultPrompt
-    }
+    val currentText =
+        if (placeholders.isNotEmpty() && currentIndex < placeholders.size) {
+            placeholders[currentIndex]
+        } else {
+            defaultPrompt
+        }
 
     AnimatedContent(
         targetState = currentText,
         transitionSpec = {
             fadeIn(animationSpec = tween(400)) togetherWith fadeOut(animationSpec = tween(400))
         },
-        label = "SearchPlaceholderAnimation"
+        label = "SearchPlaceholderAnimation",
     ) { text ->
         Text(
             text = text,
@@ -141,7 +139,7 @@ fun DynamicSearchPlaceholder(
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = modifier
+            modifier = modifier,
         )
     }
 }

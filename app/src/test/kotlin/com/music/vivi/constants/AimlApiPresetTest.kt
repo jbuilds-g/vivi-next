@@ -1,10 +1,10 @@
 package com.music.vivi.constants
 
+import java.net.URI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.net.URI
 
 class AimlApiPresetTest {
     @Test
@@ -30,7 +30,10 @@ class AimlApiPresetTest {
         assertEquals("google/gemini-2.5-flash-lite", models.first())
         assertEquals(models.size, models.toSet().size)
         models.forEach { id ->
-            assertTrue("model id must be vendor/model: $id", Regex("^[a-z0-9-]+/[A-Za-z0-9.:_-]+$").matches(id))
+            assertTrue(
+                "model id must be vendor/model: $id",
+                Regex("^[a-z0-9-]+/[A-Za-z0-9.:_-]+$").matches(id),
+            )
             assertFalse("blank model id", id.isBlank())
         }
     }

@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.github.news.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -36,8 +32,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,12 +85,12 @@ fun HomeAnnouncementBottomSheet(
         },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.85f)
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .fillMaxHeight(0.85f)
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
             // Header Row: Tag Badge + Date + Close Button
             Row(
@@ -110,12 +104,14 @@ fun HomeAnnouncementBottomSheet(
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     ) {
                         Text(
-                            text = announcement.tag ?: stringResource(R.string.announcement_tag_news),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
+                            text =
+                                announcement.tag ?: stringResource(R.string.announcement_tag_news),
+                            style =
+                                MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                         )
                     }
@@ -124,10 +120,14 @@ fun HomeAnnouncementBottomSheet(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = announcement.date,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                fontSize = 11.sp,
-                            ),
+                            style =
+                                MaterialTheme.typography.labelSmall.copy(
+                                    color =
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                            alpha = 0.7f,
+                                        ),
+                                    fontSize = 11.sp,
+                                ),
                         )
                     }
                 }
@@ -151,10 +151,11 @@ fun HomeAnnouncementBottomSheet(
             if (announcement.title.isNotBlank()) {
                 Text(
                     text = announcement.title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
+                    style =
+                        MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -169,17 +170,18 @@ fun HomeAnnouncementBottomSheet(
                 )
             } else if (!announcement.imageUrl.isNullOrBlank()) {
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(announcement.imageUrl)
-                        .crossfade(true)
-                        .build(),
+                    model =
+                        ImageRequest.Builder(LocalContext.current)
+                            .data(announcement.imageUrl)
+                            .crossfade(true)
+                            .build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(176.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .padding(bottom = 14.dp),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .height(176.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .padding(bottom = 14.dp),
                 )
             }
 
@@ -216,12 +218,15 @@ fun HomeAnnouncementBottomSheet(
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                            ),
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                ),
                         ) {
                             Text(
-                                text = announcement.actionLabel ?: stringResource(R.string.announcement_read_more),
+                                text =
+                                    announcement.actionLabel
+                                        ?: stringResource(R.string.announcement_read_more),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -243,7 +248,9 @@ fun HomeAnnouncementBottomSheet(
                             shape = RoundedCornerShape(8.dp),
                         ) {
                             Text(
-                                text = announcement.secondaryActionLabel ?: stringResource(R.string.announcement_read_more),
+                                text =
+                                    announcement.secondaryActionLabel
+                                        ?: stringResource(R.string.announcement_read_more),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -278,13 +285,16 @@ fun HomeAnnouncementBottomSheet(
                             } catch (_: Exception) {}
                         },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                        ),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                            ),
                         shape = RoundedCornerShape(8.dp),
                     ) {
                         Text(
-                            text = announcement.actionLabel ?: stringResource(R.string.announcement_read_more),
+                            text =
+                                announcement.actionLabel
+                                    ?: stringResource(R.string.announcement_read_more),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

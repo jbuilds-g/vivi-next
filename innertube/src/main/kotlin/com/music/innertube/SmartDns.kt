@@ -1,7 +1,6 @@
 package com.music.innertube
 
 import com.music.innertube.models.IpVersion
-import okhttp3.Dns
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -12,14 +11,15 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import okhttp3.Dns
 
 /**
  * Automatic IPv4/IPv6 DNS resolver for [IpVersion.AUTO].
  *
- * OkHttp 4.x tries resolved addresses sequentially, so putting an unreachable IP family first
- * can stall or fail requests. When both IPv4 and IPv6 addresses exist, [SmartDns] races one
- * TCP port-443 connection per family in parallel, caches the winning family for [CACHE_TTL_MS],
- * and orders that family first for subsequent lookups while keeping the other as fallback.
+ * OkHttp 4.x tries resolved addresses sequentially, so putting an unreachable IP family first can
+ * stall or fail requests. When both IPv4 and IPv6 addresses exist, [SmartDns] races one TCP
+ * port-443 connection per family in parallel, caches the winning family for [CACHE_TTL_MS], and
+ * orders that family first for subsequent lookups while keeping the other as fallback.
  */
 object SmartDns {
     private const val PROBE_PORT = 443
@@ -31,11 +31,9 @@ object SmartDns {
     }
     private val probeLock = Any()
 
-    @Volatile
-    private var preferredFamily: IpVersion? = null
+    @Volatile private var preferredFamily: IpVersion? = null
 
-    @Volatile
-    private var preferredAtMs: Long = 0L
+    @Volatile private var preferredAtMs: Long = 0L
 
     fun reset() {
         preferredFamily = null
@@ -47,8 +45,7 @@ object SmartDns {
         probeExecutor.execute {
             try {
                 resolveAuto(hostname, Dns.SYSTEM.lookup(hostname))
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }
     }
 
@@ -57,17 +54,22 @@ object SmartDns {
         val v6 = addresses.filterIsInstance<Inet6Address>()
         if (v4.isEmpty() || v6.isEmpty()) return addresses
 
-        cachedFamily()?.let { return orderByFamily(it, v4, v6) }
-
-        val winner = synchronized(probeLock) {
-            cachedFamily()?.let { return@synchronized it }
-            val probed = probeFastestFamily(v4.first(), v6.first())
-            if (probed != null) {
-                preferredFamily = probed
-                preferredAtMs = System.currentTimeMillis()
-            }
-            probed
+        cachedFamily()?.let {
+            return orderByFamily(it, v4, v6)
         }
+
+        val winner =
+            synchronized(probeLock) {
+                cachedFamily()?.let {
+                    return@synchronized it
+                }
+                val probed = probeFastestFamily(v4.first(), v6.first())
+                if (probed != null) {
+                    preferredFamily = probed
+                    preferredAtMs = System.currentTimeMillis()
+                }
+                probed
+            }
 
         return if (winner != null) {
             orderByFamily(winner, v4, v6)
@@ -90,12 +92,13 @@ object SmartDns {
     private fun interleave(
         v4: List<Inet4Address>,
         v6: List<Inet6Address>,
-    ): List<InetAddress> = buildList(v4.size + v6.size) {
-        for (i in 0 until maxOf(v4.size, v6.size)) {
-            if (i < v4.size) add(v4[i])
-            if (i < v6.size) add(v6[i])
+    ): List<InetAddress> =
+        buildList(v4.size + v6.size) {
+            for (i in 0 until maxOf(v4.size, v6.size)) {
+                if (i < v4.size) add(v4[i])
+                if (i < v6.size) add(v6[i])
+            }
         }
-    }
 
     private fun probeFastestFamily(v4: Inet4Address, v6: Inet6Address): IpVersion? {
         val winner = AtomicReference<IpVersion?>(null)
@@ -117,8 +120,7 @@ object SmartDns {
                 } finally {
                     try {
                         socket.close()
-                    } catch (_: Exception) {
-                    }
+                    } catch (_: Exception) {}
                 }
             }
         }

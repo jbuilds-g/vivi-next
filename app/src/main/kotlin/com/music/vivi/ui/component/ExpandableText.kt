@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.animateContentSize
@@ -56,70 +52,79 @@ fun ExpandableText(
     val linkColor = MaterialTheme.colorScheme.primary
     val bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-    val annotatedText: AnnotatedString = remember(text, runs, linkColor) {
-        if (runs.isNullOrEmpty()) {
-            AnnotatedString(text)
-        } else {
-            buildAnnotatedString {
-                runs.forEach { segment ->
-                    if (segment.url != null) {
-                        pushStringAnnotation(tag = "URL", annotation = segment.url)
-                        withStyle(SpanStyle(color = linkColor)) {
+    val annotatedText: AnnotatedString =
+        remember(text, runs, linkColor) {
+            if (runs.isNullOrEmpty()) {
+                AnnotatedString(text)
+            } else {
+                buildAnnotatedString {
+                    runs.forEach { segment ->
+                        if (segment.url != null) {
+                            pushStringAnnotation(tag = "URL", annotation = segment.url)
+                            withStyle(SpanStyle(color = linkColor)) {
+                                append(segment.text)
+                            }
+                            pop()
+                        } else {
                             append(segment.text)
                         }
-                        pop()
-                    } else {
-                        append(segment.text)
                     }
                 }
             }
         }
-    }
 
     Column(
         modifier = modifier.animateContentSize(),
-        horizontalAlignment = when (textAlign) {
-            TextAlign.Center -> Alignment.CenterHorizontally
-            TextAlign.End, TextAlign.Right -> Alignment.End
-            else -> Alignment.Start
-        }
+        horizontalAlignment =
+            when (textAlign) {
+                TextAlign.Center -> Alignment.CenterHorizontally
+                TextAlign.End,
+                TextAlign.Right -> Alignment.End
+                else -> Alignment.Start
+            },
     ) {
         @Suppress("DEPRECATION")
         ClickableText(
             text = annotatedText,
             modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodyMedium.copy(color = bodyColor, textAlign = textAlign),
+            style =
+                MaterialTheme.typography.bodyMedium.copy(color = bodyColor, textAlign = textAlign),
             maxLines = if (isExpanded) Int.MAX_VALUE else collapsedMaxLines,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { textLayoutResult ->
-                hasOverflow = textLayoutResult.hasVisualOverflow || textLayoutResult.lineCount > collapsedMaxLines
+                hasOverflow =
+                    textLayoutResult.hasVisualOverflow ||
+                        textLayoutResult.lineCount > collapsedMaxLines
             },
             onClick = { offset ->
-                annotatedText.getStringAnnotations(tag = "URL", start = offset, end = offset)
-                    .firstOrNull()?.let { annotation ->
+                annotatedText
+                    .getStringAnnotations(tag = "URL", start = offset, end = offset)
+                    .firstOrNull()
+                    ?.let { annotation ->
                         uriHandler.openUri(annotation.item)
                         return@ClickableText
                     }
                 if (hasOverflow) {
                     isExpanded = !isExpanded
                 }
-            }
+            },
         )
-        
+
         if (hasOverflow) {
             Box(
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .clickable { isExpanded = !isExpanded }
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                modifier =
+                    Modifier.padding(top = 8.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .clickable { isExpanded = !isExpanded }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
-                    text = stringResource(if (isExpanded) R.string.show_less else R.string.show_more),
+                    text =
+                        stringResource(if (isExpanded) R.string.show_less else R.string.show_more),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
             }
         }

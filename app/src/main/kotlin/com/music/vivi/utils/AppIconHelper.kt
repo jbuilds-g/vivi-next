@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
 import android.content.ComponentName
@@ -20,7 +17,7 @@ fun applyAppIcon(context: Context, selectedIcon: AppIcon) {
         pm.setComponentEnabledSetting(
             targetComponent,
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP
+            PackageManager.DONT_KILL_APP,
         )
     }
 
@@ -31,7 +28,7 @@ fun applyAppIcon(context: Context, selectedIcon: AppIcon) {
                 pm.setComponentEnabledSetting(
                     component,
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP
+                    PackageManager.DONT_KILL_APP,
                 )
             }
         }
@@ -40,17 +37,19 @@ fun applyAppIcon(context: Context, selectedIcon: AppIcon) {
 
 private fun PackageManager.isComponentEnabled(
     component: ComponentName,
-    enabledByDefault: Boolean
-): Boolean = when (getComponentEnabledSetting(component)) {
-    PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-    PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> enabledByDefault
-    else -> false
-}
+    enabledByDefault: Boolean,
+): Boolean =
+    when (getComponentEnabledSetting(component)) {
+        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> enabledByDefault
+        else -> false
+    }
 
 fun restartApp(context: Context) {
-    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    }
+    val intent =
+        context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
     if (intent != null) {
         context.startActivity(intent)
     }

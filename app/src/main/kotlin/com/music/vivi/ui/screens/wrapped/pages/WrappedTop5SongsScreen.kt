@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped.pages
 
 import androidx.compose.animation.AnimatedVisibility
@@ -63,15 +59,15 @@ fun WrappedTop5SongsScreen(topSongs: List<SongWithStats>, isVisible: Boolean) {
     val cookie9 = MaterialShapes.Cookie9Sided.toShape()
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 32.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(600, delayMillis = 120)) + slideInVertically(tween(600, delayMillis = 120)) { -20 }
+            enter =
+                fadeIn(tween(600, delayMillis = 120)) +
+                    slideInVertically(tween(600, delayMillis = 120)) { -20 },
         ) {
             Text(
                 text = stringResource(id = R.string.wrapped_top_5_songs_title),
@@ -80,7 +76,7 @@ fun WrappedTop5SongsScreen(topSongs: List<SongWithStats>, isVisible: Boolean) {
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 textAlign = TextAlign.Center,
-                lineHeight = 40.sp
+                lineHeight = 40.sp,
             )
         }
 
@@ -88,40 +84,44 @@ fun WrappedTop5SongsScreen(topSongs: List<SongWithStats>, isVisible: Boolean) {
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             topSongs.forEachIndexed { index, song ->
                 val isFirst = index == 0
                 AnimatedVisibility(
                     visible = visible,
-                    enter = fadeIn(tween(450, delayMillis = 200 + (index * 100))) +
-                        slideInVertically(tween(450, delayMillis = 200 + (index * 100))) { 20 }
+                    enter =
+                        fadeIn(tween(450, delayMillis = 200 + (index * 100))) +
+                            slideInVertically(tween(450, delayMillis = 200 + (index * 100))) { 20 },
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        color = if (isFirst) Color(0xFF4ADE80) else Color(0xFF151A26)
+                        color = if (isFirst) Color(0xFF4ADE80) else Color(0xFF151A26),
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = if (isFirst) 14.dp else 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .padding(
+                                        horizontal = 16.dp,
+                                        vertical = if (isFirst) 14.dp else 10.dp,
+                                    ),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (isFirst) {
                                 Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(cookie9)
-                                        .background(Color(0xFF090D16)),
-                                    contentAlignment = Alignment.Center
+                                    modifier =
+                                        Modifier.size(38.dp)
+                                            .clip(cookie9)
+                                            .background(Color(0xFF090D16)),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = "#1",
                                         fontFamily = GoogleSansFlexFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 14.sp,
-                                        color = Color(0xFF4ADE80)
+                                        color = Color(0xFF4ADE80),
                                     )
                                 }
                             } else {
@@ -132,17 +132,17 @@ fun WrappedTop5SongsScreen(topSongs: List<SongWithStats>, isVisible: Boolean) {
                                     fontSize = 22.sp,
                                     color = Color.White.copy(alpha = 0.6f),
                                     modifier = Modifier.width(38.dp),
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             AsyncImage(
                                 model = song.thumbnailUrl,
                                 contentDescription = "Album art",
-                                modifier = Modifier
-                                    .size(if (isFirst) 58.dp else 48.dp)
-                                    .clip(RoundedCornerShape(12.dp)),
-                                contentScale = ContentScale.Crop
+                                modifier =
+                                    Modifier.size(if (isFirst) 58.dp else 48.dp)
+                                        .clip(RoundedCornerShape(12.dp)),
+                                contentScale = ContentScale.Crop,
                             )
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
@@ -152,14 +152,16 @@ fun WrappedTop5SongsScreen(topSongs: List<SongWithStats>, isVisible: Boolean) {
                                     fontWeight = FontWeight.Bold,
                                     fontSize = if (isFirst) 17.sp else 15.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
                                     text = song.artistName ?: "",
-                                    color = if (isFirst) Color(0xFF090D16).copy(alpha = 0.75f) else Color.White.copy(alpha = 0.68f),
+                                    color =
+                                        if (isFirst) Color(0xFF090D16).copy(alpha = 0.75f)
+                                        else Color.White.copy(alpha = 0.68f),
                                     fontSize = 13.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }

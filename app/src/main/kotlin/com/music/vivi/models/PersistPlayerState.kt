@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.models
 
 import java.io.Serializable
@@ -15,5 +11,5 @@ data class PersistPlayerState(
     val currentPosition: Long,
     val currentMediaItemIndex: Int,
     val playbackState: Int,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
 ) : Serializable

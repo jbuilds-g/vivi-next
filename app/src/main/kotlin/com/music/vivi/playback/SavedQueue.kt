@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.playback
 
 import com.music.vivi.models.PersistQueue
@@ -37,8 +34,11 @@ internal data class SavedQueue(
         get() {
             val base = snapshot.queue
             val point = checkpoint?.takeIf {
-                it.revision == snapshot.revision && it.index in base.items.indices && it.position >= 0L
+                it.revision == snapshot.revision &&
+                    it.index in base.items.indices &&
+                    it.position >= 0L
             }
-            return if (point == null) base else base.copy(mediaItemIndex = point.index, position = point.position)
+            return if (point == null) base
+            else base.copy(mediaItemIndex = point.index, position = point.position)
         }
 }

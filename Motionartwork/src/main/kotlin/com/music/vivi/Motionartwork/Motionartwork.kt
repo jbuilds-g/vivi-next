@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.Motionartwork
 
 import kotlinx.serialization.SerialName
@@ -11,8 +8,7 @@ import kotlinx.serialization.Serializable
 data class Motionartwork(
     val name: String? = null,
     val artist: String? = null,
-    @SerialName("albumId")
-    val albumId: String? = null,
+    @SerialName("albumId") val albumId: String? = null,
     val albumName: String? = null,
     val static: String? = null,
     val animated: String? = null,

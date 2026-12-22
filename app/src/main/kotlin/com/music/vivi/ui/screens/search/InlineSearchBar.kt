@@ -55,21 +55,33 @@ internal fun InlineSearchBar(
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(SearchBarDefaults.windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(
+                    SearchBarDefaults.windowInsets.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    ),
+                )
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Surface(
             modifier = Modifier.weight(1f).height(height),
-            shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp),
+            shape =
+                RoundedCornerShape(
+                    topStart = 28.dp,
+                    bottomStart = 28.dp,
+                    topEnd = 6.dp,
+                    bottomEnd = 6.dp,
+                ),
             color = if (pureBlack) colors.surfaceContainer else colors.surfaceContainerHigh,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = {
-                    focusRequester.requestFocus()
-                    keyboard?.show()
-                }) {
+                IconButton(
+                    onClick = {
+                        focusRequester.requestFocus()
+                        keyboard?.show()
+                    },
+                ) {
                     Icon(painterResource(R.drawable.search), contentDescription = searchLabel)
                 }
                 BasicTextField(
@@ -80,11 +92,11 @@ internal fun InlineSearchBar(
                     cursorBrush = SolidColor(colors.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { onSearch(query.text) }),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 16.dp)
-                        .focusRequester(focusRequester)
-                        .semantics { contentDescription = searchLabel },
+                    modifier =
+                        Modifier.weight(1f)
+                            .padding(end = 16.dp)
+                            .focusRequester(focusRequester)
+                            .semantics { contentDescription = searchLabel },
                     decorationBox = { field ->
                         Box(
                             contentAlignment = Alignment.CenterStart,
@@ -108,14 +120,21 @@ internal fun InlineSearchBar(
                 }
             },
             modifier = Modifier.size(height),
-            shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 28.dp, bottomEnd = 28.dp),
+            shape =
+                RoundedCornerShape(
+                    topStart = 6.dp,
+                    bottomStart = 6.dp,
+                    topEnd = 28.dp,
+                    bottomEnd = 28.dp,
+                ),
             color = colors.secondaryContainer,
             contentColor = colors.onSecondaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     painterResource(if (hasText) R.drawable.close else R.drawable.mic),
-                    contentDescription = stringResource(if (hasText) R.string.clear else R.string.voice_search),
+                    contentDescription =
+                        stringResource(if (hasText) R.string.clear else R.string.voice_search),
                 )
             }
         }

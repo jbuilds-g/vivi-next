@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import android.annotation.SuppressLint
@@ -55,15 +51,14 @@ fun DiscordLoginScreen(navController: NavController) {
     var webView: WebView? = null
 
     AndroidView(
-        modifier = Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .fillMaxSize(),
+        modifier = Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current).fillMaxSize(),
         factory = { context ->
             WebView(context).apply {
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
+                layoutParams =
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
 
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
@@ -74,46 +69,50 @@ fun DiscordLoginScreen(navController: NavController) {
                     settings.userAgentString = SAMSUNG_USER_AGENT
                 }
 
-                webViewClient = object : WebViewClient() {
-                    @Deprecated("Deprecated in Java")
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView,
-                        url: String,
-                    ): Boolean {
-                        if (url.endsWith("/app")) {
-                            view.stopLoading()
-                            view.loadUrl(JS_SNIPPET)
-                            view.visibility = View.GONE
-                        }
-                        return false
-                    }
-                }
-
-                webChromeClient = object : WebChromeClient() {
-                    override fun onJsAlert(
-                        view: WebView,
-                        url: String,
-                        message: String,
-                        result: JsResult
-                    ): Boolean {
-                        Timber.d("Discord Token received")
-                        if (message.isNotBlank() && message != "null" && message != "undefined") {
-                            discordToken = message
-                            scope.launch(Dispatchers.Main) {
-                                navController.navigateUp()
+                webViewClient =
+                    object : WebViewClient() {
+                        @Deprecated("Deprecated in Java")
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView,
+                            url: String,
+                        ): Boolean {
+                            if (url.endsWith("/app")) {
+                                view.stopLoading()
+                                view.loadUrl(JS_SNIPPET)
+                                view.visibility = View.GONE
                             }
+                            return false
                         }
-                        view.visibility = View.GONE
-                        result.confirm()
-                        return true
                     }
-                }
+
+                webChromeClient =
+                    object : WebChromeClient() {
+                        override fun onJsAlert(
+                            view: WebView,
+                            url: String,
+                            message: String,
+                            result: JsResult,
+                        ): Boolean {
+                            Timber.d("Discord Token received")
+                            if (
+                                message.isNotBlank() && message != "null" && message != "undefined"
+                            ) {
+                                discordToken = message
+                                scope.launch(Dispatchers.Main) {
+                                    navController.navigateUp()
+                                }
+                            }
+                            view.visibility = View.GONE
+                            result.confirm()
+                            return true
+                        }
+                    }
 
                 webView = this
                 loadUrl("https://discord.com/login")
             }
         },
-        onRelease = { it.destroy() }
+        onRelease = { it.destroy() },
     )
 
     TopAppBar(
@@ -121,14 +120,14 @@ fun DiscordLoginScreen(navController: NavController) {
         navigationIcon = {
             IconButton(
                 onClick = navController::navigateUp,
-                onLongClick = navController::backToMain
+                onLongClick = navController::backToMain,
             ) {
                 Icon(
                     painterResource(R.drawable.arrow_back),
-                    contentDescription = null
+                    contentDescription = null,
                 )
             }
-        }
+        },
     )
 
     BackHandler(enabled = webView?.canGoBack() == true) {

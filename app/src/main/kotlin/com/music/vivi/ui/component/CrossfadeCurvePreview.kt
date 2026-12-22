@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.Canvas
@@ -39,10 +35,9 @@ import com.music.vivi.constants.CrossfadeCurve
 import java.util.Locale
 
 /**
- * Live preview of a [CrossfadeCurve]: plots the outgoing (fading-out) and incoming
- * (fading-in) volume ramps across the configured crossfade duration, so the person
- * can see the shape of the curve before committing to it — similar to Morphe's
- * crossfade curve preview.
+ * Live preview of a [CrossfadeCurve]: plots the outgoing (fading-out) and incoming (fading-in)
+ * volume ramps across the configured crossfade duration, so the person can see the shape of the
+ * curve before committing to it — similar to Morphe's crossfade curve preview.
  */
 @Composable
 fun CrossfadeCurvePreview(
@@ -61,19 +56,23 @@ fun CrossfadeCurvePreview(
 
     val outgoingLabel = stringResource(R.string.crossfade_curve_preview_outgoing)
     val incomingLabel = stringResource(R.string.crossfade_curve_preview_incoming)
-    val curveName = when (curve) {
-        CrossfadeCurve.EQUAL_POWER -> stringResource(R.string.crossfade_curve_entry_equal_power)
-        CrossfadeCurve.EASE_OUT_QUAD -> stringResource(R.string.crossfade_curve_entry_ease_out_quad)
-        CrossfadeCurve.EASE_OUT_CUBIC -> stringResource(R.string.crossfade_curve_entry_ease_out_cubic)
-        CrossfadeCurve.SMOOTHSTEP -> stringResource(R.string.crossfade_curve_entry_smoothstep)
-    }
+    val curveName =
+        when (curve) {
+            CrossfadeCurve.EQUAL_POWER -> stringResource(R.string.crossfade_curve_entry_equal_power)
+            CrossfadeCurve.EASE_OUT_QUAD ->
+                stringResource(R.string.crossfade_curve_entry_ease_out_quad)
+            CrossfadeCurve.EASE_OUT_CUBIC ->
+                stringResource(R.string.crossfade_curve_entry_ease_out_cubic)
+            CrossfadeCurve.SMOOTHSTEP -> stringResource(R.string.crossfade_curve_entry_smoothstep)
+        }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-            .padding(12.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                .padding(12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -99,9 +98,7 @@ fun CrossfadeCurvePreview(
         Spacer(Modifier.height(8.dp))
 
         Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp),
+            modifier = Modifier.fillMaxWidth().height(120.dp),
         ) {
             val padL = 28.dp.toPx()
             val padR = 4.dp.toPx()
@@ -132,14 +129,15 @@ fun CrossfadeCurvePreview(
             for (i in 0..4) {
                 val x = padL + gW * i / 4f
                 val seconds = durationSeconds * i / 4f
-                val label = when {
-                    seconds <= 0f -> "0s"
-                    seconds % 1f == 0f -> "${seconds.toInt()}s"
-                    else -> String.format(Locale.US, "%.1fs", seconds)
-                }
+                val label =
+                    when {
+                        seconds <= 0f -> "0s"
+                        seconds % 1f == 0f -> "${seconds.toInt()}s"
+                        else -> String.format(Locale.US, "%.1fs", seconds)
+                    }
                 val measured = textMeasurer.measure(label, labelStyle)
-                val textX = (x - measured.size.width / 2f)
-                    .coerceIn(0f, size.width - measured.size.width)
+                val textX =
+                    (x - measured.size.width / 2f).coerceIn(0f, size.width - measured.size.width)
                 drawText(
                     textLayoutResult = measured,
                     topLeft = Offset(textX, size.height - padB + 2.dp.toPx()),
@@ -181,9 +179,6 @@ fun CrossfadeCurvePreview(
 @Composable
 private fun LegendDot(color: Color) {
     Box(
-        modifier = Modifier
-            .size(8.dp)
-            .clip(CircleShape)
-            .background(color),
+        modifier = Modifier.size(8.dp).clip(CircleShape).background(color),
     )
 }

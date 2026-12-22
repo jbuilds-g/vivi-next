@@ -1,17 +1,13 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models
 
 import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_ALBUM
 import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_ARTIST
-import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_PLAYLIST
 import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_AUDIOBOOK
+import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_PLAYLIST
 import kotlinx.serialization.Serializable
 
-@Serializable
-sealed class Endpoint
+@Serializable sealed class Endpoint
 
 @Serializable
 data class WatchEndpoint(
@@ -47,12 +43,21 @@ data class BrowseEndpoint(
     val browseEndpointContextSupportedConfigs: BrowseEndpointContextSupportedConfigs? = null,
 ) : Endpoint() {
     val isArtistEndpoint: Boolean
-        get() = browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType == MUSIC_PAGE_TYPE_ARTIST
+        get() =
+            browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ==
+                MUSIC_PAGE_TYPE_ARTIST
+
     val isAlbumEndpoint: Boolean
-        get() = browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType == MUSIC_PAGE_TYPE_ALBUM ||
-                browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType == MUSIC_PAGE_TYPE_AUDIOBOOK
+        get() =
+            browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ==
+                MUSIC_PAGE_TYPE_ALBUM ||
+                browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ==
+                    MUSIC_PAGE_TYPE_AUDIOBOOK
+
     val isPlaylistEndpoint: Boolean
-        get() = browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType == MUSIC_PAGE_TYPE_PLAYLIST
+        get() =
+            browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ==
+                MUSIC_PAGE_TYPE_PLAYLIST
 
     @Serializable
     data class BrowseEndpointContextSupportedConfigs(
@@ -84,7 +89,7 @@ data class SearchEndpoint(
 
 @Serializable
 data class FeedbackEndpoint(
-    val feedbackToken: String
+    val feedbackToken: String,
 ) : Endpoint()
 
 @Serializable
@@ -107,7 +112,7 @@ data class ShareEntityEndpoint(
 @Serializable
 data class DefaultServiceEndpoint(
     var subscribeEndpoint: SubscribeEndpoint?,
-    var feedbackEndpoint: FeedbackEndpoint?
+    var feedbackEndpoint: FeedbackEndpoint?,
 ) : Endpoint() {
     @Serializable
     data class SubscribeEndpoint(
@@ -118,5 +123,5 @@ data class DefaultServiceEndpoint(
 
 @Serializable
 data class ToggledServiceEndpoint(
-    var feedbackEndpoint: FeedbackEndpoint?
+    var feedbackEndpoint: FeedbackEndpoint?,
 ) : Endpoint()

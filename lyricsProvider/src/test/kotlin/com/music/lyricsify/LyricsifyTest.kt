@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.lyricsify
 
 import org.junit.Assert.assertEquals
@@ -19,7 +16,10 @@ class LyricsifyTest {
 
     @Test
     fun `decodeHtmlEntities decodes generic unicode escapes`() {
-        val decoded = Lyricsify.decodeHtmlEntities("""[00:10.00]\u0926\u093f\u0932 \u003C00:10.50\u003E\u0930\u0941\u092c\u093e""")
+        val decoded =
+            Lyricsify.decodeHtmlEntities(
+                """[00:10.00]\u0926\u093f\u0932 \u003C00:10.50\u003E\u0930\u0941\u092c\u093e""",
+            )
         assertEquals("[00:10.00]दिल <00:10.50>रुबा", decoded)
     }
 
@@ -28,12 +28,33 @@ class LyricsifyTest {
         val normTitle = Lyricsify.normalize("Dilruba Dilnasheen")
         val normArtist = Lyricsify.normalize("Arijit Singh")
 
-        val originalScore = Lyricsify.scoreCandidatePath("/lyrics/arijit-singh/dilruba-dilnasheen", normTitle, normArtist)
-        val remixScore = Lyricsify.scoreCandidatePath("/lyrics/arijit-singh/dilruba-dilnasheen-remix", normTitle, normArtist)
-        val slowedScore = Lyricsify.scoreCandidatePath("/lyrics/arijit-singh/dilruba-dilnasheen-slowed-reverb", normTitle, normArtist)
+        val originalScore =
+            Lyricsify.scoreCandidatePath(
+                "/lyrics/arijit-singh/dilruba-dilnasheen",
+                normTitle,
+                normArtist,
+            )
+        val remixScore =
+            Lyricsify.scoreCandidatePath(
+                "/lyrics/arijit-singh/dilruba-dilnasheen-remix",
+                normTitle,
+                normArtist,
+            )
+        val slowedScore =
+            Lyricsify.scoreCandidatePath(
+                "/lyrics/arijit-singh/dilruba-dilnasheen-slowed-reverb",
+                normTitle,
+                normArtist,
+            )
 
-        assertTrue("Expected original ($originalScore) > remix ($remixScore)", originalScore > remixScore)
-        assertTrue("Expected original ($originalScore) > slowed ($slowedScore)", originalScore > slowedScore)
+        assertTrue(
+            "Expected original ($originalScore) > remix ($remixScore)",
+            originalScore > remixScore,
+        )
+        assertTrue(
+            "Expected original ($originalScore) > slowed ($slowedScore)",
+            originalScore > slowedScore,
+        )
     }
 
     @Test
@@ -56,11 +77,13 @@ class LyricsifyTest {
 
     @Test
     fun `extractSyncedLrc normalizes enhanced lyrics and derives line synced lrc`() {
-        val rawHtml = """
+        val rawHtml =
+            """
             <script>
             var data = "[ti: Dilruba Dilnasheen]\n[length: 03:45]\n[00:12.00]Dilruba \u003C00:12.60\u003Edilnasheen\n[00:15.20]Tera \u003C00:15.70\u003Echehra";
             </script>
-        """.trimIndent()
+            """
+                .trimIndent()
 
         val extracted = Lyricsify.extractSyncedLrc(rawHtml)
         assertNotNull(extracted)

@@ -1,9 +1,5 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.eq
-
 
 import android.annotation.SuppressLint
 import androidx.annotation.OptIn
@@ -11,13 +7,13 @@ import androidx.media3.common.util.UnstableApi
 import com.music.vivi.eq.audio.CustomEqualizerAudioProcessor
 import com.music.vivi.eq.data.ParametricEQ
 import com.music.vivi.eq.data.SavedEQProfile
-import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+import timber.log.Timber
 
 /**
- * Service for managing custom EQ using ExoPlayer's AudioProcessor
- * Supports 10+ band Parametric EQ format (APO)
+ * Service for managing custom EQ using ExoPlayer's AudioProcessor Supports 10+ band Parametric EQ
+ * format (APO)
  */
 @Singleton
 class EqualizerService @Inject constructor() {
@@ -31,10 +27,7 @@ class EqualizerService @Inject constructor() {
         private const val TAG = "EqualizerService"
     }
 
-    /**
-     * Add an audio processor instance
-     * This should be called when ExoPlayer is initialized
-     */
+    /** Add an audio processor instance This should be called when ExoPlayer is initialized */
     @OptIn(UnstableApi::class)
     fun addAudioProcessor(processor: CustomEqualizerAudioProcessor) {
         audioProcessors.add(processor)
@@ -51,17 +44,12 @@ class EqualizerService @Inject constructor() {
         }
     }
 
-    /**
-     * Remove an audio processor instance
-     */
+    /** Remove an audio processor instance */
     fun removeAudioProcessor(processor: CustomEqualizerAudioProcessor) {
         audioProcessors.remove(processor)
     }
 
-    /**
-     * Apply an EQ profile
-     * If audio processor is not set, stores as pending profile
-     */
+    /** Apply an EQ profile If audio processor is not set, stores as pending profile */
     @OptIn(UnstableApi::class)
     fun applyProfile(profile: SavedEQProfile): Result<Unit> {
         if (audioProcessors.isEmpty()) {
@@ -74,7 +62,7 @@ class EqualizerService @Inject constructor() {
 
         pendingProfile = profile // Keep it for future processors
         shouldDisable = false
-        
+
         var success = true
         var lastError: Exception? = null
 
@@ -87,20 +75,25 @@ class EqualizerService @Inject constructor() {
             }
         }
 
-        return if (success) Result.success(Unit) else Result.failure(lastError ?: Exception("Unknown error"))
+        return if (success) Result.success(Unit)
+        else Result.failure(lastError ?: Exception("Unknown error"))
     }
 
-    private fun applyProfileToProcessor(processor: CustomEqualizerAudioProcessor, profile: SavedEQProfile) {
-        val parametricEQ = ParametricEQ(
-            preamp = profile.preamp,
-            bands = profile.bands
-        )
+    private fun applyProfileToProcessor(
+        processor: CustomEqualizerAudioProcessor,
+        profile: SavedEQProfile,
+    ) {
+        val parametricEQ =
+            ParametricEQ(
+                preamp = profile.preamp,
+                bands = profile.bands,
+            )
         processor.applyProfile(parametricEQ)
     }
 
     /**
-     * Disable the equalizer (flat response)
-     * If audio processor is not set, stores pending disable request
+     * Disable the equalizer (flat response) If audio processor is not set, stores pending disable
+     * request
      */
     @OptIn(UnstableApi::class)
     fun disable() {
@@ -124,35 +117,27 @@ class EqualizerService @Inject constructor() {
         Timber.tag(TAG).d("Equalizer disabled on all processors")
     }
 
-    /**
-     * Check if audio processor is set
-     */
+    /** Check if audio processor is set */
     fun isInitialized(): Boolean {
         return audioProcessors.isNotEmpty()
     }
 
-    /**
-     * Check if equalizer is enabled
-     */
+    /** Check if equalizer is enabled */
     @OptIn(UnstableApi::class)
     fun isEnabled(): Boolean {
         return audioProcessors.any { it.isEnabled() }
     }
 
-    /**
-     * Get information about the current EQ capabilities
-     */
+    /** Get information about the current EQ capabilities */
     fun getEqualizerInfo(): EqualizerInfo {
         return EqualizerInfo(
             supportsUnlimitedBands = true,
             maxBands = Int.MAX_VALUE,
-            description = "Custom ExoPlayer AudioProcessor with biquad filters"
+            description = "Custom ExoPlayer AudioProcessor with biquad filters",
         )
     }
 
-    /**
-     * Release resources (not needed for AudioProcessor, but kept for API compatibility)
-     */
+    /** Release resources (not needed for AudioProcessor, but kept for API compatibility) */
     fun release() {
         // AudioProcessor is managed by ExoPlayer, we just clear our reference
         audioProcessors.clear()
@@ -160,11 +145,9 @@ class EqualizerService @Inject constructor() {
     }
 }
 
-/**
- * Information about equalizer capabilities
- */
+/** Information about equalizer capabilities */
 data class EqualizerInfo(
     val supportsUnlimitedBands: Boolean,
     val maxBands: Int,
-    val description: String
+    val description: String,
 )

@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models
 
 import kotlinx.serialization.Serializable
@@ -34,11 +31,12 @@ data class Menu(
                 val icon: Icon,
                 val serviceEndpoint: NavigationEndpoint,
             )
+
             @Serializable
             data class ToggleMenuServiceRenderer(
                 val defaultIcon: Icon,
                 val defaultServiceEndpoint: DefaultServiceEndpoint,
-                val toggledServiceEndpoint: ToggledServiceEndpoint?
+                val toggledServiceEndpoint: ToggledServiceEndpoint?,
             )
         }
 

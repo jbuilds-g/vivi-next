@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
 
 import androidx.compose.material3.Icon
@@ -27,7 +23,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun ImportPlaylistDialog(
     isVisible: Boolean,
-    onGetSong: suspend () -> List<String>, // list of song ids. Songs should be inserted to database in this function.
+    onGetSong:
+        suspend () -> List<
+                String,
+            >, // list of song ids. Songs should be inserted to database in this function.
     playlistTitle: String,
     onDismiss: () -> Unit,
 ) {
@@ -47,9 +46,10 @@ fun ImportPlaylistDialog(
             autoFocus = false,
             onDismiss = onDismiss,
             onDone = { finalName ->
-                val newPlaylist = PlaylistEntity(
-                    name = finalName
-                )
+                val newPlaylist =
+                    PlaylistEntity(
+                        name = finalName,
+                    )
                 database.query { insert(newPlaylist) }
 
                 coroutineScope.launch(Dispatchers.IO) {
@@ -62,7 +62,7 @@ fun ImportPlaylistDialog(
 
                     onDismiss()
                 }
-            }
+            },
         )
     }
 }

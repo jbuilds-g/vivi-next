@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.Motionartwork.vivimusic
 
 import com.music.vivi.Motionartwork.Motionartwork
@@ -14,14 +11,13 @@ import io.ktor.client.plugins.cache.HttpCache
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
-import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
 data class ViviMusicMotionartworkManifest(
-    val items: List<ViviMusicMotionartworkItem> = emptyList()
+    val items: List<ViviMusicMotionartworkItem> = emptyList(),
 )
 
 @Serializable
@@ -33,7 +29,8 @@ data class ViviMusicMotionartworkItem(
 )
 
 object ViviMusicMotionartworkProvider {
-    private const val BASE_URL = "https://vivimusicanvas.mkmdevilmi.workers.dev/canvas.json" //new link
+    private const val BASE_URL =
+        "https://vivimusicanvas.mkmdevilmi.workers.dev/canvas.json" // new link
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -75,11 +72,12 @@ object ViviMusicMotionartworkProvider {
 
         return try {
             val manifest: ViviMusicMotionartworkManifest = client.get(BASE_URL).body()
-            
-            manifestCache = CacheEntry(
-                value = manifest,
-                expiresAtMs = System.currentTimeMillis() + ttlMs
-            )
+
+            manifestCache =
+                CacheEntry(
+                    value = manifest,
+                    expiresAtMs = System.currentTimeMillis() + ttlMs,
+                )
             manifest
         } catch (e: Exception) {
             null
@@ -92,18 +90,26 @@ object ViviMusicMotionartworkProvider {
         album: String,
     ): Motionartwork? {
         if (song.isBlank() || artist.isBlank()) return null
-        
+
         val manifest = fetchManifest() ?: return null
 
         // Strict 3-way match: song + artist + album — all three must match
-        val target = manifest.items.firstOrNull { item ->
-            val matchSong = song.normalizeForComparison().contains(item.song.normalizeForComparison()) ||
-                    item.song.normalizeForComparison().contains(song.normalizeForComparison())
-            val matchArtist = artist.normalizeForComparison().contains(item.artist.normalizeForComparison()) ||
-                    item.artist.normalizeForComparison().contains(artist.normalizeForComparison())
-            val matchAlbum = album.normalizeForComparison() == item.album.normalizeForComparison()
-            matchSong && matchArtist && matchAlbum
-        }
+        val target =
+            manifest.items.firstOrNull { item ->
+                val matchSong =
+                    song.normalizeForComparison().contains(item.song.normalizeForComparison()) ||
+                        item.song.normalizeForComparison().contains(song.normalizeForComparison())
+                val matchArtist =
+                    artist
+                        .normalizeForComparison()
+                        .contains(item.artist.normalizeForComparison()) ||
+                        item.artist
+                            .normalizeForComparison()
+                            .contains(artist.normalizeForComparison())
+                val matchAlbum =
+                    album.normalizeForComparison() == item.album.normalizeForComparison()
+                matchSong && matchArtist && matchAlbum
+            }
 
         if (target != null) {
             return Motionartwork(
@@ -111,7 +117,7 @@ object ViviMusicMotionartworkProvider {
                 artist = target.artist,
                 albumName = target.album.takeIf { it.isNotBlank() },
                 videoUrl = target.url,
-                animated = target.url
+                animated = target.url,
             )
         } else {
             return null

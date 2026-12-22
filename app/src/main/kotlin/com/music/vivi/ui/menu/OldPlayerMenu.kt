@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
 
 import android.content.Intent
@@ -57,6 +54,7 @@ import com.music.vivi.LocalDownloadUtil
 import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
+import com.music.vivi.constants.EnableSaavnStreamingKey
 import com.music.vivi.constants.ListItemHeight
 import com.music.vivi.listentogether.RoomRole
 import com.music.vivi.models.MediaMetadata
@@ -68,9 +66,8 @@ import com.music.vivi.ui.component.Material3MenuItemData
 import com.music.vivi.ui.component.NewAction
 import com.music.vivi.ui.component.NewActionGrid
 import com.music.vivi.ui.component.VolumeSlider
-import com.music.vivi.constants.EnableSaavnStreamingKey
-import com.music.vivi.utils.rememberPreference
 import com.music.vivi.ui.screens.CommentSheet
+import com.music.vivi.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -90,29 +87,35 @@ fun OldPlayerMenu(
     val playerVolume = playerConnection.service.playerVolume.collectAsState()
 
     // Cast state for volume control
-    val castHandler = remember(playerConnection) {
-        try {
-            playerConnection.service.castConnectionHandler
-        } catch (e: Exception) {
-            null
+    val castHandler =
+        remember(playerConnection) {
+            try {
+                playerConnection.service.castConnectionHandler
+            } catch (e: Exception) {
+                null
+            }
         }
-    }
     val isCasting by castHandler?.isCasting?.collectAsState() ?: remember { mutableStateOf(false) }
-    val castVolume by castHandler?.castVolume?.collectAsState() ?: remember { mutableFloatStateOf(1f) }
-    val castDeviceName by castHandler?.castDeviceName?.collectAsState() ?: remember { mutableStateOf<String?>(null) }
+    val castVolume by
+        castHandler?.castVolume?.collectAsState() ?: remember { mutableFloatStateOf(1f) }
+    val castDeviceName by
+        castHandler?.castDeviceName?.collectAsState() ?: remember { mutableStateOf<String?>(null) }
 
-    val download by LocalDownloadUtil.current.getDownload(mediaMetadata.id).collectAsState(initial = null)
+    val download by
+        LocalDownloadUtil.current.getDownload(mediaMetadata.id).collectAsState(initial = null)
 
     val listenTogetherManager = LocalListenTogetherManager.current
-    val listenTogetherRoleState = listenTogetherManager?.role?.collectAsState(initial = RoomRole.NONE)
+    val listenTogetherRoleState =
+        listenTogetherManager?.role?.collectAsState(initial = RoomRole.NONE)
     val isListenTogetherGuest = listenTogetherRoleState?.value == RoomRole.GUEST
 
     val librarySong by database.song(mediaMetadata.id).collectAsState(initial = null)
     val (saavnEnabled) = rememberPreference(EnableSaavnStreamingKey, defaultValue = false)
 
-    val artists = remember(mediaMetadata.artists) {
-        mediaMetadata.artists.filter { it.id != null }
-    }
+    val artists =
+        remember(mediaMetadata.artists) {
+            mediaMetadata.artists.filter { it.id != null }
+        }
 
     var showChoosePlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var showSelectArtistDialog by rememberSaveable { mutableStateOf(false) }
@@ -122,7 +125,7 @@ fun OldPlayerMenu(
     if (showCommentSheet) {
         CommentSheet(
             videoId = mediaMetadata.id,
-            onDismiss = { showCommentSheet = false }
+            onDismiss = { showCommentSheet = false },
         )
     }
 
@@ -135,7 +138,7 @@ fun OldPlayerMenu(
             }
             listOf(mediaMetadata.id)
         },
-        onDismiss = { showChoosePlaylistDialog = false }
+        onDismiss = { showChoosePlaylistDialog = false },
     )
 
     if (showSelectArtistDialog) {
@@ -143,16 +146,16 @@ fun OldPlayerMenu(
             items(artists) { artist ->
                 Box(
                     contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier
-                        .fillParentMaxWidth()
-                        .height(ListItemHeight)
-                        .clickable {
-                            navController.navigate("artist/${artist.id}")
-                            showSelectArtistDialog = false
-                            playerBottomSheetState.collapseSoft()
-                            onDismiss()
-                        }
-                        .padding(horizontal = 24.dp),
+                    modifier =
+                        Modifier.fillParentMaxWidth()
+                            .height(ListItemHeight)
+                            .clickable {
+                                navController.navigate("artist/${artist.id}")
+                                showSelectArtistDialog = false
+                                playerBottomSheetState.collapseSoft()
+                                onDismiss()
+                            }
+                            .padding(horizontal = 24.dp),
                 ) {
                     Text(
                         text = artist.name,
@@ -171,31 +174,27 @@ fun OldPlayerMenu(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .padding(top = 24.dp, bottom = 6.dp),
+        modifier =
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 24.dp, bottom = 6.dp),
     ) {
         // Show Cast indicator when casting
         if (isCasting && castDeviceName != null) {
             Row(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.cast),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.casting_to, castDeviceName ?: ""),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }
@@ -210,7 +209,7 @@ fun OldPlayerMenu(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            accentColor = MaterialTheme.colorScheme.primary
+            accentColor = MaterialTheme.colorScheme.primary,
         )
     }
 
@@ -221,74 +220,80 @@ fun OldPlayerMenu(
     Spacer(modifier = Modifier.height(12.dp))
 
     LazyColumn(
-        contentPadding = PaddingValues(
-            start = 0.dp,
-            top = 0.dp,
-            end = 0.dp,
-            bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-        ),
+        contentPadding =
+            PaddingValues(
+                start = 0.dp,
+                top = 0.dp,
+                end = 0.dp,
+                bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+            ),
     ) {
         // Share & Playlist Add
         item {
             val startingRadioText = stringResource(R.string.starting_radio)
             NewActionGrid(
-                actions = listOfNotNull(
-                    if (!isListenTogetherGuest) {
+                actions =
+                    listOfNotNull(
+                        if (!isListenTogetherGuest) {
+                            NewAction(
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.radio),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(32.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                text = stringResource(R.string.start_an_radio),
+                                onClick = {
+                                    Toast.makeText(context, startingRadioText, Toast.LENGTH_SHORT)
+                                        .show()
+                                    playerConnection.startRadioSeamlessly()
+                                    onDismiss()
+                                },
+                            )
+                        } else null,
                         NewAction(
                             icon = {
                                 Icon(
-                                    painter = painterResource(R.drawable.radio),
+                                    painter = painterResource(R.drawable.playlist_add),
                                     contentDescription = null,
                                     modifier = Modifier.size(32.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             },
-                            text = stringResource(R.string.start_an_radio),
-                            onClick = {
-                                Toast.makeText(context, startingRadioText, Toast.LENGTH_SHORT).show()
-                                playerConnection.startRadioSeamlessly()
-                                onDismiss()
-                            }
-                        )
-                    } else null,
-                    NewAction(
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.playlist_add),
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        text = stringResource(R.string.add_to_an_playlist),
-                        onClick = { showChoosePlaylistDialog = true }
-                    ),
-                    NewAction(
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.share),
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        text = stringResource(R.string.share),
-                        onClick = {
-                            val intent = android.content.Intent().apply {
-                                action = android.content.Intent.ACTION_SEND
-                                type = "text/plain"
-                                putExtra(
-                                    android.content.Intent.EXTRA_TEXT,
-                                    "https://music.youtube.com/watch?v=${mediaMetadata.id}"
+                            text = stringResource(R.string.add_to_an_playlist),
+                            onClick = { showChoosePlaylistDialog = true },
+                        ),
+                        NewAction(
+                            icon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.share),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(32.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                            }
-                            context.startActivity(android.content.Intent.createChooser(intent, null))
-                            onDismiss()
-                        }
-                    )
-                ),
+                            },
+                            text = stringResource(R.string.share),
+                            onClick = {
+                                val intent =
+                                    android.content.Intent().apply {
+                                        action = android.content.Intent.ACTION_SEND
+                                        type = "text/plain"
+                                        putExtra(
+                                            android.content.Intent.EXTRA_TEXT,
+                                            "https://music.youtube.com/watch?v=${mediaMetadata.id}",
+                                        )
+                                    }
+                                context.startActivity(
+                                    android.content.Intent.createChooser(intent, null),
+                                )
+                                onDismiss()
+                            },
+                        ),
+                    ),
                 columns = if (isListenTogetherGuest) 2 else 3,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
             )
         }
 
@@ -300,83 +305,107 @@ fun OldPlayerMenu(
         item {
             Material3MenuGroup(
                 expressive = true,
-                items = buildList {
-                    // Download
-                    when (download?.state) {
-                        Download.STATE_COMPLETED -> {
-                            add(
-                                Material3MenuItemData(
-                                    title = { Text(stringResource(R.string.remove_download)) },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.offline),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    },
-                                    onClick = {
-                                        DownloadService.sendRemoveDownload(context, ExoDownloadService::class.java, mediaMetadata.id, false)
-                                        onDismiss()
-                                    }
+                items =
+                    buildList {
+                        // Download
+                        when (download?.state) {
+                            Download.STATE_COMPLETED -> {
+                                add(
+                                    Material3MenuItemData(
+                                        title = { Text(stringResource(R.string.remove_download)) },
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.offline),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        },
+                                        onClick = {
+                                            DownloadService.sendRemoveDownload(
+                                                context,
+                                                ExoDownloadService::class.java,
+                                                mediaMetadata.id,
+                                                false,
+                                            )
+                                            onDismiss()
+                                        },
+                                    ),
                                 )
-                            )
-                        }
-                        Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> {
-                            add(
-                                Material3MenuItemData(
-                                    title = { Text(stringResource(R.string.downloading)) },
-                                    icon = {
-                                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                                    },
-                                    onClick = {
-                                        DownloadService.sendRemoveDownload(context, ExoDownloadService::class.java, mediaMetadata.id, false)
-                                        onDismiss()
-                                    }
-                                )
-                            )
-                        }
-                        else -> {
-                            add(
-                                Material3MenuItemData(
-                                    title = { Text(stringResource(R.string.action_download)) },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.download),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    },
-                                    onClick = {
-                                        database.transaction { insert(mediaMetadata) }
-                                        val downloadRequest = DownloadRequest.Builder(mediaMetadata.id, mediaMetadata.id.toUri())
-                                            .setCustomCacheKey(mediaMetadata.id)
-                                            .setData(mediaMetadata.title.toByteArray())
-                                            .build()
-                                        DownloadService.sendAddDownload(context, ExoDownloadService::class.java, downloadRequest, false)
-                                        onDismiss()
-                                    }
-                                )
-                            )
-                        }
-                    }
-
-                    // Comments
-                    add(
-                        Material3MenuItemData(
-                            title = { Text(stringResource(R.string.comments_header)) },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.chat_msg),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = {
-                                showCommentSheet = true
                             }
+                            Download.STATE_QUEUED,
+                            Download.STATE_DOWNLOADING -> {
+                                add(
+                                    Material3MenuItemData(
+                                        title = { Text(stringResource(R.string.downloading)) },
+                                        icon = {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(24.dp),
+                                                strokeWidth = 2.dp,
+                                            )
+                                        },
+                                        onClick = {
+                                            DownloadService.sendRemoveDownload(
+                                                context,
+                                                ExoDownloadService::class.java,
+                                                mediaMetadata.id,
+                                                false,
+                                            )
+                                            onDismiss()
+                                        },
+                                    ),
+                                )
+                            }
+                            else -> {
+                                add(
+                                    Material3MenuItemData(
+                                        title = { Text(stringResource(R.string.action_download)) },
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.download),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        },
+                                        onClick = {
+                                            database.transaction { insert(mediaMetadata) }
+                                            val downloadRequest =
+                                                DownloadRequest.Builder(
+                                                        mediaMetadata.id,
+                                                        mediaMetadata.id.toUri(),
+                                                    )
+                                                    .setCustomCacheKey(mediaMetadata.id)
+                                                    .setData(mediaMetadata.title.toByteArray())
+                                                    .build()
+                                            DownloadService.sendAddDownload(
+                                                context,
+                                                ExoDownloadService::class.java,
+                                                downloadRequest,
+                                                false,
+                                            )
+                                            onDismiss()
+                                        },
+                                    ),
+                                )
+                            }
+                        }
+
+                        // Comments
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(stringResource(R.string.comments_header)) },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.chat_msg),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    showCommentSheet = true
+                                },
+                            ),
                         )
-                    )
-                }
+                    },
             )
         }
 
@@ -386,121 +415,126 @@ fun OldPlayerMenu(
         item {
             Material3MenuGroup(
                 expressive = true,
-                items = buildList {
-                    // ── Single smart Retry button ────────────────────────────
-                    // Always visible. Re-triggers the full resolution chain.
-                    add(
-                        Material3MenuItemData(
-                            title = { Text(text = stringResource(R.string.retry_stream)) },
-                            description = {
-                                Text(
-                                    text = if (saavnEnabled)
-                                        stringResource(R.string.retry_stream_desc_saavn)
-                                    else
-                                        stringResource(R.string.retry_stream_desc_yt)
-                                )
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.replay),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = {
-                                playerConnection.service.retryCurrentStream()
-                                onDismiss()
-                            }
-                        )
-                    )
-
-                    if (artists.isNotEmpty()) {
+                items =
+                    buildList {
+                        // ── Single smart Retry button ────────────────────────────
+                        // Always visible. Re-triggers the full resolution chain.
                         add(
                             Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.view_artist)) },
+                                title = { Text(text = stringResource(R.string.retry_stream)) },
                                 description = {
                                     Text(
-                                        text = mediaMetadata.artists.joinToString { it.name },
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        text =
+                                            if (saavnEnabled)
+                                                stringResource(R.string.retry_stream_desc_saavn)
+                                            else stringResource(R.string.retry_stream_desc_yt),
                                     )
                                 },
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.artist),
+                                        painter = painterResource(R.drawable.replay),
                                         contentDescription = null,
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.size(24.dp),
                                     )
                                 },
                                 onClick = {
-                                    if (mediaMetadata.artists.size == 1) {
-                                        navController.navigate("artist/${mediaMetadata.artists[0].id}")
+                                    playerConnection.service.retryCurrentStream()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+
+                        if (artists.isNotEmpty()) {
+                            add(
+                                Material3MenuItemData(
+                                    title = { Text(text = stringResource(R.string.view_artist)) },
+                                    description = {
+                                        Text(
+                                            text = mediaMetadata.artists.joinToString { it.name },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.artist),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        if (mediaMetadata.artists.size == 1) {
+                                            navController.navigate(
+                                                "artist/${mediaMetadata.artists[0].id}",
+                                            )
+                                            playerBottomSheetState.collapseSoft()
+                                            onDismiss()
+                                        } else {
+                                            showSelectArtistDialog = true
+                                        }
+                                    },
+                                ),
+                            )
+                        }
+
+                        if (mediaMetadata.album != null) {
+                            add(
+                                Material3MenuItemData(
+                                    title = { Text(text = stringResource(R.string.view_album)) },
+                                    description = {
+                                        Text(
+                                            text = mediaMetadata.album.title,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.album),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        navController.navigate("album/${mediaMetadata.album.id}")
                                         playerBottomSheetState.collapseSoft()
                                         onDismiss()
-                                    } else {
-                                        showSelectArtistDialog = true
-                                    }
-                                }
+                                    },
+                                ),
                             )
-                        )
-                    }
+                        }
 
-                    if (mediaMetadata.album != null) {
+                        // Add to Library option
+                        val isInLibrary = librarySong?.song?.inLibrary != null
                         add(
                             Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.view_album)) },
-                                description = {
+                                title = {
                                     Text(
-                                        text = mediaMetadata.album.title,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        text =
+                                            stringResource(
+                                                if (isInLibrary) R.string.remove_from_library
+                                                else R.string.add_to_library,
+                                            ),
                                     )
                                 },
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.album),
+                                        painter =
+                                            painterResource(
+                                                if (isInLibrary) R.drawable.library_add_check
+                                                else R.drawable.library_add,
+                                            ),
                                         contentDescription = null,
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.size(24.dp),
                                     )
                                 },
                                 onClick = {
-                                    navController.navigate("album/${mediaMetadata.album.id}")
-                                    playerBottomSheetState.collapseSoft()
+                                    playerConnection.toggleLibrary()
                                     onDismiss()
-                                }
-                            )
+                                },
+                            ),
                         )
-                    }
-
-                    // Add to Library option
-                    val isInLibrary = librarySong?.song?.inLibrary != null
-                    add(
-                        Material3MenuItemData(
-                            title = { 
-                                Text(
-                                    text = stringResource(
-                                        if (isInLibrary) R.string.remove_from_library
-                                        else R.string.add_to_library
-                                    )
-                                )
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(
-                                        if (isInLibrary) R.drawable.library_add_check
-                                        else R.drawable.library_add
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = {
-                                playerConnection.toggleLibrary()
-                                onDismiss()
-                            }
-                        )
-                    )
-                }
+                    },
             )
         }
 
@@ -510,60 +544,67 @@ fun OldPlayerMenu(
         item {
             Material3MenuGroup(
                 expressive = true,
-                items = buildList {
-                    add(
-                        Material3MenuItemData(
-                            title = { Text(text = stringResource(R.string.details)) },
-                            description = { Text(text = stringResource(R.string.details_desc)) },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.info),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = {
-                                onShowDetailsDialog()
-                                onDismiss()
-                            }
+                items =
+                    buildList {
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(text = stringResource(R.string.details)) },
+                                description = {
+                                    Text(text = stringResource(R.string.details_desc))
+                                },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.info),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    onShowDetailsDialog()
+                                    onDismiss()
+                                },
+                            ),
                         )
-                    )
 
-                    add(
-                        Material3MenuItemData(
-                            title = { Text(text = stringResource(R.string.equalizer)) },
-                            description = { Text(text = stringResource(R.string.equalizer_desc)) },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.equalizer),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = {
-                                navController.navigate("equalizer")
-                                onDismiss()
-                            }
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(text = stringResource(R.string.equalizer)) },
+                                description = {
+                                    Text(text = stringResource(R.string.equalizer_desc))
+                                },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.equalizer),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    navController.navigate("equalizer")
+                                    onDismiss()
+                                },
+                            ),
                         )
-                    )
 
-                    add(
-                        Material3MenuItemData(
-                            title = { Text(text = stringResource(R.string.advanced)) },
-                            description = { Text(text = stringResource(R.string.advanced_desc)) },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.tune),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = {
-                                showPitchTempoDialog = true
-                            }
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(text = stringResource(R.string.advanced)) },
+                                description = {
+                                    Text(text = stringResource(R.string.advanced_desc))
+                                },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.tune),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    showPitchTempoDialog = true
+                                },
+                            ),
                         )
-                    )
-                }
+                    },
             )
         }
     }

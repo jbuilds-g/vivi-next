@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.Canvas
@@ -42,13 +38,14 @@ fun BigSeekBar(
             .clip(RoundedCornerShape(16.dp))
             .onPlaced {
                 width = it.size.width.toFloat()
-            }.pointerInput(progressProvider) {
+            }
+            .pointerInput(progressProvider) {
                 detectHorizontalDragGestures { _, dragAmount ->
                     onProgressChange(
                         (progressProvider() + dragAmount * 1.2f / width).coerceIn(
                             0f,
-                            1f
-                        )
+                            1f,
+                        ),
                     )
                 }
             },

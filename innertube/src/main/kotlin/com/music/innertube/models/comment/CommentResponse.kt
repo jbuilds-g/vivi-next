@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models.comment
 
 import com.music.innertube.models.Runs
@@ -21,17 +18,20 @@ data class CommentResponse(
         data class ReloadContinuationItemsCommand(
             val continuationItems: List<ContinuationItem>? = null,
         )
+
         @Serializable
         data class AppendContinuationItemsAction(
             val continuationItems: List<ContinuationItem>? = null,
         )
+
         @Serializable
         data class ContinuationItem(
             val commentsHeaderRenderer: CommentsHeaderRenderer? = null,
             val commentThreadRenderer: CommentThreadRenderer? = null,
             val continuationItemRenderer: ContinuationItemRenderer? = null,
             val commentRenderer: CommentRenderer? = null,
-            val commentViewModel: CommentThreadRenderer.CommentViewModelWrapper.CommentViewModel? = null,
+            val commentViewModel: CommentThreadRenderer.CommentViewModelWrapper.CommentViewModel? =
+                null,
         )
     }
 
@@ -94,8 +94,11 @@ data class CommentResponse(
                 @Serializable
                 data class Payload(
                     val commentEntityPayload: CommentEntityPayload? = null,
-                    val engagementToolbarStateEntityPayload: EngagementToolbarStateEntityPayload? = null,
-                    val engagementToolbarSurfaceEntityPayload: EngagementToolbarSurfaceEntityPayload? = null,
+                    val engagementToolbarStateEntityPayload: EngagementToolbarStateEntityPayload? =
+                        null,
+                    val engagementToolbarSurfaceEntityPayload:
+                        EngagementToolbarSurfaceEntityPayload? =
+                        null,
                 ) {
                     @Serializable
                     data class CommentEntityPayload(

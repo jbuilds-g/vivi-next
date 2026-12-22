@@ -9,7 +9,8 @@ class AiChannelFilterTest {
     private val id = "UCabcdefghijklmnopqrstuv"
     private val main = Channels(sequenceOf("! header", "", "@Synth-Unit", id))
 
-    @Test fun normalizesHandlesButKeepsChannelIdsCaseSensitive() {
+    @Test
+    fun normalizesHandlesButKeepsChannelIdsCaseSensitive() {
         val filter = AiChannelFilter(main)
         assertTrue(filter.matches(id, "Renamed"))
         assertFalse(filter.matches(id.uppercase(), "Renamed"))
@@ -18,8 +19,15 @@ class AiChannelFilterTest {
         assertFalse(filter.matches(null, "Header"))
     }
 
-    @Test fun optionalWarningsAndCollaborations() {
-        val song = SongItem("song", "Title", listOf(Artist("One", null), Artist("Two", null)), thumbnail = "")
+    @Test
+    fun optionalWarningsAndCollaborations() {
+        val song =
+            SongItem(
+                "song",
+                "Title",
+                listOf(Artist("One", null), Artist("Two", null)),
+                thumbnail = "",
+            )
         assertFalse(AiChannelFilter(main).matches(song))
         assertTrue(AiChannelFilter(main, Channels(sequenceOf("@two"))).matches(song))
     }
@@ -29,7 +37,8 @@ class AiChannelFilterTest {
         Channels(sequenceOf("! Total Channels: 2", "@first"))
     }
 
-    @Test fun explicitAndAiSettingsAreIndependent() {
+    @Test
+    fun explicitAndAiSettingsAreIndependent() {
         val song = SongItem("song", "Title", listOf(Artist("Synth Unit", null)), thumbnail = "")
         val other = song.copy(id = "other", artists = emptyList(), explicit = true)
         val songs = listOf(song, other)

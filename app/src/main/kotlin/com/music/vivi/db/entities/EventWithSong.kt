@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.db.entities
 
 import androidx.compose.runtime.Immutable
@@ -11,8 +7,7 @@ import androidx.room.Relation
 
 @Immutable
 data class EventWithSong(
-    @Embedded
-    val event: Event,
+    @Embedded val event: Event,
     @Relation(
         entity = SongEntity::class,
         parentColumn = "songId",

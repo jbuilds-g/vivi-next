@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.recognition
 
 import android.util.Base64
@@ -18,8 +15,8 @@ import kotlin.math.sin
 /**
  * Pure Kotlin implementation of the Shazam audio fingerprinting algorithm.
  *
- * Ported from the vibra C++ library (https://github.com/marin-m/SongRec) which implements
- * the Shazam signature algorithm using FFT-based audio fingerprinting.
+ * Ported from the vibra C++ library (https://github.com/marin-m/SongRec) which implements the
+ * Shazam signature algorithm using FFT-based audio fingerprinting.
  *
  * This replaces the native C++ + FFTW3 implementation with a pure JVM solution.
  */
@@ -28,14 +25,15 @@ internal object ShazamSignatureGenerator {
     private const val SAMPLE_RATE = 16_000
     private const val FFT_SIZE = 2048
     private const val FFT_STAGES = 11
-    private const val FFT_OUTPUT_SIZE = FFT_SIZE / 2 + 1  // 1025
+    private const val FFT_OUTPUT_SIZE = FFT_SIZE / 2 + 1 // 1025
     private const val MAX_PEAKS = 255
     private const val MAX_TIME_SECONDS = 12.0
 
     // Spread ring buffer size
     private const val RING_BUF_SIZE = 256
 
-    // Band IDs matching FrequencyBand enum in C++ (0=250-520Hz, 1=520-1450Hz, 2=1450-3500Hz, 3=3500-5500Hz)
+    // Band IDs matching FrequencyBand enum in C++ (0=250-520Hz, 1=520-1450Hz, 2=1450-3500Hz,
+    // 3=3500-5500Hz)
     private const val BAND_250_520 = 0
     private const val BAND_520_1450 = 1
     private const val BAND_1450_3500 = 2
@@ -43,30 +41,35 @@ internal object ShazamSignatureGenerator {
 
     private val TIME_SPREAD_OFFSETS = intArrayOf(-1, -3, -6)
     private val NEIGHBOR_OFFSETS = intArrayOf(-10, -7, -4, -3, 1, 2, 5, 8)
-    private val OTHER_OFFSETS = intArrayOf(-53, -45, 165, 172, 179, 186, 193, 200, 214, 221, 228, 235, 242, 249)
+    private val OTHER_OFFSETS =
+        intArrayOf(-53, -45, 165, 172, 179, 186, 193, 200, 214, 221, 228, 235, 242, 249)
 
-    private val BIT_REVERSE = IntArray(FFT_SIZE) { i ->
-        Integer.reverse(i) ushr (32 - FFT_STAGES)
-    }
+    private val BIT_REVERSE =
+        IntArray(FFT_SIZE) { i ->
+            Integer.reverse(i) ushr (32 - FFT_STAGES)
+        }
 
-    private val TWIDDLE_RE = Array(FFT_STAGES) { stage ->
-        val halfLen = 1 shl stage
-        DoubleArray(halfLen) { k -> cos(-PI * k / halfLen) }
-    }
+    private val TWIDDLE_RE =
+        Array(FFT_STAGES) { stage ->
+            val halfLen = 1 shl stage
+            DoubleArray(halfLen) { k -> cos(-PI * k / halfLen) }
+        }
 
-    private val TWIDDLE_IM = Array(FFT_STAGES) { stage ->
-        val halfLen = 1 shl stage
-        DoubleArray(halfLen) { k -> sin(-PI * k / halfLen) }
-    }
+    private val TWIDDLE_IM =
+        Array(FFT_STAGES) { stage ->
+            val halfLen = 1 shl stage
+            DoubleArray(halfLen) { k -> sin(-PI * k / halfLen) }
+        }
 
     /**
      * Hanning window: w[i] = 0.5 * (1 - cos(2π*(i+1)/2049)) for i=0..2047.
      *
      * This matches the precomputed HANNIG_MATRIX values in the C++ hanning.h header.
      */
-    private val HANNING = DoubleArray(FFT_SIZE) { i ->
-        0.5 * (1.0 - cos(2.0 * PI * (i + 1).toDouble() / 2049.0))
-    }
+    private val HANNING =
+        DoubleArray(FFT_SIZE) { i ->
+            0.5 * (1.0 - cos(2.0 * PI * (i + 1).toDouble() / 2049.0))
+        }
 
     fun createSession(): SignatureGeneratorState = SignatureGeneratorState()
 
@@ -80,9 +83,11 @@ internal object ShazamSignatureGenerator {
         require(samples.size >= 2 && samples.size % 2 == 0) {
             "samples must be a non-empty byte array with even length (16-bit PCM)"
         }
-        return SignatureGeneratorState().apply {
-            feedI16(samples, samples.size)
-        }.encodeSignature()
+        return SignatureGeneratorState()
+            .apply {
+                feedI16(samples, samples.size)
+            }
+            .encodeSignature()
     }
 
     internal class SignatureGeneratorState {
@@ -122,7 +127,10 @@ internal object ShazamSignatureGenerator {
             val mask = FFT_SIZE - 1
             while (i < evenLen) {
                 // Match C++ stopping condition: stop when BOTH time≥max AND peaks≥max
-                if (numSamples.toDouble() / SAMPLE_RATE >= MAX_TIME_SECONDS && totalPeaks >= MAX_PEAKS) {
+                if (
+                    numSamples.toDouble() / SAMPLE_RATE >= MAX_TIME_SECONDS &&
+                        totalPeaks >= MAX_PEAKS
+                ) {
                     break
                 }
                 val lo = bytes[i].toInt() and 0xFF
@@ -210,7 +218,8 @@ internal object ShazamSignatureGenerator {
             }
 
             // Time spreading: propagate max to/from older spread entries at offsets -1, -3, -6
-            // Only older entries are updated; the new entry keeps only frequency spreading (matches C++).
+            // Only older entries are updated; the new entry keeps only frequency spreading (matches
+            // C++).
             for (pos in 0 until FFT_OUTPUT_SIZE) {
                 var maxVal = spread[pos]
                 for (offset in TIME_SPREAD_OFFSETS) {
@@ -245,7 +254,8 @@ internal object ShazamSignatureGenerator {
                 // Check 14 other spread FFT offsets
                 var maxNeighborOther = maxNeighborSpread49
                 for (otherOffset in OTHER_OFFSETS) {
-                    val spreadIdx = ((spreadPos + otherOffset) % RING_BUF_SIZE + RING_BUF_SIZE) % RING_BUF_SIZE
+                    val spreadIdx =
+                        ((spreadPos + otherOffset) % RING_BUF_SIZE + RING_BUF_SIZE) % RING_BUF_SIZE
                     val v = spreadFfts[spreadIdx][binPos - 1]
                     if (v > maxNeighborOther) maxNeighborOther = v
                 }
@@ -264,21 +274,22 @@ internal object ShazamSignatureGenerator {
                 val correctedBin = binPos * 64.0 + peakVariation2
                 val frequencyHz = correctedBin * (16000.0 / 2.0 / 1024.0 / 64.0)
 
-                val band = when {
-                    frequencyHz < 250.0  -> continue
-                    frequencyHz < 520.0  -> BAND_250_520
-                    frequencyHz < 1450.0 -> BAND_520_1450
-                    frequencyHz < 3500.0 -> BAND_1450_3500
-                    frequencyHz <= 5500.0 -> BAND_3500_5500
-                    else -> continue
-                }
+                val band =
+                    when {
+                        frequencyHz < 250.0 -> continue
+                        frequencyHz < 520.0 -> BAND_250_520
+                        frequencyHz < 1450.0 -> BAND_520_1450
+                        frequencyHz < 3500.0 -> BAND_1450_3500
+                        frequencyHz <= 5500.0 -> BAND_3500_5500
+                        else -> continue
+                    }
 
                 bandPeaks[band].add(
                     FrequencyPeak(
                         fftPassNumber = fftNumber,
                         peakMagnitude = peakMag.toInt(),
-                        correctedPeakFrequencyBin = correctedBin.toInt()
-                    )
+                        correctedPeakFrequencyBin = correctedBin.toInt(),
+                    ),
                 )
                 totalPeaks++
             }
@@ -287,7 +298,8 @@ internal object ShazamSignatureGenerator {
         internal fun encodeSignature(): String {
             val contentsStream = ByteArrayOutputStream()
 
-            // Write each frequency band's peaks in ascending band order (matches C++ std::map iteration)
+            // Write each frequency band's peaks in ascending band order (matches C++ std::map
+            // iteration)
             for (bandId in 0..3) {
                 val peaks = bandPeaks[bandId]
                 if (peaks.isEmpty()) continue
@@ -326,17 +338,24 @@ internal object ShazamSignatureGenerator {
             val samplesAndOffset = (numSamples + SAMPLE_RATE * 0.24).toInt()
 
             // Build 48-byte header struct (all fields little-endian)
-            val headerBytes = ByteBuffer.allocate(48).order(ByteOrder.LITTLE_ENDIAN).apply {
-                putInt(0xcafe2580.toInt())     // magic1
-                putInt(0)                      // crc32 placeholder
-                putInt(sizeMinusHeader)        // size_minus_header
-                putInt(0x94119c00.toInt())     // magic2
-                putInt(0); putInt(0); putInt(0) // void1[3]
-                putInt(3 shl 27)               // shifted_sample_rate_id
-                putInt(0); putInt(0)           // void2[2]
-                putInt(samplesAndOffset)       // number_samples_plus_divided_sample_rate
-                putInt((15 shl 19) + 0x40000) // fixed_value
-            }.array()
+            val headerBytes =
+                ByteBuffer.allocate(48)
+                    .order(ByteOrder.LITTLE_ENDIAN)
+                    .apply {
+                        putInt(0xcafe2580.toInt()) // magic1
+                        putInt(0) // crc32 placeholder
+                        putInt(sizeMinusHeader) // size_minus_header
+                        putInt(0x94119c00.toInt()) // magic2
+                        putInt(0)
+                        putInt(0)
+                        putInt(0) // void1[3]
+                        putInt(3 shl 27) // shifted_sample_rate_id
+                        putInt(0)
+                        putInt(0) // void2[2]
+                        putInt(samplesAndOffset) // number_samples_plus_divided_sample_rate
+                        putInt((15 shl 19) + 0x40000) // fixed_value
+                    }
+                    .array()
 
             // Assemble full buffer: header(48) + 0x40000000(4) + sizeMinusHeader(4) + contents
             val fullBuf = ByteArrayOutputStream(56 + contents.size)
@@ -366,7 +385,7 @@ internal object ShazamSignatureGenerator {
     private data class FrequencyPeak(
         val fftPassNumber: Int,
         val peakMagnitude: Int,
-        val correctedPeakFrequencyBin: Int
+        val correctedPeakFrequencyBin: Int,
     )
 
     private fun writeLittleEndian32(out: ByteArrayOutputStream, value: Int) {

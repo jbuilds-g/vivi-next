@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.my.kizzy.gateway
 
 import com.my.kizzy.gateway.entities.Heartbeat
@@ -20,14 +17,20 @@ import com.my.kizzy.gateway.entities.op.OpCode.RECONNECT
 import com.my.kizzy.gateway.entities.op.OpCode.RESUME
 import com.my.kizzy.gateway.entities.presence.Presence
 import io.ktor.client.HttpClient
-import io.ktor.client.request.header
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocketSession
+import io.ktor.client.request.header
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
+import java.util.concurrent.atomic.AtomicLong
+import java.util.logging.Level
+import java.util.logging.Logger
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -44,28 +47,20 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
-import java.util.logging.Level
-import java.util.logging.Logger
-import java.util.concurrent.atomic.AtomicLong
-import kotlin.coroutines.CoroutineContext
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
-/**
- * Modified by Zion Huang
- */
+/** Modified by Zion Huang */
 open class DiscordWebSocket(
     private val token: String,
     private val os: String = "Android",
@@ -95,7 +90,11 @@ open class DiscordWebSocket(
     private var connectionJob: Job? = null
 
     private val coroutineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
-        logger.log(Level.WARNING, "DiscordWebSocket unhandled error: ${throwable.message}", throwable)
+        logger.log(
+            Level.WARNING,
+            "DiscordWebSocket unhandled error: ${throwable.message}",
+            throwable,
+        )
     }
     private val scopeJob = SupervisorJob()
 
@@ -119,12 +118,13 @@ open class DiscordWebSocket(
             var reconnectImmediately = false
             try {
                 val url = resumeGatewayUrl ?: gatewayUrl
-                val opened = client.webSocketSession(url) {
-                    header("User-Agent", "Discord-Android/314013;RNA")
-                    header("Accept-Language", "en-US")
-                    header("Cache-Control", "no-cache")
-                    header("Pragma", "no-cache")
-                }
+                val opened =
+                    client.webSocketSession(url) {
+                        header("User-Agent", "Discord-Android/314013;RNA")
+                        header("Accept-Language", "en-US")
+                        header("Cache-Control", "no-cache")
+                        header("Pragma", "no-cache")
+                    }
                 session = opened
                 synchronized(connectionLock) {
                     if (connectionJob !== owner || !owner.isActive) throw CancellationException()
@@ -137,7 +137,8 @@ open class DiscordWebSocket(
                         if (readySocket.value === opened) backoff = INITIAL_RECONNECT_DELAY
                     }
                 }
-                reconnectImmediately = withTimeoutOrNull(750) { opened.closeReason.await() }?.code?.toInt() == 4000
+                reconnectImmediately =
+                    withTimeoutOrNull(750) { opened.closeReason.await() }?.code?.toInt() == 4000
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -175,13 +176,15 @@ open class DiscordWebSocket(
             payload.s?.let { sequence = it }
         }
         when (payload.op) {
-            DISPATCH -> synchronized(connectionLock) {
-                if (websocket === session) {
-                    payload.handleDispatch()
-                    if (payload.t == "READY" || payload.t == "RESUMED") readySocket.value = session
+            DISPATCH ->
+                synchronized(connectionLock) {
+                    if (websocket === session) {
+                        payload.handleDispatch()
+                        if (payload.t == "READY" || payload.t == "RESUMED")
+                            readySocket.value = session
+                    }
+                    Unit
                 }
-                Unit
-            }
             HEARTBEAT -> sendHeartBeat()
             RECONNECT -> reconnectWebSocket()
             INVALID_SESSION -> handleInvalidSession()
@@ -239,8 +242,8 @@ open class DiscordWebSocket(
             websocket?.close(
                 CloseReason(
                     code = 4000,
-                    message = "Attempting to reconnect"
-                )
+                    message = "Attempting to reconnect",
+                ),
             )
         } catch (e: Exception) {
             logger.log(Level.WARNING, "Error during websocket reconnect", e)
@@ -251,11 +254,12 @@ open class DiscordWebSocket(
         logger.info("Gateway: Sending $IDENTIFY")
         send(
             op = IDENTIFY,
-            d = token.toIdentifyPayload(
-                os = os,
-                browser = browser,
-                device = device
-            )
+            d =
+                token.toIdentifyPayload(
+                    os = os,
+                    browser = browser,
+                    device = device,
+                ),
         )
     }
 
@@ -263,28 +267,30 @@ open class DiscordWebSocket(
         logger.info("Gateway: Sending $RESUME")
         send(
             op = RESUME,
-            d = Resume(
-                seq = sequence,
-                sessionId = sessionId,
-                token = token
-            )
+            d =
+                Resume(
+                    seq = sequence,
+                    sessionId = sessionId,
+                    token = token,
+                ),
         )
     }
 
     private suspend fun startHeartbeatJob(interval: Long) {
         heartbeatJob?.cancel()
-        heartbeatJob = CoroutineScope(currentCoroutineContext()).launch {
-            try {
-                while (isActive) {
-                    sendHeartBeat()
-                    delay(interval)
+        heartbeatJob =
+            CoroutineScope(currentCoroutineContext()).launch {
+                try {
+                    while (isActive) {
+                        sendHeartBeat()
+                        delay(interval)
+                    }
+                } catch (e: CancellationException) {
+                    // Heartbeat cancelled normally
+                } catch (e: Exception) {
+                    logger.log(Level.WARNING, "Heartbeat error: ${e.message}")
                 }
-            } catch (e: CancellationException) {
-                // Heartbeat cancelled normally
-            } catch (e: Exception) {
-                logger.log(Level.WARNING, "Heartbeat error: ${e.message}")
             }
-        }
     }
 
     @OptIn(DelicateCoroutinesApi::class)
@@ -292,15 +298,20 @@ open class DiscordWebSocket(
         return websocket?.incoming != null && websocket?.outgoing?.isClosedForSend == false
     }
 
-    private suspend inline fun <reified T> send(op: OpCode, d: T?, session: DefaultClientWebSocketSession? = websocket) {
+    private suspend inline fun <reified T> send(
+        op: OpCode,
+        d: T?,
+        session: DefaultClientWebSocketSession? = websocket,
+    ) {
         try {
             if (session?.isActive == true) {
-                val payload = json.encodeToString(
-                    Payload(
-                        op = op,
-                        d = json.encodeToJsonElement(d),
+                val payload =
+                    json.encodeToString(
+                        Payload(
+                            op = op,
+                            d = json.encodeToJsonElement(d),
+                        ),
                     )
-                )
                 logger.fine("Gateway sending opcode $op")
                 session.send(Frame.Text(payload))
             }
@@ -335,15 +346,16 @@ open class DiscordWebSocket(
     suspend fun sendActivity(presence: Presence) {
         currentCoroutineContext().ensureActive()
         val revision = presenceRevision.incrementAndGet()
-        val sent = withTimeoutOrNull(5000) {
-            val session = readySocket.filterNotNull().first()
-            presenceWrites.withLock {
-                if (presenceRevision.get() == revision && readySocket.value === session) {
-                    send(PRESENCE_UPDATE, presence, session)
+        val sent =
+            withTimeoutOrNull(5000) {
+                val session = readySocket.filterNotNull().first()
+                presenceWrites.withLock {
+                    if (presenceRevision.get() == revision && readySocket.value === session) {
+                        send(PRESENCE_UPDATE, presence, session)
+                    }
+                    Unit
                 }
-                Unit
             }
-        }
         if (sent == null && presenceRevision.get() == revision) {
             logger.warning("Gateway: Timeout waiting to send presence")
         }

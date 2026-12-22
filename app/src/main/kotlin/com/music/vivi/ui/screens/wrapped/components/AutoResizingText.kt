@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped.components
 
 import androidx.compose.material3.Text
@@ -19,7 +15,7 @@ import androidx.compose.ui.text.TextStyle
 fun AutoResizingText(
     text: String,
     modifier: Modifier = Modifier,
-    style: TextStyle
+    style: TextStyle,
 ) {
     var scaledTextStyle by remember { mutableStateOf(style) }
     var readyToDraw by remember { mutableStateOf(false) }
@@ -29,18 +25,18 @@ fun AutoResizingText(
         style = scaledTextStyle,
         maxLines = 1,
         softWrap = false,
-        modifier = modifier.drawWithContent {
-            if (readyToDraw) {
-                drawContent()
-            }
-        },
+        modifier =
+            modifier.drawWithContent {
+                if (readyToDraw) {
+                    drawContent()
+                }
+            },
         onTextLayout = { textLayoutResult ->
             if (textLayoutResult.didOverflowWidth) {
-                scaledTextStyle =
-                    scaledTextStyle.copy(fontSize = scaledTextStyle.fontSize * 0.9)
+                scaledTextStyle = scaledTextStyle.copy(fontSize = scaledTextStyle.fontSize * 0.9)
             } else {
                 readyToDraw = true
             }
-        }
+        },
     )
 }

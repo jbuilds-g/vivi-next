@@ -24,27 +24,27 @@ import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.constants.HideVideoSongsKey
-import com.music.vivi.constants.SmartPlaylistsKey
-import com.music.vivi.db.entities.Song
-import com.music.vivi.db.entities.PlaylistSong
-import com.music.vivi.db.entities.PlaylistSongMap
+import com.music.vivi.constants.InnerTubeCookieKey
+import com.music.vivi.constants.PlaylistSongSortDescendingKey
 import com.music.vivi.constants.PlaylistSongSortType
 import com.music.vivi.constants.PlaylistSongSortTypeKey
-import com.music.vivi.constants.PlaylistSongSortDescendingKey
-import com.music.vivi.utils.rememberEnumPreference
-import com.music.vivi.viewmodels.sortPlaylistSongs
+import com.music.vivi.constants.SmartPlaylistsKey
+import com.music.vivi.constants.YtmSyncKey
+import com.music.vivi.db.entities.PlaylistSong
+import com.music.vivi.db.entities.PlaylistSongMap
+import com.music.vivi.db.entities.Song
 import com.music.vivi.models.*
 import com.music.vivi.ui.component.snackbar.SnackbarManager
-import kotlinx.coroutines.CancellationException
-import com.music.vivi.utils.SmartPlaylistSync
-import com.music.vivi.utils.smartPlaylistSongs
-import com.music.vivi.utils.asPlaylist
-import com.music.vivi.constants.InnerTubeCookieKey
-import com.music.vivi.constants.YtmSyncKey
 import com.music.vivi.utils.SmartPlaylistStore
+import com.music.vivi.utils.SmartPlaylistSync
+import com.music.vivi.utils.asPlaylist
+import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
-import kotlinx.coroutines.launch
+import com.music.vivi.utils.smartPlaylistSongs
+import com.music.vivi.viewmodels.sortPlaylistSongs
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,13 +71,23 @@ fun SmartPlaylistsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmartPlaylistCreationChoices(
-                        manual = { choosing = false; editing = true },
-                        ai = { choosing = false; navController.navigate("smart_ai_playlist") },
+                        manual = {
+                            choosing = false
+                            editing = true
+                        },
+                        ai = {
+                            choosing = false
+                            navController.navigate("smart_ai_playlist")
+                        },
                     )
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(android.R.string.cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { choosing = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
         )
     }
 
@@ -92,7 +102,8 @@ fun SmartPlaylistsScreen(
                     try {
                         SmartPlaylistStore.save(context, definition)
                         editing = false
-                        if (selected == null) navController.navigate("smart_playlist/${definition.id}")
+                        if (selected == null)
+                            navController.navigate("smart_playlist/${definition.id}")
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
@@ -109,23 +120,38 @@ fun SmartPlaylistsScreen(
         AlertDialog(
             onDismissRequest = { deleting = false },
             title = { Text(stringResource(R.string.smart_playlist_delete)) },
-            text = { Text(stringResource(if (selected.remotePlaylistId != null) R.string.ai_playlist_delete_linked else R.string.smart_playlist_delete_description)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleting = false
-                    scope.launch {
-                        try {
-                            SmartPlaylistStore.remove(context, selected.id)
-                            navController.navigateUp()
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (_: Exception) {
-                            SnackbarManager.show(R.string.smart_playlist_delete_error)
-                        }
-                    }
-                }) { Text(stringResource(R.string.smart_playlist_delete)) }
+            text = {
+                Text(
+                    stringResource(
+                        if (selected.remotePlaylistId != null) R.string.ai_playlist_delete_linked
+                        else R.string.smart_playlist_delete_description,
+                    ),
+                )
             },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(android.R.string.cancel)) } },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        deleting = false
+                        scope.launch {
+                            try {
+                                SmartPlaylistStore.remove(context, selected.id)
+                                navController.navigateUp()
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (_: Exception) {
+                                SnackbarManager.show(R.string.smart_playlist_delete_error)
+                            }
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.smart_playlist_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
         )
     }
 
@@ -140,23 +166,52 @@ fun SmartPlaylistsScreen(
                 }
             }
             if (playlists.isEmpty()) {
-                item { Text(stringResource(R.string.smart_playlist_empty_list), modifier = Modifier.padding(16.dp)) }
+                item {
+                    Text(
+                        stringResource(R.string.smart_playlist_empty_list),
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
             items(playlists, key = { it.id }) { playlist ->
                 ListItem(
                     headlineContent = { Text(playlist.name) },
-                    supportingContent = { Text(stringResource(if (playlist.rankedSongIds != null) R.string.ai_playlist_saved_selection else R.string.smart_playlist_auto_updates)) },
-                    leadingContent = { Icon(painterResource(if (playlist.aiPrompt != null) R.drawable.sparks else R.drawable.auto_play), contentDescription = null) },
-                    trailingContent = { Icon(painterResource(R.drawable.arrow_forward), contentDescription = null) },
-                    modifier = Modifier.clickable { navController.navigate("smart_playlist/${playlist.id}") },
+                    supportingContent = {
+                        Text(
+                            stringResource(
+                                if (playlist.rankedSongIds != null)
+                                    R.string.ai_playlist_saved_selection
+                                else R.string.smart_playlist_auto_updates,
+                            ),
+                        )
+                    },
+                    leadingContent = {
+                        Icon(
+                            painterResource(
+                                if (playlist.aiPrompt != null) R.drawable.sparks
+                                else R.drawable.auto_play,
+                            ),
+                            contentDescription = null,
+                        )
+                    },
+                    trailingContent = {
+                        Icon(painterResource(R.drawable.arrow_forward), contentDescription = null)
+                    },
+                    modifier =
+                        Modifier.clickable {
+                            navController.navigate("smart_playlist/${playlist.id}")
+                        },
                 )
             }
         }
     } else if (selected != null) {
         SmartPlaylistSongs(
-            navController, scrollBehavior, selected,
+            navController,
+            scrollBehavior,
+            selected,
             onEdit = {
-                if (selected.aiPrompt != null) navController.navigate("smart_ai_playlist?playlistId=${selected.id}")
+                if (selected.aiPrompt != null)
+                    navController.navigate("smart_ai_playlist?playlistId=${selected.id}")
                 else editing = true
             },
             onDelete = { deleting = true },
@@ -172,7 +227,10 @@ fun SmartPlaylistsScreen(
         title = { Text(selected?.name ?: stringResource(R.string.smart_playlists)) },
         navigationIcon = {
             IconButton(onClick = { navController.navigateUp() }) {
-                Icon(painterResource(R.drawable.arrow_back), contentDescription = stringResource(R.string.music_navigate_back))
+                Icon(
+                    painterResource(R.drawable.arrow_back),
+                    contentDescription = stringResource(R.string.music_navigate_back),
+                )
             }
         },
         scrollBehavior = scrollBehavior,
@@ -197,9 +255,11 @@ private fun SmartPlaylistSongs(
     val downloads = LocalDownloadUtil.current.downloads
     val hideExplicit by rememberPreference(HideExplicitKey, false)
     val hideVideo by rememberPreference(HideVideoSongsKey, false)
-    val matches by remember(database, downloads, definition, hideExplicit, hideVideo) {
-        smartPlaylistSongs(database, downloads, definition, hideExplicit, hideVideo)
-    }.collectAsState(initial = emptyList<Song>())
+    val matches by
+        remember(database, downloads, definition, hideExplicit, hideVideo) {
+                smartPlaylistSongs(database, downloads, definition, hideExplicit, hideVideo)
+            }
+            .collectAsState(initial = emptyList<Song>())
 
     if (confirmSync) {
         AlertDialog(
@@ -207,26 +267,35 @@ private fun SmartPlaylistSongs(
             title = { Text(stringResource(R.string.ai_playlist_sync_title)) },
             text = { Text(stringResource(R.string.ai_playlist_sync_description)) },
             confirmButton = {
-                Button(onClick = {
-                    confirmSync = false
-                    syncing = true
-                    SnackbarManager.show(R.string.ai_playlist_syncing)
-                    scope.launch {
-                        try {
-                            val count = SmartPlaylistSync.sync(context, definition.id, matches)
-                            SnackbarManager.show(R.string.ai_playlist_sync_success, messageArgs = count)
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (_: Exception) {
-                            SnackbarManager.show(R.string.ai_playlist_sync_failed)
-                        } finally {
-                            syncing = false
+                Button(
+                    onClick = {
+                        confirmSync = false
+                        syncing = true
+                        SnackbarManager.show(R.string.ai_playlist_syncing)
+                        scope.launch {
+                            try {
+                                val count = SmartPlaylistSync.sync(context, definition.id, matches)
+                                SnackbarManager.show(
+                                    R.string.ai_playlist_sync_success,
+                                    messageArgs = count,
+                                )
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (_: Exception) {
+                                SnackbarManager.show(R.string.ai_playlist_sync_failed)
+                            } finally {
+                                syncing = false
+                            }
                         }
-                    }
-                }) { Text(stringResource(R.string.ai_playlist_sync_now)) }
+                    },
+                ) {
+                    Text(stringResource(R.string.ai_playlist_sync_now))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { confirmSync = false }) { Text(stringResource(android.R.string.cancel)) }
+                TextButton(onClick = { confirmSync = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
             },
         )
     }
@@ -235,22 +304,25 @@ private fun SmartPlaylistSongs(
     val (sortDescending, _) = rememberPreference(PlaylistSongSortDescendingKey, true)
     // Keep selection keys stable as rules add or remove tracks without persisting synthetic rows.
     val rowIds = remember(definition.id) { mutableMapOf<String, Int>() }
-    val rows = remember(matches, definition.id) {
-        matches.mapIndexed { index, song ->
-            PlaylistSong(
-                map = PlaylistSongMap(
-                    id = rowIds.getOrPut(song.id) { rowIds.size + 1 },
-                    playlistId = definition.id,
-                    songId = song.id,
-                    position = index,
-                ),
-                song = song,
-            )
+    val rows =
+        remember(matches, definition.id) {
+            matches.mapIndexed { index, song ->
+                PlaylistSong(
+                    map =
+                        PlaylistSongMap(
+                            id = rowIds.getOrPut(song.id) { rowIds.size + 1 },
+                            playlistId = definition.id,
+                            songId = song.id,
+                            position = index,
+                        ),
+                    song = song,
+                )
+            }
         }
-    }
-    val sortedRows = remember(rows, sortType, sortDescending) {
-        sortPlaylistSongs(rows, sortType, sortDescending)
-    }
+    val sortedRows =
+        remember(rows, sortType, sortDescending) {
+            sortPlaylistSongs(rows, sortType, sortDescending)
+        }
     val playlist = remember(definition, matches) { definition.asPlaylist(matches) }
     PlaylistContent(
         navController = navController,
@@ -262,9 +334,10 @@ private fun SmartPlaylistSongs(
         smartPlaylist = definition,
         onEditSmart = onEdit,
         onDeleteSmart = onDelete,
-        onSyncSmart = if (cookie.isNotBlank() && syncEnabled && !syncing && matches.isNotEmpty()) {
-            { confirmSync = true }
-        } else null,
+        onSyncSmart =
+            if (cookie.isNotBlank() && syncEnabled && !syncing && matches.isNotEmpty()) {
+                { confirmSync = true }
+            } else null,
     )
 }
 
@@ -280,73 +353,155 @@ private fun SmartPlaylistEditor(
     var liked by rememberSaveable { mutableStateOf(initial?.likedOnly ?: false) }
     var downloaded by rememberSaveable { mutableStateOf(initial?.downloadedOnly ?: false) }
     var added by rememberSaveable { mutableStateOf(initial?.addedWithinDays?.toString() ?: "0") }
-    var listening by rememberSaveable { mutableStateOf(initial?.listeningRule ?: SmartListeningRule.ANY) }
+    var listening by rememberSaveable {
+        mutableStateOf(initial?.listeningRule ?: SmartListeningRule.ANY)
+    }
     var days by rememberSaveable { mutableStateOf(initial?.listeningDays?.toString() ?: "30") }
     var minPlays by rememberSaveable { mutableStateOf(initial?.minPlays?.toString() ?: "0") }
     var artist by rememberSaveable { mutableStateOf(initial?.artist.orEmpty()) }
-    var order by rememberSaveable { mutableStateOf(initial?.order ?: SmartPlaylistOrder.RECENTLY_ADDED) }
+    var order by rememberSaveable {
+        mutableStateOf(initial?.order ?: SmartPlaylistOrder.RECENTLY_ADDED)
+    }
     var limit by rememberSaveable { mutableStateOf(initial?.limit?.toString() ?: "100") }
-    val definition = SmartPlaylistDefinition(
-        id, name.trim(), liked, downloaded, added.toIntOrNull() ?: -1, listening,
-        days.toIntOrNull() ?: -1, minPlays.toIntOrNull() ?: -1, artist.trim(), order, limit.toIntOrNull() ?: -1,
-    )
+    val definition =
+        SmartPlaylistDefinition(
+            id,
+            name.trim(),
+            liked,
+            downloaded,
+            added.toIntOrNull() ?: -1,
+            listening,
+            days.toIntOrNull() ?: -1,
+            minPlays.toIntOrNull() ?: -1,
+            artist.trim(),
+            order,
+            limit.toIntOrNull() ?: -1,
+        )
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (initial == null) R.string.create_smart_playlist else R.string.smart_playlist_edit)) },
+        title = {
+            Text(
+                stringResource(
+                    if (initial == null) R.string.create_smart_playlist
+                    else R.string.smart_playlist_edit,
+                ),
+            )
+        },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.take(120) }, label = { Text(stringResource(R.string.smart_playlist_name)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text(stringResource(R.string.smart_playlist_rules), style = MaterialTheme.typography.titleSmall)
-                Row(Modifier.fillMaxWidth().clickable { liked = !liked }, verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    name,
+                    { name = it.take(120) },
+                    label = { Text(stringResource(R.string.smart_playlist_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    stringResource(R.string.smart_playlist_rules),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Row(
+                    Modifier.fillMaxWidth().clickable { liked = !liked },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Checkbox(liked, { liked = it })
                     Text(stringResource(R.string.smart_playlist_liked_only))
                 }
-                Row(Modifier.fillMaxWidth().clickable { downloaded = !downloaded }, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { downloaded = !downloaded },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Checkbox(downloaded, { downloaded = it })
                     Text(stringResource(R.string.smart_playlist_downloaded_only))
                 }
                 SmartNumberField(added, { added = it }, R.string.smart_playlist_added_days)
-                Text(stringResource(R.string.smart_playlist_listening), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.smart_playlist_listening),
+                    style = MaterialTheme.typography.titleSmall,
+                )
                 SmartListeningRule.entries.forEach { rule ->
-                    Row(Modifier.fillMaxWidth().clickable { listening = rule }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { listening = rule },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         RadioButton(listening == rule, { listening = rule })
-                        Text(stringResource(when (rule) {
-                            SmartListeningRule.ANY -> R.string.smart_playlist_any_history
-                            SmartListeningRule.RECENT -> R.string.smart_playlist_recent_history
-                            SmartListeningRule.NOT_RECENT -> R.string.smart_playlist_not_recent_history
-                        }))
+                        Text(
+                            stringResource(
+                                when (rule) {
+                                    SmartListeningRule.ANY -> R.string.smart_playlist_any_history
+                                    SmartListeningRule.RECENT ->
+                                        R.string.smart_playlist_recent_history
+                                    SmartListeningRule.NOT_RECENT ->
+                                        R.string.smart_playlist_not_recent_history
+                                },
+                            ),
+                        )
                     }
                 }
-                if (listening != SmartListeningRule.ANY) SmartNumberField(days, { days = it }, R.string.smart_playlist_history_days)
+                if (listening != SmartListeningRule.ANY)
+                    SmartNumberField(days, { days = it }, R.string.smart_playlist_history_days)
                 SmartNumberField(minPlays, { minPlays = it }, R.string.smart_playlist_min_plays)
-                OutlinedTextField(artist, { artist = it.take(120) }, label = { Text(stringResource(R.string.smart_playlist_artist_filter)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text(stringResource(R.string.smart_playlist_order), style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    artist,
+                    { artist = it.take(120) },
+                    label = { Text(stringResource(R.string.smart_playlist_artist_filter)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    stringResource(R.string.smart_playlist_order),
+                    style = MaterialTheme.typography.titleSmall,
+                )
                 SmartPlaylistOrder.entries.forEach { sort ->
-                    Row(Modifier.fillMaxWidth().clickable { order = sort }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { order = sort },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         RadioButton(order == sort, { order = sort })
-                        Text(stringResource(when (sort) {
-                            SmartPlaylistOrder.RECENTLY_ADDED -> R.string.smart_playlist_order_added
-                            SmartPlaylistOrder.RECENTLY_PLAYED -> R.string.smart_playlist_order_recent
-                            SmartPlaylistOrder.MOST_PLAYED -> R.string.smart_playlist_order_plays
-                            SmartPlaylistOrder.TITLE -> R.string.smart_playlist_order_title
-                        }))
+                        Text(
+                            stringResource(
+                                when (sort) {
+                                    SmartPlaylistOrder.RECENTLY_ADDED ->
+                                        R.string.smart_playlist_order_added
+                                    SmartPlaylistOrder.RECENTLY_PLAYED ->
+                                        R.string.smart_playlist_order_recent
+                                    SmartPlaylistOrder.MOST_PLAYED ->
+                                        R.string.smart_playlist_order_plays
+                                    SmartPlaylistOrder.TITLE -> R.string.smart_playlist_order_title
+                                },
+                            ),
+                        )
                     }
                 }
                 SmartNumberField(limit, { limit = it }, R.string.smart_playlist_limit)
             }
         },
-        confirmButton = { TextButton(enabled = definition.valid() && !saving, onClick = { onSave(definition) }) { Text(stringResource(R.string.smart_playlist_save)) } },
-        dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+        confirmButton = {
+            TextButton(enabled = definition.valid() && !saving, onClick = { onSave(definition) }) {
+                Text(stringResource(R.string.smart_playlist_save))
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !saving, onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
     )
 }
 
 @Composable
 private fun SmartNumberField(value: String, change: (String) -> Unit, label: Int) {
-    OutlinedTextField(value, { change(it.filter(Char::isDigit).take(6)) },
-        label = { Text(stringResource(label)) }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(
+        value,
+        { change(it.filter(Char::isDigit).take(6)) },
+        label = { Text(stringResource(label)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

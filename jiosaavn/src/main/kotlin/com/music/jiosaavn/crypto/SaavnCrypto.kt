@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.jiosaavn.crypto
 
 import android.util.Base64
@@ -16,9 +13,7 @@ object SaavnCrypto {
     private const val TAG = "SaavnCrypto"
     private const val DES_KEY = "38346591" // DES 8-byte key
 
-    /**
-     * Decrypt the encrypted media URL string returned by JioSaavn using DES-ECB.
-     */
+    /** Decrypt the encrypted media URL string returned by JioSaavn using DES-ECB. */
     fun decryptUrl(encryptedUrl: String): String {
         if (encryptedUrl.isBlank()) return ""
         Log.d(TAG, "decryptUrl: encryptedUrl length = ${encryptedUrl.length}")
@@ -38,8 +33,8 @@ object SaavnCrypto {
     }
 
     /**
-     * Decode and build direct CDN download URLs for different audio bitrates.
-     * Uses parameter-safe lookahead regex (?=[?#]|$) so tokens/parameters are preserved.
+     * Decode and build direct CDN download URLs for different audio bitrates. Uses parameter-safe
+     * lookahead regex (?=[?#]|$) so tokens/parameters are preserved.
      */
     fun createDownloadLinks(encryptedUrl: String): List<SaavnDownloadUrl> {
         Log.d(TAG, "createDownloadLinks: starting decryption for URL...")
@@ -49,31 +44,35 @@ object SaavnCrypto {
             return emptyList()
         }
 
-        val qualities = listOf(
-            Pair("_96", "96kbps"),
-            Pair("_160", "160kbps"),
-            Pair("_320", "320kbps")
-        )
+        val qualities =
+            listOf(
+                Pair("_96", "96kbps"),
+                Pair("_160", "160kbps"),
+                Pair("_320", "320kbps"),
+            )
 
         // Lookahead pattern (?=[?#]|$) to preserve query parameters and tokens
-        val suffixRegex = Regex("_(48|96|160|320)\\.(mp4|aac|mp3)(?=[?#]|$)", RegexOption.IGNORE_CASE)
+        val suffixRegex =
+            Regex("_(48|96|160|320)\\.(mp4|aac|mp3)(?=[?#]|$)", RegexOption.IGNORE_CASE)
         val generatedUrls = qualities.map { (suffix, bitrate) ->
-            val url = if (suffixRegex.containsMatchIn(decryptedUrl)) {
-                decryptedUrl.replace(suffixRegex) { match ->
-                    "${suffix}.${match.groupValues[2]}"
+            val url =
+                if (suffixRegex.containsMatchIn(decryptedUrl)) {
+                    decryptedUrl.replace(suffixRegex) { match ->
+                        "${suffix}.${match.groupValues[2]}"
+                    }
+                } else {
+                    decryptedUrl.replace("_96", suffix)
                 }
-            } else {
-                decryptedUrl.replace("_96", suffix)
-            }
             SaavnDownloadUrl(quality = bitrate, url = url)
         }
-        Log.d(TAG, "createDownloadLinks: generated URLs: ${generatedUrls.map { "${it.quality} -> ${it.url}" }}")
+        Log.d(
+            TAG,
+            "createDownloadLinks: generated URLs: ${generatedUrls.map { "${it.quality} -> ${it.url}" }}",
+        )
         return generatedUrls
     }
 
-    /**
-     * Clean and generate higher quality image URLs matching typical grid sizes.
-     */
+    /** Clean and generate higher quality image URLs matching typical grid sizes. */
     fun createImageLinks(link: String): List<SaavnImage> {
         if (link.isBlank()) return emptyList()
         val qualities = listOf("50x50", "150x150", "500x500")

@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.background
@@ -56,21 +53,21 @@ fun SpeedDialGridItem(
 ) {
     val tileShape = RoundedCornerShape(10.dp)
     val database = LocalDatabase.current
-    val localSong by produceState<Song?>(initialValue = null, item.id) {
-        if (item is SongItem) value = database.song(item.id).firstOrNull()
-    }
-    val localAlbum by produceState<Album?>(initialValue = null, item.id) {
-        if (item is AlbumItem) value = database.album(item.id).firstOrNull()
-    }
-    val isLiked = (item is SongItem && localSong?.song?.liked == true) ||
-        (item is AlbumItem && localAlbum?.album?.bookmarkedAt != null)
+    val localSong by
+        produceState<Song?>(initialValue = null, item.id) {
+            if (item is SongItem) value = database.song(item.id).firstOrNull()
+        }
+    val localAlbum by
+        produceState<Album?>(initialValue = null, item.id) {
+            if (item is AlbumItem) value = database.album(item.id).firstOrNull()
+        }
+    val isLiked =
+        (item is SongItem && localSong?.song?.liked == true) ||
+            (item is AlbumItem && localAlbum?.album?.bookmarkedAt != null)
     val isInLibrary = (item is SongItem && localSong?.song?.inLibrary != null)
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(tileShape)
+        modifier = modifier.fillMaxWidth().aspectRatio(1f).clip(tileShape),
     ) {
         // Thumbnail
         ItemThumbnail(
@@ -84,33 +81,33 @@ fun SpeedDialGridItem(
 
         // Bottom-weighted scrim keeps upper cover artwork bright and readable
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Transparent,
-                        0.48f to Color.Transparent,
-                        0.78f to Color.Black.copy(alpha = 0.45f),
-                        1.0f to Color.Black.copy(alpha = 0.78f),
-                    )
-                )
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            0.48f to Color.Transparent,
+                            0.78f to Color.Black.copy(alpha = 0.45f),
+                            1.0f to Color.Black.copy(alpha = 0.78f),
+                        ),
+                    ),
         )
 
         // Inline status badges and clean regular/medium title
         Row(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(horizontal = 8.dp, vertical = 7.dp)
-                .fillMaxWidth(),
+            modifier =
+                Modifier.align(Alignment.BottomStart)
+                    .padding(horizontal = 8.dp, vertical = 7.dp)
+                    .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (isLiked) {
                 Icon(
                     painter = painterResource(R.drawable.favorite),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(13.dp),
                 )
             }
             if (isInLibrary) {
@@ -118,7 +115,7 @@ fun SpeedDialGridItem(
                     painter = painterResource(R.drawable.library_add_check),
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(13.dp),
                 )
             }
             if (item.explicit) {
@@ -126,7 +123,7 @@ fun SpeedDialGridItem(
                     painter = painterResource(R.drawable.explicit),
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(13.dp),
                 )
             }
             Text(
@@ -136,7 +133,7 @@ fun SpeedDialGridItem(
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
         }
 
@@ -146,12 +143,12 @@ fun SpeedDialGridItem(
                 painter = painterResource(R.drawable.ic_push_pin),
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .background(Color.Black.copy(alpha = 0.36f), CircleShape)
-                    .padding(4.dp)
-                    .size(13.dp)
+                modifier =
+                    Modifier.align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .background(Color.Black.copy(alpha = 0.36f), CircleShape)
+                        .padding(4.dp)
+                        .size(13.dp),
             )
         }
     }

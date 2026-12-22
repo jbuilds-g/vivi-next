@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.lyrics
 
 import android.content.Context
@@ -28,14 +25,14 @@ object LyricsifyLyricsProvider : LyricsProvider {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    @Volatile
-    private var appContext: Context? = null
+    @Volatile private var appContext: Context? = null
 
     fun parseSession(raw: String): LyricsifySession =
         if (raw.isBlank()) {
             LyricsifySession()
         } else {
-            runCatching { json.decodeFromString<LyricsifySession>(raw) }.getOrDefault(LyricsifySession())
+            runCatching { json.decodeFromString<LyricsifySession>(raw) }
+                .getOrDefault(LyricsifySession())
         }
 
     fun encodeSession(session: LyricsifySession): String = json.encodeToString(session)
@@ -55,28 +52,32 @@ object LyricsifyLyricsProvider : LyricsProvider {
         val ctx = appContext
         val session = parseSession(ctx?.dataStore?.get(LyricsifySessionKey).orEmpty())
 
-        val result = Lyricsify.getLyrics(
-            title = title,
-            artist = artist,
-            duration = duration,
-            cookie = session.cookie.takeIf { it.isNotBlank() },
-            userAgent = session.userAgent.takeIf { it.isNotBlank() },
-        )
+        val result =
+            Lyricsify.getLyrics(
+                title = title,
+                artist = artist,
+                duration = duration,
+                cookie = session.cookie.takeIf { it.isNotBlank() },
+                userAgent = session.userAgent.takeIf { it.isNotBlank() },
+            )
 
         if (ctx != null) {
-            result.onFailure { error ->
-                if (error is CloudflareVerificationRequiredException && !session.expired) {
-                    ctx.dataStore.edit { prefs ->
-                        prefs[LyricsifySessionKey] = encodeSession(session.copy(expired = true))
+            result
+                .onFailure { error ->
+                    if (error is CloudflareVerificationRequiredException && !session.expired) {
+                        ctx.dataStore.edit { prefs ->
+                            prefs[LyricsifySessionKey] = encodeSession(session.copy(expired = true))
+                        }
                     }
                 }
-            }.onSuccess {
-                if (session.expired) {
-                    ctx.dataStore.edit { prefs ->
-                        prefs[LyricsifySessionKey] = encodeSession(session.copy(expired = false))
+                .onSuccess {
+                    if (session.expired) {
+                        ctx.dataStore.edit { prefs ->
+                            prefs[LyricsifySessionKey] =
+                                encodeSession(session.copy(expired = false))
+                        }
                     }
                 }
-            }
         }
 
         return result
@@ -94,31 +95,35 @@ object LyricsifyLyricsProvider : LyricsProvider {
         val session = parseSession(ctx?.dataStore?.get(LyricsifySessionKey).orEmpty())
         var gotAny = false
 
-        val result = Lyricsify.getAllLyrics(
-            title = title,
-            artist = artist,
-            duration = duration,
-            cookie = session.cookie.takeIf { it.isNotBlank() },
-            userAgent = session.userAgent.takeIf { it.isNotBlank() },
-        ) { lyrics ->
-            gotAny = true
-            callback(lyrics)
-        }
+        val result =
+            Lyricsify.getAllLyrics(
+                title = title,
+                artist = artist,
+                duration = duration,
+                cookie = session.cookie.takeIf { it.isNotBlank() },
+                userAgent = session.userAgent.takeIf { it.isNotBlank() },
+            ) { lyrics ->
+                gotAny = true
+                callback(lyrics)
+            }
 
         if (ctx != null) {
-            result.onFailure { error ->
-                if (error is CloudflareVerificationRequiredException && !session.expired) {
-                    ctx.dataStore.edit { prefs ->
-                        prefs[LyricsifySessionKey] = encodeSession(session.copy(expired = true))
+            result
+                .onFailure { error ->
+                    if (error is CloudflareVerificationRequiredException && !session.expired) {
+                        ctx.dataStore.edit { prefs ->
+                            prefs[LyricsifySessionKey] = encodeSession(session.copy(expired = true))
+                        }
                     }
                 }
-            }.onSuccess {
-                if (gotAny && session.expired) {
-                    ctx.dataStore.edit { prefs ->
-                        prefs[LyricsifySessionKey] = encodeSession(session.copy(expired = false))
+                .onSuccess {
+                    if (gotAny && session.expired) {
+                        ctx.dataStore.edit { prefs ->
+                            prefs[LyricsifySessionKey] =
+                                encodeSession(session.copy(expired = false))
+                        }
                     }
                 }
-            }
         }
     }
 }

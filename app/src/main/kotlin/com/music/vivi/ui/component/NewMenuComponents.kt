@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.animateColorAsState
@@ -14,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +24,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,8 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import com.music.vivi.ui.theme.rememberReducedMotion
 
 // Enhanced Action Button - Material 3 Expressive Design
@@ -57,20 +52,24 @@ fun NewActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val reducedMotion = rememberReducedMotion()
-    val animatedBackground by animateColorAsState(
-        targetValue = if (enabled) backgroundColor else backgroundColor.copy(alpha = 0.5f),
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
-        label = "background"
-    )
-    
-    val animatedContent by animateColorAsState(
-        targetValue = if (enabled) contentColor else contentColor.copy(alpha = 0.5f),
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
-        label = "content"
-    )
+    val animatedBackground by
+        animateColorAsState(
+            targetValue = if (enabled) backgroundColor else backgroundColor.copy(alpha = 0.5f),
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
+            label = "background",
+        )
+
+    val animatedContent by
+        animateColorAsState(
+            targetValue = if (enabled) contentColor else contentColor.copy(alpha = 0.5f),
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
+            label = "content",
+        )
 
     var performAction by remember { mutableStateOf(false) }
 
@@ -82,31 +81,28 @@ fun NewActionButton(
     }
 
     Card(
-        modifier = modifier
-            .clickable(enabled = enabled) { performAction = true },
-        colors = CardDefaults.cardColors(
-            containerColor = animatedBackground
-        ),
+        modifier = modifier.clickable(enabled = enabled) { performAction = true },
+        colors =
+            CardDefaults.cardColors(
+                containerColor = animatedBackground,
+            ),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(
-        )
+        elevation = CardDefaults.cardElevation(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
         ) {
             Box(
                 modifier = Modifier.size(28.dp),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 icon()
             }
-            
+
             Spacer(modifier = Modifier.height(6.dp))
-            
+
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelMedium,
@@ -114,7 +110,7 @@ fun NewActionButton(
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee()
+                modifier = Modifier.basicMarquee(),
             )
         }
     }
@@ -129,17 +125,18 @@ fun NewMenuItem(
     supportingContent: @Composable (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     androidx.compose.material3.ListItem(
         headlineContent = headlineContent,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
         supportingContent = supportingContent,
-        modifier = modifier
-            .clickable(enabled = enabled && onClick != null) { onClick?.invoke() }
-            .padding(horizontal = 4.dp),
-        tonalElevation = 0.dp
+        modifier =
+            modifier
+                .clickable(enabled = enabled && onClick != null) { onClick?.invoke() }
+                .padding(horizontal = 4.dp),
+        tonalElevation = 0.dp,
     )
 }
 
@@ -147,13 +144,13 @@ fun NewMenuItem(
 @Composable
 fun NewMenuSectionHeader(
     text: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMediumEmphasized,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+        modifier = modifier.padding(horizontal = 20.dp, vertical = 12.dp),
     )
 }
 
@@ -163,12 +160,12 @@ fun NewMenuSectionHeader(
 fun NewActionGrid(
     actions: List<NewAction>,
     modifier: Modifier = Modifier,
-    columns: Int = 3
+    columns: Int = 3,
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         actions.forEachIndexed { index, action ->
             var performAction by remember { mutableStateOf(false) }
@@ -180,28 +177,33 @@ fun NewActionGrid(
                 }
             }
 
-            val bgColor = if (action.backgroundColor != Color.Unspecified) action.backgroundColor else MaterialTheme.colorScheme.surfaceVariant
-            val contentCol = if (action.contentColor != Color.Unspecified) action.contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+            val bgColor =
+                if (action.backgroundColor != Color.Unspecified) action.backgroundColor
+                else MaterialTheme.colorScheme.surfaceVariant
+            val contentCol =
+                if (action.contentColor != Color.Unspecified) action.contentColor
+                else MaterialTheme.colorScheme.onSurfaceVariant
 
             ToggleButton(
                 checked = false,
                 onCheckedChange = { performAction = true },
                 enabled = action.enabled,
-                shapes = when {
-                    actions.size == 1 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    index == actions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                colors = ToggleButtonDefaults.colors(
-                    containerColor = bgColor,
-                    contentColor = contentCol,
-                    disabledContainerColor = bgColor.copy(alpha = 0.5f),
-                    disabledContentColor = contentCol.copy(alpha = 0.5f)
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { role = Role.Button }
+                shapes =
+                    when {
+                        actions.size == 1 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        index == actions.lastIndex ->
+                            ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                colors =
+                    ToggleButtonDefaults.colors(
+                        containerColor = bgColor,
+                        contentColor = contentCol,
+                        disabledContainerColor = bgColor.copy(alpha = 0.5f),
+                        disabledContentColor = contentCol.copy(alpha = 0.5f),
+                    ),
+                modifier = Modifier.weight(1f).semantics { role = Role.Button },
             ) {
                 action.icon()
                 Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
@@ -209,7 +211,7 @@ fun NewActionGrid(
                     text = action.text,
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -223,7 +225,7 @@ data class NewAction(
     val onClick: @Composable () -> Unit,
     val enabled: Boolean = true,
     val backgroundColor: Color = Color.Unspecified,
-    val contentColor: Color = Color.Unspecified
+    val contentColor: Color = Color.Unspecified,
 )
 
 // Enhanced Menu Content - Material 3 Expressive Design
@@ -232,26 +234,26 @@ fun NewMenuContent(
     headerContent: @Composable (() -> Unit)? = null,
     actionGrid: @Composable (() -> Unit)? = null,
     menuItems: @Composable (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Header
         headerContent?.invoke()
-        
+
         // Action Grid
         actionGrid?.invoke()
-        
+
         // Divider if both header and actions exist
         if (headerContent != null && actionGrid != null) {
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant
+                color = MaterialTheme.colorScheme.outlineVariant,
             )
         }
-        
+
         // Menu Items
         menuItems?.invoke()
     }
@@ -265,37 +267,40 @@ fun NewIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val reducedMotion = rememberReducedMotion()
-    val animatedBackground by animateColorAsState(
-        targetValue = if (enabled) backgroundColor else backgroundColor.copy(alpha = 0.5f),
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
-        label = "background"
-    )
-    
-    val animatedContent by animateColorAsState(
-        targetValue = if (enabled) contentColor else contentColor.copy(alpha = 0.5f),
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
-        label = "content"
-    )
+    val animatedBackground by
+        animateColorAsState(
+            targetValue = if (enabled) backgroundColor else backgroundColor.copy(alpha = 0.5f),
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
+            label = "background",
+        )
+
+    val animatedContent by
+        animateColorAsState(
+            targetValue = if (enabled) contentColor else contentColor.copy(alpha = 0.5f),
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
+            label = "content",
+        )
 
     Card(
-        modifier = modifier
-            .clickable(enabled = enabled) { onClick() },
-        colors = CardDefaults.cardColors(
-            containerColor = animatedBackground
-        ),
+        modifier = modifier.clickable(enabled = enabled) { onClick() },
+        colors =
+            CardDefaults.cardColors(
+                containerColor = animatedBackground,
+            ),
         shape = CircleShape,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
+        elevation =
+            CardDefaults.cardElevation(
+                defaultElevation = 2.dp,
+            ),
     ) {
         Box(
-            modifier = Modifier
-                .size(48.dp)
-                .padding(12.dp),
-            contentAlignment = Alignment.Center
+            modifier = Modifier.size(48.dp).padding(12.dp),
+            contentAlignment = Alignment.Center,
         ) {
             icon()
         }
@@ -306,13 +311,10 @@ fun NewIconButton(
 @Composable
 fun NewMenuContainer(
     content: @Composable () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 32.dp)
+        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 32.dp),
     ) {
         content()
     }

@@ -1,5 +1,9 @@
 package com.music.vivi.ui.screens.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -25,60 +30,44 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import android.content.Intent
-import android.net.Uri
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
-import com.music.vivi.ui.component.IconButton
-import com.music.vivi.ui.component.ModernSwitch
-import com.music.vivi.ui.component.ExpressiveSettingGroup
-import com.music.vivi.ui.component.Material3SettingsItem
-import com.music.vivi.vivimusic.component.UpdateInfoDialog
-import com.music.vivi.ui.utils.backToMain
-import com.music.vivi.vivimusic.updater.getAutoUpdateCheckSetting
-import com.music.vivi.vivimusic.updater.saveAutoUpdateCheckSetting
-import com.music.vivi.vivimusic.updater.getUpdateAvailableState
-import com.music.vivi.vivimusic.updater.saveUpdateAvailableState
-import android.widget.Toast
-import androidx.compose.ui.res.pluralStringResource
-import com.music.vivi.vivimusic.updater.getDownloadedApkCount
-import com.music.vivi.vivimusic.updater.clearDownloadedApks
-import com.music.vivi.vivimusic.updater.UpdateChannel
-import com.music.vivi.vivimusic.updater.getUpdateChannel
-import com.music.vivi.vivimusic.updater.autoClearOldApks
-import androidx.compose.material3.MaterialTheme
-import com.music.vivi.BuildConfig
-import com.music.vivi.utils.rememberPreference
 import com.music.vivi.constants.EnableNotificationsKey
-import android.os.Build
-import androidx.core.content.ContextCompat
-import android.content.pm.PackageManager
-import android.Manifest
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.Lifecycle
+import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.IconButton
+import com.music.vivi.ui.component.Material3SettingsItem
+import com.music.vivi.ui.component.ModernSwitch
+import com.music.vivi.ui.utils.backToMain
+import com.music.vivi.utils.rememberPreference
+import com.music.vivi.vivimusic.component.UpdateInfoDialog
+import com.music.vivi.vivimusic.updater.UpdateChannel
+import com.music.vivi.vivimusic.updater.autoClearOldApks
 import com.music.vivi.vivimusic.updater.checkForUpdate
+import com.music.vivi.vivimusic.updater.clearDownloadedApks
+import com.music.vivi.vivimusic.updater.getAutoUpdateCheckSetting
+import com.music.vivi.vivimusic.updater.getDownloadedApkCount
+import com.music.vivi.vivimusic.updater.getUpdateAvailableState
+import com.music.vivi.vivimusic.updater.getUpdateChannel
+import com.music.vivi.vivimusic.updater.saveAutoUpdateCheckSetting
+import com.music.vivi.vivimusic.updater.saveUpdateAvailableState
 
-//here b5.0.1 must be used for the beta tag
+// here b5.0.1 must be used for the beta tag
 
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
-
-
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdateSettings(
     navController: NavController,
-    scrollBehavior: TopAppBarScrollBehavior
+    scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val context = LocalContext.current
     var autoUpdateEnabled by remember { mutableStateOf(getAutoUpdateCheckSetting(context)) }
@@ -93,9 +82,9 @@ fun UpdateSettings(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ContextCompat.checkSelfPermission(
                     context,
-                    Manifest.permission.POST_NOTIFICATIONS
+                    Manifest.permission.POST_NOTIFICATIONS,
                 ) == PackageManager.PERMISSION_GRANTED
-            } else true
+            } else true,
         )
     }
 
@@ -104,12 +93,13 @@ fun UpdateSettings(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                hasSystemPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.POST_NOTIFICATIONS
-                    ) == PackageManager.PERMISSION_GRANTED
-                } else true
+                hasSystemPermission =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.POST_NOTIFICATIONS,
+                        ) == PackageManager.PERMISSION_GRANTED
+                    } else true
                 autoUpdateEnabled = getAutoUpdateCheckSetting(context)
                 updateChannel = getUpdateChannel(context)
             }
@@ -118,20 +108,23 @@ fun UpdateSettings(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val (notificationsEnabled, _) = rememberPreference(
-        EnableNotificationsKey,
-        defaultValue = true
-    )
+    val (notificationsEnabled, _) =
+        rememberPreference(
+            EnableNotificationsKey,
+            defaultValue = true,
+        )
 
     val isNotificationsActive = hasSystemPermission && notificationsEnabled
 
     DisposableEffect(context) {
-        val sharedPrefs = context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "update_available") {
-                isUpdateAvailable = getUpdateAvailableState(context)
+        val sharedPrefs =
+            context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+        val listener =
+            android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == "update_available") {
+                    isUpdateAvailable = getUpdateAvailableState(context)
+                }
             }
-        }
         sharedPrefs.registerOnSharedPreferenceChangeListener(listener)
         // Sync initial state
         isUpdateAvailable = getUpdateAvailableState(context)
@@ -149,7 +142,7 @@ fun UpdateSettings(
                 onSuccess = { build ->
                     saveUpdateAvailableState(context, build != null)
                 },
-                onError = {}
+                onError = {},
             )
         }
     }
@@ -159,8 +152,7 @@ fun UpdateSettings(
     }
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .padding(horizontal = 16.dp),
     ) {
@@ -168,158 +160,180 @@ fun UpdateSettings(
         Text(
             text = stringResource(R.string.update_settings_title),
             style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.height(8.dp))
 
         Spacer(modifier = Modifier.height(10.dp))
         ExpressiveSettingGroup(
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.network_update),
-                    title = { Text(stringResource(R.string.system_update)) },
-                    trailingContent = {
-                        if (isUpdateAvailable) {
-                            Text(
-                                text = stringResource(R.string.update_available),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        } else {
-                            Text(stringResource(R.string.app_update_uptodate))
-                        }
-                    },
-                    onClick = {
-                        navController.navigate("update")
-                    }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.handyman),
-                    title = { Text(stringResource(R.string.repair_mode_title)) },
-                    searchKey = R.string.repair_mode_title,
-                    description = { Text(stringResource(R.string.setting_repair_desc)) },
-                    onClick = {
-                        navController.navigate("settings/repair")
-                    }
-                )
-            )
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-        
-        ExpressiveSettingGroup(
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.update),
-                    title = { Text(stringResource(R.string.update_preferences_title)) },
-                    searchKey = R.string.update_preferences_title,
-                    description = {
-                        val mode = stringResource(
-                            if (autoUpdateEnabled) R.string.update_preferences_automatic
-                            else R.string.update_preferences_manual
-                        )
-                        val channel = stringResource(
-                            if (updateChannel == UpdateChannel.DEVELOPMENT) R.string.fork_update_channel_development
-                            else R.string.fork_update_channel_main
-                        )
-                        Text("$mode • $channel")
-                    },
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            VerticalDivider(
-                                modifier = Modifier
-                                    .padding(horizontal = 12.dp)
-                                    .height(32.dp)
-                            )
-                            ModernSwitch(
-                                checked = autoUpdateEnabled,
-                                onCheckedChange = { enabled ->
-                                    autoUpdateEnabled = enabled
-                                    saveAutoUpdateCheckSetting(context, enabled)
-                                    if (!enabled) {
-                                        saveUpdateAvailableState(context, false)
-                                    }
-                                },
-                            )
-                        }
-                    },
-                    onClick = {
-                        navController.navigate("settings/update/preferences")
-                    }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.notification),
-                    title = { Text(stringResource(R.string.notification_settings)) },
-                    searchKey = R.string.notification_settings,
-                    trailingContent = {
-                        val status = if (isNotificationsActive) {
-                            stringResource(R.string.enabled)
-                        } else {
-                            stringResource(R.string.disabled)
-                        }
-                        Text(status)
-                    },
-                    onClick = {
-                        navController.navigate("settings/update/notification_permission")
-                    }
-                )
-            )
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        ExpressiveSettingGroup(
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.delete),
-                    title = { Text(stringResource(R.string.clear_downloaded_updates)) },
-                    searchKey = R.string.clear_downloaded_updates,
-                    description = if (apkCount > 0) {
-                        {
-                            Text(
-                                text = pluralStringResource(R.plurals.n_apk_found, apkCount, apkCount),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    } else null,
-                    trailingContent = {
-                        IconButton(
-                            onClick = { showInfoDialog = true },
-                            onLongClick = {}
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.info),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    },
-                    onClick = {
-                        if (apkCount > 0) {
-                            if (clearDownloadedApks(context)) {
-                                apkCount = 0
-                                Toast.makeText(context, "Deleted successfully", Toast.LENGTH_SHORT).show()
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.network_update),
+                        title = { Text(stringResource(R.string.system_update)) },
+                        trailingContent = {
+                            if (isUpdateAvailable) {
+                                Text(
+                                    text = stringResource(R.string.update_available),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
                             } else {
-                                Toast.makeText(context, "Failed to delete some files", Toast.LENGTH_SHORT).show()
-                                apkCount = getDownloadedApkCount(context)
+                                Text(stringResource(R.string.app_update_uptodate))
                             }
-                        }
-                    }
-                )
-            )
+                        },
+                        onClick = {
+                            navController.navigate("update")
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.handyman),
+                        title = { Text(stringResource(R.string.repair_mode_title)) },
+                        searchKey = R.string.repair_mode_title,
+                        description = { Text(stringResource(R.string.setting_repair_desc)) },
+                        onClick = {
+                            navController.navigate("settings/repair")
+                        },
+                    ),
+                ),
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         ExpressiveSettingGroup(
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.changelog_paper),
-                    title = { Text(stringResource(R.string.changelog)) },
-                    searchKey = R.string.changelog,
-                    description = { Text(stringResource(R.string.view_version_history)) },
-                    onClick = { navController.navigate("settings/changelog") }
-                )
-            )
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.update),
+                        title = { Text(stringResource(R.string.update_preferences_title)) },
+                        searchKey = R.string.update_preferences_title,
+                        description = {
+                            val mode =
+                                stringResource(
+                                    if (autoUpdateEnabled) R.string.update_preferences_automatic
+                                    else R.string.update_preferences_manual,
+                                )
+                            val channel =
+                                stringResource(
+                                    if (updateChannel == UpdateChannel.DEVELOPMENT)
+                                        R.string.fork_update_channel_development
+                                    else R.string.fork_update_channel_main,
+                                )
+                            Text("$mode • $channel")
+                        },
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                VerticalDivider(
+                                    modifier = Modifier.padding(horizontal = 12.dp).height(32.dp),
+                                )
+                                ModernSwitch(
+                                    checked = autoUpdateEnabled,
+                                    onCheckedChange = { enabled ->
+                                        autoUpdateEnabled = enabled
+                                        saveAutoUpdateCheckSetting(context, enabled)
+                                        if (!enabled) {
+                                            saveUpdateAvailableState(context, false)
+                                        }
+                                    },
+                                )
+                            }
+                        },
+                        onClick = {
+                            navController.navigate("settings/update/preferences")
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.notification),
+                        title = { Text(stringResource(R.string.notification_settings)) },
+                        searchKey = R.string.notification_settings,
+                        trailingContent = {
+                            val status =
+                                if (isNotificationsActive) {
+                                    stringResource(R.string.enabled)
+                                } else {
+                                    stringResource(R.string.disabled)
+                                }
+                            Text(status)
+                        },
+                        onClick = {
+                            navController.navigate("settings/update/notification_permission")
+                        },
+                    ),
+                ),
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        ExpressiveSettingGroup(
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.delete),
+                        title = { Text(stringResource(R.string.clear_downloaded_updates)) },
+                        searchKey = R.string.clear_downloaded_updates,
+                        description =
+                            if (apkCount > 0) {
+                                {
+                                    Text(
+                                        text =
+                                            pluralStringResource(
+                                                R.plurals.n_apk_found,
+                                                apkCount,
+                                                apkCount,
+                                            ),
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            } else null,
+                        trailingContent = {
+                            IconButton(
+                                onClick = { showInfoDialog = true },
+                                onLongClick = {},
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.info),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        },
+                        onClick = {
+                            if (apkCount > 0) {
+                                if (clearDownloadedApks(context)) {
+                                    apkCount = 0
+                                    Toast.makeText(
+                                            context,
+                                            "Deleted successfully",
+                                            Toast.LENGTH_SHORT,
+                                        )
+                                        .show()
+                                } else {
+                                    Toast.makeText(
+                                            context,
+                                            "Failed to delete some files",
+                                            Toast.LENGTH_SHORT,
+                                        )
+                                        .show()
+                                    apkCount = getDownloadedApkCount(context)
+                                }
+                            }
+                        },
+                    ),
+                ),
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        ExpressiveSettingGroup(
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.changelog_paper),
+                        title = { Text(stringResource(R.string.changelog)) },
+                        searchKey = R.string.changelog,
+                        description = { Text(stringResource(R.string.view_version_history)) },
+                        onClick = { navController.navigate("settings/changelog") },
+                    ),
+                ),
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -327,18 +341,18 @@ fun UpdateSettings(
 
     TopAppBar(
         title = {
-//            Text(stringResource(R.string.update_settings_title))
+            //            Text(stringResource(R.string.update_settings_title))
         },
         navigationIcon = {
             IconButton(
                 onClick = navController::navigateUp,
-                onLongClick = navController::backToMain
+                onLongClick = navController::backToMain,
             ) {
                 Icon(
                     painterResource(R.drawable.arrow_back),
-                    contentDescription = null
+                    contentDescription = null,
                 )
             }
-        }
+        },
     )
 }

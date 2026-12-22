@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
 import android.content.ContentValues
@@ -28,17 +24,17 @@ import com.music.vivi.constants.SkipSilenceKey
 import com.music.vivi.constants.VisitorDataKey
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.playback.MusicService
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import timber.log.Timber
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import timber.log.Timber
 
 object DiagnosticLogCollector {
 
@@ -65,17 +61,29 @@ object DiagnosticLogCollector {
                     if (player != null) {
                         playerStateLines.add("Playback State: ${player.playbackState}")
                         playerStateLines.add("Is Playing: ${player.isPlaying}")
-                        playerStateLines.add("Current Media Item: ${player.currentMediaItem?.mediaMetadata?.title ?: "None"}")
-                        playerStateLines.add("Current Media Artist: ${player.currentMediaItem?.mediaMetadata?.artist ?: "None"}")
-                        playerStateLines.add("Current Media ID: ${player.currentMediaItem?.mediaId ?: "None"}")
-                        playerStateLines.add("Current Window Index: ${player.currentMediaItemIndex} of ${player.mediaItemCount}")
+                        playerStateLines.add(
+                            "Current Media Item: ${player.currentMediaItem?.mediaMetadata?.title ?: "None"}",
+                        )
+                        playerStateLines.add(
+                            "Current Media Artist: ${player.currentMediaItem?.mediaMetadata?.artist ?: "None"}",
+                        )
+                        playerStateLines.add(
+                            "Current Media ID: ${player.currentMediaItem?.mediaId ?: "None"}",
+                        )
+                        playerStateLines.add(
+                            "Current Window Index: ${player.currentMediaItemIndex} of ${player.mediaItemCount}",
+                        )
 
                         val playerError = player.playerError
                         if (playerError != null) {
                             playerStateLines.add("Active Streaming/Player Error: YES")
-                            playerStateLines.add("  Error Code: ${playerError.errorCode} (${playerError.errorCodeName})")
+                            playerStateLines.add(
+                                "  Error Code: ${playerError.errorCode} (${playerError.errorCodeName})",
+                            )
                             playerStateLines.add("  Error Message: ${playerError.message}")
-                            playerStateLines.add("  Error Cause: ${playerError.cause?.message ?: playerError.cause}")
+                            playerStateLines.add(
+                                "  Error Cause: ${playerError.cause?.message ?: playerError.cause}",
+                            )
                         } else {
                             playerStateLines.add("Active Streaming/Player Error: None")
                         }
@@ -83,7 +91,9 @@ object DiagnosticLogCollector {
                         val totalItems = player.mediaItemCount
                         if (totalItems > 0) {
                             playerStateLines.add("")
-                            playerStateLines.add("--- Current Queue Snapshot (surrounding playing item) ---")
+                            playerStateLines.add(
+                                "--- Current Queue Snapshot (surrounding playing item) ---",
+                            )
                             val currentIndex = player.currentMediaItemIndex
                             val startIndex = (currentIndex - 5).coerceAtLeast(0)
                             val endIndex = (currentIndex + 10).coerceAtMost(totalItems - 1)
@@ -92,7 +102,9 @@ object DiagnosticLogCollector {
                                 val pointer = if (i == currentIndex) " -> [Current]" else "    "
                                 val title = item.mediaMetadata.title ?: "Unknown Title"
                                 val artist = item.mediaMetadata.artist ?: "Unknown Artist"
-                                playerStateLines.add("$pointer [$i] $title - $artist (id: ${item.mediaId})")
+                                playerStateLines.add(
+                                    "$pointer [$i] $title - $artist (id: ${item.mediaId})",
+                                )
                             }
                         }
                     }
@@ -113,7 +125,9 @@ object DiagnosticLogCollector {
                 sb.appendLine("       VIVIN repair and diagnostic report       ")
                 sb.appendLine("==================================================")
                 sb.appendLine("Timestamp: ${LocalDateTime.now()}")
-                sb.appendLine("App Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                sb.appendLine(
+                    "App Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                )
                 sb.appendLine("Flavor: ${BuildConfig.FLAVOR}")
                 sb.appendLine()
 
@@ -121,7 +135,9 @@ object DiagnosticLogCollector {
                 sb.appendLine("Manufacturer: ${Build.MANUFACTURER}")
                 sb.appendLine("Brand: ${Build.BRAND}")
                 sb.appendLine("Model: ${Build.MODEL} (${Build.DEVICE})")
-                sb.appendLine("Android Version: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                sb.appendLine(
+                    "Android Version: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                )
                 sb.appendLine("Supported ABIs: ${Build.SUPPORTED_ABIS.joinToString(", ")}")
                 sb.appendLine()
 
@@ -131,7 +147,9 @@ object DiagnosticLogCollector {
                 val totalMemoryMb = runtime.totalMemory() / (1024 * 1024)
                 val freeMemoryMb = runtime.freeMemory() / (1024 * 1024)
                 val usedMemoryMb = totalMemoryMb - freeMemoryMb
-                sb.appendLine("Heap Memory: Used ${usedMemoryMb}MB / Total ${totalMemoryMb}MB (Max ${maxMemoryMb}MB)")
+                sb.appendLine(
+                    "Heap Memory: Used ${usedMemoryMb}MB / Total ${totalMemoryMb}MB (Max ${maxMemoryMb}MB)",
+                )
 
                 val internalDir = context.filesDir
                 val freeSpaceMb = internalDir.freeSpace / (1024 * 1024)
@@ -141,21 +159,26 @@ object DiagnosticLogCollector {
 
                 sb.appendLine("----------- Network & connectivity -------------")
                 try {
-                    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                    val cm =
+                        context.getSystemService(Context.CONNECTIVITY_SERVICE)
+                            as? ConnectivityManager
                     val activeNetwork = cm?.activeNetwork
                     val caps = cm?.getNetworkCapabilities(activeNetwork)
-                    val transport = when {
-                        caps == null -> "Offline / None"
-                        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "WiFi"
-                        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Cellular Mobile Data"
-                        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
-                        caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN Transport"
-                        else -> "Other"
-                    }
+                    val transport =
+                        when {
+                            caps == null -> "Offline / None"
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "WiFi"
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
+                                "Cellular Mobile Data"
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN Transport"
+                            else -> "Other"
+                        }
                     sb.appendLine("Active Network Transport: $transport")
                     val isVpnActive = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
                     sb.appendLine("VPN Active: ${if (isVpnActive) "Yes" else "No"}")
-                    val isValidated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+                    val isValidated =
+                        caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
                     sb.appendLine("Internet Validated: ${if (isValidated) "Yes" else "No"}")
                     val isMetered = cm?.isActiveNetworkMetered == true
                     sb.appendLine("Metered Network: ${if (isMetered) "Yes" else "No"}")
@@ -167,7 +190,9 @@ object DiagnosticLogCollector {
                     val prefs = withTimeoutOrNull(600L) { context.dataStore.data.first() }
                     val proxyEnabled = prefs?.get(ProxyEnabledKey) ?: false
                     val proxyType = prefs?.get(ProxyTypeKey) ?: "None"
-                    sb.appendLine("Proxy Configured: ${if (proxyEnabled) "Enabled ($proxyType)" else "Disabled"}")
+                    sb.appendLine(
+                        "Proxy Configured: ${if (proxyEnabled) "Enabled ($proxyType)" else "Disabled"}",
+                    )
                 } catch (e: Exception) {
                     sb.appendLine("Proxy inspection error: ${e.message}")
                 }
@@ -176,8 +201,11 @@ object DiagnosticLogCollector {
                 sb.appendLine("----------- System & battery restrictions ------")
                 try {
                     val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-                    val isIgnoringBatteryOptimizations = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: false
-                    sb.appendLine("Ignoring Battery Optimizations: ${if (isIgnoringBatteryOptimizations) "Yes (Unrestricted)" else "No (System may throttle/kill background playback)"}")
+                    val isIgnoringBatteryOptimizations =
+                        pm?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+                    sb.appendLine(
+                        "Ignoring Battery Optimizations: ${if (isIgnoringBatteryOptimizations) "Yes (Unrestricted)" else "No (System may throttle/kill background playback)"}",
+                    )
                 } catch (e: Exception) {
                     sb.appendLine("Battery status error: ${e.message}")
                 }
@@ -191,16 +219,24 @@ object DiagnosticLogCollector {
                     val skipSilence = prefs?.get(SkipSilenceKey) ?: false
                     val persistentQueue = prefs?.get(PersistentQueueKey) ?: true
                     sb.appendLine("Audio Quality: $audioQuality")
-                    sb.appendLine("Audio Normalization: ${if (audioNorm) "Enabled" else "Disabled"}")
+                    sb.appendLine(
+                        "Audio Normalization: ${if (audioNorm) "Enabled" else "Disabled"}",
+                    )
                     sb.appendLine("Skip Silence: ${if (skipSilence) "Enabled" else "Disabled"}")
-                    sb.appendLine("Persistent Queue: ${if (persistentQueue) "Enabled" else "Disabled"}")
+                    sb.appendLine(
+                        "Persistent Queue: ${if (persistentQueue) "Enabled" else "Disabled"}",
+                    )
 
                     val cookie = prefs?.get(InnerTubeCookieKey)
                     val isLoggedIn = !cookie.isNullOrBlank()
                     sb.appendLine("YouTube Logged In: ${if (isLoggedIn) "Yes" else "No"}")
-                    sb.appendLine("Session Cookie Present: ${if (!cookie.isNullOrBlank()) "Yes" else "No"}")
+                    sb.appendLine(
+                        "Session Cookie Present: ${if (!cookie.isNullOrBlank()) "Yes" else "No"}",
+                    )
                     val visitorData = prefs?.get(VisitorDataKey)
-                    sb.appendLine("Visitor Data Present: ${if (!visitorData.isNullOrBlank()) "Yes" else "No"}")
+                    sb.appendLine(
+                        "Visitor Data Present: ${if (!visitorData.isNullOrBlank()) "Yes" else "No"}",
+                    )
                 } catch (e: Exception) {
                     sb.appendLine("Configuration error: ${e.message}")
                 }
@@ -220,17 +256,25 @@ object DiagnosticLogCollector {
                 try {
                     val db = database.openHelper.readableDatabase
                     sb.appendLine("Total Songs: ${getTableCount(db, "song")}")
-                    val downloadedSongs = try {
-                        val cursor = db.query("SELECT COUNT(*) FROM song WHERE isDownloaded = 1")
-                        cursor.use { if (it.moveToFirst()) it.getLong(0) else 0L }
-                    } catch (e: Exception) { -1L }
+                    val downloadedSongs =
+                        try {
+                            val cursor =
+                                db.query("SELECT COUNT(*) FROM song WHERE isDownloaded = 1")
+                            cursor.use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                        } catch (e: Exception) {
+                            -1L
+                        }
                     sb.appendLine("Total Downloaded Songs: $downloadedSongs")
                     sb.appendLine("Total Playlists: ${getTableCount(db, "playlist")}")
                     sb.appendLine("Total Artists: ${getTableCount(db, "artist")}")
                     sb.appendLine("Total Albums: ${getTableCount(db, "album")}")
                     sb.appendLine("Search History Entries: ${getTableCount(db, "search_history")}")
-                    val formatCount = if (preRepairFormatCount >= 0) preRepairFormatCount else getTableCount(db, "format")
-                    val lyricsCount = if (preRepairLyricsCount >= 0) preRepairLyricsCount else getTableCount(db, "lyrics")
+                    val formatCount =
+                        if (preRepairFormatCount >= 0) preRepairFormatCount
+                        else getTableCount(db, "format")
+                    val lyricsCount =
+                        if (preRepairLyricsCount >= 0) preRepairLyricsCount
+                        else getTableCount(db, "lyrics")
                     sb.appendLine("Pre-repair Format Cache Entries: $formatCount")
                     sb.appendLine("Pre-repair Lyrics Cache Entries: $lyricsCount")
                 } catch (e: Exception) {
@@ -239,7 +283,9 @@ object DiagnosticLogCollector {
                 sb.appendLine()
 
                 sb.appendLine("------------- Repair actions applied -----------")
-                sb.appendLine("[x] Flushed MusicService in-memory stream URLs, retries & failed song blacklist")
+                sb.appendLine(
+                    "[x] Flushed MusicService in-memory stream URLs, retries & failed song blacklist",
+                )
                 sb.appendLine("[x] Purged ExoPlayer SimpleCache audio chunks")
                 sb.appendLine("[x] Purged SQLite format metadata cache")
                 sb.appendLine("[x] Purged SQLite lyrics cache")
@@ -284,9 +330,10 @@ object DiagnosticLogCollector {
         val lines = mutableListOf<String>()
         try {
             val pid = Process.myPid()
-            val process = ProcessBuilder("logcat", "-d", "-v", "time", "-t", "300", "--pid", pid.toString())
-                .redirectErrorStream(true)
-                .start()
+            val process =
+                ProcessBuilder("logcat", "-d", "-v", "time", "-t", "300", "--pid", pid.toString())
+                    .redirectErrorStream(true)
+                    .start()
             val finished = process.waitFor(1200, TimeUnit.MILLISECONDS)
             if (finished) {
                 val reader = BufferedReader(InputStreamReader(process.inputStream))
@@ -319,12 +366,13 @@ object DiagnosticLogCollector {
         context: Context,
         subfolder: String = "repairtool",
         fileName: String,
-        content: String
+        content: String,
     ): String? {
-        val targetRelativePaths = listOf(
-            "Download/VIVIN/$subfolder",
-            "Download/VIVIN"
-        )
+        val targetRelativePaths =
+            listOf(
+                "Download/VIVIN/$subfolder",
+                "Download/VIVIN",
+            )
         var savedPath: String? = null
 
         // 1. MediaStore on Android 10+ (API 29+)
@@ -332,12 +380,14 @@ object DiagnosticLogCollector {
             val resolver = context.contentResolver
             for (relPath in targetRelativePaths) {
                 try {
-                    val contentValues = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                        put(MediaStore.Downloads.MIME_TYPE, "text/plain")
-                        put(MediaStore.Downloads.RELATIVE_PATH, relPath)
-                    }
-                    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+                    val contentValues =
+                        ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                            put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                            put(MediaStore.Downloads.RELATIVE_PATH, relPath)
+                        }
+                    val uri =
+                        resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
                     if (uri != null) {
                         resolver.openOutputStream(uri)?.use { os ->
                             os.write(content.toByteArray(Charsets.UTF_8))
@@ -355,11 +405,13 @@ object DiagnosticLogCollector {
 
         // 2. Direct File write fallback on public Downloads folder
         try {
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val subDirs = listOf(
-                File(downloadsDir, "VIVIN/$subfolder"),
-                File(downloadsDir, "VIVIN")
-            )
+            val downloadsDir =
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val subDirs =
+                listOf(
+                    File(downloadsDir, "VIVIN/$subfolder"),
+                    File(downloadsDir, "VIVIN"),
+                )
             for (dir in subDirs) {
                 try {
                     if (!dir.exists()) {
@@ -371,15 +423,20 @@ object DiagnosticLogCollector {
                         context.applicationContext,
                         arrayOf(file.absolutePath),
                         arrayOf("text/plain"),
-                        null
+                        null,
                     )
                     if (savedPath == null) {
                         savedPath = file.absolutePath
                     }
-                    Timber.d("DiagnosticLogCollector: Direct file write succeeded -> ${file.absolutePath}")
+                    Timber.d(
+                        "DiagnosticLogCollector: Direct file write succeeded -> ${file.absolutePath}",
+                    )
                     break
                 } catch (e: Exception) {
-                    Timber.w(e, "DiagnosticLogCollector: Direct write failed for ${dir.absolutePath}")
+                    Timber.w(
+                        e,
+                        "DiagnosticLogCollector: Direct write failed for ${dir.absolutePath}",
+                    )
                 }
             }
         } catch (e: Exception) {

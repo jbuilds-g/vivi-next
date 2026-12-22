@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.db.entities
 
 import androidx.compose.runtime.Immutable
@@ -10,11 +6,11 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.music.innertube.YouTube
+import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.apache.commons.lang3.RandomStringUtils
-import java.time.LocalDateTime
 
 @Immutable
 @Entity(tableName = "playlist")
@@ -24,18 +20,16 @@ data class PlaylistEntity(
     val browseId: String? = null,
     val createdAt: LocalDateTime? = LocalDateTime.now(),
     val lastUpdateTime: LocalDateTime? = LocalDateTime.now(),
-    @ColumnInfo(name = "isEditable", defaultValue = true.toString())
-    val isEditable: Boolean = true,
+    @ColumnInfo(name = "isEditable", defaultValue = true.toString()) val isEditable: Boolean = true,
     val bookmarkedAt: LocalDateTime? = null,
     val remoteSongCount: Int? = null,
     val playEndpointParams: String? = null,
     val thumbnailUrl: String? = null,
     val shuffleEndpointParams: String? = null,
     val radioEndpointParams: String? = null,
-    @ColumnInfo(name = "isLocal", defaultValue = false.toString())
-    val isLocal: Boolean = false,
+    @ColumnInfo(name = "isLocal", defaultValue = false.toString()) val isLocal: Boolean = false,
     @ColumnInfo(name = "isAutoSync", defaultValue = false.toString())
-    val isAutoSync: Boolean = false
+    val isAutoSync: Boolean = false,
 ) {
     companion object {
         const val LIKED_PLAYLIST_ID = "LP_LIKED"
@@ -46,19 +40,19 @@ data class PlaylistEntity(
 
     val shareLink: String?
         get() {
-            return if (browseId != null)
-                "https://music.youtube.com/playlist?list=$browseId"
+            return if (browseId != null) "https://music.youtube.com/playlist?list=$browseId"
             else null
         }
 
-    fun localToggleLike() = copy(
-        bookmarkedAt = if (bookmarkedAt != null) null else LocalDateTime.now()
-    )
+    fun localToggleLike() =
+        copy(
+            bookmarkedAt = if (bookmarkedAt != null) null else LocalDateTime.now(),
+        )
 
-    fun toggleLike() = localToggleLike().also {
-        CoroutineScope(Dispatchers.IO).launch {
-            if (browseId != null)
-                YouTube.likePlaylist(browseId, bookmarkedAt == null)
+    fun toggleLike() =
+        localToggleLike().also {
+            CoroutineScope(Dispatchers.IO).launch {
+                if (browseId != null) YouTube.likePlaylist(browseId, bookmarkedAt == null)
+            }
         }
-    }
 }

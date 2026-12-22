@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.vivimusic.component
 
 import androidx.compose.foundation.layout.Arrangement
@@ -30,44 +26,46 @@ import com.music.vivi.ui.component.Material3SettingsItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdateInfoDialog(
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
             ) {
                 Icon(painterResource(R.drawable.info), contentDescription = null)
                 Text(
                     text = stringResource(R.string.update_info_badge),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
                 )
             }
             ExpressiveSettingGroup(
-                items = listOf(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.update),
-                        title = { Text(stringResource(R.string.update_info_title)) },
-                        description = { Text(stringResource(R.string.clear_downloaded_updates_auto_info)) }
+                items =
+                    listOf(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.update),
+                            title = { Text(stringResource(R.string.update_info_title)) },
+                            description = {
+                                Text(stringResource(R.string.clear_downloaded_updates_auto_info))
+                            },
+                        ),
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.manage_search),
+                            title = { Text(stringResource(R.string.manual_delete_hint_title)) },
+                            description = {
+                                Text(stringResource(R.string.manual_delete_hint_desc))
+                            },
+                        ),
                     ),
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.manage_search),
-                        title = { Text(stringResource(R.string.manual_delete_hint_title)) },
-                        description = { Text(stringResource(R.string.manual_delete_hint_desc)) }
-                    )
-                )
             )
         }
     }

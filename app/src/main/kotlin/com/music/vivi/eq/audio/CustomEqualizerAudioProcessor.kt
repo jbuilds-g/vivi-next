@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.eq.audio
 
 import androidx.media3.common.C
@@ -9,14 +6,14 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import com.music.vivi.eq.data.ParametricEQ
 import com.music.vivi.eq.data.ParametricEQBand
-import timber.log.Timber
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.pow
+import timber.log.Timber
 
 /**
- * Custom audio processor for ExoPlayer that applies parametric EQ using biquad filters
- * Uses ParametricEQ format from AutoEQ project
+ * Custom audio processor for ExoPlayer that applies parametric EQ using biquad filters Uses
+ * ParametricEQ format from AutoEQ project
  */
 @UnstableApi
 @SuppressWarnings("Deprecated")
@@ -34,33 +31,36 @@ class CustomEqualizerAudioProcessor : AudioProcessor {
     private var inputEnded = false
 
     private var filters: List<BiquadFilter> = emptyList()
-    private var preampGain: Double = 1.0  // Linear preamp gain multiplier
+    private var preampGain: Double = 1.0 // Linear preamp gain multiplier
     private var pendingProfile: ParametricEQ? = null
 
     companion object {
         private const val TAG = "CustomEqualizerAudioProcessor"
-        private val EMPTY_BUFFER: ByteBuffer = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+        private val EMPTY_BUFFER: ByteBuffer =
+            ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
     }
 
-    /**
-     * Apply an EQ profile
-     */
+    /** Apply an EQ profile */
     @Synchronized
     fun applyProfile(parametricEQ: ParametricEQ) {
         if (sampleRate == 0) {
             // Audio processor not configured yet, store as pending
             Timber.tag(TAG)
-                .d("Audio processor not configured yet. Storing profile as pending with ${parametricEQ.bands.size} bands")
+                .d(
+                    "Audio processor not configured yet. Storing profile as pending with ${parametricEQ.bands.size} bands",
+                )
             pendingProfile = parametricEQ
             return
         }
 
         preampGain = 10.0.pow(parametricEQ.preamp / 20.0)
 
-        val activeBands = parametricEQ.bands.filter { it.enabled && it.frequency < sampleRate / 2.0 }
+        val activeBands =
+            parametricEQ.bands.filter { it.enabled && it.frequency < sampleRate / 2.0 }
 
         if (equalizerEnabled && filters.size == activeBands.size) {
-            // Check if we can update filter gains in-place to avoid resetting history buffers (zipper-noise free)
+            // Check if we can update filter gains in-place to avoid resetting history buffers
+            // (zipper-noise free)
             var canUpdateInPlace = true
             for (i in filters.indices) {
                 val filter = filters[i]
@@ -89,9 +89,7 @@ class CustomEqualizerAudioProcessor : AudioProcessor {
             .d("Applied EQ profile with ${filters.size} bands and ${parametricEQ.preamp} dB preamp")
     }
 
-    /**
-     * Disable the equalizer
-     */
+    /** Disable the equalizer */
     @Synchronized
     fun disable() {
         equalizerEnabled = false
@@ -101,15 +99,12 @@ class CustomEqualizerAudioProcessor : AudioProcessor {
         Timber.tag(TAG).d("Equalizer disabled")
     }
 
-    /**
-     * Check if equalizer is enabled
-     */
+    /** Check if equalizer is enabled */
     fun isEnabled(): Boolean = equalizerEnabled
 
     /**
-     * Create biquad filters from ParametricEQ bands
-     * Only creates filters for enabled bands below Nyquist frequency
-     * Supports PK (peaking), LSC (low-shelf), and HSC (high-shelf) filter types
+     * Create biquad filters from ParametricEQ bands Only creates filters for enabled bands below
+     * Nyquist frequency Supports PK (peaking), LSC (low-shelf), and HSC (high-shelf) filter types
      */
     private fun createFilters(bands: List<ParametricEQBand>) {
         if (sampleRate == 0) {
@@ -118,23 +113,26 @@ class CustomEqualizerAudioProcessor : AudioProcessor {
         }
 
         // Filter out disabled bands and frequencies above Nyquist limit
-        filters = bands
-            .filter { it.enabled && it.frequency < sampleRate / 2.0 }
-            .map { band ->
-                BiquadFilter(
-                    sampleRate = sampleRate,
-                    frequency = band.frequency,
-                    gain = band.gain,
-                    q = band.q,
-                    filterType = band.filterType
-                )
-            }
+        filters =
+            bands
+                .filter { it.enabled && it.frequency < sampleRate / 2.0 }
+                .map { band ->
+                    BiquadFilter(
+                        sampleRate = sampleRate,
+                        frequency = band.frequency,
+                        gain = band.gain,
+                        q = band.q,
+                        filterType = band.filterType,
+                    )
+                }
 
         Timber.tag(TAG)
             .d("Created ${filters.size} biquad filters from ${bands.size} bands (PK/LSC/HSC)")
     }
 
-    override fun configure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
+    override fun configure(
+        inputAudioFormat: AudioProcessor.AudioFormat,
+    ): AudioProcessor.AudioFormat {
         sampleRate = inputAudioFormat.sampleRate
         channelCount = inputAudioFormat.channelCount
         encoding = inputAudioFormat.encoding
@@ -149,7 +147,9 @@ class CustomEqualizerAudioProcessor : AudioProcessor {
             equalizerEnabled = true
             pendingProfile = null
             Timber.tag(TAG)
-                .d("Applied pending profile with ${filters.size} bands and ${profile.preamp} dB preamp")
+                .d(
+                    "Applied pending profile with ${filters.size} bands and ${profile.preamp} dB preamp",
+                )
         }
 
         // Only support 16-bit PCM stereo/mono
@@ -210,9 +210,7 @@ class CustomEqualizerAudioProcessor : AudioProcessor {
         // inputBuffer position is already updated by processAudioBuffer16Bit/put
     }
 
-    /**
-     * Process 16-bit PCM audio through all biquad filters
-     */
+    /** Process 16-bit PCM audio through all biquad filters */
     private fun processAudioBuffer16Bit(input: ByteBuffer, output: ByteBuffer) {
         // Ensure we are reading from the current position
         // Input is ready to be read from position() to limit()
@@ -236,7 +234,8 @@ class CustomEqualizerAudioProcessor : AudioProcessor {
                     processed *= preampGain
 
                     // Clamp and convert back to 16-bit
-                    val outputSample = (processed * 32768.0).coerceIn(-32768.0, 32767.0).toInt().toShort()
+                    val outputSample =
+                        (processed * 32768.0).coerceIn(-32768.0, 32767.0).toInt().toShort()
                     output.putShort(outputSample)
                 }
                 2 -> {
@@ -259,8 +258,10 @@ class CustomEqualizerAudioProcessor : AudioProcessor {
                     processedRight *= preampGain
 
                     // Clamp and convert back to 16-bit
-                    val outputLeft = (processedLeft * 32768.0).coerceIn(-32768.0, 32767.0).toInt().toShort()
-                    val outputRight = (processedRight * 32768.0).coerceIn(-32768.0, 32767.0).toInt().toShort()
+                    val outputLeft =
+                        (processedLeft * 32768.0).coerceIn(-32768.0, 32767.0).toInt().toShort()
+                    val outputRight =
+                        (processedRight * 32768.0).coerceIn(-32768.0, 32767.0).toInt().toShort()
 
                     output.putShort(outputLeft)
                     output.putShort(outputRight)
@@ -296,8 +297,7 @@ class CustomEqualizerAudioProcessor : AudioProcessor {
     }
 
     override fun reset() {
-        @Suppress("DEPRECATION")
-        flush()
+        @Suppress("DEPRECATION") flush()
         buffer = EMPTY_BUFFER
         inputBuffer = EMPTY_BUFFER
         sampleRate = 0

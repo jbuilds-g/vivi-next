@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.playback
 
 import android.content.Context
@@ -11,7 +8,6 @@ import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
-import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
 import com.google.android.gms.cast.MediaQueueItem
 import com.google.android.gms.cast.MediaSeekOptions
@@ -38,8 +34,8 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
- * Manages Google Cast connections and media playback on Cast devices.
- * This class handles the entire Cast lifecycle including:
+ * Manages Google Cast connections and media playback on Cast devices. This class handles the entire
+ * Cast lifecycle including:
  * - Device discovery
  * - Session management
  * - Media loading and playback control
@@ -48,7 +44,7 @@ import timber.log.Timber
 class CastConnectionHandler(
     private val context: Context,
     private val scope: CoroutineScope,
-    private val musicService: MusicService
+    private val musicService: MusicService,
 ) {
     private var castContext: CastContext? = null
     private var sessionManager: SessionManager? = null
@@ -56,129 +52,143 @@ class CastConnectionHandler(
     private var routeSelector: MediaRouteSelector? = null
     private var remoteMediaClient: RemoteMediaClient? = null
     private var castSession: CastSession? = null
-    
+
     private val _isCasting = MutableStateFlow(false)
     val isCasting: StateFlow<Boolean> = _isCasting.asStateFlow()
-    
+
     private val _isConnecting = MutableStateFlow(false)
     val isConnecting: StateFlow<Boolean> = _isConnecting.asStateFlow()
-    
+
     private val _castDeviceName = MutableStateFlow<String?>(null)
     val castDeviceName: StateFlow<String?> = _castDeviceName.asStateFlow()
-    
+
     private val _castPosition = MutableStateFlow(0L)
     val castPosition: StateFlow<Long> = _castPosition.asStateFlow()
-    
+
     private val _castDuration = MutableStateFlow(0L)
     val castDuration: StateFlow<Long> = _castDuration.asStateFlow()
-    
+
     private val _castIsPlaying = MutableStateFlow(false)
     val castIsPlaying: StateFlow<Boolean> = _castIsPlaying.asStateFlow()
-    
+
     private val _castIsBuffering = MutableStateFlow(false)
     val castIsBuffering: StateFlow<Boolean> = _castIsBuffering.asStateFlow()
-    
+
     private val _castVolume = MutableStateFlow(1.0f)
     val castVolume: StateFlow<Float> = _castVolume.asStateFlow()
-    
+
     private var positionUpdateJob: Job? = null
     private var loadMediaJob: Job? = null
     private var currentMediaId: String? = null
     private var lastCastItemId: Int = -1
     private var isReloadingQueue: Boolean = false
-    
+
     // Flag to prevent reverse sync when Cast triggers local player update
     var isSyncingFromCast: Boolean = false
         private set
-    
-    private val remoteMediaClientCallback = object : RemoteMediaClient.Callback() {
-        override fun onStatusUpdated() {
-            remoteMediaClient?.let { client ->
-                val mediaStatus = client.mediaStatus
-                val playerState = mediaStatus?.playerState
-                // Show as "playing" when playing OR buffering/loading (so pause icon shows during buffering)
-                _castIsPlaying.value = playerState == MediaStatus.PLAYER_STATE_PLAYING ||
-                                       playerState == MediaStatus.PLAYER_STATE_BUFFERING ||
-                                       playerState == MediaStatus.PLAYER_STATE_LOADING
-                _castIsBuffering.value = playerState == MediaStatus.PLAYER_STATE_BUFFERING || 
-                                         playerState == MediaStatus.PLAYER_STATE_LOADING
-                _castDuration.value = client.streamDuration
-                
-                // Check if the current Cast item changed (user skipped on Cast widget)
-                val currentItemId = mediaStatus?.currentItemId ?: -1
-                if (currentItemId != -1 && currentItemId != lastCastItemId && lastCastItemId != -1 && !isReloadingQueue && mediaStatus != null) {
-                    Timber.d("Cast item changed: $lastCastItemId -> $currentItemId")
-                    handleCastItemChanged(mediaStatus)
+
+    private val remoteMediaClientCallback =
+        object : RemoteMediaClient.Callback() {
+            override fun onStatusUpdated() {
+                remoteMediaClient?.let { client ->
+                    val mediaStatus = client.mediaStatus
+                    val playerState = mediaStatus?.playerState
+                    // Show as "playing" when playing OR buffering/loading (so pause icon shows
+                    // during buffering)
+                    _castIsPlaying.value =
+                        playerState == MediaStatus.PLAYER_STATE_PLAYING ||
+                            playerState == MediaStatus.PLAYER_STATE_BUFFERING ||
+                            playerState == MediaStatus.PLAYER_STATE_LOADING
+                    _castIsBuffering.value =
+                        playerState == MediaStatus.PLAYER_STATE_BUFFERING ||
+                            playerState == MediaStatus.PLAYER_STATE_LOADING
+                    _castDuration.value = client.streamDuration
+
+                    // Check if the current Cast item changed (user skipped on Cast widget)
+                    val currentItemId = mediaStatus?.currentItemId ?: -1
+                    if (
+                        currentItemId != -1 &&
+                            currentItemId != lastCastItemId &&
+                            lastCastItemId != -1 &&
+                            !isReloadingQueue &&
+                            mediaStatus != null
+                    ) {
+                        Timber.d("Cast item changed: $lastCastItemId -> $currentItemId")
+                        handleCastItemChanged(mediaStatus)
+                    }
+                    lastCastItemId = currentItemId
+
+                    Timber.d(
+                        "Cast status updated: playing=${_castIsPlaying.value}, buffering=${_castIsBuffering.value}, itemId=$currentItemId",
+                    )
                 }
-                lastCastItemId = currentItemId
-                
-                Timber.d("Cast status updated: playing=${_castIsPlaying.value}, buffering=${_castIsBuffering.value}, itemId=$currentItemId")
+            }
+
+            override fun onMediaError(error: com.google.android.gms.cast.MediaError) {
+                Timber.e("Cast media error: ${error.reason}")
+            }
+
+            override fun onQueueStatusUpdated() {
+                Timber.d("Cast queue status updated")
             }
         }
-        
-        override fun onMediaError(error: com.google.android.gms.cast.MediaError) {
-            Timber.e("Cast media error: ${error.reason}")
-        }
-        
-        override fun onQueueStatusUpdated() {
-            Timber.d("Cast queue status updated")
-        }
-    }
-    
+
     // Job for resetting sync flag
     private var syncResetJob: Job? = null
-    
+
     /**
-     * Handle when Cast changes to a different item (user pressed next/prev on Cast widget)
-     * This syncs the local player - we don't reload the queue since the item is already loaded
+     * Handle when Cast changes to a different item (user pressed next/prev on Cast widget) This
+     * syncs the local player - we don't reload the queue since the item is already loaded
      */
     private fun handleCastItemChanged(mediaStatus: MediaStatus) {
         val queueItems = mediaStatus.queueItems
         if (queueItems.isEmpty()) return
         val currentItemId = mediaStatus.currentItemId
         val currentIndex = queueItems.indexOfFirst { it.itemId == currentItemId }
-        
+
         if (currentIndex < 0) return
-        
+
         // Get the mediaId from the current Cast item's custom data
         val currentQueueItem = queueItems[currentIndex]
         val customData = currentQueueItem.media?.customData
         val castMediaId = customData?.optString("mediaId")
-        
-        Timber.d("Cast switched to item: index=$currentIndex, mediaId=$castMediaId, queueSize=${queueItems.size}")
-        
+
+        Timber.d(
+            "Cast switched to item: index=$currentIndex, mediaId=$castMediaId, queueSize=${queueItems.size}",
+        )
+
         if (castMediaId != null && castMediaId != currentMediaId) {
             currentMediaId = castMediaId
-            
+
             // Cancel any pending sync reset
             syncResetJob?.cancel()
-            
+
             // Set flag immediately to prevent reverse sync
             isSyncingFromCast = true
-            
+
             // Find this song in the local player queue and switch to it
             val player = musicService.player
             val playerItemCount = player.mediaItemCount
-            
+
             // Find the matching item in local player
             for (i in 0 until playerItemCount) {
                 val mediaItem = player.getMediaItemAt(i)
                 if (mediaItem.mediaId == castMediaId) {
                     Timber.d("Syncing local player to index $i (mediaId=$castMediaId)")
-                    
+
                     // Ensure local player is paused before seeking
                     player.pause()
-                    
+
                     // Move local player to match Cast (just for metadata sync)
                     player.seekTo(i, 0)
-                    
+
                     // Make absolutely sure local player stays paused
                     player.pause()
-                    
+
                     // Extend queue if needed (in background)
                     val itemsAhead = queueItems.size - 1 - currentIndex
                     val itemsBehind = currentIndex
-                    
+
                     if (itemsAhead < 2 || itemsBehind < 2) {
                         scope.launch {
                             val metadata = mediaItem.metadata
@@ -190,7 +200,7 @@ class CastConnectionHandler(
                     break
                 }
             }
-            
+
             // Reset flag after a short delay
             syncResetJob = scope.launch {
                 delay(300)
@@ -198,22 +208,26 @@ class CastConnectionHandler(
             }
         }
     }
-    
+
     /**
-     * Extend the Cast queue by adding more items at the edges if needed
-     * This avoids a full queue reload which causes the widget to refresh
+     * Extend the Cast queue by adding more items at the edges if needed This avoids a full queue
+     * reload which causes the widget to refresh
      */
-    private suspend fun extendQueueIfNeeded(localPlayerIndex: Int, playerItemCount: Int, currentCastQueue: List<MediaQueueItem>) {
+    private suspend fun extendQueueIfNeeded(
+        localPlayerIndex: Int,
+        playerItemCount: Int,
+        currentCastQueue: List<MediaQueueItem>,
+    ) {
         if (isReloadingQueue) return
-        
+
         val client = remoteMediaClient ?: return
-        val currentCastIndex = currentCastQueue.indexOfFirst { 
-            it.media?.customData?.optString("mediaId") == currentMediaId 
+        val currentCastIndex = currentCastQueue.indexOfFirst {
+            it.media?.customData?.optString("mediaId") == currentMediaId
         }
         if (currentCastIndex < 0) return
-        
+
         isReloadingQueue = true
-        
+
         try {
             // Add more items to the end of queue if needed
             val itemsAhead = currentCastQueue.size - 1 - currentCastIndex
@@ -221,7 +235,7 @@ class CastConnectionHandler(
                 // Find what songs we need to add
                 val lastCastItem = currentCastQueue.lastOrNull()
                 val lastMediaId = lastCastItem?.media?.customData?.optString("mediaId")
-                
+
                 // Find the index of the last Cast item in local player
                 var lastLocalIndex = -1
                 for (i in 0 until playerItemCount) {
@@ -230,12 +244,12 @@ class CastConnectionHandler(
                         break
                     }
                 }
-                
+
                 // Add next items from local player
                 if (lastLocalIndex >= 0 && lastLocalIndex < playerItemCount - 1) {
                     val itemsToAdd = mutableListOf<MediaQueueItem>()
                     val addCount = minOf(2, playerItemCount - lastLocalIndex - 1)
-                    
+
                     for (i in 1..addCount) {
                         val nextItem = musicService.player.getMediaItemAt(lastLocalIndex + i)
                         nextItem.metadata?.let { metadata ->
@@ -244,7 +258,7 @@ class CastConnectionHandler(
                             }
                         }
                     }
-                    
+
                     if (itemsToAdd.isNotEmpty()) {
                         Timber.d("Appending ${itemsToAdd.size} items to Cast queue")
                         withContext(Dispatchers.Main) {
@@ -262,15 +276,14 @@ class CastConnectionHandler(
             isReloadingQueue = false
         }
     }
-    
+
     /**
-     * Reload the Cast queue centered on the current item
-     * This updates prev/next context after a skip
-     * Respects shuffle mode when determining prev/next items
+     * Reload the Cast queue centered on the current item This updates prev/next context after a
+     * skip Respects shuffle mode when determining prev/next items
      */
     private fun reloadQueueForCurrentItem(metadata: AppMediaMetadata) {
         if (!_isCasting.value || isReloadingQueue) return
-        
+
         isReloadingQueue = true
         scope.launch {
             try {
@@ -278,21 +291,26 @@ class CastConnectionHandler(
                 val currentIndex = player.currentMediaItemIndex
                 val shuffleEnabled = player.shuffleModeEnabled
                 val timeline = player.currentTimeline
-                
+
                 // Build new queue items: up to 2 previous, current, and up to 2 next
                 val queueItems = mutableListOf<MediaQueueItem>()
-                
+
                 // Get previous items respecting shuffle order
                 val prevItems = mutableListOf<androidx.media3.common.MediaItem>()
                 if (!timeline.isEmpty) {
                     var prevIdx = currentIndex
                     for (i in 0 until 2) {
-                        prevIdx = timeline.getPreviousWindowIndex(prevIdx, Player.REPEAT_MODE_OFF, shuffleEnabled)
+                        prevIdx =
+                            timeline.getPreviousWindowIndex(
+                                prevIdx,
+                                Player.REPEAT_MODE_OFF,
+                                shuffleEnabled,
+                            )
                         if (prevIdx == androidx.media3.common.C.INDEX_UNSET) break
                         prevItems.add(0, player.getMediaItemAt(prevIdx))
                     }
                 }
-                
+
                 // Add previous items
                 for (prevItem in prevItems) {
                     prevItem.metadata?.let { prevMetadata ->
@@ -302,18 +320,23 @@ class CastConnectionHandler(
                     }
                 }
                 val startIndex = queueItems.size // Current item index after previous items
-                
+
                 // Add current item
                 val currentMediaInfo = buildMediaInfo(metadata)
                 if (currentMediaInfo != null) {
                     queueItems.add(MediaQueueItem.Builder(currentMediaInfo).build())
                 }
-                
+
                 // Get next items respecting shuffle order
                 if (!timeline.isEmpty) {
                     var nextIdx = currentIndex
                     for (i in 0 until 2) {
-                        nextIdx = timeline.getNextWindowIndex(nextIdx, Player.REPEAT_MODE_OFF, shuffleEnabled)
+                        nextIdx =
+                            timeline.getNextWindowIndex(
+                                nextIdx,
+                                Player.REPEAT_MODE_OFF,
+                                shuffleEnabled,
+                            )
                         if (nextIdx == androidx.media3.common.C.INDEX_UNSET) break
                         val nextItem = player.getMediaItemAt(nextIdx)
                         nextItem.metadata?.let { nextMetadata ->
@@ -323,17 +346,19 @@ class CastConnectionHandler(
                         }
                     }
                 }
-                
+
                 if (queueItems.isNotEmpty()) {
-                    Timber.d("Reloading Cast queue: ${queueItems.size} items, startIndex=$startIndex, shuffle=$shuffleEnabled")
-                    
+                    Timber.d(
+                        "Reloading Cast queue: ${queueItems.size} items, startIndex=$startIndex, shuffle=$shuffleEnabled",
+                    )
+
                     withContext(Dispatchers.Main) {
                         remoteMediaClient?.queueLoad(
                             queueItems.toTypedArray(),
                             startIndex,
                             MediaStatus.REPEAT_MODE_REPEAT_OFF,
                             0L, // Start from beginning since Cast already has position
-                            org.json.JSONObject()
+                            org.json.JSONObject(),
                         )
                     }
                 }
@@ -346,100 +371,110 @@ class CastConnectionHandler(
             }
         }
     }
-    
-    private val sessionManagerListener = object : SessionManagerListener<CastSession> {
-        override fun onSessionStarting(session: CastSession) {
-            Timber.d("Cast session starting")
-            _isConnecting.value = true
-        }
-        
-        override fun onSessionStarted(session: CastSession, sessionId: String) {
-            Timber.d("Cast session started: $sessionId")
-            _isCasting.value = true
-            _isConnecting.value = false
-            _castDeviceName.value = session.castDevice?.friendlyName
-            castSession = session
-            remoteMediaClient = session.remoteMediaClient
-            remoteMediaClient?.registerCallback(remoteMediaClientCallback)
-            
-            // Get initial volume
-            _castVolume.value = session.volume.toFloat()
-            
-            // Start position updates
-            startPositionUpdates()
-            
-            // Load current media
-            loadCurrentMedia()
-        }
-        
-        override fun onSessionStartFailed(session: CastSession, error: Int) {
-            Timber.e("Cast session start failed: $error")
-            _isCasting.value = false
-            _isConnecting.value = false
-        }
-        
-        override fun onSessionEnding(session: CastSession) {
-            Timber.d("Cast session ending")
-            // Capture Cast position before session ends
-            val castPosition = remoteMediaClient?.approximateStreamPosition ?: _castPosition.value
-            if (castPosition > 0) {
-                // Seek local player to Cast position so playback can continue from there
-                musicService.player.seekTo(castPosition)
-                Timber.d("Saved Cast position: $castPosition")
+
+    private val sessionManagerListener =
+        object : SessionManagerListener<CastSession> {
+            override fun onSessionStarting(session: CastSession) {
+                Timber.d("Cast session starting")
+                _isConnecting.value = true
             }
-        }
-        
-        override fun onSessionEnded(session: CastSession, error: Int) {
-            Timber.d("Cast session ended: error=$error")
-            _isCasting.value = false
-            _isConnecting.value = false
-            _castDeviceName.value = null
-            castSession = null
-            
-            remoteMediaClient?.unregisterCallback(remoteMediaClientCallback)
-            remoteMediaClient = null
-            
-            stopPositionUpdates()
-            
-            // Pause local playback when disconnecting from Cast
-            musicService.player.pause()
-        }
-        
-        override fun onSessionResuming(session: CastSession, sessionId: String) {
-            _isConnecting.value = true
-        }
-        
-        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
-            _isCasting.value = true
-            _isConnecting.value = false
-            _castDeviceName.value = session.castDevice?.friendlyName
-            castSession = session
-            _castVolume.value = session.volume.toFloat()
 
-            remoteMediaClient = session.remoteMediaClient
-            remoteMediaClient?.registerCallback(remoteMediaClientCallback)
+            override fun onSessionStarted(session: CastSession, sessionId: String) {
+                Timber.d("Cast session started: $sessionId")
+                _isCasting.value = true
+                _isConnecting.value = false
+                _castDeviceName.value = session.castDevice?.friendlyName
+                castSession = session
+                remoteMediaClient = session.remoteMediaClient
+                remoteMediaClient?.registerCallback(remoteMediaClientCallback)
 
-            startPositionUpdates()
+                // Get initial volume
+                _castVolume.value = session.volume.toFloat()
+
+                // Start position updates
+                startPositionUpdates()
+
+                // Load current media
+                loadCurrentMedia()
+            }
+
+            override fun onSessionStartFailed(session: CastSession, error: Int) {
+                Timber.e("Cast session start failed: $error")
+                _isCasting.value = false
+                _isConnecting.value = false
+            }
+
+            override fun onSessionEnding(session: CastSession) {
+                Timber.d("Cast session ending")
+                // Capture Cast position before session ends
+                val castPosition =
+                    remoteMediaClient?.approximateStreamPosition ?: _castPosition.value
+                if (castPosition > 0) {
+                    // Seek local player to Cast position so playback can continue from there
+                    musicService.player.seekTo(castPosition)
+                    Timber.d("Saved Cast position: $castPosition")
+                }
+            }
+
+            override fun onSessionEnded(session: CastSession, error: Int) {
+                Timber.d("Cast session ended: error=$error")
+                _isCasting.value = false
+                _isConnecting.value = false
+                _castDeviceName.value = null
+                castSession = null
+
+                remoteMediaClient?.unregisterCallback(remoteMediaClientCallback)
+                remoteMediaClient = null
+
+                stopPositionUpdates()
+
+                // Pause local playback when disconnecting from Cast
+                musicService.player.pause()
+            }
+
+            override fun onSessionResuming(session: CastSession, sessionId: String) {
+                _isConnecting.value = true
+            }
+
+            override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
+                _isCasting.value = true
+                _isConnecting.value = false
+                _castDeviceName.value = session.castDevice?.friendlyName
+                castSession = session
+                _castVolume.value = session.volume.toFloat()
+
+                remoteMediaClient = session.remoteMediaClient
+                remoteMediaClient?.registerCallback(remoteMediaClientCallback)
+
+                startPositionUpdates()
+            }
+
+            override fun onSessionResumeFailed(session: CastSession, error: Int) {
+                _isConnecting.value = false
+            }
+
+            override fun onSessionSuspended(session: CastSession, reason: Int) {}
         }
-        
-        override fun onSessionResumeFailed(session: CastSession, error: Int) {
-            _isConnecting.value = false
-        }
-        
-        override fun onSessionSuspended(session: CastSession, reason: Int) {}
-    }
-    
+
     fun initialize(): Boolean {
         return try {
             castContext = CastContext.getSharedInstance(context)
             sessionManager = castContext?.sessionManager
             mediaRouter = MediaRouter.getInstance(context)
-            routeSelector = MediaRouteSelector.Builder()
-                .addControlCategory(CastMediaControlIntent.categoryForCast(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID))
-                .build()
-            
-            sessionManager?.addSessionManagerListener(sessionManagerListener, CastSession::class.java)
-            
+            routeSelector =
+                MediaRouteSelector.Builder()
+                    .addControlCategory(
+                        CastMediaControlIntent.categoryForCast(
+                            CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID,
+                        ),
+                    )
+                    .build()
+
+            sessionManager?.addSessionManagerListener(
+                sessionManagerListener,
+                CastSession::class.java,
+            )
+
             // Check if already connected
             sessionManager?.currentCastSession?.let { session ->
                 _isCasting.value = true
@@ -450,23 +485,23 @@ class CastConnectionHandler(
                 remoteMediaClient?.registerCallback(remoteMediaClientCallback)
                 startPositionUpdates()
             }
-            
+
             true
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize Cast")
             false
         }
     }
-    
+
     fun getAvailableRoutes(): List<MediaRouter.RouteInfo> {
         val router = mediaRouter ?: return emptyList()
         val selector = routeSelector ?: return emptyList()
-        
+
         return router.routes.filter { route ->
             route.matchesSelector(selector) && !route.isDefault
         }
     }
-    
+
     fun connectToRoute(route: MediaRouter.RouteInfo) {
         // Ensure we're initialized before trying to connect
         if (mediaRouter == null) {
@@ -475,37 +510,36 @@ class CastConnectionHandler(
         _isConnecting.value = true
         mediaRouter?.selectRoute(route)
     }
-    
+
     fun disconnect() {
         sessionManager?.endCurrentSession(true)
     }
-    
+
     fun loadCurrentMedia() {
         val metadata = musicService.currentMediaMetadata.value ?: return
         loadMediaWithQueue(metadata)
     }
-    
+
     fun loadMedia(metadata: AppMediaMetadata) {
         loadMediaWithQueue(metadata)
     }
-    
-    /**
-     * Build MediaInfo for a single track
-     */
+
+    /** Build MediaInfo for a single track */
     private suspend fun buildMediaInfo(metadata: AppMediaMetadata): MediaInfo? {
         val (streamUrl, mimeType) = musicService.getStreamUrl(metadata.id) ?: return null
-        
-        val castMetadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
-            putString(MediaMetadata.KEY_TITLE, metadata.title)
-            putString(MediaMetadata.KEY_ARTIST, metadata.artists.joinToString(", ") { it.name })
-            metadata.album?.title?.let { putString(MediaMetadata.KEY_ALBUM_TITLE, it) }
-            metadata.thumbnailUrl?.let { thumbUrl ->
-                // Use high quality thumbnail (1080x1080) for Cast display
-                val highQualityUrl = thumbUrl.resize(1080, 1080)
-                addImage(WebImage(Uri.parse(highQualityUrl)))
+
+        val castMetadata =
+            MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
+                putString(MediaMetadata.KEY_TITLE, metadata.title)
+                putString(MediaMetadata.KEY_ARTIST, metadata.artists.joinToString(", ") { it.name })
+                metadata.album?.title?.let { putString(MediaMetadata.KEY_ALBUM_TITLE, it) }
+                metadata.thumbnailUrl?.let { thumbUrl ->
+                    // Use high quality thumbnail (1080x1080) for Cast display
+                    val highQualityUrl = thumbUrl.resize(1080, 1080)
+                    addImage(WebImage(Uri.parse(highQualityUrl)))
+                }
             }
-        }
-        
+
         return MediaInfo.Builder(streamUrl)
             .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
             .setContentType(mimeType)
@@ -513,15 +547,15 @@ class CastConnectionHandler(
             .setCustomData(org.json.JSONObject().put("mediaId", metadata.id))
             .build()
     }
-    
+
     /**
-     * Load media with queue context to enable skip prev/next buttons on Cast widget
-     * Loads up to 5 items: 2 previous, current, and 2 next for smoother transitions
-     * Respects shuffle mode when determining prev/next items
+     * Load media with queue context to enable skip prev/next buttons on Cast widget Loads up to 5
+     * items: 2 previous, current, and 2 next for smoother transitions Respects shuffle mode when
+     * determining prev/next items
      */
     private fun loadMediaWithQueue(metadata: AppMediaMetadata) {
         if (!_isCasting.value) return
-        
+
         loadMediaJob?.cancel()
         isReloadingQueue = true // Prevent sync logic from triggering during load
         loadMediaJob = scope.launch {
@@ -529,27 +563,35 @@ class CastConnectionHandler(
                 currentMediaId = metadata.id
                 _castIsBuffering.value = true
                 lastCastItemId = -1 // Reset to prevent false change detection
-                
+
                 val player = musicService.player
                 val currentIndex = player.currentMediaItemIndex
                 val mediaItemCount = player.mediaItemCount
                 val shuffleEnabled = player.shuffleModeEnabled
                 val timeline = player.currentTimeline
-                
+
                 // Build queue items: up to 2 previous, current, and up to 2 next songs
                 val queueItems = mutableListOf<MediaQueueItem>()
-                
+
                 // Get previous items respecting shuffle order
                 val prevItems = mutableListOf<androidx.media3.common.MediaItem>()
                 if (!timeline.isEmpty) {
                     var prevIdx = currentIndex
                     for (i in 0 until 2) {
-                        prevIdx = timeline.getPreviousWindowIndex(prevIdx, Player.REPEAT_MODE_OFF, shuffleEnabled)
+                        prevIdx =
+                            timeline.getPreviousWindowIndex(
+                                prevIdx,
+                                Player.REPEAT_MODE_OFF,
+                                shuffleEnabled,
+                            )
                         if (prevIdx == androidx.media3.common.C.INDEX_UNSET) break
-                        prevItems.add(0, player.getMediaItemAt(prevIdx)) // Add at beginning to maintain order
+                        prevItems.add(
+                            0,
+                            player.getMediaItemAt(prevIdx),
+                        ) // Add at beginning to maintain order
                     }
                 }
-                
+
                 // Add previous items
                 for (prevItem in prevItems) {
                     prevItem.metadata?.let { prevMetadata ->
@@ -559,7 +601,7 @@ class CastConnectionHandler(
                     }
                 }
                 val startIndex = queueItems.size // Current item index after previous items
-                
+
                 // Add current item
                 val currentMediaInfo = buildMediaInfo(metadata)
                 if (currentMediaInfo == null) {
@@ -568,12 +610,17 @@ class CastConnectionHandler(
                     return@launch
                 }
                 queueItems.add(MediaQueueItem.Builder(currentMediaInfo).build())
-                
+
                 // Get next items respecting shuffle order
                 if (!timeline.isEmpty) {
                     var nextIdx = currentIndex
                     for (i in 0 until 2) {
-                        nextIdx = timeline.getNextWindowIndex(nextIdx, Player.REPEAT_MODE_OFF, shuffleEnabled)
+                        nextIdx =
+                            timeline.getNextWindowIndex(
+                                nextIdx,
+                                Player.REPEAT_MODE_OFF,
+                                shuffleEnabled,
+                            )
                         if (nextIdx == androidx.media3.common.C.INDEX_UNSET) break
                         val nextItem = player.getMediaItemAt(nextIdx)
                         nextItem.metadata?.let { nextMetadata ->
@@ -583,38 +630,42 @@ class CastConnectionHandler(
                         }
                     }
                 }
-                
+
                 // Get current position from local player if same song
-                val startPosition = if (player.currentMediaItem?.mediaId == metadata.id) {
-                    player.currentPosition
-                } else {
-                    0L
-                }
-                
-                Timber.d("Loading Cast queue: ${queueItems.size} items, startIndex=$startIndex, shuffle=$shuffleEnabled")
-                
-                val castRepeatMode = when (player.repeatMode) {
-                    Player.REPEAT_MODE_ONE -> MediaStatus.REPEAT_MODE_REPEAT_SINGLE
-                    Player.REPEAT_MODE_ALL -> MediaStatus.REPEAT_MODE_REPEAT_ALL
-                    else -> MediaStatus.REPEAT_MODE_REPEAT_OFF
-                }
+                val startPosition =
+                    if (player.currentMediaItem?.mediaId == metadata.id) {
+                        player.currentPosition
+                    } else {
+                        0L
+                    }
+
+                Timber.d(
+                    "Loading Cast queue: ${queueItems.size} items, startIndex=$startIndex, shuffle=$shuffleEnabled",
+                )
+
+                val castRepeatMode =
+                    when (player.repeatMode) {
+                        Player.REPEAT_MODE_ONE -> MediaStatus.REPEAT_MODE_REPEAT_SINGLE
+                        Player.REPEAT_MODE_ALL -> MediaStatus.REPEAT_MODE_REPEAT_ALL
+                        else -> MediaStatus.REPEAT_MODE_REPEAT_OFF
+                    }
 
                 withContext(Dispatchers.Main) {
                     val client = remoteMediaClient ?: return@withContext
-                    
+
                     // Load the queue
                     client.queueLoad(
                         queueItems.toTypedArray(),
                         startIndex,
                         castRepeatMode,
                         startPosition,
-                        org.json.JSONObject()
+                        org.json.JSONObject(),
                     )
-                    
+
                     // Pause local playback
                     musicService.player.pause()
                 }
-                
+
                 Timber.d("Loaded media on Cast: ${metadata.title}")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -628,25 +679,21 @@ class CastConnectionHandler(
             }
         }
     }
-    
+
     fun play() {
         remoteMediaClient?.play()
     }
-    
+
     fun pause() {
         remoteMediaClient?.pause()
     }
-    
+
     fun seekTo(position: Long) {
-        val seekOptions = MediaSeekOptions.Builder()
-            .setPosition(position)
-            .build()
+        val seekOptions = MediaSeekOptions.Builder().setPosition(position).build()
         remoteMediaClient?.seek(seekOptions)
     }
-    
-    /**
-     * Set the Cast device volume (0.0 to 1.0)
-     */
+
+    /** Set the Cast device volume (0.0 to 1.0) */
     fun setVolume(volume: Float) {
         try {
             val clampedVolume = volume.coerceIn(0f, 1f)
@@ -657,44 +704,44 @@ class CastConnectionHandler(
             Timber.e(e, "Failed to set Cast volume")
         }
     }
-    
+
     /**
-     * Try to navigate to a media item if it's already in the Cast queue
-     * Returns true if successful, false if the item isn't in the queue
+     * Try to navigate to a media item if it's already in the Cast queue Returns true if successful,
+     * false if the item isn't in the queue
      */
     fun navigateToMediaIfInQueue(mediaId: String): Boolean {
         val client = remoteMediaClient ?: return false
         val mediaStatus = client.mediaStatus ?: return false
         val queueItems = mediaStatus.queueItems
         if (queueItems.isEmpty()) return false
-        
+
         // Find the item in Cast queue
-        val targetIndex = queueItems.indexOfFirst { 
-            it.media?.customData?.optString("mediaId") == mediaId 
+        val targetIndex = queueItems.indexOfFirst {
+            it.media?.customData?.optString("mediaId") == mediaId
         }
-        
+
         if (targetIndex < 0) {
             Timber.d("Media $mediaId not found in Cast queue")
             return false
         }
-        
+
         val currentItemId = mediaStatus.currentItemId
         val currentIndex = queueItems.indexOfFirst { it.itemId == currentItemId }
-        
+
         if (targetIndex == currentIndex) {
             // Already on this item - ensure local player is paused
             currentMediaId = mediaId
             musicService.player.pause()
             return true
         }
-        
+
         // Navigate to the item on Cast
         val targetItem = queueItems[targetIndex]
         Timber.d("Navigating Cast to item at index $targetIndex (mediaId=$mediaId)")
-        
+
         // Set flag to prevent reverse sync loop
         isSyncingFromCast = true
-        
+
         // Update local player to match (for UI sync) - find the item in local queue
         val player = musicService.player
         for (i in 0 until player.mediaItemCount) {
@@ -704,20 +751,20 @@ class CastConnectionHandler(
             }
         }
         player.pause()
-        
+
         // Navigate Cast
         client.queueJumpToItem(targetItem.itemId, org.json.JSONObject())
         currentMediaId = mediaId
-        
+
         // Reset sync flag after a short delay
         scope.launch {
             delay(300)
             isSyncingFromCast = false
         }
-        
+
         return true
     }
-    
+
     fun skipToNext() {
         // First try to use Cast queue
         val client = remoteMediaClient
@@ -735,7 +782,7 @@ class CastConnectionHandler(
                 return
             }
         }
-        
+
         // Fall back to loading from MusicService queue
         val player = musicService.player
         if (player.hasNextMediaItem()) {
@@ -745,7 +792,7 @@ class CastConnectionHandler(
             // The player listener will handle loading the new media to Cast
         }
     }
-    
+
     fun skipToPrevious() {
         // First try to use Cast queue
         val client = remoteMediaClient
@@ -763,7 +810,7 @@ class CastConnectionHandler(
                 return
             }
         }
-        
+
         // Fall back to loading from MusicService queue
         val player = musicService.player
         if (player.hasPreviousMediaItem()) {
@@ -772,7 +819,7 @@ class CastConnectionHandler(
             player.seekToPreviousMediaItem()
         }
     }
-    
+
     private fun startPositionUpdates() {
         positionUpdateJob?.cancel()
         positionUpdateJob = scope.launch {
@@ -784,16 +831,19 @@ class CastConnectionHandler(
             }
         }
     }
-    
+
     private fun stopPositionUpdates() {
         positionUpdateJob?.cancel()
         positionUpdateJob = null
     }
-    
+
     fun release() {
         loadMediaJob?.cancel()
         stopPositionUpdates()
         remoteMediaClient?.unregisterCallback(remoteMediaClientCallback)
-        sessionManager?.removeSessionManagerListener(sessionManagerListener, CastSession::class.java)
+        sessionManager?.removeSessionManagerListener(
+            sessionManagerListener,
+            CastSession::class.java,
+        )
     }
 }

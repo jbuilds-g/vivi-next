@@ -20,7 +20,8 @@ class ListenTogetherServersTest {
         ListenTogetherServers.servers.forEach {
             assertNotNull(ListenTogetherServers.webSocketRequest(it.url))
         }
-        val request = requireNotNull(ListenTogetherServers.webSocketRequest("ws://localhost:8080/sync"))
+        val request =
+            requireNotNull(ListenTogetherServers.webSocketRequest("ws://localhost:8080/sync"))
         assertEquals("localhost", request.url.host)
         assertEquals(8080, request.url.port)
         assertEquals("/sync", request.url.encodedPath)
@@ -42,14 +43,14 @@ class ListenTogetherServersTest {
             assertEquals("wss://$host", ListenTogetherServers.serverForInviteHost(host))
             assertEquals(
                 "https://$host/listen?code=ABCD2345",
-                ListenTogetherServers.invitationUrl("wss://$host", "ABCD2345")
+                ListenTogetherServers.invitationUrl("wss://$host", "ABCD2345"),
             )
         }
         assertNull(ListenTogetherServers.serverForInviteHost("example.com"))
         assertNull(ListenTogetherServers.serverForInviteHost("$production.example.com"))
         assertEquals(
             "vivimusic://listen?code=ABCD2345",
-            ListenTogetherServers.invitationUrl("wss://example.com", "ABCD2345")
+            ListenTogetherServers.invitationUrl("wss://example.com", "ABCD2345"),
         )
     }
 }

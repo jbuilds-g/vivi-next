@@ -1,42 +1,58 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.vivimusic.updater
-
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import android.text.style.URLSpan
+import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.lifecycle.Observer
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.ClickableText
+import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,89 +61,65 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.text.HtmlCompat
+import androidx.lifecycle.Observer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import androidx.navigation.NavHostController
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import coil3.compose.AsyncImage
 import com.music.vivi.BuildConfig
 import com.music.vivi.R
+import com.music.vivi.ui.component.ErrorSnackbar
+import com.music.vivi.ui.component.IconButton
+import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.vivimusic.updater.downloadmanager.UpdateDownloadWorker
+import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.regex.Pattern
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.File
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.regex.Pattern
-import com.music.vivi.ui.component.IconButton
-import com.music.vivi.ui.utils.backToMain
-import com.music.vivi.ui.component.ErrorSnackbar
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.withStyle
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.text.ClickableText
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.foundation.layout.aspectRatio
-import coil3.compose.AsyncImage
-import android.graphics.Typeface
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
-import android.text.style.URLSpan
-import android.view.ViewGroup
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.text.HtmlCompat
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
-import androidx.compose.ui.text.AnnotatedString
-
-
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UpdateScreen(navController: NavHostController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf<ViviUpdateStatus>(ViviUpdateStatus.NoUpdate(BuildConfig.VERSION_NAME)) }
+    var status by remember {
+        mutableStateOf<ViviUpdateStatus>(ViviUpdateStatus.NoUpdate(BuildConfig.VERSION_NAME))
+    }
     var isDownloading by remember { mutableStateOf(false) }
     var downloadProgress by remember { mutableStateOf(0f) }
     var isDownloadComplete by remember { mutableStateOf(false) }
@@ -138,29 +130,33 @@ fun UpdateScreen(navController: NavHostController) {
     val currentVersion = BuildConfig.VERSION_NAME
     val autoUpdateCheckEnabled = getAutoUpdateCheckSetting(context)
 
-    val saveApk = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")
-    ) { uri ->
-        val apk = downloadedFile
-        if (uri != null && apk != null) {
-            scope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        apk.inputStream().use { input ->
-                            requireNotNull(context.contentResolver.openOutputStream(uri)).use { output ->
-                                input.copyTo(output)
+    val saveApk =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/vnd.android.package-archive"),
+        ) { uri ->
+            val apk = downloadedFile
+            if (uri != null && apk != null) {
+                scope.launch {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            apk.inputStream().use { input ->
+                                requireNotNull(context.contentResolver.openOutputStream(uri)).use {
+                                    output ->
+                                    input.copyTo(output)
+                                }
                             }
                         }
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.fork_update_apk_saved),
+                        )
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        snackbarHostState.showSnackbar(context.getString(R.string.download_failed))
                     }
-                    snackbarHostState.showSnackbar(context.getString(R.string.fork_update_apk_saved))
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    snackbarHostState.showSnackbar(context.getString(R.string.download_failed))
                 }
             }
         }
-    }
 
     val downloadUrl = (status as? ViviUpdateStatus.Available)?.build?.downloadUrl
     DisposableEffect(downloadUrl) {
@@ -169,30 +165,40 @@ fun UpdateScreen(navController: NavHostController) {
         isDownloadComplete = false
         downloadedFile = null
         downloadProgress = 0f
-        val liveData = WorkManager.getInstance(context).getWorkInfosForUniqueWorkLiveData("update_download")
-        val observer = Observer<List<WorkInfo>> { workInfos ->
-            val matching = workInfos.orEmpty().filter { downloadUrl != null && downloadUrl in it.tags }
-            val workInfo = matching.firstOrNull { !it.state.isFinished }
-                ?: matching.firstOrNull { it.state == WorkInfo.State.SUCCEEDED }
-                ?: matching.firstOrNull()
-                ?: return@Observer
-            isDownloading = !workInfo.state.isFinished
-            downloadProgress = workInfo.progress.getFloat("progress", 0f)
-            isDownloadComplete = workInfo.state == WorkInfo.State.SUCCEEDED
-            downloadedFile = workInfo.outputData.getString("file_path")?.let(::File)
-            backupFailed = workInfo.outputData.getBoolean("backup_failed", false)
-            if (workInfo.state == WorkInfo.State.FAILED) {
-                scope.launch {
-                    val message = when (workInfo.outputData.getString("reason")) {
-                        "http" -> context.getString(R.string.updater_http_failure, workInfo.outputData.getInt("http_status", 0))
-                        "verification" -> context.getString(R.string.updater_verification_failure)
-                        "transfer" -> context.getString(R.string.updater_transfer_failure)
-                        else -> context.getString(R.string.download_failed)
+        val liveData =
+            WorkManager.getInstance(context).getWorkInfosForUniqueWorkLiveData("update_download")
+        val observer =
+            Observer<List<WorkInfo>> { workInfos ->
+                val matching =
+                    workInfos.orEmpty().filter { downloadUrl != null && downloadUrl in it.tags }
+                val workInfo =
+                    matching.firstOrNull { !it.state.isFinished }
+                        ?: matching.firstOrNull { it.state == WorkInfo.State.SUCCEEDED }
+                        ?: matching.firstOrNull()
+                        ?: return@Observer
+                isDownloading = !workInfo.state.isFinished
+                downloadProgress = workInfo.progress.getFloat("progress", 0f)
+                isDownloadComplete = workInfo.state == WorkInfo.State.SUCCEEDED
+                downloadedFile = workInfo.outputData.getString("file_path")?.let(::File)
+                backupFailed = workInfo.outputData.getBoolean("backup_failed", false)
+                if (workInfo.state == WorkInfo.State.FAILED) {
+                    scope.launch {
+                        val message =
+                            when (workInfo.outputData.getString("reason")) {
+                                "http" ->
+                                    context.getString(
+                                        R.string.updater_http_failure,
+                                        workInfo.outputData.getInt("http_status", 0),
+                                    )
+                                "verification" ->
+                                    context.getString(R.string.updater_verification_failure)
+                                "transfer" -> context.getString(R.string.updater_transfer_failure)
+                                else -> context.getString(R.string.download_failed)
+                            }
+                        snackbarHostState.showSnackbar(message)
                     }
-                    snackbarHostState.showSnackbar(message)
                 }
             }
-        }
         liveData.observeForever(observer)
         onDispose { liveData.removeObserver(observer) }
     }
@@ -218,39 +224,56 @@ fun UpdateScreen(navController: NavHostController) {
                 context = context,
                 refresh = refresh,
                 onSuccess = { build ->
-                    saveLastCheckedTime(context, LocalDateTime.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy, h:mm a")))
+                    saveLastCheckedTime(
+                        context,
+                        LocalDateTime.now()
+                            .format(DateTimeFormatter.ofPattern("d MMMM yyyy, h:mm a")),
+                    )
                     saveUpdateAvailableState(context, build != null)
-                    status = if (build != null) {
-                        ViviUpdateStatus.Available(
-                            version = build.releaseTag?.substringBefore('-') ?: "Development #${build.versionCode}",
-                            changelog = parseReleaseNotes(build.releaseNotes.orEmpty()),
-                            size = String.format("%.1f", build.size / (1024.0 * 1024.0)),
-                            releaseDate = formatGitHubDate(build.date),
-                            description = build.title.takeIf { it.isNotBlank() },
-                            imageUrl = null,
-                            build = build,
-                        )
-                    } else {
-                        ViviUpdateStatus.NoUpdate(currentVersion)
-                    }
+                    status =
+                        if (build != null) {
+                            ViviUpdateStatus.Available(
+                                version =
+                                    build.releaseTag?.substringBefore('-')
+                                        ?: "Development #${build.versionCode}",
+                                changelog = parseReleaseNotes(build.releaseNotes.orEmpty()),
+                                size = String.format("%.1f", build.size / (1024.0 * 1024.0)),
+                                releaseDate = formatGitHubDate(build.date),
+                                description = build.title.takeIf { it.isNotBlank() },
+                                imageUrl = null,
+                                build = build,
+                            )
+                        } else {
+                            ViviUpdateStatus.NoUpdate(currentVersion)
+                        }
                 },
                 onNoBuild = {
                     saveUpdateAvailableState(context, false)
-                    status = ViviUpdateStatus.Error(context.getString(
-                        if (getUpdateChannel(context) == UpdateChannel.MAIN) R.string.fork_update_no_stable_release
-                        else R.string.fork_update_no_build
-                    ))
+                    status =
+                        ViviUpdateStatus.Error(
+                            context.getString(
+                                if (getUpdateChannel(context) == UpdateChannel.MAIN)
+                                    R.string.fork_update_no_stable_release
+                                else R.string.fork_update_no_build,
+                            ),
+                        )
                 },
                 onError = {
                     status = ViviUpdateStatus.Error(context.getString(R.string.cant_check_updates))
                 },
                 onOlderBuild = {
                     saveUpdateAvailableState(context, false)
-                    status = ViviUpdateStatus.Error(context.getString(R.string.vivi_update_channel_older))
+                    status =
+                        ViviUpdateStatus.Error(
+                            context.getString(R.string.vivi_update_channel_older),
+                        )
                 },
                 onRateLimited = { seconds ->
                     val minutes = (seconds + 59) / 60
-                    status = ViviUpdateStatus.Error(context.getString(R.string.vivi_update_rate_limited, minutes))
+                    status =
+                        ViviUpdateStatus.Error(
+                            context.getString(R.string.vivi_update_rate_limited, minutes),
+                        )
                 },
                 onChannelChanged = { triggerUpdateCheck() },
             )
@@ -273,46 +296,56 @@ fun UpdateScreen(navController: NavHostController) {
                         painter = painterResource(R.drawable.mobile_update),
                         contentDescription = null,
                         modifier = Modifier.size(32.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 },
                 navigationIcon = {
                     IconButton(
                         onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain
+                        onLongClick = navController::backToMain,
                     ) {
                         Icon(
                             painterResource(R.drawable.arrow_back),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
             )
         },
         bottomBar = {
             Surface(
                 color = MaterialTheme.colorScheme.background,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(WindowInsets.navigationBars.asPaddingValues())
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(WindowInsets.navigationBars.asPaddingValues())
+                            .padding(horizontal = 24.dp, vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     when (val currentStatus = status) {
-                        is ViviUpdateStatus.Idle, is ViviUpdateStatus.Checking, is ViviUpdateStatus.NoUpdate, is ViviUpdateStatus.Error -> {
-                            val btnText = if (currentStatus is ViviUpdateStatus.Error) stringResource(R.string.try_again) else stringResource(R.string.check_for_update)
+                        is ViviUpdateStatus.Idle,
+                        is ViviUpdateStatus.Checking,
+                        is ViviUpdateStatus.NoUpdate,
+                        is ViviUpdateStatus.Error -> {
+                            val btnText =
+                                if (currentStatus is ViviUpdateStatus.Error)
+                                    stringResource(R.string.try_again)
+                                else stringResource(R.string.check_for_update)
                             Button(
                                 onClick = { triggerUpdateCheck(refresh = true) },
-                                enabled = currentStatus !is ViviUpdateStatus.Checking && !isDownloading,
-                                modifier = Modifier.fillMaxWidth().height(56.dp)
+                                enabled =
+                                    currentStatus !is ViviUpdateStatus.Checking && !isDownloading,
+                                modifier = Modifier.fillMaxWidth().height(56.dp),
                             ) {
                                 Text(
                                     text = btnText,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                                    style =
+                                        MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
                                 )
                             }
                         }
@@ -320,7 +353,7 @@ fun UpdateScreen(navController: NavHostController) {
                         is ViviUpdateStatus.Available -> {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 if (isDownloadComplete && backupFailed) {
                                     Text(stringResource(R.string.vivi_backup_before_update_failed))
@@ -337,52 +370,104 @@ fun UpdateScreen(navController: NavHostController) {
                                                     return@Button
                                                 }
                                                 if (!BuildConfig.CAST_AVAILABLE) {
-                                                    saveApk.launch("VIVIN-${currentStatus.build.versionCode}.apk")
+                                                    saveApk.launch(
+                                                        "VIVIN-${currentStatus.build.versionCode}.apk",
+                                                    )
                                                     return@Button
                                                 }
                                                 file.let {
-                                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                                        if (!context.packageManager.canRequestPackageInstalls()) {
-                                                            val intent = Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
-                                                                data = Uri.parse("package:${context.packageName}")
-                                                            }
+                                                    if (
+                                                        Build.VERSION.SDK_INT >=
+                                                            Build.VERSION_CODES.O
+                                                    ) {
+                                                        if (
+                                                            !context.packageManager
+                                                                .canRequestPackageInstalls()
+                                                        ) {
+                                                            val intent =
+                                                                Intent(
+                                                                        android.provider.Settings
+                                                                            .ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                                    )
+                                                                    .apply {
+                                                                        data =
+                                                                            Uri.parse(
+                                                                                "package:${context.packageName}",
+                                                                            )
+                                                                    }
                                                             context.startActivity(intent)
                                                             return@let
                                                         }
                                                     }
-                                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.FileProvider", file)
-                                                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                                                        setDataAndType(uri, "application/vnd.android.package-archive")
-                                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                    }
-                                                    ContextCompat.startActivity(context, installIntent, null)
+                                                    val uri =
+                                                        FileProvider.getUriForFile(
+                                                            context,
+                                                            "${context.packageName}.FileProvider",
+                                                            file,
+                                                        )
+                                                    val installIntent =
+                                                        Intent(Intent.ACTION_VIEW).apply {
+                                                            setDataAndType(
+                                                                uri,
+                                                                "application/vnd.android.package-archive",
+                                                            )
+                                                            addFlags(
+                                                                Intent
+                                                                    .FLAG_GRANT_READ_URI_PERMISSION,
+                                                            )
+                                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                        }
+                                                    ContextCompat.startActivity(
+                                                        context,
+                                                        installIntent,
+                                                        null,
+                                                    )
                                                 }
                                             } else {
                                                 val build = currentStatus.build
-                                                val downloadRequest = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
-                                                    .setInputData(workDataOf(
-                                                        "download_url" to build.downloadUrl,
-                                                        "version_code" to build.versionCode,
-                                                        "size" to build.size,
-                                                        "digest" to build.digest,
-                                                    ))
-                                                    .addTag(build.downloadUrl)
-                                                    .build()
+                                                val downloadRequest =
+                                                    OneTimeWorkRequestBuilder<
+                                                            UpdateDownloadWorker,
+                                                        >()
+                                                        .setInputData(
+                                                            workDataOf(
+                                                                "download_url" to build.downloadUrl,
+                                                                "version_code" to build.versionCode,
+                                                                "size" to build.size,
+                                                                "digest" to build.digest,
+                                                            ),
+                                                        )
+                                                        .addTag(build.downloadUrl)
+                                                        .build()
                                                 WorkManager.getInstance(context)
-                                                    .enqueueUniqueWork("update_download", ExistingWorkPolicy.REPLACE, downloadRequest)
+                                                    .enqueueUniqueWork(
+                                                        "update_download",
+                                                        ExistingWorkPolicy.REPLACE,
+                                                        downloadRequest,
+                                                    )
                                                 isDownloading = true
                                             }
                                         },
-                                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                                        modifier = Modifier.fillMaxWidth().height(56.dp),
                                     ) {
                                         Text(
-                                            text = when {
-                                                !isDownloadComplete -> stringResource(R.string.fork_update_download)
-                                                BuildConfig.CAST_AVAILABLE -> stringResource(R.string.install)
-                                                else -> stringResource(R.string.fork_update_save_apk)
-                                            },
-                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                                            text =
+                                                when {
+                                                    !isDownloadComplete ->
+                                                        stringResource(
+                                                            R.string.fork_update_download,
+                                                        )
+                                                    BuildConfig.CAST_AVAILABLE ->
+                                                        stringResource(R.string.install)
+                                                    else ->
+                                                        stringResource(
+                                                            R.string.fork_update_save_apk,
+                                                        )
+                                                },
+                                            style =
+                                                MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                ),
                                         )
                                     }
                                 }
@@ -390,17 +475,23 @@ fun UpdateScreen(navController: NavHostController) {
                                 OutlinedButton(
                                     onClick = {
                                         if (isDownloading && !isDownloadComplete) {
-                                            WorkManager.getInstance(context).cancelUniqueWork("update_download")
+                                            WorkManager.getInstance(context)
+                                                .cancelUniqueWork("update_download")
                                             isDownloading = false
                                         } else {
                                             navController.navigateUp()
                                         }
                                     },
-                                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                                    modifier = Modifier.fillMaxWidth().height(56.dp),
                                 ) {
                                     Text(
-                                        text = if (isDownloading && !isDownloadComplete) "Pause" else stringResource(R.string.later),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                                        text =
+                                            if (isDownloading && !isDownloadComplete) "Pause"
+                                            else stringResource(R.string.later),
+                                        style =
+                                            MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
                                     )
                                 }
                             }
@@ -411,38 +502,44 @@ fun UpdateScreen(navController: NavHostController) {
         },
         snackbarHost = { ErrorSnackbar(hostState = snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier
-            .widthIn(max = 700.dp)
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
+        modifier =
+            Modifier.widthIn(max = 700.dp)
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { padding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+            modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                contentPadding =
+                    PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 item {
-                    val titleText = when (status) {
-                        is ViviUpdateStatus.Checking -> "Checking for update..."
-                        is ViviUpdateStatus.Available -> if (isDownloading) "Installing system update..." else "System update\navailable"
-                        is ViviUpdateStatus.NoUpdate -> "Your app is up to date"
-                        is ViviUpdateStatus.Error -> "Update error"
-                        else -> "System update"
-                    }
+                    val titleText =
+                        when (status) {
+                            is ViviUpdateStatus.Checking -> "Checking for update..."
+                            is ViviUpdateStatus.Available ->
+                                if (isDownloading) "Installing system update..."
+                                else "System update\navailable"
+                            is ViviUpdateStatus.NoUpdate -> "Your app is up to date"
+                            is ViviUpdateStatus.Error -> "Update error"
+                            else -> "System update"
+                        }
                     Text(
                         text = titleText,
-                        style = if (status is ViviUpdateStatus.Checking || status is ViviUpdateStatus.Error) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+                        style =
+                            if (
+                                status is ViviUpdateStatus.Checking ||
+                                    status is ViviUpdateStatus.Error
+                            )
+                                MaterialTheme.typography.headlineMedium
+                            else MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 24.dp)
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
                     )
-                    
+
                     val currentStatus = status
                     if (currentStatus is ViviUpdateStatus.Available) {
                         Text(
@@ -450,17 +547,13 @@ fun UpdateScreen(navController: NavHostController) {
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 4.dp)
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         )
                         Text(
                             text = "Size: ${currentStatus.size} MB",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 16.dp)
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         )
                     }
                 }
@@ -471,12 +564,12 @@ fun UpdateScreen(navController: NavHostController) {
                         val customStroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             LinearWavyProgressIndicator(
                                 modifier = Modifier.fillMaxWidth(),
                                 stroke = customStroke,
-                                trackStroke = customStroke
+                                trackStroke = customStroke,
                             )
                         }
                     }
@@ -486,19 +579,19 @@ fun UpdateScreen(navController: NavHostController) {
                         val customStroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             LinearWavyProgressIndicator(
                                 modifier = Modifier.fillMaxWidth(),
                                 progress = { downloadProgress },
                                 stroke = customStroke,
-                                trackStroke = customStroke
+                                trackStroke = customStroke,
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = "Downloading and installing update",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -509,22 +602,24 @@ fun UpdateScreen(navController: NavHostController) {
 
                     Box(
                         modifier = contentModifier,
-                        contentAlignment = Alignment.TopStart
+                        contentAlignment = Alignment.TopStart,
                     ) {
                         AnimatedContent(
                             targetState = status,
                             transitionSpec = {
-                                fadeIn(animationSpec = tween(400)) togetherWith fadeOut(animationSpec = tween(400))
+                                fadeIn(animationSpec = tween(400)) togetherWith
+                                    fadeOut(animationSpec = tween(400))
                             },
-                            label = "statusTransition"
+                            label = "statusTransition",
                         ) { currentStatus ->
                             when (currentStatus) {
                                 is ViviUpdateStatus.Checking -> {
                                     Column(horizontalAlignment = Alignment.Start) {
                                         Text(
-                                            text = "Please wait while we check for the latest features.",
+                                            text =
+                                                "Please wait while we check for the latest features.",
                                             style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
@@ -532,31 +627,40 @@ fun UpdateScreen(navController: NavHostController) {
                                 is ViviUpdateStatus.NoUpdate -> {
                                     Column(
                                         horizontalAlignment = Alignment.Start,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         val rawVersion = currentStatus.version
-                                        val displayVer = when {
-                                            rawVersion.startsWith("b", ignoreCase = true) -> rawVersion
-                                            rawVersion.startsWith("v", ignoreCase = true) -> rawVersion
-                                            else -> "v$rawVersion"
-                                        }
+                                        val displayVer =
+                                            when {
+                                                rawVersion.startsWith("b", ignoreCase = true) ->
+                                                    rawVersion
+                                                rawVersion.startsWith("v", ignoreCase = true) ->
+                                                    rawVersion
+                                                else -> "v$rawVersion"
+                                            }
                                         Text(
                                             text = "VIVIN version $displayVer",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onBackground
+                                            color = MaterialTheme.colorScheme.onBackground,
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
                                             text = "Build version: ${BuildConfig.VERSION_CODE}",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                         val lastChecked = getLastCheckedTime(context)
                                         if (lastChecked.isNotBlank()) {
                                             Spacer(Modifier.height(16.dp))
-                                            Text(stringResource(R.string.fork_update_last_check), style = MaterialTheme.typography.bodyMedium)
-                                            Text(lastChecked, style = MaterialTheme.typography.titleMedium)
+                                            Text(
+                                                stringResource(R.string.fork_update_last_check),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                            Text(
+                                                lastChecked,
+                                                style = MaterialTheme.typography.titleMedium,
+                                            )
                                         }
                                     }
                                 }
@@ -567,7 +671,7 @@ fun UpdateScreen(navController: NavHostController) {
                                             text = currentStatus.message,
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = MaterialTheme.colorScheme.error,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
                                         )
                                     }
                                 }
@@ -575,20 +679,35 @@ fun UpdateScreen(navController: NavHostController) {
                                 is ViviUpdateStatus.Available -> {
                                     Column(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalAlignment = Alignment.Start
+                                        horizontalAlignment = Alignment.Start,
                                     ) {
                                         val desc = currentStatus.description ?: ""
                                         if (desc.isNotBlank()) {
                                             val primaryColor = MaterialTheme.colorScheme.primary
-                                            val annotatedText = desc.trim().parseMarkdownAndUrls(primaryColor)
+                                            val annotatedText =
+                                                desc.trim().parseMarkdownAndUrls(primaryColor)
                                             ClickableText(
                                                 text = annotatedText,
                                                 onClick = { offset ->
-                                                    annotatedText.getStringAnnotations("URL", offset, offset).firstOrNull()?.let {
-                                                        ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(it.item)), null)
-                                                    }
+                                                    annotatedText
+                                                        .getStringAnnotations("URL", offset, offset)
+                                                        .firstOrNull()
+                                                        ?.let {
+                                                            ContextCompat.startActivity(
+                                                                context,
+                                                                Intent(
+                                                                    Intent.ACTION_VIEW,
+                                                                    Uri.parse(it.item),
+                                                                ),
+                                                                null,
+                                                            )
+                                                        }
                                                 },
-                                                style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground)
+                                                style =
+                                                    MaterialTheme.typography.bodyLarge.copy(
+                                                        color =
+                                                            MaterialTheme.colorScheme.onBackground,
+                                                    ),
                                             )
                                             Spacer(modifier = Modifier.height(16.dp))
                                         }
@@ -597,71 +716,152 @@ fun UpdateScreen(navController: NavHostController) {
                                                 if (section.title.isNotBlank()) {
                                                     Text(
                                                         text = section.title,
-                                                        style = MaterialTheme.typography.titleMedium,
+                                                        style =
+                                                            MaterialTheme.typography.titleMedium,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onBackground,
-                                                        modifier = Modifier.padding(bottom = 16.dp)
+                                                        color =
+                                                            MaterialTheme.colorScheme.onBackground,
+                                                        modifier = Modifier.padding(bottom = 16.dp),
                                                     )
                                                 }
                                                 if (!section.description.isNullOrBlank()) {
-                                                    val primaryColor = MaterialTheme.colorScheme.primary
-                                                    val annotatedText = section.description.trim().parseMarkdownAndUrls(primaryColor)
+                                                    val primaryColor =
+                                                        MaterialTheme.colorScheme.primary
+                                                    val annotatedText =
+                                                        section.description
+                                                            .trim()
+                                                            .parseMarkdownAndUrls(primaryColor)
                                                     ClickableText(
                                                         text = annotatedText,
                                                         onClick = { offset ->
-                                                            annotatedText.getStringAnnotations("URL", offset, offset).firstOrNull()?.let {
-                                                                ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(it.item)), null)
-                                                            }
+                                                            annotatedText
+                                                                .getStringAnnotations(
+                                                                    "URL",
+                                                                    offset,
+                                                                    offset,
+                                                                )
+                                                                .firstOrNull()
+                                                                ?.let {
+                                                                    ContextCompat.startActivity(
+                                                                        context,
+                                                                        Intent(
+                                                                            Intent.ACTION_VIEW,
+                                                                            Uri.parse(it.item),
+                                                                        ),
+                                                                        null,
+                                                                    )
+                                                                }
                                                         },
-                                                        style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
-                                                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                                                        style =
+                                                            MaterialTheme.typography.bodyLarge.copy(
+                                                                color =
+                                                                    MaterialTheme.colorScheme
+                                                                        .onBackground,
+                                                            ),
+                                                        modifier =
+                                                            Modifier.fillMaxWidth()
+                                                                .padding(bottom = 16.dp),
                                                     )
                                                 }
-                                                section.items.filter { it.isNotBlank() }.forEach { item ->
-                                                    val trimmed = item.trim()
-                                                    val headingMatch = Regex("""^(#{1,6})\s+(.+)$""").matchEntire(trimmed)
-                                                    if (headingMatch != null) {
-                                                        val level = headingMatch.groupValues[1].length
-                                                        val headingText = headingMatch.groupValues[2]
-                                                        val headingStyle = when (level) {
-                                                            1 -> MaterialTheme.typography.titleLarge
-                                                            2 -> MaterialTheme.typography.titleMedium
-                                                            else -> MaterialTheme.typography.titleSmall
-                                                        }
-                                                        Spacer(Modifier.height(12.dp))
-                                                        Text(
-                                                            text = headingText,
-                                                            style = headingStyle,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = MaterialTheme.colorScheme.primary,
-                                                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
-                                                        )
-                                                    } else {
-                                                        val primaryColor = MaterialTheme.colorScheme.primary
-                                                        val annotatedText = "• $trimmed".parseMarkdownAndUrls(primaryColor)
-                                                        ClickableText(
-                                                            text = annotatedText,
-                                                            onClick = { offset ->
-                                                                annotatedText.getStringAnnotations("URL", offset, offset).firstOrNull()?.let {
-                                                                    ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(it.item)), null)
+                                                section.items
+                                                    .filter { it.isNotBlank() }
+                                                    .forEach { item ->
+                                                        val trimmed = item.trim()
+                                                        val headingMatch =
+                                                            Regex("""^(#{1,6})\s+(.+)$""")
+                                                                .matchEntire(trimmed)
+                                                        if (headingMatch != null) {
+                                                            val level =
+                                                                headingMatch.groupValues[1].length
+                                                            val headingText =
+                                                                headingMatch.groupValues[2]
+                                                            val headingStyle =
+                                                                when (level) {
+                                                                    1 ->
+                                                                        MaterialTheme.typography
+                                                                            .titleLarge
+                                                                    2 ->
+                                                                        MaterialTheme.typography
+                                                                            .titleMedium
+                                                                    else ->
+                                                                        MaterialTheme.typography
+                                                                            .titleSmall
                                                                 }
-                                                            },
-                                                            style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
-                                                            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-                                                        )
+                                                            Spacer(Modifier.height(12.dp))
+                                                            Text(
+                                                                text = headingText,
+                                                                style = headingStyle,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color =
+                                                                    MaterialTheme.colorScheme
+                                                                        .primary,
+                                                                modifier =
+                                                                    Modifier.fillMaxWidth()
+                                                                        .padding(bottom = 4.dp),
+                                                            )
+                                                        } else {
+                                                            val primaryColor =
+                                                                MaterialTheme.colorScheme.primary
+                                                            val annotatedText =
+                                                                "• $trimmed"
+                                                                    .parseMarkdownAndUrls(
+                                                                        primaryColor,
+                                                                    )
+                                                            ClickableText(
+                                                                text = annotatedText,
+                                                                onClick = { offset ->
+                                                                    annotatedText
+                                                                        .getStringAnnotations(
+                                                                            "URL",
+                                                                            offset,
+                                                                            offset,
+                                                                        )
+                                                                        .firstOrNull()
+                                                                        ?.let {
+                                                                            ContextCompat
+                                                                                .startActivity(
+                                                                                    context,
+                                                                                    Intent(
+                                                                                        Intent
+                                                                                            .ACTION_VIEW,
+                                                                                        Uri.parse(
+                                                                                            it.item,
+                                                                                        ),
+                                                                                    ),
+                                                                                    null,
+                                                                                )
+                                                                        }
+                                                                },
+                                                                style =
+                                                                    MaterialTheme.typography
+                                                                        .bodyLarge
+                                                                        .copy(
+                                                                            color =
+                                                                                MaterialTheme
+                                                                                    .colorScheme
+                                                                                    .onBackground,
+                                                                        ),
+                                                                modifier =
+                                                                    Modifier.fillMaxWidth()
+                                                                        .padding(bottom = 16.dp),
+                                                            )
+                                                        }
                                                     }
-                                                }
                                                 // Dynamic SDUI blocks rendered beautifully
-                                                section.blocks?.filter { b ->
-                                                    when (b.type) {
-                                                        "image", "video" -> !b.url.isNullOrBlank()
-                                                        "row", "column" -> !b.children.isNullOrEmpty()
-                                                        else -> true
+                                                section.blocks
+                                                    ?.filter { b ->
+                                                        when (b.type) {
+                                                            "image",
+                                                            "video" -> !b.url.isNullOrBlank()
+                                                            "row",
+                                                            "column" -> !b.children.isNullOrEmpty()
+                                                            else -> true
+                                                        }
                                                     }
-                                                }?.forEach { block ->
-                                                    RenderSDUIBlock(block = block)
-                                                    Spacer(modifier = Modifier.height(16.dp))
-                                                }
+                                                    ?.forEach { block ->
+                                                        RenderSDUIBlock(block = block)
+                                                        Spacer(modifier = Modifier.height(16.dp))
+                                                    }
                                             }
                                         }
                                     }
@@ -676,7 +876,6 @@ fun UpdateScreen(navController: NavHostController) {
         }
     }
 }
-
 
 // Utility functions for SharedPreferences uses now view model
 const val PREFS_NAME = "settings"
@@ -729,30 +928,34 @@ fun getLastCheckedTime(context: Context): String {
 
 fun getUpdateChannel(context: Context): UpdateChannel {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    return if (prefs.getBoolean(KEY_BETA_UPDATES, false)) UpdateChannel.DEVELOPMENT else UpdateChannel.MAIN
+    return if (prefs.getBoolean(KEY_BETA_UPDATES, false)) UpdateChannel.DEVELOPMENT
+    else UpdateChannel.MAIN
 }
 
 fun saveUpdateChannel(context: Context, channel: UpdateChannel) {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    prefs.edit()
+    prefs
+        .edit()
         .putBoolean(KEY_BETA_UPDATES, channel == UpdateChannel.DEVELOPMENT)
         .putBoolean(KEY_UPDATE_AVAILABLE, false)
         .apply()
 }
 
-private fun formatGitHubDate(githubDate: String): String = try {
-    val githubFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
-    val displayFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy, h:mm a")
-    val dateTime = LocalDateTime.parse(githubDate, githubFormatter)
-    dateTime.format(displayFormatter)
-} catch (e: Exception) {
-    githubDate
-}
+private fun formatGitHubDate(githubDate: String): String =
+    try {
+        val githubFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
+        val displayFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy, h:mm a")
+        val dateTime = LocalDateTime.parse(githubDate, githubFormatter)
+        dateTime.format(displayFormatter)
+    } catch (e: Exception) {
+        githubDate
+    }
 
 fun String.extractUrls(): List<Pair<IntRange, String>> {
-    val urlPattern = Pattern.compile(
-        "(?:^|[\\s])((https?://|www\\.|pic\\.)[\\w-]+(\\.[\\w-]+)+([/?].*)?)"
-    )
+    val urlPattern =
+        Pattern.compile(
+            "(?:^|[\\s])((https?://|www\\.|pic\\.)[\\w-]+(\\.[\\w-]+)+([/?].*)?)",
+        )
     val matcher = urlPattern.matcher(this)
     val urlList = mutableListOf<Pair<IntRange, String>>()
 
@@ -769,21 +972,21 @@ fun String.extractUrls(): List<Pair<IntRange, String>> {
 
 // Helper to dynamically parse robust HTML payloads and raw URLs flawlessly into Compose UI strings
 fun String.parseMarkdownAndUrls(primaryColor: Color): AnnotatedString {
-    val mdToHtml = this
-        .replace(Regex("""\[([^\]]+)]\(([^)]+)\)"""), "<a href=\"$2\">$1</a>")
-        .replace(Regex("""\*\*(.+?)\*\*"""), "<b>$1</b>")
-        .replace(Regex("""__(.+?)__"""), "<b>$1</b>")
-        .replace(Regex("""\*(.+?)\*"""), "<i>$1</i>")
-        .replace(Regex("""_(.+?)_"""), "<i>$1</i>")
-        .replace(Regex("""~~(.+?)~~"""), "<s>$1</s>")
-        .replace(Regex("""`(.+?)`"""), "<tt>$1</tt>")
+    val mdToHtml =
+        this.replace(Regex("""\[([^\]]+)]\(([^)]+)\)"""), "<a href=\"$2\">$1</a>")
+            .replace(Regex("""\*\*(.+?)\*\*"""), "<b>$1</b>")
+            .replace(Regex("""__(.+?)__"""), "<b>$1</b>")
+            .replace(Regex("""\*(.+?)\*"""), "<i>$1</i>")
+            .replace(Regex("""_(.+?)_"""), "<i>$1</i>")
+            .replace(Regex("""~~(.+?)~~"""), "<s>$1</s>")
+            .replace(Regex("""`(.+?)`"""), "<tt>$1</tt>")
     val cleanHtml = mdToHtml.replace("\n", "<br>")
     val spanned = HtmlCompat.fromHtml(cleanHtml, HtmlCompat.FROM_HTML_MODE_COMPACT)
-    
+
     return buildAnnotatedString {
         val plainText = spanned.toString()
         append(plainText)
-        
+
         // Map Native HTML Spans to Compose Spans
         spanned.getSpans(0, spanned.length, Any::class.java).forEach { span ->
             val start = spanned.getSpanStart(span)
@@ -791,30 +994,49 @@ fun String.parseMarkdownAndUrls(primaryColor: Color): AnnotatedString {
             when (span) {
                 is StyleSpan -> {
                     when (span.style) {
-                        Typeface.BOLD -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
-                        Typeface.ITALIC -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
-                        Typeface.BOLD_ITALIC -> addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic), start, end)
+                        Typeface.BOLD ->
+                            addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
+                        Typeface.ITALIC ->
+                            addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
+                        Typeface.BOLD_ITALIC ->
+                            addStyle(
+                                SpanStyle(
+                                    fontWeight = FontWeight.Bold,
+                                    fontStyle = FontStyle.Italic,
+                                ),
+                                start,
+                                end,
+                            )
                     }
                 }
                 is URLSpan -> {
-                    addStyle(SpanStyle(color = primaryColor, textDecoration = TextDecoration.Underline), start, end)
+                    addStyle(
+                        SpanStyle(color = primaryColor, textDecoration = TextDecoration.Underline),
+                        start,
+                        end,
+                    )
                     addStringAnnotation("URL", span.url, start, end)
                 }
                 is RelativeSizeSpan -> {
-                    addStyle(SpanStyle(fontSize = TextUnit(span.sizeChange, TextUnitType.Em)), start, end)
+                    addStyle(
+                        SpanStyle(fontSize = TextUnit(span.sizeChange, TextUnitType.Em)),
+                        start,
+                        end,
+                    )
                 }
                 is ForegroundColorSpan -> {
                     addStyle(SpanStyle(color = Color(span.foregroundColor)), start, end)
                 }
             }
         }
-        
+
         // Safely extract raw text-based URLs that didn't use an <a href> tag natively
         val rawUrls = plainText.extractUrls()
         rawUrls.forEach { (range, url) ->
             addStyle(
                 SpanStyle(color = primaryColor, textDecoration = TextDecoration.Underline),
-                range.first, range.last + 1
+                range.first,
+                range.last + 1,
             )
             addStringAnnotation("URL", url, range.first, range.last + 1)
         }
@@ -825,19 +1047,22 @@ fun String.parseMarkdownAndUrls(primaryColor: Color): AnnotatedString {
 fun parseSDUIBlock(json: JSONObject): SDUIBlock {
     val type = json.optString("type", "text")
     val url = json.optString("url").takeIf { it.isNotEmpty() }
-    
+
     var modifierParams: SDUIModifier? = null
     if (json.has("modifier")) {
         val modJson = json.getJSONObject("modifier")
-        modifierParams = SDUIModifier(
-            weight = if (modJson.has("weight")) modJson.getDouble("weight").toFloat() else null,
-            heightDp = if (modJson.has("height")) modJson.getInt("height") else null,
-            fillMaxWidth = modJson.optBoolean("fillMaxWidth", false),
-            paddingDp = if (modJson.has("padding")) modJson.getInt("padding") else null,
-            aspectRatio = if (modJson.has("aspectRatio")) modJson.getDouble("aspectRatio").toFloat() else null
-        )
+        modifierParams =
+            SDUIModifier(
+                weight = if (modJson.has("weight")) modJson.getDouble("weight").toFloat() else null,
+                heightDp = if (modJson.has("height")) modJson.getInt("height") else null,
+                fillMaxWidth = modJson.optBoolean("fillMaxWidth", false),
+                paddingDp = if (modJson.has("padding")) modJson.getInt("padding") else null,
+                aspectRatio =
+                    if (modJson.has("aspectRatio")) modJson.getDouble("aspectRatio").toFloat()
+                    else null,
+            )
     }
-    
+
     var children: List<SDUIBlock>? = null
     if (json.has("children")) {
         val childrenArray = json.getJSONArray("children")
@@ -847,7 +1072,7 @@ fun parseSDUIBlock(json: JSONObject): SDUIBlock {
         }
         children = parsedList
     }
-    
+
     return SDUIBlock(type, url, modifierParams, children)
 }
 
@@ -877,12 +1102,12 @@ fun RenderSDUIBlock(block: SDUIBlock, parentModifier: Modifier = Modifier) {
             }
         }
         "image" -> {
-           if (block.url.isNullOrBlank()) return
-           AsyncImage(
+            if (block.url.isNullOrBlank()) return
+            AsyncImage(
                 model = block.url,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = mod.clip(RoundedCornerShape(12.dp))
+                modifier = mod.clip(RoundedCornerShape(12.dp)),
             )
         }
         "video" -> {
@@ -907,13 +1132,14 @@ fun RenderSDUIBlock(block: SDUIBlock, parentModifier: Modifier = Modifier) {
                         useController = false // looping aesthetics
                         setShowNextButton(false)
                         setShowPreviousButton(false)
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
+                        layoutParams =
+                            ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            )
                     }
                 },
-                modifier = mod.clip(RoundedCornerShape(12.dp))
+                modifier = mod.clip(RoundedCornerShape(12.dp)),
             )
         }
     }

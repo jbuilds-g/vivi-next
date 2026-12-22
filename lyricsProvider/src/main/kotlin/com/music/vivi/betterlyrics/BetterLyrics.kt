@@ -1,16 +1,13 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.betterlyrics
 
 import com.music.vivi.betterlyrics.models.TTMLResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpStatusCode
@@ -49,22 +46,24 @@ object BetterLyrics {
         duration: Int = -1,
         album: String? = null,
     ): String? = runCatching {
-        val response = client.get("/getLyrics") {
-            parameter("s", title)
-            parameter("a", artist)
-            if (duration > 0) {
-                parameter("d", duration)
+        val response =
+            client.get("/getLyrics") {
+                parameter("s", title)
+                parameter("a", artist)
+                if (duration > 0) {
+                    parameter("d", duration)
+                }
+                if (!album.isNullOrBlank()) {
+                    parameter("al", album)
+                }
             }
-            if (!album.isNullOrBlank()) {
-                parameter("al", album)
-            }
-        }
         if (response.status == HttpStatusCode.OK) {
             response.body<TTMLResponse>().ttml
         } else {
             null
         }
-    }.getOrNull()
+    }
+        .getOrNull()
 
     private suspend fun fetchPortatoTTML(
         artist: String,
@@ -72,22 +71,24 @@ object BetterLyrics {
         duration: Int = -1,
         album: String? = null,
     ): String? = runCatching {
-        val response = client.get("/qq/getLyrics") {
-            parameter("s", title)
-            parameter("a", artist)
-            if (duration > 0) {
-                parameter("d", duration)
+        val response =
+            client.get("/qq/getLyrics") {
+                parameter("s", title)
+                parameter("a", artist)
+                if (duration > 0) {
+                    parameter("d", duration)
+                }
+                if (!album.isNullOrBlank()) {
+                    parameter("al", album)
+                }
             }
-            if (!album.isNullOrBlank()) {
-                parameter("al", album)
-            }
-        }
         if (response.status == HttpStatusCode.OK) {
             response.body<TTMLResponse>().ttml
         } else {
             null
         }
-    }.getOrNull()
+    }
+        .getOrNull()
 
     suspend fun getPortatoLyrics(
         title: String,
@@ -95,14 +96,15 @@ object BetterLyrics {
         duration: Int,
         album: String? = null,
     ) = runCatching {
-        val ttml = fetchPortatoTTML(artist, title, duration, album)
-            ?: throw IllegalStateException("Portato lyrics unavailable")
-        
+        val ttml =
+            fetchPortatoTTML(artist, title, duration, album)
+                ?: throw IllegalStateException("Portato lyrics unavailable")
+
         val parsedLines = TTMLParser.parseTTML(ttml)
         if (parsedLines.isEmpty()) {
             throw IllegalStateException("Failed to parse portato lyrics")
         }
-        
+
         TTMLParser.toLRC(parsedLines)
     }
 
@@ -113,10 +115,9 @@ object BetterLyrics {
         album: String? = null,
         callback: (String) -> Unit,
     ) {
-        getPortatoLyrics(title, artist, duration, album)
-            .onSuccess { lrcString ->
-                callback(lrcString)
-            }
+        getPortatoLyrics(title, artist, duration, album).onSuccess { lrcString ->
+            callback(lrcString)
+        }
     }
 
     suspend fun getLyrics(
@@ -127,14 +128,15 @@ object BetterLyrics {
     ) = runCatching {
         // Use exact title and artist - no normalization to ensure correct sync
         // Normalizing can return wrong lyrics (e.g., radio edit vs original)
-        val ttml = fetchTTML(artist, title, duration, album)
-            ?: throw IllegalStateException("Lyrics unavailable")
-        
+        val ttml =
+            fetchTTML(artist, title, duration, album)
+                ?: throw IllegalStateException("Lyrics unavailable")
+
         val parsedLines = TTMLParser.parseTTML(ttml)
         if (parsedLines.isEmpty()) {
             throw IllegalStateException("Failed to parse lyrics")
         }
-        
+
         TTMLParser.toLRC(parsedLines)
     }
 
@@ -145,9 +147,8 @@ object BetterLyrics {
         album: String? = null,
         callback: (String) -> Unit,
     ) {
-        getLyrics(title, artist, duration, album)
-            .onSuccess { lrcString ->
-                callback(lrcString)
-            }
+        getLyrics(title, artist, duration, album).onSuccess { lrcString ->
+            callback(lrcString)
+        }
     }
 }

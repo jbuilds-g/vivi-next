@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
@@ -22,6 +18,7 @@ import com.music.vivi.utils.SyncUtils
 import com.music.vivi.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +28,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -53,21 +49,25 @@ constructor(
         context.dataStore.data
             .map {
                 Triple(
-                    it[SongSortTypeKey].toEnum(SongSortType.CREATE_DATE) to (it[SongSortDescendingKey]
-                        ?: true),
+                    it[SongSortTypeKey].toEnum(SongSortType.CREATE_DATE) to
+                        (it[SongSortDescendingKey] ?: true),
                     it[HideExplicitKey] ?: false,
-                    it[HideVideoSongsKey] ?: false
+                    it[HideVideoSongsKey] ?: false,
                 )
             }
             .distinctUntilChanged()
             .flatMapLatest { (sortDesc, hideExplicit, hideVideoSongs) ->
                 val (sortType, descending) = sortDesc
                 when (playlist) {
-                    "liked" -> database.likedSongs(sortType, descending)
-                        .map { it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs) }
+                    "liked" ->
+                        database.likedSongs(sortType, descending).map {
+                            it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs)
+                        }
 
-                    "downloaded" -> database.downloadedSongs(sortType, descending)
-                        .map { it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs) }
+                    "downloaded" ->
+                        database.downloadedSongs(sortType, descending).map {
+                            it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs)
+                        }
 
                     else -> kotlinx.coroutines.flow.flowOf(emptyList())
                 }
@@ -77,8 +77,6 @@ constructor(
     fun syncLikedSongs() {
         viewModelScope.launch(Dispatchers.IO) { syncUtils.syncLikedSongs() }
     }
-
-
 
     fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.db.entities
 
 import androidx.compose.runtime.Immutable
@@ -15,7 +11,6 @@ data class Song
 @JvmOverloads
 constructor(
     @Embedded val song: SongEntity,
-
     @Relation(
         entity = ArtistEntity::class,
         entityColumn = "id",
@@ -28,7 +23,6 @@ constructor(
             ),
     )
     val artists: List<ArtistEntity>,
-
     @Relation(
         entity = AlbumEntity::class,
         entityColumn = "id",
@@ -41,19 +35,21 @@ constructor(
             ),
     )
     val album: AlbumEntity? = null,
-
     @Relation(
         parentColumn = "id",
-        entityColumn = "id"
+        entityColumn = "id",
     )
     val format: FormatEntity? = null,
 ) : LocalItem() {
     override val id: String
         get() = song.id
+
     override val title: String
         get() = song.title
+
     override val thumbnailUrl: String?
         get() = song.thumbnailUrl
+
     val romanizeLyrics: Boolean
         get() = song.romanizeLyrics
 }

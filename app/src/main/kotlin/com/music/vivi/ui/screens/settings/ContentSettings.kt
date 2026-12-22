@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import android.annotation.SuppressLint
@@ -14,6 +10,8 @@ import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -31,29 +29,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -64,6 +60,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,47 +68,53 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.datastore.preferences.core.edit
 import androidx.navigation.NavController
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import com.music.innertube.models.IpVersion
+import com.music.lyricsify.Lyricsify
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
+import com.music.vivi.constants.AdaptiveNetworkStreamingKey
+import com.music.vivi.constants.AlbumCanvasEnabledKey
 import com.music.vivi.constants.AppLanguageKey
+import com.music.vivi.constants.CanvasThumbnailAnimationKey
 import com.music.vivi.constants.ContentCountryKey
-import com.music.vivi.constants.SuggestionCountryKey
 import com.music.vivi.constants.ContentLanguageKey
 import com.music.vivi.constants.CountryCodeToName
+import com.music.vivi.constants.DataSaverBackupAlbumCanvasKey
+import com.music.vivi.constants.DataSaverBackupArtistBgVideoKey
+import com.music.vivi.constants.DataSaverBackupCanvasKey
+import com.music.vivi.constants.DataSaverKey
 import com.music.vivi.constants.EnableBetterLyricsKey
 import com.music.vivi.constants.EnableBetterLyricsPortatoKey
+import com.music.vivi.constants.EnableBiniLyricsKey
 import com.music.vivi.constants.EnableGeniusLyricsKey
-import com.music.vivi.constants.EnableYouTubeLyricsKey
 import com.music.vivi.constants.EnableKugouKey
+import com.music.vivi.constants.EnableLrcCxKey
 import com.music.vivi.constants.EnableLrcLibKey
 import com.music.vivi.constants.EnableLrcRedKey
-import com.music.vivi.constants.EnableLrcCxKey
-import com.music.vivi.constants.EnableYouLyPlusKey
-import com.music.vivi.constants.EnablePaxsenixKey
-import com.music.vivi.constants.EnableUnisonKey
-import com.music.lyricsify.Lyricsify
-import com.music.vivi.constants.EnableBiniLyricsKey
 import com.music.vivi.constants.EnableLyricsifyKey
-import com.music.vivi.constants.LyricsifySessionKey
-import com.music.vivi.lyrics.LyricsifyLyricsProvider
-import com.music.vivi.lyrics.LyricsifySession
+import com.music.vivi.constants.EnablePaxsenixKey
 import com.music.vivi.constants.EnableSpotifyLyricsKey
-import com.music.vivi.constants.SpotifySessionKey
+import com.music.vivi.constants.EnableUnisonKey
+import com.music.vivi.constants.EnableYouLyPlusKey
+import com.music.vivi.constants.EnableYouTubeLyricsKey
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.constants.HideYoutubeShortsKey
-import com.music.vivi.constants.AlbumCanvasEnabledKey
+import com.music.vivi.constants.IpVersionKey
 import com.music.vivi.constants.LanguageCodeToName
+import com.music.vivi.constants.LyricsPrioritizeSyncAccuracyKey
 import com.music.vivi.constants.LyricsProviderOrderKey
+import com.music.vivi.constants.LyricsifySessionKey
 import com.music.vivi.constants.ProxyEnabledKey
 import com.music.vivi.constants.ProxyPasswordKey
 import com.music.vivi.constants.ProxyTypeKey
@@ -121,41 +124,32 @@ import com.music.vivi.constants.QuickPicks
 import com.music.vivi.constants.QuickPicksKey
 import com.music.vivi.constants.RandomizeHomeOrderKey
 import com.music.vivi.constants.SYSTEM_DEFAULT
+import com.music.vivi.constants.ShowArtistBackgroundVideoKey
 import com.music.vivi.constants.ShowArtistDescriptionKey
 import com.music.vivi.constants.ShowArtistSubscriberCountKey
 import com.music.vivi.constants.ShowMonthlyListenersKey
-import com.music.vivi.constants.ShowArtistBackgroundVideoKey
 import com.music.vivi.constants.ShowWrappedCardKey
+import com.music.vivi.constants.SpotifySessionKey
+import com.music.vivi.constants.SuggestionCountryKey
 import com.music.vivi.constants.TopSize
-import com.music.vivi.ui.component.EnumDialog
-import com.music.vivi.ui.component.ModernSwitch
-import com.music.vivi.ui.component.IconButton
-import com.music.vivi.ui.component.ExpressiveSettingGroup
-import com.music.vivi.ui.component.VerificationDialog
-import com.music.vivi.ui.component.Material3SettingsItem
-import com.music.vivi.ui.utils.backToMain
-import com.music.vivi.utils.rememberEnumPreference
-import com.music.vivi.utils.rememberPreference
-import androidx.compose.ui.text.font.FontWeight
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
-import com.music.innertube.models.IpVersion
-import com.music.vivi.constants.IpVersionKey
-import com.music.vivi.constants.AdaptiveNetworkStreamingKey
-
-import com.music.vivi.constants.LyricsPrioritizeSyncAccuracyKey
 import com.music.vivi.lyrics.LyricsProviderRegistry
+import com.music.vivi.lyrics.LyricsifyLyricsProvider
+import com.music.vivi.lyrics.LyricsifySession
 import com.music.vivi.ui.component.DraggableLyricsProviderItem
 import com.music.vivi.ui.component.DraggableLyricsProviderList
-import androidx.compose.runtime.mutableStateListOf
-import java.net.Proxy
-import androidx.datastore.preferences.core.edit
-import kotlinx.coroutines.launch
+import com.music.vivi.ui.component.EnumDialog
+import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.IconButton
+import com.music.vivi.ui.component.Material3SettingsItem
+import com.music.vivi.ui.component.ModernSwitch
+import com.music.vivi.ui.component.VerificationDialog
+import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.dataStore
-import com.music.vivi.constants.DataSaverKey
-import com.music.vivi.constants.DataSaverBackupCanvasKey
-import com.music.vivi.constants.DataSaverBackupArtistBgVideoKey
-import com.music.vivi.constants.DataSaverBackupAlbumCanvasKey
-import com.music.vivi.constants.CanvasThumbnailAnimationKey
+import com.music.vivi.utils.rememberEnumPreference
+import com.music.vivi.utils.rememberPreference
+import java.net.Proxy
+import kotlinx.coroutines.launch
+import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,92 +161,137 @@ fun ContentSettings(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) {}
+    val localNetworkPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) {}
 
     val (dataSaver, _) = rememberPreference(DataSaverKey, defaultValue = false)
     fun toggleDataSaver(enable: Boolean) {
         scope.launch {
             context.dataStore.edit { prefs ->
                 if (enable) {
-                    prefs[DataSaverBackupCanvasKey]        = prefs[CanvasThumbnailAnimationKey] ?: true
-                    prefs[DataSaverBackupArtistBgVideoKey] = prefs[ShowArtistBackgroundVideoKey] ?: true
-                    prefs[DataSaverBackupAlbumCanvasKey]   = prefs[AlbumCanvasEnabledKey] ?: false
-                    
-                    prefs[CanvasThumbnailAnimationKey]  = false
+                    prefs[DataSaverBackupCanvasKey] = prefs[CanvasThumbnailAnimationKey] ?: true
+                    prefs[DataSaverBackupArtistBgVideoKey] =
+                        prefs[ShowArtistBackgroundVideoKey] ?: true
+                    prefs[DataSaverBackupAlbumCanvasKey] = prefs[AlbumCanvasEnabledKey] ?: false
+
+                    prefs[CanvasThumbnailAnimationKey] = false
                     prefs[ShowArtistBackgroundVideoKey] = false
-                    prefs[AlbumCanvasEnabledKey]        = false
-                    prefs[DataSaverKey]                 = true
+                    prefs[AlbumCanvasEnabledKey] = false
+                    prefs[DataSaverKey] = true
                 } else {
-                    prefs[CanvasThumbnailAnimationKey]  = prefs[DataSaverBackupCanvasKey] ?: true
-                    prefs[ShowArtistBackgroundVideoKey] = prefs[DataSaverBackupArtistBgVideoKey] ?: true
-                    prefs[AlbumCanvasEnabledKey]        = prefs[DataSaverBackupAlbumCanvasKey] ?: false
-                    prefs[DataSaverKey]                 = false
+                    prefs[CanvasThumbnailAnimationKey] = prefs[DataSaverBackupCanvasKey] ?: true
+                    prefs[ShowArtistBackgroundVideoKey] =
+                        prefs[DataSaverBackupArtistBgVideoKey] ?: true
+                    prefs[AlbumCanvasEnabledKey] = prefs[DataSaverBackupAlbumCanvasKey] ?: false
+                    prefs[DataSaverKey] = false
                 }
             }
         }
     }
 
     // Used only before Android 13
-    val (appLanguage, onAppLanguageChange) = rememberPreference(key = AppLanguageKey, defaultValue = SYSTEM_DEFAULT)
+    val (appLanguage, onAppLanguageChange) =
+        rememberPreference(key = AppLanguageKey, defaultValue = SYSTEM_DEFAULT)
 
-    val (contentLanguage, onContentLanguageChange) = rememberPreference(key = ContentLanguageKey, defaultValue = SYSTEM_DEFAULT)
-    val (contentCountry, onContentCountryChange) = rememberPreference(key = ContentCountryKey, defaultValue = SYSTEM_DEFAULT)
-    val (suggestionCountry, onSuggestionCountryChange) = rememberPreference(key = SuggestionCountryKey, defaultValue = SYSTEM_DEFAULT)
-    val (hideExplicit, onHideExplicitChange) = rememberPreference(key = HideExplicitKey, defaultValue = false)
-    val (hideVideoSongs, onHideVideoSongsChange) = rememberPreference(key = HideVideoSongsKey, defaultValue = false)
+    val (contentLanguage, onContentLanguageChange) =
+        rememberPreference(key = ContentLanguageKey, defaultValue = SYSTEM_DEFAULT)
+    val (contentCountry, onContentCountryChange) =
+        rememberPreference(key = ContentCountryKey, defaultValue = SYSTEM_DEFAULT)
+    val (suggestionCountry, onSuggestionCountryChange) =
+        rememberPreference(key = SuggestionCountryKey, defaultValue = SYSTEM_DEFAULT)
+    val (hideExplicit, onHideExplicitChange) =
+        rememberPreference(key = HideExplicitKey, defaultValue = false)
+    val (hideVideoSongs, onHideVideoSongsChange) =
+        rememberPreference(key = HideVideoSongsKey, defaultValue = false)
 
-    val (hideYoutubeShorts, onHideYoutubeShortsChange) = rememberPreference(key = HideYoutubeShortsKey, defaultValue = false)
-    val (showArtistDescription, onShowArtistDescriptionChange) = rememberPreference(key = ShowArtistDescriptionKey, defaultValue = true)
-    val (showArtistSubscriberCount, onShowArtistSubscriberCountChange) = rememberPreference(key = ShowArtistSubscriberCountKey, defaultValue = true)
-    val (showMonthlyListeners, onShowMonthlyListenersChange) = rememberPreference(key = ShowMonthlyListenersKey, defaultValue = true)
-    val (showArtistBackgroundVideo, onShowArtistBackgroundVideoChange) = rememberPreference(key = ShowArtistBackgroundVideoKey, defaultValue = true)
-    val (proxyEnabled, onProxyEnabledChange) = rememberPreference(key = ProxyEnabledKey, defaultValue = false)
-    val (proxyType, onProxyTypeChange) = rememberEnumPreference(key = ProxyTypeKey, defaultValue = Proxy.Type.HTTP)
-    val (proxyUrl, onProxyUrlChange) = rememberPreference(key = ProxyUrlKey, defaultValue = "host:port")
-    val (proxyUsername, onProxyUsernameChange) = rememberPreference(key = ProxyUsernameKey, defaultValue = "username")
-    val (proxyPassword, onProxyPasswordChange) = rememberPreference(key = ProxyPasswordKey, defaultValue = "password")
-    val (enableKugou, onEnableKugouChange) = rememberPreference(key = EnableKugouKey, defaultValue = true)
-    val (enableLrclib, onEnableLrclibChange) = rememberPreference(key = EnableLrcLibKey, defaultValue = true)
-    val (enableLrcRed, onEnableLrcRedChange) = rememberPreference(key = EnableLrcRedKey, defaultValue = true)
-    val (enableLrcCx, onEnableLrcCxChange) = rememberPreference(key = EnableLrcCxKey, defaultValue = true)
-    val (enableBetterLyrics, onEnableBetterLyricsChange) = rememberPreference(key = EnableBetterLyricsKey, defaultValue = true)
-    val (enableBetterLyricsPortato, onEnableBetterLyricsPortatoChange) = rememberPreference(key = EnableBetterLyricsPortatoKey, defaultValue = true)
-    val (enableGenius, onEnableGeniusChange) = rememberPreference(key = EnableGeniusLyricsKey, defaultValue = true)
-    val (enableYouTubeLyrics, onEnableYouTubeLyricsChange) = rememberPreference(key = EnableYouTubeLyricsKey, defaultValue = true)
-    val (enableYouLyPlus, onEnableYouLyPlusChange) = rememberPreference(key = EnableYouLyPlusKey, defaultValue = true)
-    val (enablePaxsenix, onEnablePaxsenixChange) = rememberPreference(key = EnablePaxsenixKey, defaultValue = true)
-    val (enableUnison, onEnableUnisonChange) = rememberPreference(key = EnableUnisonKey, defaultValue = true)
-    val (enableBiniLyrics, onEnableBiniLyricsChange) = rememberPreference(key = EnableBiniLyricsKey, defaultValue = true)
-    val (enableLyricsify, onEnableLyricsifyChange) = rememberPreference(key = EnableLyricsifyKey, defaultValue = false)
-    val (lyricsifySessionJson, onLyricsifySessionJsonChange) = rememberPreference(key = LyricsifySessionKey, defaultValue = "")
-    val lyricsifySession = remember(lyricsifySessionJson) { LyricsifyLyricsProvider.parseSession(lyricsifySessionJson) }
+    val (hideYoutubeShorts, onHideYoutubeShortsChange) =
+        rememberPreference(key = HideYoutubeShortsKey, defaultValue = false)
+    val (showArtistDescription, onShowArtistDescriptionChange) =
+        rememberPreference(key = ShowArtistDescriptionKey, defaultValue = true)
+    val (showArtistSubscriberCount, onShowArtistSubscriberCountChange) =
+        rememberPreference(key = ShowArtistSubscriberCountKey, defaultValue = true)
+    val (showMonthlyListeners, onShowMonthlyListenersChange) =
+        rememberPreference(key = ShowMonthlyListenersKey, defaultValue = true)
+    val (showArtistBackgroundVideo, onShowArtistBackgroundVideoChange) =
+        rememberPreference(key = ShowArtistBackgroundVideoKey, defaultValue = true)
+    val (proxyEnabled, onProxyEnabledChange) =
+        rememberPreference(key = ProxyEnabledKey, defaultValue = false)
+    val (proxyType, onProxyTypeChange) =
+        rememberEnumPreference(key = ProxyTypeKey, defaultValue = Proxy.Type.HTTP)
+    val (proxyUrl, onProxyUrlChange) =
+        rememberPreference(key = ProxyUrlKey, defaultValue = "host:port")
+    val (proxyUsername, onProxyUsernameChange) =
+        rememberPreference(key = ProxyUsernameKey, defaultValue = "username")
+    val (proxyPassword, onProxyPasswordChange) =
+        rememberPreference(key = ProxyPasswordKey, defaultValue = "password")
+    val (enableKugou, onEnableKugouChange) =
+        rememberPreference(key = EnableKugouKey, defaultValue = true)
+    val (enableLrclib, onEnableLrclibChange) =
+        rememberPreference(key = EnableLrcLibKey, defaultValue = true)
+    val (enableLrcRed, onEnableLrcRedChange) =
+        rememberPreference(key = EnableLrcRedKey, defaultValue = true)
+    val (enableLrcCx, onEnableLrcCxChange) =
+        rememberPreference(key = EnableLrcCxKey, defaultValue = true)
+    val (enableBetterLyrics, onEnableBetterLyricsChange) =
+        rememberPreference(key = EnableBetterLyricsKey, defaultValue = true)
+    val (enableBetterLyricsPortato, onEnableBetterLyricsPortatoChange) =
+        rememberPreference(key = EnableBetterLyricsPortatoKey, defaultValue = true)
+    val (enableGenius, onEnableGeniusChange) =
+        rememberPreference(key = EnableGeniusLyricsKey, defaultValue = true)
+    val (enableYouTubeLyrics, onEnableYouTubeLyricsChange) =
+        rememberPreference(key = EnableYouTubeLyricsKey, defaultValue = true)
+    val (enableYouLyPlus, onEnableYouLyPlusChange) =
+        rememberPreference(key = EnableYouLyPlusKey, defaultValue = true)
+    val (enablePaxsenix, onEnablePaxsenixChange) =
+        rememberPreference(key = EnablePaxsenixKey, defaultValue = true)
+    val (enableUnison, onEnableUnisonChange) =
+        rememberPreference(key = EnableUnisonKey, defaultValue = true)
+    val (enableBiniLyrics, onEnableBiniLyricsChange) =
+        rememberPreference(key = EnableBiniLyricsKey, defaultValue = true)
+    val (enableLyricsify, onEnableLyricsifyChange) =
+        rememberPreference(key = EnableLyricsifyKey, defaultValue = false)
+    val (lyricsifySessionJson, onLyricsifySessionJsonChange) =
+        rememberPreference(key = LyricsifySessionKey, defaultValue = "")
+    val lyricsifySession =
+        remember(lyricsifySessionJson) {
+            LyricsifyLyricsProvider.parseSession(lyricsifySessionJson)
+        }
     val needsLyricsifyVerification = lyricsifySession.expired || lyricsifySession.cookie.isBlank()
-    val (enableSpotifyLyrics, onEnableSpotifyLyricsChange) = rememberPreference(key = EnableSpotifyLyricsKey, defaultValue = false)
+    val (enableSpotifyLyrics, onEnableSpotifyLyricsChange) =
+        rememberPreference(key = EnableSpotifyLyricsKey, defaultValue = false)
     val (spotifySessionJson, _) = rememberPreference(key = SpotifySessionKey, defaultValue = "")
     val isSpotifySignedIn = spotifySessionJson.isNotBlank()
-    val (lyricsProviderOrder, onLyricsProviderOrderChange) = rememberPreference(
-        key = LyricsProviderOrderKey,
-        defaultValue = "",
-    )
-    val (lyricsPrioritizeSyncAccuracy, onLyricsPrioritizeSyncAccuracyChange) = rememberPreference(key = LyricsPrioritizeSyncAccuracyKey, defaultValue = true)
+    val (lyricsProviderOrder, onLyricsProviderOrderChange) =
+        rememberPreference(
+            key = LyricsProviderOrderKey,
+            defaultValue = "",
+        )
+    val (lyricsPrioritizeSyncAccuracy, onLyricsPrioritizeSyncAccuracyChange) =
+        rememberPreference(key = LyricsPrioritizeSyncAccuracyKey, defaultValue = true)
     val (lengthTop, onLengthTopChange) = rememberPreference(key = TopSize, defaultValue = "50")
-    val (quickPicks, onQuickPicksChange) = rememberEnumPreference(key = QuickPicksKey, defaultValue = QuickPicks.QUICK_PICKS)
-    val (showWrappedCard, onShowWrappedCardChange) = rememberPreference(key = ShowWrappedCardKey, defaultValue = false)
-    val (randomizeHomeOrder, onRandomizeHomeOrderChange) = rememberPreference(
-        RandomizeHomeOrderKey,
-        defaultValue = true
-    )
-    val (ipVersion, onIpVersionChange) = rememberEnumPreference(
-        IpVersionKey,
-        defaultValue = IpVersion.AUTO
-    )
-    val (adaptiveNetworkStreaming, onAdaptiveNetworkStreamingChange) = rememberPreference(
-        AdaptiveNetworkStreamingKey,
-        defaultValue = true
-    )
-    val (albumCanvasEnabled, onAlbumCanvasEnabledChange) = rememberPreference(key = AlbumCanvasEnabledKey, defaultValue = false)
+    val (quickPicks, onQuickPicksChange) =
+        rememberEnumPreference(key = QuickPicksKey, defaultValue = QuickPicks.QUICK_PICKS)
+    val (showWrappedCard, onShowWrappedCardChange) =
+        rememberPreference(key = ShowWrappedCardKey, defaultValue = false)
+    val (randomizeHomeOrder, onRandomizeHomeOrderChange) =
+        rememberPreference(
+            RandomizeHomeOrderKey,
+            defaultValue = true,
+        )
+    val (ipVersion, onIpVersionChange) =
+        rememberEnumPreference(
+            IpVersionKey,
+            defaultValue = IpVersion.AUTO,
+        )
+    val (adaptiveNetworkStreaming, onAdaptiveNetworkStreamingChange) =
+        rememberPreference(
+            AdaptiveNetworkStreamingKey,
+            defaultValue = true,
+        )
+    val (albumCanvasEnabled, onAlbumCanvasEnabledChange) =
+        rememberPreference(key = AlbumCanvasEnabledKey, defaultValue = false)
 
     var showProxyConfigurationDialog by rememberSaveable {
         mutableStateOf(false)
@@ -264,7 +303,9 @@ fun ContentSettings(
         var tempProxyUrl by rememberSaveable { mutableStateOf(proxyUrl) }
         var tempProxyUsername by rememberSaveable { mutableStateOf(proxyUsername) }
         var tempProxyPassword by rememberSaveable { mutableStateOf(proxyPassword) }
-        var authEnabled by rememberSaveable { mutableStateOf(proxyUsername.isNotBlank() || proxyPassword.isNotBlank()) }
+        var authEnabled by rememberSaveable {
+            mutableStateOf(proxyUsername.isNotBlank() || proxyPassword.isNotBlank())
+        }
 
         AlertDialog(
             onDismissRequest = { showProxyConfigurationDialog = false },
@@ -273,15 +314,13 @@ fun ContentSettings(
             },
             text = {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     ExposedDropdownMenuBox(
                         expanded = expandedDropdown,
                         onExpandedChange = { expandedDropdown = !expandedDropdown },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         OutlinedTextField(
                             value = proxyType.name,
@@ -289,16 +328,20 @@ fun ContentSettings(
                             readOnly = true,
                             label = { Text(stringResource(R.string.proxy_type)) },
                             trailingIcon = {
-                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDropdown)
+                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                    expanded = expandedDropdown,
+                                )
                             },
                             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                            modifier = Modifier
-                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                                .fillMaxWidth()
+                            modifier =
+                                Modifier.menuAnchor(
+                                        ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                                    )
+                                    .fillMaxWidth(),
                         )
                         ExposedDropdownMenu(
                             expanded = expandedDropdown,
-                            onDismissRequest = { expandedDropdown = false }
+                            onDismissRequest = { expandedDropdown = false },
                         ) {
                             listOf(Proxy.Type.HTTP, Proxy.Type.SOCKS).forEach { type ->
                                 DropdownMenuItem(
@@ -306,7 +349,7 @@ fun ContentSettings(
                                     onClick = {
                                         onProxyTypeChange(type)
                                         expandedDropdown = false
-                                    }
+                                    },
                                 )
                             }
                         }
@@ -316,13 +359,13 @@ fun ContentSettings(
                         value = tempProxyUrl,
                         onValueChange = { tempProxyUrl = it },
                         label = { Text(stringResource(R.string.proxy_url)) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(stringResource(R.string.enable_authentication))
                         Switch(
@@ -333,7 +376,7 @@ fun ContentSettings(
                                     tempProxyUsername = ""
                                     tempProxyPassword = ""
                                 }
-                            }
+                            },
                         )
                     }
 
@@ -343,13 +386,13 @@ fun ContentSettings(
                                 value = tempProxyUsername,
                                 onValueChange = { tempProxyUsername = it },
                                 label = { Text(stringResource(R.string.proxy_username)) },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             OutlinedTextField(
                                 value = tempProxyPassword,
                                 onValueChange = { tempProxyPassword = it },
                                 label = { Text(stringResource(R.string.proxy_password)) },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -362,18 +405,20 @@ fun ContentSettings(
                         onProxyUsernameChange(if (authEnabled) tempProxyUsername else "")
                         onProxyPasswordChange(if (authEnabled) tempProxyPassword else "")
                         showProxyConfigurationDialog = false
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.save))
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showProxyConfigurationDialog = false
-                }) {
+                TextButton(
+                    onClick = {
+                        showProxyConfigurationDialog = false
+                    },
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 
@@ -394,7 +439,7 @@ fun ContentSettings(
             valueText = {
                 if (it == SYSTEM_DEFAULT) stringResource(R.string.system_default)
                 else LanguageCodeToName.getOrElse(it) { stringResource(R.string.system_default) }
-            }
+            },
         )
     }
 
@@ -415,7 +460,7 @@ fun ContentSettings(
             valueText = {
                 if (it == SYSTEM_DEFAULT) stringResource(R.string.system_default)
                 else CountryCodeToName.getOrElse(it) { stringResource(R.string.system_default) }
-            }
+            },
         )
     }
 
@@ -436,7 +481,7 @@ fun ContentSettings(
             valueText = {
                 if (it == SYSTEM_DEFAULT) stringResource(R.string.system_default)
                 else CountryCodeToName.getOrElse(it) { stringResource(R.string.system_default) }
-            }
+            },
         )
     }
 
@@ -456,7 +501,7 @@ fun ContentSettings(
             values = (listOf(SYSTEM_DEFAULT) + LanguageCodeToName.keys.toList()),
             valueText = {
                 LanguageCodeToName.getOrElse(it) { stringResource(R.string.system_default) }
-            }
+            },
         )
     }
 
@@ -466,21 +511,21 @@ fun ContentSettings(
 
     // Start: Lyricsify verification status dialog (Seal-style VerificationDialog)
     if (showLyricsifyInfoDialog) {
-        val statusText = when {
-            needsLyricsifyVerification ->
-                stringResource(R.string.lyricsify_verify_expired_desc)
-            lyricsifySession.cookie.isNotBlank() ->
-                stringResource(R.string.lyricsify_verify_verified_desc)
-            else ->
-                stringResource(R.string.lyricsify_verify_desc)
-        }
+        val statusText =
+            when {
+                needsLyricsifyVerification -> stringResource(R.string.lyricsify_verify_expired_desc)
+                lyricsifySession.cookie.isNotBlank() ->
+                    stringResource(R.string.lyricsify_verify_verified_desc)
+                else -> stringResource(R.string.lyricsify_verify_desc)
+            }
         VerificationDialog(
             icon = painterResource(R.drawable.info),
-            iconTint = if (needsLyricsifyVerification) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.primary
-            },
+            iconTint =
+                if (needsLyricsifyVerification) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
             title = stringResource(R.string.lyricsify_verify_title),
             text = statusText,
             confirmText = stringResource(R.string.lyricsify_verify_action),
@@ -505,17 +550,23 @@ fun ContentSettings(
             val baseCookie = cookieManager.getCookie(Lyricsify.BASE_URL).orEmpty()
             val pageCookie = view.url?.let { cookieManager.getCookie(it) }.orEmpty()
             val cookie = if (pageCookie.length > baseCookie.length) pageCookie else baseCookie
-            val cookieKeys = cookie
-                .split(";")
-                .mapNotNull { it.trim().substringBefore("=", missingDelimiterValue = "").takeIf(String::isNotBlank) }
-                .joinToString(",")
-            timber.log.Timber.tag("Lyricsify").d(
-                "saveSession(%s) title='%s' url='%s' cookies=[%s]",
-                reason,
-                view.title.orEmpty(),
-                view.url.orEmpty(),
-                cookieKeys,
-            )
+            val cookieKeys =
+                cookie
+                    .split(";")
+                    .mapNotNull {
+                        it.trim()
+                            .substringBefore("=", missingDelimiterValue = "")
+                            .takeIf(String::isNotBlank)
+                    }
+                    .joinToString(",")
+            timber.log.Timber.tag("Lyricsify")
+                .d(
+                    "saveSession(%s) title='%s' url='%s' cookies=[%s]",
+                    reason,
+                    view.title.orEmpty(),
+                    view.url.orEmpty(),
+                    cookieKeys,
+                )
             verified = true
             cookieManager.flush()
             onLyricsifySessionJsonChange(
@@ -524,15 +575,16 @@ fun ContentSettings(
                         cookie = cookie,
                         userAgent = view.settings.userAgentString,
                         expired = false,
-                    )
-                )
+                    ),
+                ),
             )
             showLyricsifyVerifyDialog = false
             Toast.makeText(
-                context,
-                context.getString(R.string.lyricsify_verify_success),
-                Toast.LENGTH_SHORT,
-            ).show()
+                    context,
+                    context.getString(R.string.lyricsify_verify_success),
+                    Toast.LENGTH_SHORT,
+                )
+                .show()
         }
 
         DisposableEffect(Unit) {
@@ -549,14 +601,11 @@ fun ContentSettings(
             sheetState = sheetState,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(540.dp),
+                modifier = Modifier.fillMaxWidth().height(540.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp, bottom = 4.dp),
+                    modifier =
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -571,7 +620,9 @@ fun ContentSettings(
                         ) {
                             Text(stringResource(android.R.string.ok))
                         }
-                        androidx.compose.material3.IconButton(onClick = { showLyricsifyVerifyDialog = false }) {
+                        androidx.compose.material3.IconButton(
+                            onClick = { showLyricsifyVerifyDialog = false },
+                        ) {
                             Icon(
                                 painter = painterResource(R.drawable.close),
                                 contentDescription = stringResource(R.string.close),
@@ -586,17 +637,16 @@ fun ContentSettings(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 AndroidView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     factory = { ctx ->
                         val cookieManager = CookieManager.getInstance()
                         cookieManager.setAcceptCookie(true)
                         WebView(ctx).apply {
-                            layoutParams = ViewGroup.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                            )
+                            layoutParams =
+                                ViewGroup.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                )
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.databaseEnabled = true
@@ -631,23 +681,40 @@ fun ContentSettings(
     if (showProviderPriorityDialog) {
         val defaultOrder = LyricsProviderRegistry.getDefaultProviderOrder()
         // User-toggleable provider names
-        val userToggleable = setOf("YouTubeMusic", "YouLyPlus", "Paxsenix", "BetterLyrics", "BetterLyricsPortato", "LrcLib", "LrcRed", "LrcCx", "Kugou", "Unison", "BiniLyrics", "Lyricsify", "Spotify", "Genius")
-        val enabledProviders = setOfNotNull(
-            "YouTubeMusic".takeIf { enableYouTubeLyrics },
-            "LrcLib".takeIf { enableLrclib },
-            "LrcRed".takeIf { enableLrcRed },
-            "LrcCx".takeIf { enableLrcCx },
-            "Kugou".takeIf { enableKugou },
-            "BetterLyrics".takeIf { enableBetterLyrics },
-            "BetterLyricsPortato".takeIf { enableBetterLyricsPortato },
-            "YouLyPlus".takeIf { enableYouLyPlus },
-            "Paxsenix".takeIf { enablePaxsenix },
-            "Unison".takeIf { enableUnison },
-            "BiniLyrics".takeIf { enableBiniLyrics },
-            "Lyricsify".takeIf { enableLyricsify },
-            "Spotify".takeIf { enableSpotifyLyrics },
-            "Genius".takeIf { enableGenius },
-        )
+        val userToggleable =
+            setOf(
+                "YouTubeMusic",
+                "YouLyPlus",
+                "Paxsenix",
+                "BetterLyrics",
+                "BetterLyricsPortato",
+                "LrcLib",
+                "LrcRed",
+                "LrcCx",
+                "Kugou",
+                "Unison",
+                "BiniLyrics",
+                "Lyricsify",
+                "Spotify",
+                "Genius",
+            )
+        val enabledProviders =
+            setOfNotNull(
+                "YouTubeMusic".takeIf { enableYouTubeLyrics },
+                "LrcLib".takeIf { enableLrclib },
+                "LrcRed".takeIf { enableLrcRed },
+                "LrcCx".takeIf { enableLrcCx },
+                "Kugou".takeIf { enableKugou },
+                "BetterLyrics".takeIf { enableBetterLyrics },
+                "BetterLyricsPortato".takeIf { enableBetterLyricsPortato },
+                "YouLyPlus".takeIf { enableYouLyPlus },
+                "Paxsenix".takeIf { enablePaxsenix },
+                "Unison".takeIf { enableUnison },
+                "BiniLyrics".takeIf { enableBiniLyrics },
+                "Lyricsify".takeIf { enableLyricsify },
+                "Spotify".takeIf { enableSpotifyLyrics },
+                "Genius".takeIf { enableGenius },
+            )
 
         // Build a normalized order: saved order first (only known providers), then any missing ones
         val savedOrder = LyricsProviderRegistry.deserializeProviderOrder(lyricsProviderOrder)
@@ -666,7 +733,7 @@ fun ContentSettings(
                         name = LyricsProviderRegistry.getDisplayName(name),
                         icon = lyricsIcon,
                     )
-                }
+                },
             )
         }
 
@@ -676,16 +743,13 @@ fun ContentSettings(
 
         BasicAlertDialog(onDismissRequest = { showProviderPriorityDialog = false }) {
             Surface(
-                modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .widthIn(max = 360.dp),
+                modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 360.dp),
                 shape = cardShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 8.dp,
             ) {
                 Column(
-                    modifier = Modifier
-                        .padding(horizontal = 18.dp, vertical = 18.dp),
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     // Title block / Header
@@ -700,16 +764,17 @@ fun ContentSettings(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Surface(
                                     shape = AbsoluteSmoothCornerShape(12.dp, 60),
                                     color = MaterialTheme.colorScheme.secondaryContainer,
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier =
+                                            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.lyrics),
@@ -718,7 +783,8 @@ fun ContentSettings(
                                             modifier = Modifier.size(16.dp),
                                         )
                                         Text(
-                                            text = stringResource(R.string.lyrics_provider_priority),
+                                            text =
+                                                stringResource(R.string.lyrics_provider_priority),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -739,9 +805,7 @@ fun ContentSettings(
                     Surface(
                         shape = blockShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp),
+                        modifier = Modifier.fillMaxWidth().height(300.dp),
                     ) {
                         DraggableLyricsProviderList(
                             items = draggableItems,
@@ -750,12 +814,12 @@ fun ContentSettings(
                                 // Disabled user providers + YouTube providers go to the end
                                 val rest = normalizedOrder.filter { it !in enabledProviders }
                                 onLyricsProviderOrderChange(
-                                    LyricsProviderRegistry.serializeProviderOrder(enabledOrder + rest)
+                                    LyricsProviderRegistry.serializeProviderOrder(
+                                        enabledOrder + rest,
+                                    ),
                                 )
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
                         )
                     }
 
@@ -796,7 +860,7 @@ fun ContentSettings(
                     QuickPicks.QUICK_PICKS -> stringResource(R.string.quick_picks)
                     QuickPicks.LAST_LISTEN -> stringResource(R.string.last_song_listened)
                 }
-            }
+            },
         )
     }
 
@@ -814,14 +878,14 @@ fun ContentSettings(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(tempLength.toInt().toString())
                     Slider(
                         value = tempLength,
                         onValueChange = { tempLength = it },
                         valueRange = 1f..100f,
-                        steps = 98
+                        steps = 98,
                     )
                 }
             },
@@ -830,11 +894,11 @@ fun ContentSettings(
                     onClick = {
                         onLengthTopChange(tempLength.toInt().toString())
                         showTopLengthDialog = false
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.save))
                 }
-            }
+            },
         )
     }
 
@@ -858,121 +922,133 @@ fun ContentSettings(
                     IpVersion.IPV4 -> stringResource(R.string.ip_version_ipv4)
                     IpVersion.IPV6 -> stringResource(R.string.ip_version_ipv6)
                 }
-            }
+            },
         )
     }
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .padding(horizontal = 16.dp),
     ) {
         ExpressiveSettingGroup(
             title = stringResource(R.string.general),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.language),
-                    title = { Text(stringResource(R.string.content_language)) },
-                    searchKey = R.string.content_language,
-                    description = {
-                        Text(
-                            if (contentLanguage == SYSTEM_DEFAULT) stringResource(R.string.system_default)
-                            else LanguageCodeToName.getOrElse(contentLanguage) { stringResource(R.string.system_default) }
-                        )
-                    },
-                    onClick = { showContentLanguageDialog = true }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.language),
+                        title = { Text(stringResource(R.string.content_language)) },
+                        searchKey = R.string.content_language,
+                        description = {
+                            Text(
+                                if (contentLanguage == SYSTEM_DEFAULT)
+                                    stringResource(R.string.system_default)
+                                else
+                                    LanguageCodeToName.getOrElse(contentLanguage) {
+                                        stringResource(R.string.system_default)
+                                    },
+                            )
+                        },
+                        onClick = { showContentLanguageDialog = true },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.location_on),
+                        title = { Text(stringResource(R.string.content_country)) },
+                        searchKey = R.string.content_country,
+                        description = {
+                            Text(
+                                if (contentCountry == SYSTEM_DEFAULT)
+                                    stringResource(R.string.system_default)
+                                else
+                                    CountryCodeToName.getOrElse(contentCountry) {
+                                        stringResource(R.string.system_default)
+                                    },
+                            )
+                        },
+                        onClick = { showContentCountryDialog = true },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.globe_search),
+                        title = { Text(stringResource(R.string.suggestion_country)) },
+                        searchKey = R.string.suggestion_country,
+                        description = {
+                            Text(
+                                if (suggestionCountry == SYSTEM_DEFAULT)
+                                    stringResource(R.string.system_default)
+                                else
+                                    CountryCodeToName.getOrElse(suggestionCountry) {
+                                        stringResource(R.string.system_default)
+                                    },
+                            )
+                        },
+                        onClick = { showSuggestionCountryDialog = true },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.explicit),
+                        title = { Text(stringResource(R.string.hide_explicit)) },
+                        searchKey = R.string.hide_explicit,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = hideExplicit,
+                                onCheckedChange = onHideExplicitChange,
+                            )
+                        },
+                        onClick = { onHideExplicitChange(!hideExplicit) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.video_off),
+                        title = { Text(stringResource(R.string.hide_video_songs)) },
+                        searchKey = R.string.hide_video_songs,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = hideVideoSongs,
+                                onCheckedChange = onHideVideoSongsChange,
+                            )
+                        },
+                        onClick = { onHideVideoSongsChange(!hideVideoSongs) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.shorts_off),
+                        title = { Text(stringResource(R.string.hide_youtube_shorts)) },
+                        searchKey = R.string.hide_youtube_shorts,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = hideYoutubeShorts,
+                                onCheckedChange = onHideYoutubeShortsChange,
+                            )
+                        },
+                        onClick = { onHideYoutubeShortsChange(!hideYoutubeShorts) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.energy_savings_leaf),
+                        title = { Text(stringResource(R.string.data_saver)) },
+                        searchKey = R.string.data_saver,
+                        description = { Text(stringResource(R.string.setting_data_saver_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = dataSaver,
+                                onCheckedChange = { toggleDataSaver(it) },
+                            )
+                        },
+                        onClick = { toggleDataSaver(!dataSaver) },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.location_on),
-                    title = { Text(stringResource(R.string.content_country)) },
-                    searchKey = R.string.content_country,
-                    description = {
-                        Text(
-                            if (contentCountry == SYSTEM_DEFAULT) stringResource(R.string.system_default)
-                            else CountryCodeToName.getOrElse(contentCountry) { stringResource(R.string.system_default) }
-                        )
-                    },
-                    onClick = { showContentCountryDialog = true }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.globe_search),
-                    title = { Text(stringResource(R.string.suggestion_country)) },
-                    searchKey = R.string.suggestion_country,
-                    description = {
-                        Text(
-                            if (suggestionCountry == SYSTEM_DEFAULT) stringResource(R.string.system_default)
-                            else CountryCodeToName.getOrElse(suggestionCountry) { stringResource(R.string.system_default) }
-                        )
-                    },
-                    onClick = { showSuggestionCountryDialog = true }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.explicit),
-                    title = { Text(stringResource(R.string.hide_explicit)) },
-                    searchKey = R.string.hide_explicit,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = hideExplicit,
-                            onCheckedChange = onHideExplicitChange,
-                        )
-                    },
-                    onClick = { onHideExplicitChange(!hideExplicit) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.video_off),
-                    title = { Text(stringResource(R.string.hide_video_songs)) },
-                    searchKey = R.string.hide_video_songs,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = hideVideoSongs,
-                            onCheckedChange = onHideVideoSongsChange,
-                        )
-                    },
-                    onClick = { onHideVideoSongsChange(!hideVideoSongs) }
-                ),
-
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.shorts_off),
-                    title = { Text(stringResource(R.string.hide_youtube_shorts)) },
-                    searchKey = R.string.hide_youtube_shorts,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = hideYoutubeShorts,
-                            onCheckedChange = onHideYoutubeShortsChange,
-                        )
-                    },
-                    onClick = { onHideYoutubeShortsChange(!hideYoutubeShorts) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.energy_savings_leaf),
-                    title = { Text(stringResource(R.string.data_saver)) },
-                    searchKey = R.string.data_saver,
-                    description = { Text(stringResource(R.string.setting_data_saver_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = dataSaver,
-                            onCheckedChange = { toggleDataSaver(it) },
-                        )
-                    },
-                    onClick = { toggleDataSaver(!dataSaver) }
-                )
-            )
         )
 
         Spacer(modifier = Modifier.height(27.dp))
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.blocked_music),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.block),
-                    title = { Text(stringResource(R.string.manage_blocked_music)) },
-                    description = { Text(stringResource(R.string.blocked_music_description)) },
-                    searchKey = R.string.blocked_music,
-                    onClick = { navController.navigate("settings/content/blocked_music") }
-                )
-            )
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.block),
+                        title = { Text(stringResource(R.string.manage_blocked_music)) },
+                        description = { Text(stringResource(R.string.blocked_music_description)) },
+                        searchKey = R.string.blocked_music,
+                        onClick = { navController.navigate("settings/content/blocked_music") },
+                    ),
+                ),
         )
 
         Spacer(modifier = Modifier.height(27.dp))
@@ -983,509 +1059,542 @@ fun ContentSettings(
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.artist_page_settings),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.artist_description),
-                    title = { Text(stringResource(R.string.show_artist_description)) },
-                    searchKey = R.string.show_artist_description,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = showArtistDescription,
-                            onCheckedChange = onShowArtistDescriptionChange,
-                        )
-                    },
-                    onClick = { onShowArtistDescriptionChange(!showArtistDescription) }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.artist_description),
+                        title = { Text(stringResource(R.string.show_artist_description)) },
+                        searchKey = R.string.show_artist_description,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = showArtistDescription,
+                                onCheckedChange = onShowArtistDescriptionChange,
+                            )
+                        },
+                        onClick = { onShowArtistDescriptionChange(!showArtistDescription) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.subscribe),
+                        title = { Text(stringResource(R.string.show_artist_subscriber_count)) },
+                        searchKey = R.string.show_artist_subscriber_count,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = showArtistSubscriberCount,
+                                onCheckedChange = onShowArtistSubscriberCountChange,
+                            )
+                        },
+                        onClick = { onShowArtistSubscriberCountChange(!showArtistSubscriberCount) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.headphones),
+                        title = { Text(stringResource(R.string.show_artist_monthly_listeners)) },
+                        searchKey = R.string.show_artist_monthly_listeners,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = showMonthlyListeners,
+                                onCheckedChange = onShowMonthlyListenersChange,
+                            )
+                        },
+                        onClick = { onShowMonthlyListenersChange(!showMonthlyListeners) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.artist_video),
+                        title = { Text(stringResource(R.string.show_artist_background_video)) },
+                        searchKey = R.string.show_artist_background_video,
+                        description = {
+                            Text(stringResource(R.string.show_artist_background_video_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = showArtistBackgroundVideo,
+                                onCheckedChange = onShowArtistBackgroundVideoChange,
+                            )
+                        },
+                        onClick = { onShowArtistBackgroundVideoChange(!showArtistBackgroundVideo) },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.subscribe),
-                    title = { Text(stringResource(R.string.show_artist_subscriber_count)) },
-                    searchKey = R.string.show_artist_subscriber_count,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = showArtistSubscriberCount,
-                            onCheckedChange = onShowArtistSubscriberCountChange,
-                        )
-                    },
-                    onClick = { onShowArtistSubscriberCountChange(!showArtistSubscriberCount) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.headphones),
-                    title = { Text(stringResource(R.string.show_artist_monthly_listeners)) },
-                    searchKey = R.string.show_artist_monthly_listeners,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = showMonthlyListeners,
-                            onCheckedChange = onShowMonthlyListenersChange,
-                        )
-                    },
-                    onClick = { onShowMonthlyListenersChange(!showMonthlyListeners) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.artist_video),
-                    title = { Text(stringResource(R.string.show_artist_background_video)) },
-                    searchKey = R.string.show_artist_background_video,
-                    description = { Text(stringResource(R.string.show_artist_background_video_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = showArtistBackgroundVideo,
-                            onCheckedChange = onShowArtistBackgroundVideoChange,
-                        )
-                    },
-                    onClick = { onShowArtistBackgroundVideoChange(!showArtistBackgroundVideo) }
-                )
-            )
         )
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.album_text),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.slow_motion_video),
-                    title = { Text(stringResource(R.string.show_album_canvas)) },
-                    searchKey = R.string.show_album_canvas,
-                    description = { Text(stringResource(R.string.show_album_canvas_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = albumCanvasEnabled,
-                            onCheckedChange = onAlbumCanvasEnabledChange,
-                        )
-                    },
-                    onClick = { onAlbumCanvasEnabledChange(!albumCanvasEnabled) }
-                )
-            )
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.slow_motion_video),
+                        title = { Text(stringResource(R.string.show_album_canvas)) },
+                        searchKey = R.string.show_album_canvas,
+                        description = { Text(stringResource(R.string.show_album_canvas_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = albumCanvasEnabled,
+                                onCheckedChange = onAlbumCanvasEnabledChange,
+                            )
+                        },
+                        onClick = { onAlbumCanvasEnabledChange(!albumCanvasEnabled) },
+                    ),
+                ),
         )
 
         Spacer(modifier = Modifier.height(27.dp))
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.app_language),
-            items = listOf(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.app_language),
-                        title = { Text(stringResource(R.string.app_language)) },
-                        searchKey = R.string.app_language,
-                        onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_APP_LOCALE_SETTINGS,
-                                    "package:${context.packageName}".toUri()
+            items =
+                listOf(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.app_language),
+                            title = { Text(stringResource(R.string.app_language)) },
+                            searchKey = R.string.app_language,
+                            onClick = {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APP_LOCALE_SETTINGS,
+                                        "package:${context.packageName}".toUri(),
+                                    ),
                                 )
-                            )
-                        }
-                    )
-                } else {
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.app_language),
-                        title = { Text(stringResource(R.string.app_language)) },
-                        searchKey = R.string.app_language,
-                        description = {
-                            Text(
-                                LanguageCodeToName.getOrElse(appLanguage) { stringResource(R.string.system_default) }
-                            )
-                        },
-                        onClick = { showAppLanguageDialog = true }
-                    )
-                }
-            )
+                            },
+                        )
+                    } else {
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.app_language),
+                            title = { Text(stringResource(R.string.app_language)) },
+                            searchKey = R.string.app_language,
+                            description = {
+                                Text(
+                                    LanguageCodeToName.getOrElse(appLanguage) {
+                                        stringResource(R.string.system_default)
+                                    },
+                                )
+                            },
+                            onClick = { showAppLanguageDialog = true },
+                        )
+                    },
+                ),
         )
 
         Spacer(modifier = Modifier.height(27.dp))
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.proxy),
-            items = buildList {
-                add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.network_node),
-                    title = { Text(stringResource(R.string.network_ip_version)) },
-                    searchKey = R.string.network_ip_version,
-                    trailingContent = {
-                        Text(
-                            when (ipVersion) {
-                                IpVersion.AUTO -> stringResource(R.string.ip_version_auto)
-                                IpVersion.IPV4 -> stringResource(R.string.ip_version_ipv4)
-                                IpVersion.IPV6 -> stringResource(R.string.ip_version_ipv6)
-                            }
-                        )
-                    },
-                    onClick = { showIpVersionDialog = true }
-                ))
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.adaptive_stream),
-                        title = { Text(stringResource(R.string.adaptive_network_streaming)) },
-                        description = { Text(stringResource(R.string.adaptive_network_streaming_desc)) },
-                        searchKey = R.string.adaptive_network_streaming,
-                        trailingContent = {
-                            ModernSwitch(
-                                checked = adaptiveNetworkStreaming,
-                                onCheckedChange = onAdaptiveNetworkStreamingChange,
-                            )
-                        },
-                        onClick = { onAdaptiveNetworkStreamingChange(!adaptiveNetworkStreaming) }
-                    )
-                )
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.wifi_proxy),
-                        title = { Text(stringResource(R.string.enable_proxy)) },
-                        searchKey = R.string.enable_proxy,
-                        trailingContent = {
-                            ModernSwitch(
-                                checked = proxyEnabled,
-                                onCheckedChange = { checked ->
-                                    onProxyEnabledChange(checked)
-                                    if (checked && Build.VERSION.SDK_INT >= 36) {
-                                        localNetworkPermissionLauncher.launch("android.permission.ACCESS_LOCAL_NETWORK")
-                                    }
-                                },
-                            )
-                        },
-                        onClick = {
-                            val checked = !proxyEnabled
-                            onProxyEnabledChange(checked)
-                            if (checked && Build.VERSION.SDK_INT >= 36) {
-                                localNetworkPermissionLauncher.launch("android.permission.ACCESS_LOCAL_NETWORK")
-                            }
-                        }
-                    )
-                )
-                if (proxyEnabled) {
+            items =
+                buildList {
                     add(
                         Material3SettingsItem(
-                            icon = painterResource(R.drawable.settings),
-                            title = { Text(stringResource(R.string.config_proxy)) },
-                            searchKey = R.string.config_proxy,
-                            onClick = { showProxyConfigurationDialog = true }
-                        )
+                            icon = painterResource(R.drawable.network_node),
+                            title = { Text(stringResource(R.string.network_ip_version)) },
+                            searchKey = R.string.network_ip_version,
+                            trailingContent = {
+                                Text(
+                                    when (ipVersion) {
+                                        IpVersion.AUTO -> stringResource(R.string.ip_version_auto)
+                                        IpVersion.IPV4 -> stringResource(R.string.ip_version_ipv4)
+                                        IpVersion.IPV6 -> stringResource(R.string.ip_version_ipv6)
+                                    },
+                                )
+                            },
+                            onClick = { showIpVersionDialog = true },
+                        ),
                     )
-                }
-            }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.adaptive_stream),
+                            title = { Text(stringResource(R.string.adaptive_network_streaming)) },
+                            description = {
+                                Text(stringResource(R.string.adaptive_network_streaming_desc))
+                            },
+                            searchKey = R.string.adaptive_network_streaming,
+                            trailingContent = {
+                                ModernSwitch(
+                                    checked = adaptiveNetworkStreaming,
+                                    onCheckedChange = onAdaptiveNetworkStreamingChange,
+                                )
+                            },
+                            onClick = {
+                                onAdaptiveNetworkStreamingChange(!adaptiveNetworkStreaming)
+                            },
+                        ),
+                    )
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.wifi_proxy),
+                            title = { Text(stringResource(R.string.enable_proxy)) },
+                            searchKey = R.string.enable_proxy,
+                            trailingContent = {
+                                ModernSwitch(
+                                    checked = proxyEnabled,
+                                    onCheckedChange = { checked ->
+                                        onProxyEnabledChange(checked)
+                                        if (checked && Build.VERSION.SDK_INT >= 36) {
+                                            localNetworkPermissionLauncher.launch(
+                                                "android.permission.ACCESS_LOCAL_NETWORK",
+                                            )
+                                        }
+                                    },
+                                )
+                            },
+                            onClick = {
+                                val checked = !proxyEnabled
+                                onProxyEnabledChange(checked)
+                                if (checked && Build.VERSION.SDK_INT >= 36) {
+                                    localNetworkPermissionLauncher.launch(
+                                        "android.permission.ACCESS_LOCAL_NETWORK",
+                                    )
+                                }
+                            },
+                        ),
+                    )
+                    if (proxyEnabled) {
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.settings),
+                                title = { Text(stringResource(R.string.config_proxy)) },
+                                searchKey = R.string.config_proxy,
+                                onClick = { showProxyConfigurationDialog = true },
+                            ),
+                        )
+                    }
+                },
         )
 
         Spacer(modifier = Modifier.height(27.dp))
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.lyrics),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_lrclib)) },
-                    searchKey = R.string.enable_lrclib,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableLrclib,
-                            onCheckedChange = onEnableLrclibChange,
-                        )
-                    },
-                    onClick = { onEnableLrclibChange(!enableLrclib) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_lrcred)) },
-                    searchKey = R.string.enable_lrcred,
-                    description = { Text(stringResource(R.string.enable_lrcred_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableLrcRed,
-                            onCheckedChange = onEnableLrcRedChange,
-                        )
-                    },
-                    onClick = { onEnableLrcRedChange(!enableLrcRed) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_lrccx)) },
-                    searchKey = R.string.enable_lrccx,
-                    description = { Text(stringResource(R.string.enable_lrccx_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableLrcCx,
-                            onCheckedChange = onEnableLrcCxChange,
-                        )
-                    },
-                    onClick = { onEnableLrcCxChange(!enableLrcCx) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_kugou)) },
-                    searchKey = R.string.enable_kugou,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableKugou,
-                            onCheckedChange = onEnableKugouChange,
-                        )
-                    },
-                    onClick = { onEnableKugouChange(!enableKugou) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_better_lyrics)) },
-                    searchKey = R.string.enable_better_lyrics,
-                    description = { Text(stringResource(R.string.enable_better_lyrics_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableBetterLyrics,
-                            onCheckedChange = onEnableBetterLyricsChange,
-                        )
-                    },
-                    onClick = { onEnableBetterLyricsChange(!enableBetterLyrics) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_better_lyrics_portato)) },
-                    searchKey = R.string.enable_better_lyrics_portato,
-                    description = { Text(stringResource(R.string.enable_better_lyrics_portato_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableBetterLyricsPortato,
-                            onCheckedChange = onEnableBetterLyricsPortatoChange,
-                        )
-                    },
-                    onClick = { onEnableBetterLyricsPortatoChange(!enableBetterLyricsPortato) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.spotify),
-                    title = { Text(stringResource(R.string.enable_spotify_lyrics)) },
-                    searchKey = R.string.enable_spotify_lyrics,
-                    description = { Text(stringResource(R.string.enable_spotify_lyrics_desc)) },
-                    enabled = isSpotifySignedIn,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableSpotifyLyrics && isSpotifySignedIn,
-                            onCheckedChange = onEnableSpotifyLyricsChange,
-                            enabled = isSpotifySignedIn,
-                        )
-                    },
-                    onClick = { onEnableSpotifyLyricsChange(!enableSpotifyLyrics) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_youlyplus)) },
-                    searchKey = R.string.enable_youlyplus,
-                    description = { Text(stringResource(R.string.enable_youlyplus_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableYouLyPlus,
-                            onCheckedChange = onEnableYouLyPlusChange,
-                        )
-                    },
-                    onClick = { onEnableYouLyPlusChange(!enableYouLyPlus) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_paxsenix)) },
-                    searchKey = R.string.enable_paxsenix,
-                    description = { Text(stringResource(R.string.enable_paxsenix_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enablePaxsenix,
-                            onCheckedChange = onEnablePaxsenixChange,
-                        )
-                    },
-                    onClick = { onEnablePaxsenixChange(!enablePaxsenix) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_unison)) },
-                    searchKey = R.string.enable_unison,
-                    description = { Text(stringResource(R.string.enable_unison_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableUnison,
-                            onCheckedChange = onEnableUnisonChange,
-                        )
-                    },
-                    onClick = { onEnableUnisonChange(!enableUnison) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_bini_lyrics)) },
-                    searchKey = R.string.enable_bini_lyrics,
-                    description = { Text(stringResource(R.string.enable_bini_lyrics_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableBiniLyrics,
-                            onCheckedChange = onEnableBiniLyricsChange,
-                        )
-                    },
-                    onClick = { onEnableBiniLyricsChange(!enableBiniLyrics) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_lyricsify)) },
-                    searchKey = R.string.enable_lyricsify,
-                    description = { Text(stringResource(R.string.enable_lyricsify_desc)) },
-                    trailingContent = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            androidx.compose.material3.IconButton(
-                                onClick = { showLyricsifyInfoDialog = true },
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_lrclib)) },
+                        searchKey = R.string.enable_lrclib,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableLrclib,
+                                onCheckedChange = onEnableLrclibChange,
+                            )
+                        },
+                        onClick = { onEnableLrclibChange(!enableLrclib) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_lrcred)) },
+                        searchKey = R.string.enable_lrcred,
+                        description = { Text(stringResource(R.string.enable_lrcred_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableLrcRed,
+                                onCheckedChange = onEnableLrcRedChange,
+                            )
+                        },
+                        onClick = { onEnableLrcRedChange(!enableLrcRed) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_lrccx)) },
+                        searchKey = R.string.enable_lrccx,
+                        description = { Text(stringResource(R.string.enable_lrccx_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableLrcCx,
+                                onCheckedChange = onEnableLrcCxChange,
+                            )
+                        },
+                        onClick = { onEnableLrcCxChange(!enableLrcCx) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_kugou)) },
+                        searchKey = R.string.enable_kugou,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableKugou,
+                                onCheckedChange = onEnableKugouChange,
+                            )
+                        },
+                        onClick = { onEnableKugouChange(!enableKugou) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_better_lyrics)) },
+                        searchKey = R.string.enable_better_lyrics,
+                        description = { Text(stringResource(R.string.enable_better_lyrics_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableBetterLyrics,
+                                onCheckedChange = onEnableBetterLyricsChange,
+                            )
+                        },
+                        onClick = { onEnableBetterLyricsChange(!enableBetterLyrics) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_better_lyrics_portato)) },
+                        searchKey = R.string.enable_better_lyrics_portato,
+                        description = {
+                            Text(stringResource(R.string.enable_better_lyrics_portato_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableBetterLyricsPortato,
+                                onCheckedChange = onEnableBetterLyricsPortatoChange,
+                            )
+                        },
+                        onClick = { onEnableBetterLyricsPortatoChange(!enableBetterLyricsPortato) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.spotify),
+                        title = { Text(stringResource(R.string.enable_spotify_lyrics)) },
+                        searchKey = R.string.enable_spotify_lyrics,
+                        description = { Text(stringResource(R.string.enable_spotify_lyrics_desc)) },
+                        enabled = isSpotifySignedIn,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableSpotifyLyrics && isSpotifySignedIn,
+                                onCheckedChange = onEnableSpotifyLyricsChange,
+                                enabled = isSpotifySignedIn,
+                            )
+                        },
+                        onClick = { onEnableSpotifyLyricsChange(!enableSpotifyLyrics) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_youlyplus)) },
+                        searchKey = R.string.enable_youlyplus,
+                        description = { Text(stringResource(R.string.enable_youlyplus_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableYouLyPlus,
+                                onCheckedChange = onEnableYouLyPlusChange,
+                            )
+                        },
+                        onClick = { onEnableYouLyPlusChange(!enableYouLyPlus) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_paxsenix)) },
+                        searchKey = R.string.enable_paxsenix,
+                        description = { Text(stringResource(R.string.enable_paxsenix_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enablePaxsenix,
+                                onCheckedChange = onEnablePaxsenixChange,
+                            )
+                        },
+                        onClick = { onEnablePaxsenixChange(!enablePaxsenix) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_unison)) },
+                        searchKey = R.string.enable_unison,
+                        description = { Text(stringResource(R.string.enable_unison_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableUnison,
+                                onCheckedChange = onEnableUnisonChange,
+                            )
+                        },
+                        onClick = { onEnableUnisonChange(!enableUnison) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_bini_lyrics)) },
+                        searchKey = R.string.enable_bini_lyrics,
+                        description = { Text(stringResource(R.string.enable_bini_lyrics_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableBiniLyrics,
+                                onCheckedChange = onEnableBiniLyricsChange,
+                            )
+                        },
+                        onClick = { onEnableBiniLyricsChange(!enableBiniLyrics) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_lyricsify)) },
+                        searchKey = R.string.enable_lyricsify,
+                        description = { Text(stringResource(R.string.enable_lyricsify_desc)) },
+                        trailingContent = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Box {
-                                    Icon(
-                                        painter = painterResource(R.drawable.info),
-                                        contentDescription = stringResource(R.string.lyricsify_verify_title),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    if (needsLyricsifyVerification) {
-                                        val dotTransition = rememberInfiniteTransition(label = "lyricsifyDot")
-                                        val dotAlpha by dotTransition.animateFloat(
-                                            initialValue = 0.25f,
-                                            targetValue = 1f,
-                                            animationSpec = infiniteRepeatable(
-                                                animation = tween(durationMillis = 700),
-                                                repeatMode = RepeatMode.Reverse,
-                                            ),
-                                            label = "lyricsifyDotAlpha",
+                                androidx.compose.material3.IconButton(
+                                    onClick = { showLyricsifyInfoDialog = true },
+                                ) {
+                                    Box {
+                                        Icon(
+                                            painter = painterResource(R.drawable.info),
+                                            contentDescription =
+                                                stringResource(R.string.lyricsify_verify_title),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .offset(x = 2.dp, y = (-2).dp)
-                                                .size(8.dp)
-                                                .alpha(dotAlpha)
-                                                .background(
-                                                    color = MaterialTheme.colorScheme.error,
-                                                    shape = CircleShape,
-                                                ),
-                                        )
+                                        if (needsLyricsifyVerification) {
+                                            val dotTransition =
+                                                rememberInfiniteTransition(label = "lyricsifyDot")
+                                            val dotAlpha by
+                                                dotTransition.animateFloat(
+                                                    initialValue = 0.25f,
+                                                    targetValue = 1f,
+                                                    animationSpec =
+                                                        infiniteRepeatable(
+                                                            animation = tween(durationMillis = 700),
+                                                            repeatMode = RepeatMode.Reverse,
+                                                        ),
+                                                    label = "lyricsifyDotAlpha",
+                                                )
+                                            Box(
+                                                modifier =
+                                                    Modifier.align(Alignment.TopEnd)
+                                                        .offset(x = 2.dp, y = (-2).dp)
+                                                        .size(8.dp)
+                                                        .alpha(dotAlpha)
+                                                        .background(
+                                                            color = MaterialTheme.colorScheme.error,
+                                                            shape = CircleShape,
+                                                        ),
+                                            )
+                                        }
                                     }
                                 }
+                                ModernSwitch(
+                                    checked = enableLyricsify,
+                                    onCheckedChange = onEnableLyricsifyChange,
+                                )
                             }
+                        },
+                        onClick = { onEnableLyricsifyChange(!enableLyricsify) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_genius_lyrics)) },
+                        searchKey = R.string.enable_genius_lyrics,
+                        description = { Text(stringResource(R.string.enable_genius_lyrics_desc)) },
+                        trailingContent = {
                             ModernSwitch(
-                                checked = enableLyricsify,
-                                onCheckedChange = onEnableLyricsifyChange,
+                                checked = enableGenius,
+                                onCheckedChange = onEnableGeniusChange,
                             )
-                        }
-                    },
-                    onClick = { onEnableLyricsifyChange(!enableLyricsify) }
+                        },
+                        onClick = { onEnableGeniusChange(!enableGenius) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text(stringResource(R.string.enable_youtube_lyrics)) },
+                        searchKey = R.string.enable_youtube_lyrics,
+                        description = { Text(stringResource(R.string.enable_youtube_lyrics_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = enableYouTubeLyrics,
+                                onCheckedChange = onEnableYouTubeLyricsChange,
+                            )
+                        },
+                        onClick = { onEnableYouTubeLyricsChange(!enableYouTubeLyrics) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.drag_handle),
+                        title = { Text(stringResource(R.string.lyrics_provider_priority)) },
+                        searchKey = R.string.lyrics_provider_priority,
+                        description = {
+                            Text(stringResource(R.string.lyrics_provider_priority_desc))
+                        },
+                        onClick = { showProviderPriorityDialog = true },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lyrics_sync),
+                        title = { Text(stringResource(R.string.lyrics_prioritize_sync_accuracy)) },
+                        searchKey = R.string.lyrics_prioritize_sync_accuracy,
+                        description = {
+                            Text(stringResource(R.string.lyrics_prioritize_sync_accuracy_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = lyricsPrioritizeSyncAccuracy,
+                                onCheckedChange = onLyricsPrioritizeSyncAccuracyChange,
+                            )
+                        },
+                        onClick = {
+                            onLyricsPrioritizeSyncAccuracyChange(!lyricsPrioritizeSyncAccuracy)
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.romanize),
+                        title = { Text(stringResource(R.string.lyrics_romanization)) },
+                        searchKey = R.string.lyrics_romanization,
+                        onClick = { navController.navigate("settings/content/romanization") },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_genius_lyrics)) },
-                    searchKey = R.string.enable_genius_lyrics,
-                    description = { Text(stringResource(R.string.enable_genius_lyrics_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableGenius,
-                            onCheckedChange = onEnableGeniusChange,
-                        )
-                    },
-                    onClick = { onEnableGeniusChange(!enableGenius) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics),
-                    title = { Text(stringResource(R.string.enable_youtube_lyrics)) },
-                    searchKey = R.string.enable_youtube_lyrics,
-                    description = { Text(stringResource(R.string.enable_youtube_lyrics_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = enableYouTubeLyrics,
-                            onCheckedChange = onEnableYouTubeLyricsChange,
-                        )
-                    },
-                    onClick = { onEnableYouTubeLyricsChange(!enableYouTubeLyrics) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.drag_handle),
-                    title = { Text(stringResource(R.string.lyrics_provider_priority)) },
-                    searchKey = R.string.lyrics_provider_priority,
-                    description = { Text(stringResource(R.string.lyrics_provider_priority_desc)) },
-                    onClick = { showProviderPriorityDialog = true }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lyrics_sync),
-                    title = { Text(stringResource(R.string.lyrics_prioritize_sync_accuracy)) },
-                    searchKey = R.string.lyrics_prioritize_sync_accuracy,
-                    description = { Text(stringResource(R.string.lyrics_prioritize_sync_accuracy_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = lyricsPrioritizeSyncAccuracy,
-                            onCheckedChange = onLyricsPrioritizeSyncAccuracyChange,
-                        )
-                    },
-                    onClick = { onLyricsPrioritizeSyncAccuracyChange(!lyricsPrioritizeSyncAccuracy) }
-                ),
-
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.romanize),
-                    title = { Text(stringResource(R.string.lyrics_romanization)) },
-                    searchKey = R.string.lyrics_romanization,
-                    onClick = { navController.navigate("settings/content/romanization") }
-                )
-            )
         )
-//        Spacer(modifier = Modifier.height(27.dp))
-//
-//        ExpressiveSettingGroup(
-//            title = "Wrapped",
-//            items = listOf(
-//                Material3SettingsItem(
-//                    icon = painterResource(R.drawable.trending_up),
-//                    title = { Text(stringResource(R.string.show_wrapped_card)) },
-//                    trailingContent = {
-//                        Switch(
-//                            checked = showWrappedCard,
-//                            onCheckedChange = onShowWrappedCardChange,
-//                            thumbContent = {
-//                                Icon(
-//                                    painter = painterResource(
-//                                        id = if (showWrappedCard) R.drawable.check else R.drawable.close
-//                                    ),
-//                                    contentDescription = null,
-//                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-//                                )
-//                            }
-//                        )
-//                    },
-//                    onClick = { onShowWrappedCardChange(!showWrappedCard) }
-//                )
-//            )
-//        )
+        //        Spacer(modifier = Modifier.height(27.dp))
+        //
+        //        ExpressiveSettingGroup(
+        //            title = "Wrapped",
+        //            items = listOf(
+        //                Material3SettingsItem(
+        //                    icon = painterResource(R.drawable.trending_up),
+        //                    title = { Text(stringResource(R.string.show_wrapped_card)) },
+        //                    trailingContent = {
+        //                        Switch(
+        //                            checked = showWrappedCard,
+        //                            onCheckedChange = onShowWrappedCardChange,
+        //                            thumbContent = {
+        //                                Icon(
+        //                                    painter = painterResource(
+        //                                        id = if (showWrappedCard) R.drawable.check else
+        // R.drawable.close
+        //                                    ),
+        //                                    contentDescription = null,
+        //                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+        //                                )
+        //                            }
+        //                        )
+        //                    },
+        //                    onClick = { onShowWrappedCardChange(!showWrappedCard) }
+        //                )
+        //            )
+        //        )
 
         Spacer(modifier = Modifier.height(27.dp))
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.misc),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.randomize_layout),
-                    title = { Text(stringResource(R.string.randomize_home_order)) },
-                    searchKey = R.string.randomize_home_order,
-                    description = { Text(stringResource(R.string.randomize_home_order_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = randomizeHomeOrder,
-                            onCheckedChange = onRandomizeHomeOrderChange,
-                        )
-                    },
-                    onClick = { onRandomizeHomeOrderChange(!randomizeHomeOrder) }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.randomize_layout),
+                        title = { Text(stringResource(R.string.randomize_home_order)) },
+                        searchKey = R.string.randomize_home_order,
+                        description = { Text(stringResource(R.string.randomize_home_order_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = randomizeHomeOrder,
+                                onCheckedChange = onRandomizeHomeOrderChange,
+                            )
+                        },
+                        onClick = { onRandomizeHomeOrderChange(!randomizeHomeOrder) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.stats),
+                        title = { Text(stringResource(R.string.top_length)) },
+                        searchKey = R.string.top_length,
+                        description = { Text(lengthTop) },
+                        onClick = { showTopLengthDialog = true },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.home_outlined),
+                        title = { Text(stringResource(R.string.set_quick_picks)) },
+                        searchKey = R.string.set_quick_picks,
+                        description = {
+                            Text(
+                                when (quickPicks) {
+                                    QuickPicks.QUICK_PICKS -> stringResource(R.string.quick_picks)
+                                    QuickPicks.LAST_LISTEN ->
+                                        stringResource(R.string.last_song_listened)
+                                },
+                            )
+                        },
+                        onClick = { showQuickPicksDialog = true },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.stats),
-                    title = { Text(stringResource(R.string.top_length)) },
-                    searchKey = R.string.top_length,
-                    description = { Text(lengthTop) },
-                    onClick = { showTopLengthDialog = true }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.home_outlined),
-                    title = { Text(stringResource(R.string.set_quick_picks)) },
-                    searchKey = R.string.set_quick_picks,
-                    description = {
-                        Text(
-                            when (quickPicks) {
-                                QuickPicks.QUICK_PICKS -> stringResource(R.string.quick_picks)
-                                QuickPicks.LAST_LISTEN -> stringResource(R.string.last_song_listened)
-                            }
-                        )
-                    },
-                    onClick = { showQuickPicksDialog = true }
-                )
-            )
         )
         Spacer(modifier = Modifier.height(16.dp))
     }
@@ -1502,6 +1611,6 @@ fun ContentSettings(
                     contentDescription = null,
                 )
             }
-        }
+        },
     )
 }

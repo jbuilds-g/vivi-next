@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils.cipher
 
 import android.content.Context
@@ -10,22 +6,23 @@ import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /**
  * WebView-based cipher executor for YouTube stream URL deobfuscation
  *
- * Executes signature decipher and n-transform functions extracted from player.js.
- * Supports both regex-extracted functions and hardcoded fallback for Q-array obfuscated players.
+ * Executes signature decipher and n-transform functions extracted from player.js. Supports both
+ * regex-extracted functions and hardcoded fallback for Q-array obfuscated players.
  */
-class CipherWebView private constructor(
+class CipherWebView
+private constructor(
     context: Context,
     private val playerJs: String,
     private val sigInfo: FunctionNameExtractor.SigFunctionInfo?,
@@ -54,8 +51,14 @@ class CipherWebView private constructor(
 
     init {
         Timber.tag(TAG).d("Initializing CipherWebView...")
-        Timber.tag(TAG).d("  sigInfo: name=${sigInfo?.name}, constantArg=${sigInfo?.constantArg}, hardcoded=${sigInfo?.isHardcoded}")
-        Timber.tag(TAG).d("  nFuncInfo: name=${nFuncInfo?.name}, arrayIdx=${nFuncInfo?.arrayIndex}, hardcoded=${nFuncInfo?.isHardcoded}")
+        Timber.tag(TAG)
+            .d(
+                "  sigInfo: name=${sigInfo?.name}, constantArg=${sigInfo?.constantArg}, hardcoded=${sigInfo?.isHardcoded}",
+            )
+        Timber.tag(TAG)
+            .d(
+                "  nFuncInfo: name=${nFuncInfo?.name}, arrayIdx=${nFuncInfo?.arrayIndex}, hardcoded=${nFuncInfo?.isHardcoded}",
+            )
 
         val settings = webView.settings
         @Suppress("SetJavaScriptEnabled")
@@ -67,28 +70,29 @@ class CipherWebView private constructor(
 
         webView.addJavascriptInterface(this, JS_INTERFACE)
 
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onConsoleMessage(m: ConsoleMessage): Boolean {
-                val msg = m.message()
-                val src = "${m.sourceId()}:${m.lineNumber()}"
+        webView.webChromeClient =
+            object : WebChromeClient() {
+                override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                    val msg = m.message()
+                    val src = "${m.sourceId()}:${m.lineNumber()}"
 
-                // Log all console messages for debugging
-                when (m.messageLevel()) {
-                    ConsoleMessage.MessageLevel.ERROR -> {
-                        if (!msg.contains("is not defined")) {
-                            Timber.tag(TAG).e("JS ERROR: $msg at $src")
+                    // Log all console messages for debugging
+                    when (m.messageLevel()) {
+                        ConsoleMessage.MessageLevel.ERROR -> {
+                            if (!msg.contains("is not defined")) {
+                                Timber.tag(TAG).e("JS ERROR: $msg at $src")
+                            }
+                        }
+                        ConsoleMessage.MessageLevel.WARNING -> {
+                            Timber.tag(TAG).w("JS WARN: $msg at $src")
+                        }
+                        else -> {
+                            Timber.tag(TAG).v("JS LOG: $msg")
                         }
                     }
-                    ConsoleMessage.MessageLevel.WARNING -> {
-                        Timber.tag(TAG).w("JS WARN: $msg at $src")
-                    }
-                    else -> {
-                        Timber.tag(TAG).v("JS LOG: $msg")
-                    }
+                    return super.onConsoleMessage(m)
                 }
-                return super.onConsoleMessage(m)
             }
-        }
 
         Timber.tag(TAG).d("WebView settings configured")
     }
@@ -112,34 +116,52 @@ class CipherWebView private constructor(
             if (sigJsExpr != null) {
                 val expr = sigJsExpr.replace("INPUT", "sig")
                 Timber.tag(TAG).d("Sig: expression-based export: $expr")
-                add("window._cipherSigFunc = function(sig) { try { return $expr; } catch(e) { return null; } };")
+                add(
+                    "window._cipherSigFunc = function(sig) { try { return $expr; } catch(e) { return null; } };",
+                )
             } else if (sigFuncName != null) {
                 val sigConstArgs = sigInfo?.constantArgs
                 val preprocessFunc = sigInfo?.preprocessFunc
                 val preprocessArgs = sigInfo?.preprocessArgs
 
-                if (!sigConstArgs.isNullOrEmpty() && preprocessFunc != null && !preprocessArgs.isNullOrEmpty()) {
+                if (
+                    !sigConstArgs.isNullOrEmpty() &&
+                        preprocessFunc != null &&
+                        !preprocessArgs.isNullOrEmpty()
+                ) {
                     val mainArgsStr = sigConstArgs.joinToString(", ")
                     val prepArgsStr = preprocessArgs.joinToString(", ")
                     Timber.tag(TAG).d("Sig function needs full wrapper:")
-                    Timber.tag(TAG).d("  $sigFuncName($mainArgsStr, $preprocessFunc($prepArgsStr, sig))")
-                    add("window._cipherSigFunc = function(sig) { return $sigFuncName($mainArgsStr, $preprocessFunc($prepArgsStr, sig)); };")
+                    Timber.tag(TAG)
+                        .d("  $sigFuncName($mainArgsStr, $preprocessFunc($prepArgsStr, sig))")
+                    add(
+                        "window._cipherSigFunc = function(sig) { return $sigFuncName($mainArgsStr, $preprocessFunc($prepArgsStr, sig)); };",
+                    )
                 } else if (!sigConstArgs.isNullOrEmpty()) {
                     val argsStr = sigConstArgs.joinToString(", ")
                     Timber.tag(TAG).d("Sig function needs wrapper with constant args: $argsStr")
-                    add("window._cipherSigFunc = function(sig) { return $sigFuncName($argsStr, sig); };")
+                    add(
+                        "window._cipherSigFunc = function(sig) { return $sigFuncName($argsStr, sig); };",
+                    )
                 } else if (isHardcoded) {
-                    Timber.tag(TAG).d("Will export sig function $sigFuncName in hardcoded mode (legacy)")
-                    add("window._cipherSigFunc = (typeof window['$sigFuncName'] === 'function') ? window['$sigFuncName'] : null;")
+                    Timber.tag(TAG)
+                        .d("Will export sig function $sigFuncName in hardcoded mode (legacy)")
+                    add(
+                        "window._cipherSigFunc = (typeof window['$sigFuncName'] === 'function') ? window['$sigFuncName'] : null;",
+                    )
                 } else {
-                    add("window._cipherSigFunc = (typeof window['$sigFuncName'] === 'function') ? window['$sigFuncName'] : null;")
+                    add(
+                        "window._cipherSigFunc = (typeof window['$sigFuncName'] === 'function') ? window['$sigFuncName'] : null;",
+                    )
                 }
             }
             val nJsExpr = nFuncInfo?.jsExpression
             if (nJsExpr != null) {
                 val expr = nJsExpr.replace("INPUT", "n")
                 Timber.tag(TAG).d("N: expression-based export: ${expr.take(80)}")
-                add("window._nTransformFunc = function(n) { try { return $expr; } catch(e) { return n; } };")
+                add(
+                    "window._nTransformFunc = function(n) { try { return $expr; } catch(e) { return n; } };",
+                )
             } else if (nFuncName != null) {
                 val nConstArgs = nFuncInfo?.constantArgs
                 if (!nConstArgs.isNullOrEmpty()) {
@@ -147,11 +169,12 @@ class CipherWebView private constructor(
                     Timber.tag(TAG).d("N-function needs wrapper with constant args: $argsStr")
                     add("window._nTransformFunc = function(n) { return $nFuncName($argsStr, n); };")
                 } else {
-                    val nExpr = if (nArrayIdx != null) {
-                        "(typeof window['$nFuncName'] !== 'undefined' ? window['$nFuncName'][$nArrayIdx] : null)"
-                    } else {
-                        "(typeof window['$nFuncName'] === 'function' ? window['$nFuncName'] : null)"
-                    }
+                    val nExpr =
+                        if (nArrayIdx != null) {
+                            "(typeof window['$nFuncName'] !== 'undefined' ? window['$nFuncName'][$nArrayIdx] : null)"
+                        } else {
+                            "(typeof window['$nFuncName'] === 'function' ? window['$nFuncName'] : null)"
+                        }
                     add("window._nTransformFunc = $nExpr;")
                 }
             }
@@ -162,26 +185,31 @@ class CipherWebView private constructor(
             Timber.tag(TAG).v("  Export[$idx]: ${stmt.take(80)}...")
         }
 
-        val modifiedJs = if (exports.isNotEmpty()) {
-            val exportCode = "; " + exports.joinToString(" ")
-            val modified = playerJs.replace("})(_yt_player);", "$exportCode })(_yt_player);")
-            if (modified == playerJs) {
-                Timber.tag(TAG).w("Export injection point '})(_yt_player);' not found, appending exports")
-                playerJs + "\n" + exportCode
+        val modifiedJs =
+            if (exports.isNotEmpty()) {
+                val exportCode = "; " + exports.joinToString(" ")
+                val modified = playerJs.replace("})(_yt_player);", "$exportCode })(_yt_player);")
+                if (modified == playerJs) {
+                    Timber.tag(TAG)
+                        .w("Export injection point '})(_yt_player);' not found, appending exports")
+                    playerJs + "\n" + exportCode
+                } else {
+                    Timber.tag(TAG).d("Exports injected into IIFE closure")
+                    modified
+                }
             } else {
-                Timber.tag(TAG).d("Exports injected into IIFE closure")
-                modified
+                Timber.tag(TAG).w("No exports to inject")
+                playerJs
             }
-        } else {
-            Timber.tag(TAG).w("No exports to inject")
-            playerJs
-        }
 
         val cacheDir = File(webView.context.cacheDir, "cipher")
         cacheDir.mkdirs()
         val playerJsFile = File(cacheDir, "player.js")
         playerJsFile.writeText(modifiedJs)
-        Timber.tag(TAG).d("Player.js written to cache: ${playerJsFile.absolutePath} (${modifiedJs.length} chars)")
+        Timber.tag(TAG)
+            .d(
+                "Player.js written to cache: ${playerJsFile.absolutePath} (${modifiedJs.length} chars)",
+            )
 
         // Build HTML with comprehensive discovery and validation
         val html = buildDiscoveryHtml()
@@ -189,15 +217,17 @@ class CipherWebView private constructor(
 
         webView.loadDataWithBaseURL(
             "file://${cacheDir.absolutePath}/",
-            html, "text/html", "utf-8", null
+            html,
+            "text/html",
+            "utf-8",
+            null,
         )
         Timber.tag(TAG).d("WebView loading started...")
     }
 
-    /**
-     * Build HTML with JS discovery logic
-     */
-    private fun buildDiscoveryHtml(): String = """<!DOCTYPE html>
+    /** Build HTML with JS discovery logic */
+    private fun buildDiscoveryHtml(): String =
+        """<!DOCTYPE html>
 <html><head><script>
 // ============================================================
 // SIGNATURE DEOBFUSCATION
@@ -413,8 +443,10 @@ function discoverAndInit() {
         return withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { cont ->
                 sigContinuation = cont
-                val constArgJs = if (sigInfo.constantArg != null) "${sigInfo.constantArg}" else "null"
-                val jsCall = "deobfuscateSig('${sigInfo.name}', $constArgJs, '${escapeJsString(obfuscatedSig)}')"
+                val constArgJs =
+                    if (sigInfo.constantArg != null) "${sigInfo.constantArg}" else "null"
+                val jsCall =
+                    "deobfuscateSig('${sigInfo.name}', $constArgJs, '${escapeJsString(obfuscatedSig)}')"
                 Timber.tag(TAG).d("Evaluating JS: ${jsCall.take(100)}...")
                 webView.evaluateJavascript(jsCall, null)
             }

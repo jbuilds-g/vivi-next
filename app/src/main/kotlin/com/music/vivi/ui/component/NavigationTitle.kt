@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.clickable
@@ -20,8 +16,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -53,31 +49,31 @@ fun NavigationTitle(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .weight(1f)
-                .then(
-                    if (onClick != null) {
-                        Modifier
-                            .heightIn(min = 48.dp)
-                            .clickable(role = Role.Button, onClick = onClick)
-                    } else {
-                        Modifier
-                    }
-                )
+            modifier =
+                Modifier.weight(1f)
+                    .then(
+                        if (onClick != null) {
+                            Modifier.heightIn(min = 48.dp)
+                                .clickable(role = Role.Button, onClick = onClick)
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             thumbnail?.invoke()
 
             Column(
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             ) {
                 label?.let { label ->
                     Text(
@@ -103,18 +99,18 @@ fun NavigationTitle(
         onPlayAllClick?.let { playAllClick ->
             FilledTonalButton(
                 onClick = playAllClick,
-                shapes = ButtonDefaults.shapes(
-                    shape = CircleShape,
-                    pressedShape = RoundedCornerShape(12.dp)
-                ),
+                shapes =
+                    ButtonDefaults.shapes(
+                        shape = CircleShape,
+                        pressedShape = RoundedCornerShape(12.dp),
+                    ),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.play),
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
@@ -127,11 +123,11 @@ fun NavigationTitle(
         if (onClick != null) {
             FilledTonalIconButton(
                 onClick = onClick,
-                shapes = IconButtonDefaults.shapes()
+                shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.arrow_forward),
-                    contentDescription = title
+                    contentDescription = title,
                 )
             }
         }

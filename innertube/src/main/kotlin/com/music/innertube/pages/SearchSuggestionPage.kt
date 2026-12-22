@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.pages
 
 import com.music.innertube.models.Album
@@ -39,37 +36,39 @@ object SearchSuggestionPage {
                             ?.firstOrNull()
                             ?.text ?: return null,
                     artists =
-                        secondaryLine
-                            ?.firstOrNull()
-                            ?.oddElements()
-                            ?.map {
-                                Artist(
-                                    name = it.text,
-                                    id = it.navigationEndpoint?.browseEndpoint?.browseId,
-                                )
-                            } ?: return null,
+                        secondaryLine?.firstOrNull()?.oddElements()?.map {
+                            Artist(
+                                name = it.text,
+                                id = it.navigationEndpoint?.browseEndpoint?.browseId,
+                            )
+                        } ?: return null,
                     album =
                         renderer.flexColumns
                             .getOrNull(
                                 2,
-                            )?.musicResponsiveListItemFlexColumnRenderer
+                            )
+                            ?.musicResponsiveListItemFlexColumnRenderer
                             ?.text
                             ?.runs
                             ?.firstOrNull()
                             ?.let {
                                 Album(
                                     name = it.text,
-                                    id = it.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
+                                    id =
+                                        it.navigationEndpoint?.browseEndpoint?.browseId
+                                            ?: return null,
                                 )
                             },
                     duration = null,
                     musicVideoType = renderer.musicVideoType,
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
+                    thumbnail =
+                        renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
+                            ?: return null,
                     explicit =
                         renderer.badges?.find {
                             it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                         } != null,
-                    viewCountText = secondaryLine?.findViewCountText()
+                    viewCountText = secondaryLine?.findViewCountText(),
                 )
             }
             renderer.isArtist -> {
@@ -89,14 +88,17 @@ object SearchSuggestionPage {
                             ?.text
                             ?.runs
                             ?.firstOrNull()
-                            ?.text
+                            ?.text ?: return null,
+                    thumbnail =
+                        renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
                             ?: return null,
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                     shuffleEndpoint =
                         renderer.menu
                             ?.menuRenderer
                             ?.items
-                            ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE" }
+                            ?.find {
+                                it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE"
+                            }
                             ?.menuNavigationItemRenderer
                             ?.navigationEndpoint
                             ?.watchPlaylistEndpoint,
@@ -108,7 +110,10 @@ object SearchSuggestionPage {
                             ?.menuNavigationItemRenderer
                             ?.navigationEndpoint
                             ?.watchPlaylistEndpoint,
-                    subtext = secondaryLine?.map { list -> list.joinToString(separator = "") { it.text } }?.joinToString(separator = " • ")
+                    subtext =
+                        secondaryLine
+                            ?.map { list -> list.joinToString(separator = "") { it.text } }
+                            ?.joinToString(separator = " • "),
                 )
             }
             renderer.isAlbum -> {
@@ -127,7 +132,8 @@ object SearchSuggestionPage {
                             ?.items
                             ?.find {
                                 it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE"
-                            }?.menuNavigationItemRenderer
+                            }
+                            ?.menuNavigationItemRenderer
                             ?.navigationEndpoint
                             ?.watchPlaylistEndpoint
                             ?.playlistId ?: return null,
@@ -146,13 +152,10 @@ object SearchSuggestionPage {
                                 id = it.navigationEndpoint?.browseEndpoint?.browseId,
                             )
                         } ?: return null,
-                    year =
-                        secondaryLine
-                            .lastOrNull()
-                            ?.firstOrNull()
-                            ?.text
-                            ?.toIntOrNull(),
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
+                    year = secondaryLine.lastOrNull()?.firstOrNull()?.text?.toIntOrNull(),
+                    thumbnail =
+                        renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
+                            ?: return null,
                     explicit =
                         renderer.badges?.find {
                             it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"

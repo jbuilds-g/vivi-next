@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import android.widget.Toast
@@ -41,8 +37,8 @@ import com.music.vivi.utils.rememberPreference
 import timber.log.Timber
 
 /**
- * A Composable Cast button that shows available Cast devices.
- * Uses the app's MenuState to show a styled bottom sheet.
+ * A Composable Cast button that shows available Cast devices. Uses the app's MenuState to show a
+ * styled bottom sheet.
  */
 @Composable
 fun CastButton(
@@ -50,30 +46,34 @@ fun CastButton(
     tintColor: Color = MaterialTheme.colorScheme.onSurface,
     activeTintColor: Color = MaterialTheme.colorScheme.primary,
     showBackground: Boolean = true,
-    customIconRes: Int? = null
+    customIconRes: Int? = null,
 ) {
     val context = LocalContext.current
     val playerConnection = LocalPlayerConnection.current
     val menuState = LocalMenuState.current
-    
+
     var castAvailable by remember { mutableStateOf(false) }
     var mediaRouter by remember { mutableStateOf<MediaRouter?>(null) }
     var routeSelector by remember { mutableStateOf<MediaRouteSelector?>(null) }
     var availableRoutes by remember { mutableStateOf<List<MediaRouter.RouteInfo>>(emptyList()) }
-    
-    val (enableGoogleCast) = rememberPreference(
-        key = EnableGoogleCastKey,
-        defaultValue = true
-    )
-    
+
+    val (enableGoogleCast) =
+        rememberPreference(
+            key = EnableGoogleCastKey,
+            defaultValue = true,
+        )
+
     // Get cast state from service
     val castHandler = playerConnection?.service?.castConnectionHandler
     val isCasting by castHandler?.isCasting?.collectAsState() ?: remember { mutableStateOf(false) }
-    val isConnecting by castHandler?.isConnecting?.collectAsState() ?: remember { mutableStateOf(false) }
-    val castDeviceName by castHandler?.castDeviceName?.collectAsState() ?: remember { mutableStateOf(null) }
-    
+    val isConnecting by
+        castHandler?.isConnecting?.collectAsState() ?: remember { mutableStateOf(false) }
+    val castDeviceName by
+        castHandler?.castDeviceName?.collectAsState() ?: remember { mutableStateOf(null) }
+
     // Get current media metadata
-    val currentMetadata by playerConnection?.mediaMetadata?.collectAsState() ?: remember { mutableStateOf(null) }
+    val currentMetadata by
+        playerConnection?.mediaMetadata?.collectAsState() ?: remember { mutableStateOf(null) }
 
     // Check if Cast is available and disconnect if disabled while casting
     LaunchedEffect(enableGoogleCast) {
@@ -91,9 +91,14 @@ fun CastButton(
         try {
             CastContext.getSharedInstance(context)
             mediaRouter = MediaRouter.getInstance(context)
-            routeSelector = MediaRouteSelector.Builder()
-                .addControlCategory(CastMediaControlIntent.categoryForCast(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID))
-                .build()
+            routeSelector =
+                MediaRouteSelector.Builder()
+                    .addControlCategory(
+                        CastMediaControlIntent.categoryForCast(
+                            CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID,
+                        ),
+                    )
+                    .build()
             // Reinitialize the Cast handler to ensure it's ready
             playerConnection?.service?.castConnectionHandler?.initialize()
             castAvailable = true
@@ -102,29 +107,34 @@ fun CastButton(
             castAvailable = false
         }
     }
-    
+
     // Listen for route changes to discover devices
     DisposableEffect(mediaRouter, routeSelector) {
-        val callback = object : MediaRouter.Callback() {
-            override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) {
-                updateRoutes(router, routeSelector) { availableRoutes = it }
+        val callback =
+            object : MediaRouter.Callback() {
+                override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) {
+                    updateRoutes(router, routeSelector) { availableRoutes = it }
+                }
+
+                override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) {
+                    updateRoutes(router, routeSelector) { availableRoutes = it }
+                }
+
+                override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) {
+                    updateRoutes(router, routeSelector) { availableRoutes = it }
+                }
             }
-            
-            override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) {
-                updateRoutes(router, routeSelector) { availableRoutes = it }
-            }
-            
-            override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) {
-                updateRoutes(router, routeSelector) { availableRoutes = it }
-            }
-        }
-        
+
         routeSelector?.let { selector ->
-            mediaRouter?.addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
+            mediaRouter?.addCallback(
+                selector,
+                callback,
+                MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY,
+            )
             // Initial update
             updateRoutes(mediaRouter, selector) { availableRoutes = it }
         }
-        
+
         onDispose {
             mediaRouter?.removeCallback(callback)
         }
@@ -133,74 +143,85 @@ fun CastButton(
     // Show the button if Cast is enabled and SDK is available
     if (enableGoogleCast && castAvailable) {
         Box(
-            modifier = modifier
+            modifier = modifier,
         ) {
             // Shadow background for cast button
             if (showBackground) {
                 Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .align(Alignment.Center)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color.Black.copy(alpha = 0.4f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
+                    modifier =
+                        Modifier.size(56.dp)
+                            .align(Alignment.Center)
+                            .background(
+                                brush =
+                                    Brush.radialGradient(
+                                        colors =
+                                            listOf(
+                                                Color.Black.copy(alpha = 0.4f),
+                                                Color.Transparent,
+                                            ),
+                                    ),
+                            ),
                 )
             }
-            
+
             // Cast button
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .align(Alignment.Center)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable {
-                    if (currentMetadata == null && !isCasting) {
-                        Toast.makeText(context, "Play a song first to cast", Toast.LENGTH_SHORT).show()
-                        return@clickable
-                    }
-                    
-                    // Get current connected route if casting
-                    val currentRoute = if (isCasting) {
-                        mediaRouter?.routes?.find { route ->
-                            routeSelector?.let { selector -> 
-                                route.matchesSelector(selector) && route.isSelected
-                            } == true
-                        }
-                    } else null
-                    
-                    // Show bottom sheet with cast picker
-                    menuState.show {
-                        CastPickerSheet(
-                            routes = availableRoutes,
-                            isConnecting = isConnecting,
-                            currentlyConnectedRoute = currentRoute,
-                            onRouteSelected = { route ->
-                                castHandler?.connectToRoute(route)
-                                menuState.dismiss()
-                            },
-                            onDisconnect = {
-                                castHandler?.disconnect()
-                                menuState.dismiss()
+                modifier =
+                    Modifier.size(40.dp)
+                        .align(Alignment.Center)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable {
+                            if (currentMetadata == null && !isCasting) {
+                                Toast.makeText(
+                                        context,
+                                        "Play a song first to cast",
+                                        Toast.LENGTH_SHORT,
+                                    )
+                                    .show()
+                                return@clickable
                             }
-                        )
-                    }
-                }
+
+                            // Get current connected route if casting
+                            val currentRoute =
+                                if (isCasting) {
+                                    mediaRouter?.routes?.find { route ->
+                                        routeSelector?.let { selector ->
+                                            route.matchesSelector(selector) && route.isSelected
+                                        } == true
+                                    }
+                                } else null
+
+                            // Show bottom sheet with cast picker
+                            menuState.show {
+                                CastPickerSheet(
+                                    routes = availableRoutes,
+                                    isConnecting = isConnecting,
+                                    currentlyConnectedRoute = currentRoute,
+                                    onRouteSelected = { route ->
+                                        castHandler?.connectToRoute(route)
+                                        menuState.dismiss()
+                                    },
+                                    onDisconnect = {
+                                        castHandler?.disconnect()
+                                        menuState.dismiss()
+                                    },
+                                )
+                            }
+                        },
             ) {
                 Image(
-                    painter = painterResource(
-                        customIconRes ?: if (isCasting) R.drawable.cast_connected else R.drawable.cast
-                    ),
+                    painter =
+                        painterResource(
+                            customIconRes
+                                ?: if (isCasting) R.drawable.cast_connected else R.drawable.cast,
+                        ),
                     contentDescription = if (isCasting) "Stop casting" else "Cast",
-                    colorFilter = ColorFilter.tint(
-                        if (isCasting) activeTintColor else tintColor
-                    ),
-                    modifier = Modifier.size(if (showBackground) 24.dp else 28.dp)
+                    colorFilter =
+                        ColorFilter.tint(
+                            if (isCasting) activeTintColor else tintColor,
+                        ),
+                    modifier = Modifier.size(if (showBackground) 24.dp else 28.dp),
                 )
             }
         }
@@ -210,14 +231,15 @@ fun CastButton(
 private fun updateRoutes(
     router: MediaRouter?,
     selector: MediaRouteSelector?,
-    onUpdate: (List<MediaRouter.RouteInfo>) -> Unit
+    onUpdate: (List<MediaRouter.RouteInfo>) -> Unit,
 ) {
     if (router == null || selector == null) {
         onUpdate(emptyList())
         return
     }
-    val routes = router.routes.filter { route ->
-        route.matchesSelector(selector) && !route.isDefault
-    }
+    val routes =
+        router.routes.filter { route ->
+            route.matchesSelector(selector) && !route.isDefault
+        }
     onUpdate(routes)
 }

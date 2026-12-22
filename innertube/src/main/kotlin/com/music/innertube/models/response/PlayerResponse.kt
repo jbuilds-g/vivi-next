@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models.response
 
 import com.music.innertube.models.ResponseContext
@@ -9,9 +6,7 @@ import com.music.innertube.models.Thumbnails
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * PlayerResponse with [com.music.innertube.models.YouTubeClient.WEB_REMIX] client
- */
+/** PlayerResponse with [com.music.innertube.models.YouTubeClient.WEB_REMIX] client */
 @Serializable
 data class PlayerResponse(
     val responseContext: ResponseContext,
@@ -19,8 +14,7 @@ data class PlayerResponse(
     val playerConfig: PlayerConfig?,
     val streamingData: StreamingData?,
     val videoDetails: VideoDetails?,
-    @SerialName("playbackTracking")
-    val playbackTracking: PlaybackTracking?,
+    @SerialName("playbackTracking") val playbackTracking: PlaybackTracking?,
 ) {
     @Serializable
     data class PlayabilityStatus(
@@ -66,10 +60,11 @@ data class PlayerResponse(
             val lastModified: Long?,
             val signatureCipher: String?,
             val cipher: String?,
-            val audioTrack: AudioTrack?
+            val audioTrack: AudioTrack?,
         ) {
             val isAudio: Boolean
                 get() = width == null
+
             val isOriginal: Boolean
                 get() = audioTrack?.isAutoDubbed == null
 
@@ -96,27 +91,23 @@ data class PlayerResponse(
 
     @Serializable
     data class PlaybackTracking(
-        @SerialName("videostatsPlaybackUrl")
-        val videostatsPlaybackUrl: VideostatsPlaybackUrl?,
-        @SerialName("videostatsWatchtimeUrl")
-        val videostatsWatchtimeUrl: VideostatsWatchtimeUrl?,
-        @SerialName("atrUrl")
-        val atrUrl: AtrUrl?,
+        @SerialName("videostatsPlaybackUrl") val videostatsPlaybackUrl: VideostatsPlaybackUrl?,
+        @SerialName("videostatsWatchtimeUrl") val videostatsWatchtimeUrl: VideostatsWatchtimeUrl?,
+        @SerialName("atrUrl") val atrUrl: AtrUrl?,
     ) {
         @Serializable
         data class VideostatsPlaybackUrl(
-            @SerialName("baseUrl")
-            val baseUrl: String?,
+            @SerialName("baseUrl") val baseUrl: String?,
         )
+
         @Serializable
         data class VideostatsWatchtimeUrl(
-            @SerialName("baseUrl")
-            val baseUrl: String?,
+            @SerialName("baseUrl") val baseUrl: String?,
         )
+
         @Serializable
         data class AtrUrl(
-            @SerialName("baseUrl")
-            val baseUrl: String?,
+            @SerialName("baseUrl") val baseUrl: String?,
         )
     }
 }

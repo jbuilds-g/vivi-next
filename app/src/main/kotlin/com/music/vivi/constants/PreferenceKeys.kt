@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.constants
 
 import androidx.annotation.DrawableRes
@@ -13,13 +9,11 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.music.vivi.R
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlin.math.cos
 import kotlin.math.sin
-
-import com.music.innertube.models.IpVersion
-import com.music.vivi.R
 
 val SetupWizardCompletedKey = booleanPreferencesKey("setup_wizard_completed")
 val EnableDynamicIconKey = booleanPreferencesKey("enableDynamicIcon")
@@ -28,13 +22,18 @@ val AppIconKey = stringPreferencesKey("app_icon")
 enum class AppIcon(
     val aliasName: String,
     @DrawableRes val previewRes: Int,
-    @StringRes val labelRes: Int
+    @StringRes val labelRes: Int,
 ) {
     DEFAULT("com.music.vivi.MainActivityDefault", R.drawable.icon, R.string.app_icon_default),
     IOS("com.music.vivi.MainActivityIos", R.drawable.appicon_ios, R.string.app_icon_ios),
     XMAS("com.music.vivi.MainActivityXmas", R.drawable.appicon_xmas, R.string.app_icon_xmas),
-    XMAS_COLOUR("com.music.vivi.MainActivityXmasColour", R.drawable.appicon_xmascolour, R.string.app_icon_xmas_colour);
+    XMAS_COLOUR(
+        "com.music.vivi.MainActivityXmasColour",
+        R.drawable.appicon_xmascolour,
+        R.string.app_icon_xmas_colour,
+    ),
 }
+
 val EnableHighRefreshRateKey = booleanPreferencesKey("enableHighRefreshRate")
 val GitHubAccessTokenKey = stringPreferencesKey("gitHubAccessToken")
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
@@ -57,7 +56,8 @@ enum class AppFont(val value: String) {
     CUSTOM("custom");
 
     companion object {
-        fun fromValue(value: String): AppFont = entries.find { it.value == value } ?: GOOGLE_SANS_FLEX
+        fun fromValue(value: String): AppFont =
+            entries.find { it.value == value } ?: GOOGLE_SANS_FLEX
     }
 }
 
@@ -91,7 +91,7 @@ val SquigglySliderKey = booleanPreferencesKey("squigglySlider")
 val SwipeToSongKey = booleanPreferencesKey("SwipeToSong")
 val SwipeToRemoveSongKey = booleanPreferencesKey("SwipeToRemoveSong")
 const val DefaultUseNewPlayerDesign = true
-val UseNewPlayerDesignKey= booleanPreferencesKey("useNewPlayerDesign")
+val UseNewPlayerDesignKey = booleanPreferencesKey("useNewPlayerDesign")
 val UseExpressiveAlbumDesignKey = booleanPreferencesKey("useExpressiveAlbumDesign")
 val ExpressiveSongAlbumImageKey = booleanPreferencesKey("expressiveSongAlbumImage")
 val UseNewMiniPlayerDesignKey = booleanPreferencesKey("useNewMiniPlayerDesign")
@@ -117,7 +117,7 @@ enum class SliderStyle {
     DEFAULT,
     WAVY,
     SLIM,
-    THIN
+    THIN,
 }
 
 const val SYSTEM_DEFAULT = "SYSTEM_DEFAULT"
@@ -173,7 +173,7 @@ val PlaybackPitchKey = intPreferencesKey("playback_pitch")
 
 // JioSaavn streaming
 val EnableSaavnStreamingKey = booleanPreferencesKey("enableSaavnStreaming")
-val SaavnAudioQualityKey    = stringPreferencesKey("saavnAudioQuality")
+val SaavnAudioQualityKey = stringPreferencesKey("saavnAudioQuality")
 
 // SponsorBlock settings
 val EnableSponsorBlockKey = booleanPreferencesKey("enableSponsorBlock")
@@ -195,7 +195,6 @@ val CipherManualUpdate3Key = longPreferencesKey("cipher_manual_update_3")
 
 val EnableNotificationsKey = booleanPreferencesKey("enableNotifications")
 
-
 val AutoBackupEnabledKey = booleanPreferencesKey("autoBackupEnabled")
 val AutoBackupWeeklyKey = booleanPreferencesKey("autoBackupWeekly")
 val AutoBackupBeforeUpdateKey = booleanPreferencesKey("autoBackupBeforeUpdate")
@@ -205,17 +204,19 @@ enum class SaavnAudioQuality {
     QUALITY_160,
     QUALITY_96;
 
-    fun toApiValue() = when (this) {
-        QUALITY_320 -> "320kbps"
-        QUALITY_160 -> "160kbps"
-        QUALITY_96  -> "96kbps"
-    }
+    fun toApiValue() =
+        when (this) {
+            QUALITY_320 -> "320kbps"
+            QUALITY_160 -> "160kbps"
+            QUALITY_96 -> "96kbps"
+        }
 
-    fun toLabel() = when (this) {
-        QUALITY_320 -> "High (320 kbps)"
-        QUALITY_160 -> "Medium (160 kbps)"
-        QUALITY_96  -> "Low (96 kbps)"
-    }
+    fun toLabel() =
+        when (this) {
+            QUALITY_320 -> "High (320 kbps)"
+            QUALITY_160 -> "Medium (160 kbps)"
+            QUALITY_96 -> "Low (96 kbps)"
+        }
 }
 
 val PersistentQueueKey = booleanPreferencesKey("persistentQueue")
@@ -245,9 +246,9 @@ val CrossfadeManualSkipKey = booleanPreferencesKey("crossfadeManualSkip")
 val CrossfadeCurveKey = stringPreferencesKey("crossfadeCurve")
 
 /**
- * Shape of the volume ramp used while crossfading between two tracks.
- * [fadeOut] drives the outgoing (currently playing) track and [fadeIn] drives the
- * incoming (next) track, both as a function of normalized progress `t` in `[0, 1]`.
+ * Shape of the volume ramp used while crossfading between two tracks. [fadeOut] drives the outgoing
+ * (currently playing) track and [fadeIn] drives the incoming (next) track, both as a function of
+ * normalized progress `t` in `[0, 1]`.
  */
 enum class CrossfadeCurve {
     EQUAL_POWER,
@@ -257,23 +258,22 @@ enum class CrossfadeCurve {
 
     private fun phaseFor(t: Float): Double {
         val u = t.coerceIn(0f, 1f)
-        val warped = when (this) {
-            EQUAL_POWER -> u
-            EASE_OUT_QUAD -> 1f - (1f - u) * (1f - u)
-            EASE_OUT_CUBIC -> {
-                val inv = 1f - u
-                1f - inv * inv * inv
+        val warped =
+            when (this) {
+                EQUAL_POWER -> u
+                EASE_OUT_QUAD -> 1f - (1f - u) * (1f - u)
+                EASE_OUT_CUBIC -> {
+                    val inv = 1f - u
+                    1f - inv * inv * inv
+                }
+                SMOOTHSTEP -> u * u * (3f - 2f * u)
             }
-            SMOOTHSTEP -> u * u * (3f - 2f * u)
-        }
         return warped.toDouble() * (Math.PI / 2.0)
     }
 
-    fun fadeOut(t: Float): Float =
-        cos(phaseFor(t)).toFloat().coerceIn(0f, 1f)
+    fun fadeOut(t: Float): Float = cos(phaseFor(t)).toFloat().coerceIn(0f, 1f)
 
-    fun fadeIn(t: Float): Float =
-        sin(phaseFor(t)).toFloat().coerceIn(0f, 1f)
+    fun fadeIn(t: Float): Float = sin(phaseFor(t)).toFloat().coerceIn(0f, 1f)
 }
 
 val MaxImageCacheSizeKey = intPreferencesKey("maxImageCacheSize")
@@ -402,6 +402,7 @@ val ShowCachedPlaylistKey = booleanPreferencesKey("show_cached_playlist")
 val ShowAudioQualityBadgeKey = booleanPreferencesKey("show_audio_quality_badge")
 val ShowCommentButtonKey = booleanPreferencesKey("show_comment_button")
 val LibraryMixIsGridViewKey = booleanPreferencesKey("library_mix_is_grid_view")
+
 enum class SongFilter {
     LIBRARY,
     LIKED,
@@ -410,7 +411,7 @@ enum class SongFilter {
 
 enum class ArtistFilter {
     LIBRARY,
-    LIKED
+    LIKED,
 }
 
 val ArtistSourceFilterKey = stringPreferencesKey("artistSourceFilter")
@@ -418,13 +419,13 @@ val ArtistSourceFilterKey = stringPreferencesKey("artistSourceFilter")
 enum class ArtistSourceFilter {
     ALL,
     LOCAL,
-    YOUTUBE
+    YOUTUBE,
 }
 
 enum class AlbumFilter {
     ALL,
     LIBRARY,
-    LIKED
+    LIKED,
 }
 
 enum class SongSortType {
@@ -495,38 +496,17 @@ enum class MyTopFilter {
     DAY,
     WEEK,
     MONTH,
-    YEAR,
-    ;
+    YEAR;
 
     fun toTimeMillis(): Long =
         when (this) {
-            DAY ->
-                LocalDateTime
-                    .now()
-                    .minusDays(1)
-                    .toInstant(ZoneOffset.UTC)
-                    .toEpochMilli()
+            DAY -> LocalDateTime.now().minusDays(1).toInstant(ZoneOffset.UTC).toEpochMilli()
 
-            WEEK ->
-                LocalDateTime
-                    .now()
-                    .minusWeeks(1)
-                    .toInstant(ZoneOffset.UTC)
-                    .toEpochMilli()
+            WEEK -> LocalDateTime.now().minusWeeks(1).toInstant(ZoneOffset.UTC).toEpochMilli()
 
-            MONTH ->
-                LocalDateTime
-                    .now()
-                    .minusMonths(1)
-                    .toInstant(ZoneOffset.UTC)
-                    .toEpochMilli()
+            MONTH -> LocalDateTime.now().minusMonths(1).toInstant(ZoneOffset.UTC).toEpochMilli()
 
-            YEAR ->
-                LocalDateTime
-                    .now()
-                    .minusMonths(12)
-                    .toInstant(ZoneOffset.UTC)
-                    .toEpochMilli()
+            YEAR -> LocalDateTime.now().minusMonths(12).toInstant(ZoneOffset.UTC).toEpochMilli()
 
             ALL_TIME -> 0
         }
@@ -549,13 +529,13 @@ enum class PreferredLyricsProvider {
     LYRICSIFY,
     LRC_RED,
     YOUTUBE_SUBTITLE,
-    YOUTUBE_MUSIC
+    YOUTUBE_MUSIC,
 }
 
 enum class PlayerButtonsStyle {
     DEFAULT,
     PRIMARY,
-    TERTIARY
+    TERTIARY,
 }
 
 enum class PlayerBackgroundStyle {
@@ -613,6 +593,7 @@ val DeeplApiKey = stringPreferencesKey("deeplApiKey")
 val DeeplFormalityKey = stringPreferencesKey("deeplFormality")
 
 val LyricsAnimationStyleKey = stringPreferencesKey("lyricsAnimationStyle")
+
 enum class LyricsAnimationStyle {
     NONE,
     VIVIMUSIC_1,
@@ -633,10 +614,9 @@ val SpotifyCanvasEnabledKey = booleanPreferencesKey("spotifyCanvasEnabled")
 // Data Saver
 val DataSaverKey = booleanPreferencesKey("dataSaver")
 // Backup keys — store user's original values before Data Saver overrides them
-val DataSaverBackupCanvasKey        = booleanPreferencesKey("dataSaverBackupCanvas")
+val DataSaverBackupCanvasKey = booleanPreferencesKey("dataSaverBackupCanvas")
 val DataSaverBackupArtistBgVideoKey = booleanPreferencesKey("dataSaverBackupArtistBgVideo")
-val DataSaverBackupAlbumCanvasKey   = booleanPreferencesKey("dataSaverBackupAlbumCanvas")
-
+val DataSaverBackupAlbumCanvasKey = booleanPreferencesKey("dataSaverBackupAlbumCanvas")
 
 enum class MotionartworkSource {
     AUTO,
@@ -644,12 +624,12 @@ enum class MotionartworkSource {
     VIVIMUSIC,
     TIDAL,
 }
+
 val SwipeSensitivityKey = floatPreferencesKey("swipeSensitivity")
 
 enum class SearchSource {
     LOCAL,
-    ONLINE,
-    ;
+    ONLINE;
 
     fun toggle() =
         when (this) {

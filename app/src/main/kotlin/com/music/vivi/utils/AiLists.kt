@@ -23,7 +23,13 @@ object AiLists {
     private const val INTERVAL = 4 * 60 * 60 * 1000L
     private const val MAX_BYTES = 8 * 1024 * 1024
 
-    data class Status(val count: Int = 0, val updated: Long = 0, val loading: Boolean = false, val failed: Boolean = false)
+    data class Status(
+        val count: Int = 0,
+        val updated: Long = 0,
+        val loading: Boolean = false,
+        val failed: Boolean = false,
+    )
+
     val status = MutableStateFlow(Status())
     private val requests = Channel<Unit>(Channel.CONFLATED)
 
@@ -32,24 +38,34 @@ object AiLists {
     }
 
     suspend fun observe(context: Context) {
-        context.dataStore.data.map { (it[AiListKey] == true) to (it[AiWarningsKey] == true) }
-            .distinctUntilChanged().collectLatest { (enabled, includeWarnings) ->
+        context.dataStore.data
+            .map { (it[AiListKey] == true) to (it[AiWarningsKey] == true) }
+            .distinctUntilChanged()
+            .collectLatest { (enabled, includeWarnings) ->
                 if (!enabled) {
                     AiChannelFilter.active.value = null
                     status.value = Status()
                     return@collectLatest
                 }
-                val names = if (includeWarnings) listOf("blocklist", "warnlist") else listOf("blocklist")
-                val files = names.associateWith { AtomicFile(File(context.cacheDir, "aislist_$it.txt")) }
+                val names =
+                    if (includeWarnings) listOf("blocklist", "warnlist") else listOf("blocklist")
+                val files = names.associateWith {
+                    AtomicFile(File(context.cacheDir, "aislist_$it.txt"))
+                }
                 val lists = mutableMapOf<String, Channels>()
                 fun publish(loading: Boolean, failed: Boolean = false) {
                     val main = lists["blocklist"]
-                    AiChannelFilter.active.value = main?.let { AiChannelFilter(it, lists["warnlist"]) }
-                    status.value = Status(
-                        if (main == null) 0 else lists.values.sumOf { it.size },
-                        lists.keys.minOfOrNull { files.getValue(it).baseFile.lastModified() } ?: 0L,
-                        loading, failed,
-                    )
+                    AiChannelFilter.active.value = main?.let {
+                        AiChannelFilter(it, lists["warnlist"])
+                    }
+                    status.value =
+                        Status(
+                            if (main == null) 0 else lists.values.sumOf { it.size },
+                            lists.keys.minOfOrNull { files.getValue(it).baseFile.lastModified() }
+                                ?: 0L,
+                            loading,
+                            failed,
+                        )
                 }
 
                 status.value = Status(loading = true)
@@ -75,8 +91,11 @@ object AiLists {
                         currentCoroutineContext().ensureActive()
                         publish(loading = false, failed = failed)
                     }
-                    val wait = if (status.value.failed) INTERVAL else
-                        (INTERVAL - (System.currentTimeMillis() - status.value.updated)).coerceIn(1000L, INTERVAL)
+                    val wait =
+                        if (status.value.failed) INTERVAL
+                        else
+                            (INTERVAL - (System.currentTimeMillis() - status.value.updated))
+                                .coerceIn(1000L, INTERVAL)
                     force = withTimeoutOrNull(wait) { requests.receive() } != null
                 }
             }

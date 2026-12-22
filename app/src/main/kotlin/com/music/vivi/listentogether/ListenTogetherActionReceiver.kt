@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.listentogether
 
 import android.content.BroadcastReceiver
@@ -34,13 +31,15 @@ class ListenTogetherActionReceiver : BroadcastReceiver() {
                 }
             }
             ListenTogetherClient.ACTION_APPROVE_SUGGESTION -> {
-                val suggestionId = intent.getStringExtra(ListenTogetherClient.EXTRA_SUGGESTION_ID) ?: return
+                val suggestionId =
+                    intent.getStringExtra(ListenTogetherClient.EXTRA_SUGGESTION_ID) ?: return
                 CoroutineScope(Dispatchers.IO).launch {
                     client.approveSuggestion(suggestionId)
                 }
             }
             ListenTogetherClient.ACTION_REJECT_SUGGESTION -> {
-                val suggestionId = intent.getStringExtra(ListenTogetherClient.EXTRA_SUGGESTION_ID) ?: return
+                val suggestionId =
+                    intent.getStringExtra(ListenTogetherClient.EXTRA_SUGGESTION_ID) ?: return
                 CoroutineScope(Dispatchers.IO).launch {
                     client.rejectSuggestion(suggestionId, null)
                 }

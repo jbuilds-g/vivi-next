@@ -1,15 +1,15 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings.integrations
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -17,86 +17,80 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton as MaterialIconButton
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.toShape
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import com.music.vivi.ui.component.TitlePill
-import com.music.vivi.ui.component.ModernSwitch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.music.lastfm.LastFM
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.constants.EnableLastFMScrobblingKey
+import com.music.vivi.constants.LastFMAvatarUrlKey
+import com.music.vivi.constants.LastFMScrobbleCountKey
 import com.music.vivi.constants.LastFMSessionKey
 import com.music.vivi.constants.LastFMUseNowPlaying
 import com.music.vivi.constants.LastFMUseSendLikes
 import com.music.vivi.constants.LastFMUsernameKey
-import com.music.vivi.constants.LastFMAvatarUrlKey
-import com.music.vivi.constants.LastFMScrobbleCountKey
 import com.music.vivi.constants.ScrobbleDelayPercentKey
 import com.music.vivi.constants.ScrobbleDelaySecondsKey
 import com.music.vivi.constants.ScrobbleMinSongDurationKey
-import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsItem
+import com.music.vivi.ui.component.ModernSwitch
+import com.music.vivi.ui.component.TitlePill
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.ui.utils.safeOpenUri
 import com.music.vivi.utils.makeTimeString
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.utils.reportException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private fun formatScrobbleCount(count: String): String {
     val number = count.toLongOrNull() ?: return count
@@ -108,7 +102,7 @@ private fun formatScrobbleCount(count: String): String {
 fun LastFMSettings(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
-) { 
+) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -126,8 +120,10 @@ fun LastFMSettings(
         while (true) {
             withContext(Dispatchers.IO) {
                 LastFM.getUserInfo(lastfmUsername).onSuccess { info ->
-                    lastfmAvatarUrl = info.user.image.find { it.size == "extralarge" }?.url
-                        ?: info.user.image.lastOrNull()?.url ?: lastfmAvatarUrl
+                    lastfmAvatarUrl =
+                        info.user.image.find { it.size == "extralarge" }?.url
+                            ?: info.user.image.lastOrNull()?.url
+                            ?: lastfmAvatarUrl
                     lastfmScrobbleCount = info.user.playcount
                 }
             }
@@ -135,35 +131,41 @@ fun LastFMSettings(
         }
     }
 
-    val (useNowPlaying, onUseNowPlayingChange) = rememberPreference(
-        key = LastFMUseNowPlaying,
-        defaultValue = false
-    )
+    val (useNowPlaying, onUseNowPlayingChange) =
+        rememberPreference(
+            key = LastFMUseNowPlaying,
+            defaultValue = false,
+        )
 
-    val (useSendLikes, onUseSendLikes) = rememberPreference(
-        key = LastFMUseSendLikes,
-        defaultValue = false
-    )
+    val (useSendLikes, onUseSendLikes) =
+        rememberPreference(
+            key = LastFMUseSendLikes,
+            defaultValue = false,
+        )
 
-    val (lastfmScrobbling, onlastfmScrobblingChange) = rememberPreference(
-        key = EnableLastFMScrobblingKey,
-        defaultValue = false
-    )
+    val (lastfmScrobbling, onlastfmScrobblingChange) =
+        rememberPreference(
+            key = EnableLastFMScrobblingKey,
+            defaultValue = false,
+        )
 
-    val (scrobbleDelayPercent, onScrobbleDelayPercentChange) = rememberPreference(
-        ScrobbleDelayPercentKey,
-        defaultValue = LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT
-    )
+    val (scrobbleDelayPercent, onScrobbleDelayPercentChange) =
+        rememberPreference(
+            ScrobbleDelayPercentKey,
+            defaultValue = LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT,
+        )
 
-    val (minTrackDuration, onMinTrackDurationChange) = rememberPreference(
-        ScrobbleMinSongDurationKey,
-        defaultValue = LastFM.DEFAULT_SCROBBLE_MIN_SONG_DURATION
-    )
+    val (minTrackDuration, onMinTrackDurationChange) =
+        rememberPreference(
+            ScrobbleMinSongDurationKey,
+            defaultValue = LastFM.DEFAULT_SCROBBLE_MIN_SONG_DURATION,
+        )
 
-    val (scrobbleDelaySeconds, onScrobbleDelaySecondsChange) = rememberPreference(
-        ScrobbleDelaySecondsKey,
-        defaultValue = LastFM.DEFAULT_SCROBBLE_DELAY_SECONDS
-    )
+    val (scrobbleDelaySeconds, onScrobbleDelaySecondsChange) =
+        rememberPreference(
+            ScrobbleDelaySecondsKey,
+            defaultValue = LastFM.DEFAULT_SCROBBLE_DELAY_SECONDS,
+        )
 
     var showLoginDialog by rememberSaveable { mutableStateOf(false) }
     var isLoggingIn by rememberSaveable { mutableStateOf(false) }
@@ -186,10 +188,10 @@ fun LastFMSettings(
             tonalElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp)
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.padding(horizontal = 20.dp)
+                        .padding(bottom = 24.dp)
+                        .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
@@ -272,15 +274,16 @@ fun LastFMSettings(
                             }
                         },
                         enabled = !isLoggingIn,
-                        shape = RoundedCornerShape(
-                            topStart = 22.dp, bottomStart = 22.dp,
-                            topEnd = 5.dp, bottomEnd = 5.dp,
-                        ),
+                        shape =
+                            RoundedCornerShape(
+                                topStart = 22.dp,
+                                bottomStart = 22.dp,
+                                topEnd = 5.dp,
+                                bottomEnd = 5.dp,
+                            ),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
+                        modifier = Modifier.weight(1f).height(50.dp),
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
@@ -312,9 +315,14 @@ fun LastFMSettings(
                                             lastfmSession = auth.session.key
                                             LastFM.sessionKey = auth.session.key
 
-                                            LastFM.getUserInfo(auth.session.name).onSuccess { info ->
-                                                val url = info.user.image.find { it.size == "extralarge" }?.url
-                                                    ?: info.user.image.lastOrNull()?.url ?: ""
+                                            LastFM.getUserInfo(auth.session.name).onSuccess { info
+                                                ->
+                                                val url =
+                                                    info.user.image
+                                                        .find { it.size == "extralarge" }
+                                                        ?.url
+                                                        ?: info.user.image.lastOrNull()?.url
+                                                        ?: ""
                                                 lastfmAvatarUrl = url
                                                 lastfmScrobbleCount = info.user.playcount
                                             }
@@ -329,21 +337,25 @@ fun LastFMSettings(
                                         .onFailure { exception ->
                                             coroutineScope.launch(Dispatchers.Main) {
                                                 isLoggingIn = false
-                                                loginError = when (exception) {
-                                                    is com.music.lastfm.LastFM.LastFmException -> {
-                                                        when (exception.code) {
-                                                            4 -> "Invalid username or password"
-                                                            6 -> "Invalid parameters"
-                                                            9 -> "Invalid session key"
-                                                            10 -> "Invalid API key"
-                                                            13 -> "Invalid method signature"
-                                                            14 -> "Unauthorized token"
-                                                            15 -> "Service temporarily unavailable"
-                                                            else -> "Login failed: ${exception.message}"
+                                                loginError =
+                                                    when (exception) {
+                                                        is com.music.lastfm.LastFM.LastFmException -> {
+                                                            when (exception.code) {
+                                                                4 -> "Invalid username or password"
+                                                                6 -> "Invalid parameters"
+                                                                9 -> "Invalid session key"
+                                                                10 -> "Invalid API key"
+                                                                13 -> "Invalid method signature"
+                                                                14 -> "Unauthorized token"
+                                                                15 ->
+                                                                    "Service temporarily unavailable"
+                                                                else ->
+                                                                    "Login failed: ${exception.message}"
+                                                            }
                                                         }
+                                                        else ->
+                                                            "Network error. Please check your connection."
                                                     }
-                                                    else -> "Network error. Please check your connection."
-                                                }
                                             }
                                             reportException(exception)
                                         }
@@ -357,15 +369,16 @@ fun LastFMSettings(
                             }
                         },
                         enabled = !isLoggingIn,
-                        shape = RoundedCornerShape(
-                            topStart = 5.dp, bottomStart = 5.dp,
-                            topEnd = 22.dp, bottomEnd = 22.dp,
-                        ),
+                        shape =
+                            RoundedCornerShape(
+                                topStart = 5.dp,
+                                bottomStart = 5.dp,
+                                topEnd = 22.dp,
+                                bottomEnd = 22.dp,
+                            ),
                         color = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
+                        modifier = Modifier.weight(1f).height(50.dp),
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
@@ -384,17 +397,20 @@ fun LastFMSettings(
     }
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(horizontal = 16.dp)
+        Modifier.verticalScroll(rememberScrollState())
+            .windowInsetsPadding(
+                LocalPlayerAwareWindowInsets.current.only(
+                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                ),
+            )
+            .padding(horizontal = 16.dp),
     ) {
         Spacer(
             Modifier.windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Top
-                )
-            )
+                    WindowInsetsSides.Top,
+                ),
+            ),
         )
 
         // ----- Account -----
@@ -408,12 +424,19 @@ fun LastFMSettings(
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             // Top card: cookie avatar + username + scrobble count
             Surface(
-                color = if (isSystemInDarkTheme()) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                },
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomEnd = 5.dp, bottomStart = 5.dp),
+                color =
+                    if (isSystemInDarkTheme()) {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    },
+                shape =
+                    RoundedCornerShape(
+                        topStart = 28.dp,
+                        topEnd = 28.dp,
+                        bottomEnd = 5.dp,
+                        bottomStart = 5.dp,
+                    ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -422,39 +445,44 @@ fun LastFMSettings(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(MaterialShapes.Cookie12Sided.toShape())
-                            .background(
-                                if (isLoggedIn) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            ),
+                        modifier =
+                            Modifier.size(52.dp)
+                                .clip(MaterialShapes.Cookie12Sided.toShape())
+                                .background(
+                                    if (isLoggedIn) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                ),
                         contentAlignment = Alignment.Center,
                     ) {
                         when {
-                            isLoggedIn && lastfmAvatarUrl.isNotEmpty() -> AsyncImage(
-                                model = lastfmAvatarUrl,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                            isLoggedIn -> Text(
-                                text = lastfmUsername.firstOrNull()?.uppercase() ?: "L",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                            )
-                            else -> Icon(
-                                painter = painterResource(R.drawable.lastfm),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(26.dp),
-                            )
+                            isLoggedIn && lastfmAvatarUrl.isNotEmpty() ->
+                                AsyncImage(
+                                    model = lastfmAvatarUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            isLoggedIn ->
+                                Text(
+                                    text = lastfmUsername.firstOrNull()?.uppercase() ?: "L",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
+                            else ->
+                                Icon(
+                                    painter = painterResource(R.drawable.lastfm),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(26.dp),
+                                )
                         }
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isLoggedIn) lastfmUsername else stringResource(R.string.not_logged_in),
+                            text =
+                                if (isLoggedIn) lastfmUsername
+                                else stringResource(R.string.not_logged_in),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -462,7 +490,11 @@ fun LastFMSettings(
                         )
                         if (isLoggedIn && lastfmScrobbleCount.isNotEmpty()) {
                             Text(
-                                text = stringResource(R.string.lastfm_scrobbles_count, formatScrobbleCount(lastfmScrobbleCount)),
+                                text =
+                                    stringResource(
+                                        R.string.lastfm_scrobbles_count,
+                                        formatScrobbleCount(lastfmScrobbleCount),
+                                    ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -484,18 +516,18 @@ fun LastFMSettings(
                     onClick = {
                         uriHandler.safeOpenUri(context, "https://www.last.fm/user/$lastfmUsername")
                     },
-                    color = if (isSystemInDarkTheme()) {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                    },
+                    color =
+                        if (isSystemInDarkTheme()) {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        },
                     shape = RoundedCornerShape(5.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp, vertical = 14.dp)
-                            .height(32.dp),
+                        modifier =
+                            Modifier.padding(horizontal = 16.dp, vertical = 14.dp).height(32.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -515,24 +547,34 @@ fun LastFMSettings(
 
             // Bottom card: Login / Logout
             Surface(
-                onClick = if (isLoggedIn) {
-                    {
-                        lastfmSession = ""
-                        lastfmUsername = ""
-                        lastfmAvatarUrl = ""
-                        lastfmScrobbleCount = ""
-                    }
-                } else {
-                    { showLoginDialog = true }
-                },
-                shape = RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomEnd = 28.dp, bottomStart = 28.dp),
+                onClick =
+                    if (isLoggedIn) {
+                        {
+                            lastfmSession = ""
+                            lastfmUsername = ""
+                            lastfmAvatarUrl = ""
+                            lastfmScrobbleCount = ""
+                        }
+                    } else {
+                        { showLoginDialog = true }
+                    },
+                shape =
+                    RoundedCornerShape(
+                        topStart = 5.dp,
+                        topEnd = 5.dp,
+                        bottomEnd = 28.dp,
+                        bottomStart = 28.dp,
+                    ),
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = stringResource(if (isLoggedIn) R.string.action_logout else R.string.action_login),
+                        text =
+                            stringResource(
+                                if (isLoggedIn) R.string.action_logout else R.string.action_login,
+                            ),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -547,53 +589,58 @@ fun LastFMSettings(
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.options),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.check),
-                    title = { Text(stringResource(R.string.enable_scrobbling)) },
-                    searchKey = R.string.enable_scrobbling,
-                    description = { Text(stringResource(R.string.lastfm_enable_scrobbling_desc)) },
-                    enabled = isLoggedIn,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = lastfmScrobbling,
-                            onCheckedChange = onlastfmScrobblingChange,
-                            enabled = isLoggedIn,
-                        )
-                    },
-                    onClick = { onlastfmScrobblingChange(!lastfmScrobbling) }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.check),
+                        title = { Text(stringResource(R.string.enable_scrobbling)) },
+                        searchKey = R.string.enable_scrobbling,
+                        description = {
+                            Text(stringResource(R.string.lastfm_enable_scrobbling_desc))
+                        },
+                        enabled = isLoggedIn,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = lastfmScrobbling,
+                                onCheckedChange = onlastfmScrobblingChange,
+                                enabled = isLoggedIn,
+                            )
+                        },
+                        onClick = { onlastfmScrobblingChange(!lastfmScrobbling) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.play),
+                        title = { Text(stringResource(R.string.lastfm_now_playing)) },
+                        searchKey = R.string.lastfm_now_playing,
+                        description = { Text(stringResource(R.string.lastfm_now_playing_desc)) },
+                        enabled = isLoggedIn && lastfmScrobbling,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = useNowPlaying,
+                                onCheckedChange = onUseNowPlayingChange,
+                                enabled = isLoggedIn && lastfmScrobbling,
+                            )
+                        },
+                        onClick = { onUseNowPlayingChange(!useNowPlaying) },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.thumb_up_like),
+                        title = { Text(stringResource(R.string.last_fm_send_likes)) },
+                        searchKey = R.string.last_fm_send_likes,
+                        description = {
+                            Text(stringResource(R.string.last_fm_send_likes_description))
+                        },
+                        enabled = isLoggedIn,
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = useSendLikes,
+                                onCheckedChange = onUseSendLikes,
+                                enabled = isLoggedIn,
+                            )
+                        },
+                        onClick = { onUseSendLikes(!useSendLikes) },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.play),
-                    title = { Text(stringResource(R.string.lastfm_now_playing)) },
-                    searchKey = R.string.lastfm_now_playing,
-                    description = { Text(stringResource(R.string.lastfm_now_playing_desc)) },
-                    enabled = isLoggedIn && lastfmScrobbling,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = useNowPlaying,
-                            onCheckedChange = onUseNowPlayingChange,
-                            enabled = isLoggedIn && lastfmScrobbling,
-                        )
-                    },
-                    onClick = { onUseNowPlayingChange(!useNowPlaying) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.thumb_up_like),
-                    title = { Text(stringResource(R.string.last_fm_send_likes)) },
-                    searchKey = R.string.last_fm_send_likes,
-                    description = { Text(stringResource(R.string.last_fm_send_likes_description)) },
-                    enabled = isLoggedIn,
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = useSendLikes,
-                            onCheckedChange = onUseSendLikes,
-                            enabled = isLoggedIn,
-                        )
-                    },
-                    onClick = { onUseSendLikes(!useSendLikes) }
-                )
-            )
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -608,15 +655,25 @@ fun LastFMSettings(
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             // Min track duration
             Surface(
-                color = if (isSystemInDarkTheme()) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                },
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 5.dp, bottomStart = 5.dp),
+                color =
+                    if (isSystemInDarkTheme()) {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    },
+                shape =
+                    RoundedCornerShape(
+                        topStart = 20.dp,
+                        topEnd = 20.dp,
+                        bottomEnd = 5.dp,
+                        bottomStart = 5.dp,
+                    ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
+                Column(
+                    modifier =
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -630,12 +687,22 @@ fun LastFMSettings(
                             )
                         }
                         Surface(
-                            onClick = { onMinTrackDurationChange(LastFM.DEFAULT_SCROBBLE_MIN_SONG_DURATION) },
+                            onClick = {
+                                onMinTrackDurationChange(LastFM.DEFAULT_SCROBBLE_MIN_SONG_DURATION)
+                            },
                             enabled = minTrackDuration != LastFM.DEFAULT_SCROBBLE_MIN_SONG_DURATION,
                             shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.alpha(if (minTrackDuration == LastFM.DEFAULT_SCROBBLE_MIN_SONG_DURATION) 0.4f else 1f),
+                            modifier =
+                                Modifier.alpha(
+                                    if (
+                                        minTrackDuration ==
+                                            LastFM.DEFAULT_SCROBBLE_MIN_SONG_DURATION
+                                    )
+                                        0.4f
+                                    else 1f,
+                                ),
                         ) {
                             Box(
                                 modifier = Modifier.size(32.dp),
@@ -654,15 +721,23 @@ fun LastFMSettings(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         Surface(
-                            onClick = { onMinTrackDurationChange((minTrackDuration - 1).coerceAtLeast(10)) },
+                            onClick = {
+                                onMinTrackDurationChange((minTrackDuration - 1).coerceAtLeast(10))
+                            },
                             enabled = minTrackDuration > 10,
-                            shape = RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp, topEnd = 5.dp, bottomEnd = 5.dp),
+                            shape =
+                                RoundedCornerShape(
+                                    topStart = 22.dp,
+                                    bottomStart = 22.dp,
+                                    topEnd = 5.dp,
+                                    bottomEnd = 5.dp,
+                                ),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier
-                                .width(64.dp)
-                                .height(52.dp)
-                                .alpha(if (minTrackDuration > 10) 1f else 0.4f),
+                            modifier =
+                                Modifier.width(64.dp)
+                                    .height(52.dp)
+                                    .alpha(if (minTrackDuration > 10) 1f else 0.4f),
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
@@ -673,30 +748,41 @@ fun LastFMSettings(
                             }
                         }
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainer),
+                            modifier =
+                                Modifier.weight(1f)
+                                    .height(52.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = makeTimeString((minTrackDuration * 1000).toLong()),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                style =
+                                    MaterialTheme.typography.titleLarge.copy(
+                                        fontFeatureSettings = "tnum",
+                                    ),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
                             )
                         }
                         Surface(
-                            onClick = { onMinTrackDurationChange((minTrackDuration + 1).coerceAtMost(60)) },
+                            onClick = {
+                                onMinTrackDurationChange((minTrackDuration + 1).coerceAtMost(60))
+                            },
                             enabled = minTrackDuration < 60,
-                            shape = RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp, topEnd = 22.dp, bottomEnd = 22.dp),
+                            shape =
+                                RoundedCornerShape(
+                                    topStart = 5.dp,
+                                    bottomStart = 5.dp,
+                                    topEnd = 22.dp,
+                                    bottomEnd = 22.dp,
+                                ),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier
-                                .width(64.dp)
-                                .height(52.dp)
-                                .alpha(if (minTrackDuration < 60) 1f else 0.4f),
+                            modifier =
+                                Modifier.width(64.dp)
+                                    .height(52.dp)
+                                    .alpha(if (minTrackDuration < 60) 1f else 0.4f),
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
@@ -712,15 +798,19 @@ fun LastFMSettings(
 
             // Scrobble delay percent
             Surface(
-                color = if (isSystemInDarkTheme()) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                },
+                color =
+                    if (isSystemInDarkTheme()) {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    },
                 shape = RoundedCornerShape(5.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
+                Column(
+                    modifier =
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -734,12 +824,22 @@ fun LastFMSettings(
                             )
                         }
                         Surface(
-                            onClick = { onScrobbleDelayPercentChange(LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT) },
+                            onClick = {
+                                onScrobbleDelayPercentChange(LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT)
+                            },
                             enabled = scrobbleDelayPercent != LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT,
                             shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.alpha(if (scrobbleDelayPercent == LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT) 0.4f else 1f),
+                            modifier =
+                                Modifier.alpha(
+                                    if (
+                                        scrobbleDelayPercent ==
+                                            LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT
+                                    )
+                                        0.4f
+                                    else 1f,
+                                ),
                         ) {
                             Box(
                                 modifier = Modifier.size(32.dp),
@@ -758,15 +858,26 @@ fun LastFMSettings(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         Surface(
-                            onClick = { onScrobbleDelayPercentChange((((scrobbleDelayPercent * 100f).roundToInt() - 5) / 100f).coerceIn(0.3f, 0.95f)) },
+                            onClick = {
+                                onScrobbleDelayPercentChange(
+                                    (((scrobbleDelayPercent * 100f).roundToInt() - 5) / 100f)
+                                        .coerceIn(0.3f, 0.95f),
+                                )
+                            },
                             enabled = scrobbleDelayPercent > 0.301f,
-                            shape = RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp, topEnd = 5.dp, bottomEnd = 5.dp),
+                            shape =
+                                RoundedCornerShape(
+                                    topStart = 22.dp,
+                                    bottomStart = 22.dp,
+                                    topEnd = 5.dp,
+                                    bottomEnd = 5.dp,
+                                ),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier
-                                .width(64.dp)
-                                .height(52.dp)
-                                .alpha(if (scrobbleDelayPercent > 0.301f) 1f else 0.4f),
+                            modifier =
+                                Modifier.width(64.dp)
+                                    .height(52.dp)
+                                    .alpha(if (scrobbleDelayPercent > 0.301f) 1f else 0.4f),
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
@@ -777,30 +888,48 @@ fun LastFMSettings(
                             }
                         }
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainer),
+                            modifier =
+                                Modifier.weight(1f)
+                                    .height(52.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = stringResource(R.string.sensitivity_percentage, (scrobbleDelayPercent * 100).roundToInt()),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                text =
+                                    stringResource(
+                                        R.string.sensitivity_percentage,
+                                        (scrobbleDelayPercent * 100).roundToInt(),
+                                    ),
+                                style =
+                                    MaterialTheme.typography.titleLarge.copy(
+                                        fontFeatureSettings = "tnum",
+                                    ),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
                             )
                         }
                         Surface(
-                            onClick = { onScrobbleDelayPercentChange((((scrobbleDelayPercent * 100f).roundToInt() + 5) / 100f).coerceIn(0.3f, 0.95f)) },
+                            onClick = {
+                                onScrobbleDelayPercentChange(
+                                    (((scrobbleDelayPercent * 100f).roundToInt() + 5) / 100f)
+                                        .coerceIn(0.3f, 0.95f),
+                                )
+                            },
                             enabled = scrobbleDelayPercent < 0.949f,
-                            shape = RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp, topEnd = 22.dp, bottomEnd = 22.dp),
+                            shape =
+                                RoundedCornerShape(
+                                    topStart = 5.dp,
+                                    bottomStart = 5.dp,
+                                    topEnd = 22.dp,
+                                    bottomEnd = 22.dp,
+                                ),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier
-                                .width(64.dp)
-                                .height(52.dp)
-                                .alpha(if (scrobbleDelayPercent < 0.949f) 1f else 0.4f),
+                            modifier =
+                                Modifier.width(64.dp)
+                                    .height(52.dp)
+                                    .alpha(if (scrobbleDelayPercent < 0.949f) 1f else 0.4f),
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
@@ -816,15 +945,25 @@ fun LastFMSettings(
 
             // Scrobble delay minutes
             Surface(
-                color = if (isSystemInDarkTheme()) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                },
-                shape = RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomEnd = 20.dp, bottomStart = 20.dp),
+                color =
+                    if (isSystemInDarkTheme()) {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    },
+                shape =
+                    RoundedCornerShape(
+                        topStart = 5.dp,
+                        topEnd = 5.dp,
+                        bottomEnd = 20.dp,
+                        bottomStart = 20.dp,
+                    ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
+                Column(
+                    modifier =
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -838,12 +977,22 @@ fun LastFMSettings(
                             )
                         }
                         Surface(
-                            onClick = { onScrobbleDelaySecondsChange(LastFM.DEFAULT_SCROBBLE_DELAY_SECONDS) },
+                            onClick = {
+                                onScrobbleDelaySecondsChange(LastFM.DEFAULT_SCROBBLE_DELAY_SECONDS)
+                            },
                             enabled = scrobbleDelaySeconds != LastFM.DEFAULT_SCROBBLE_DELAY_SECONDS,
                             shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.alpha(if (scrobbleDelaySeconds == LastFM.DEFAULT_SCROBBLE_DELAY_SECONDS) 0.4f else 1f),
+                            modifier =
+                                Modifier.alpha(
+                                    if (
+                                        scrobbleDelaySeconds ==
+                                            LastFM.DEFAULT_SCROBBLE_DELAY_SECONDS
+                                    )
+                                        0.4f
+                                    else 1f,
+                                ),
                         ) {
                             Box(
                                 modifier = Modifier.size(32.dp),
@@ -862,15 +1011,25 @@ fun LastFMSettings(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         Surface(
-                            onClick = { onScrobbleDelaySecondsChange((scrobbleDelaySeconds - 10).coerceAtLeast(30)) },
+                            onClick = {
+                                onScrobbleDelaySecondsChange(
+                                    (scrobbleDelaySeconds - 10).coerceAtLeast(30),
+                                )
+                            },
                             enabled = scrobbleDelaySeconds > 30,
-                            shape = RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp, topEnd = 5.dp, bottomEnd = 5.dp),
+                            shape =
+                                RoundedCornerShape(
+                                    topStart = 22.dp,
+                                    bottomStart = 22.dp,
+                                    topEnd = 5.dp,
+                                    bottomEnd = 5.dp,
+                                ),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier
-                                .width(64.dp)
-                                .height(52.dp)
-                                .alpha(if (scrobbleDelaySeconds > 30) 1f else 0.4f),
+                            modifier =
+                                Modifier.width(64.dp)
+                                    .height(52.dp)
+                                    .alpha(if (scrobbleDelaySeconds > 30) 1f else 0.4f),
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
@@ -881,30 +1040,43 @@ fun LastFMSettings(
                             }
                         }
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainer),
+                            modifier =
+                                Modifier.weight(1f)
+                                    .height(52.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = makeTimeString((scrobbleDelaySeconds * 1000).toLong()),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                style =
+                                    MaterialTheme.typography.titleLarge.copy(
+                                        fontFeatureSettings = "tnum",
+                                    ),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
                             )
                         }
                         Surface(
-                            onClick = { onScrobbleDelaySecondsChange((scrobbleDelaySeconds + 10).coerceAtMost(360)) },
+                            onClick = {
+                                onScrobbleDelaySecondsChange(
+                                    (scrobbleDelaySeconds + 10).coerceAtMost(360),
+                                )
+                            },
                             enabled = scrobbleDelaySeconds < 360,
-                            shape = RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp, topEnd = 22.dp, bottomEnd = 22.dp),
+                            shape =
+                                RoundedCornerShape(
+                                    topStart = 5.dp,
+                                    bottomStart = 5.dp,
+                                    topEnd = 22.dp,
+                                    bottomEnd = 22.dp,
+                                ),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier
-                                .width(64.dp)
-                                .height(52.dp)
-                                .alpha(if (scrobbleDelaySeconds < 360) 1f else 0.4f),
+                            modifier =
+                                Modifier.width(64.dp)
+                                    .height(52.dp)
+                                    .alpha(if (scrobbleDelaySeconds < 360) 1f else 0.4f),
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
@@ -933,10 +1105,10 @@ fun LastFMSettings(
             tonalElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp)
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.padding(horizontal = 20.dp)
+                        .padding(bottom = 24.dp)
+                        .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // Header: cookie icon + title
@@ -945,10 +1117,10 @@ fun LastFMSettings(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(MaterialShapes.Cookie12Sided.toShape())
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        modifier =
+                            Modifier.size(56.dp)
+                                .clip(MaterialShapes.Cookie12Sided.toShape())
+                                .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -1000,12 +1172,26 @@ fun LastFMSettings(
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 5.dp, bottomStart = 5.dp),
+                        shape =
+                            RoundedCornerShape(
+                                topStart = 22.dp,
+                                topEnd = 22.dp,
+                                bottomEnd = 5.dp,
+                                bottomStart = 5.dp,
+                            ),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                            Text(stringResource(R.string.lastfm_about_history_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(stringResource(R.string.lastfm_about_history_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                stringResource(R.string.lastfm_about_history_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(
+                                stringResource(R.string.lastfm_about_history_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     Surface(
@@ -1014,8 +1200,16 @@ fun LastFMSettings(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                            Text(stringResource(R.string.lastfm_about_scrobbling_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(stringResource(R.string.lastfm_about_scrobbling_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                stringResource(R.string.lastfm_about_scrobbling_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(
+                                stringResource(R.string.lastfm_about_scrobbling_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     Surface(
@@ -1024,8 +1218,16 @@ fun LastFMSettings(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                            Text(stringResource(R.string.lastfm_about_now_playing_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(stringResource(R.string.lastfm_about_now_playing_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                stringResource(R.string.lastfm_about_now_playing_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(
+                                stringResource(R.string.lastfm_about_now_playing_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     Surface(
@@ -1034,21 +1236,41 @@ fun LastFMSettings(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                            Text(stringResource(R.string.lastfm_about_likes_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(stringResource(R.string.lastfm_about_likes_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                stringResource(R.string.lastfm_about_likes_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(
+                                stringResource(R.string.lastfm_about_likes_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     Surface(
                         onClick = {
-                            coroutineScope.launch { sheetState.hide() }.invokeOnCompletion { showInfoSheet = false }
+                            coroutineScope
+                                .launch { sheetState.hide() }
+                                .invokeOnCompletion { showInfoSheet = false }
                         },
-                        shape = RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomEnd = 22.dp, bottomStart = 22.dp),
+                        shape =
+                            RoundedCornerShape(
+                                topStart = 5.dp,
+                                topEnd = 5.dp,
+                                bottomEnd = 22.dp,
+                                bottomStart = 22.dp,
+                            ),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.got_it), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                stringResource(R.string.got_it),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     }
                 }
@@ -1079,5 +1301,3 @@ fun LastFMSettings(
         },
     )
 }
-
-

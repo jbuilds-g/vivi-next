@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.player
 
 import android.graphics.Bitmap
@@ -32,12 +29,12 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.toBitmap
-import com.music.vivi.ui.utils.resize
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.music.vivi.ui.utils.resize
 import kotlin.math.max
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val MASK = 32
 
@@ -47,11 +44,11 @@ private fun smoothstep(a: Float, b: Float, x: Float): Float {
 }
 
 /**
- * Procedural Apple Music AutoMix liquid cover transition.
- * Song B's cover organically flows into Song A's cover through soft, drifting patches.
+ * Procedural Apple Music AutoMix liquid cover transition. Song B's cover organically flows into
+ * Song A's cover through soft, drifting patches.
  *
  * @param progress 0f = only cover A, 1f = only cover B
- * @param timeSec  playback time in seconds driving the organic patch drift
+ * @param timeSec playback time in seconds driving the organic patch drift
  */
 @Composable
 fun AutoMixCover(
@@ -59,7 +56,7 @@ fun AutoMixCover(
     coverB: Bitmap,
     progress: Float,
     timeSec: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val mask = remember { Bitmap.createBitmap(MASK, MASK, Bitmap.Config.ARGB_8888) }
     val pixels = remember { IntArray(MASK * MASK) }
@@ -80,9 +77,11 @@ fun AutoMixCover(
             val yOffset = y * MASK
             for (x in 0 until MASK) {
                 val u = x / (MASK - 1f)
-                val n = 0.5f +
-                    0.20f * sin(u * 5.2f + s) +
-                    vTerm + 0.13f * sin((u + v) * 7.5f + s * 0.8f)
+                val n =
+                    0.5f +
+                        0.20f * sin(u * 5.2f + s) +
+                        vTerm +
+                        0.13f * sin((u + v) * 7.5f + s * 0.8f)
                 val a = (255f * smoothstep(n - f, n + f, th)).toInt()
                 pixels[yOffset + x] = (a shl 24) or 0x00FFFFFF
             }
@@ -110,7 +109,7 @@ private fun drawCover(
     bmp: Bitmap,
     w: Float,
     h: Float,
-    paint: Paint
+    paint: Paint,
 ) {
     val k = max(w / bmp.width, h / bmp.height)
     val srcW = w / k
@@ -132,11 +131,12 @@ fun Blendingimage(
     crossfadeDuration: Float = 6f,
     crossfadeEnabled: Boolean,
     cropAlbumArt: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
 
-    var coverA by remember(fromCoverUrl) { mutableStateOf(fromCoverUrl?.let { bitmapCache.get(it) }) }
+    var coverA by
+        remember(fromCoverUrl) { mutableStateOf(fromCoverUrl?.let { bitmapCache.get(it) }) }
     var coverB by remember(toCoverUrl) { mutableStateOf(toCoverUrl?.let { bitmapCache.get(it) }) }
 
     // Preload Song A cover on IO dispatcher
@@ -147,10 +147,11 @@ fun Blendingimage(
                 coverA = cached
             } else {
                 withContext(Dispatchers.IO) {
-                    val req = ImageRequest.Builder(context)
-                        .data(fromCoverUrl.resize(800, 800))
-                        .allowHardware(false)
-                        .build()
+                    val req =
+                        ImageRequest.Builder(context)
+                            .data(fromCoverUrl.resize(800, 800))
+                            .allowHardware(false)
+                            .build()
                     context.imageLoader.execute(req).image?.toBitmap()?.let {
                         bitmapCache.put(fromCoverUrl, it)
                         coverA = it
@@ -164,10 +165,11 @@ fun Blendingimage(
     LaunchedEffect(nextCoverUrl) {
         if (!nextCoverUrl.isNullOrBlank() && bitmapCache.get(nextCoverUrl) == null) {
             withContext(Dispatchers.IO) {
-                val req = ImageRequest.Builder(context)
-                    .data(nextCoverUrl.resize(800, 800))
-                    .allowHardware(false)
-                    .build()
+                val req =
+                    ImageRequest.Builder(context)
+                        .data(nextCoverUrl.resize(800, 800))
+                        .allowHardware(false)
+                        .build()
                 context.imageLoader.execute(req).image?.toBitmap()?.let {
                     bitmapCache.put(nextCoverUrl, it)
                 }
@@ -183,10 +185,11 @@ fun Blendingimage(
                 coverB = cached
             } else {
                 withContext(Dispatchers.IO) {
-                    val req = ImageRequest.Builder(context)
-                        .data(toCoverUrl.resize(800, 800))
-                        .allowHardware(false)
-                        .build()
+                    val req =
+                        ImageRequest.Builder(context)
+                            .data(toCoverUrl.resize(800, 800))
+                            .allowHardware(false)
+                            .build()
                     context.imageLoader.execute(req).image?.toBitmap()?.let {
                         bitmapCache.put(toCoverUrl, it)
                         coverB = it
@@ -199,25 +202,28 @@ fun Blendingimage(
     val safeProgress = progress.coerceIn(0f, 1f)
 
     if (!crossfadeEnabled || toCoverUrl.isNullOrBlank() || safeProgress <= 0f) {
-        val targetUrl = if (safeProgress >= 1f && !toCoverUrl.isNullOrBlank()) toCoverUrl else (fromCoverUrl ?: toCoverUrl)
-        val isYtLetterboxed = remember(targetUrl) {
-            isLetterboxedYtThumbnail(targetUrl)
-        }
+        val targetUrl =
+            if (safeProgress >= 1f && !toCoverUrl.isNullOrBlank()) toCoverUrl
+            else (fromCoverUrl ?: toCoverUrl)
+        val isYtLetterboxed =
+            remember(targetUrl) {
+                isLetterboxedYtThumbnail(targetUrl)
+            }
         AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(targetUrl?.resize(1200, 1200))
-                .crossfade(400)
-                .build(),
+            model =
+                ImageRequest.Builder(context)
+                    .data(targetUrl?.resize(1200, 1200))
+                    .crossfade(400)
+                    .build(),
             contentDescription = "Cover Art",
-            modifier = modifier
-                .fillMaxSize()
-                .graphicsLayer {
+            modifier =
+                modifier.fillMaxSize().graphicsLayer {
                     if (cropAlbumArt && isYtLetterboxed) {
                         scaleX = 4f / 3f
                         scaleY = 4f / 3f
                     }
                 },
-            contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit
+            contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
         )
         return
     }
@@ -233,46 +239,46 @@ fun Blendingimage(
             coverB = bmpB,
             progress = safeProgress,
             timeSec = timeSec,
-            modifier = modifier
+            modifier = modifier,
         )
     } else {
         // Smooth continuous cross-dissolve fallback (NO sudden 5/5 jump)
-        val isYtA = remember(fromCoverUrl) {
-            isLetterboxedYtThumbnail(fromCoverUrl)
-        }
-        val isYtB = remember(toCoverUrl) {
-            isLetterboxedYtThumbnail(toCoverUrl)
-        }
+        val isYtA =
+            remember(fromCoverUrl) {
+                isLetterboxedYtThumbnail(fromCoverUrl)
+            }
+        val isYtB =
+            remember(toCoverUrl) {
+                isLetterboxedYtThumbnail(toCoverUrl)
+            }
         Box(modifier = modifier.fillMaxSize()) {
             if (!fromCoverUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = fromCoverUrl.resize(1200, 1200),
                     contentDescription = "Cover Art A",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
+                    modifier =
+                        Modifier.fillMaxSize().graphicsLayer {
                             alpha = 1f - safeProgress
                             if (cropAlbumArt && isYtA) {
                                 scaleX = 4f / 3f
                                 scaleY = 4f / 3f
                             }
                         },
-                    contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit
+                    contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
                 )
             }
             AsyncImage(
                 model = toCoverUrl.resize(1200, 1200),
                 contentDescription = "Cover Art B",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
+                modifier =
+                    Modifier.fillMaxSize().graphicsLayer {
                         alpha = safeProgress
                         if (cropAlbumArt && isYtB) {
                             scaleX = 4f / 3f
                             scaleY = 4f / 3f
                         }
                     },
-                contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit
+                contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
             )
         }
     }

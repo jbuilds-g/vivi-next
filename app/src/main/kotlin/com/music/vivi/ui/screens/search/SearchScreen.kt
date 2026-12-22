@@ -1,14 +1,11 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.search
 
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -19,18 +16,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,42 +40,37 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,28 +78,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavController
 import coil3.compose.SubcomposeAsyncImage
@@ -142,20 +127,14 @@ import com.music.vivi.utils.listItemShape
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.ChartsViewModel
 import com.music.vivi.viewmodels.NewReleaseViewModel
-import android.os.SystemClock
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.net.URLEncoder
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.toShape
-import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.launch
 
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalFoundationApi::class,
+)
 @Composable
 fun SearchScreen(
     navController: NavController,
@@ -163,7 +142,8 @@ fun SearchScreen(
     focusRequested: Boolean,
     onFocusRequestHandled: () -> Unit,
     chartsViewModel: ChartsViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    newReleaseViewModel: NewReleaseViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    newReleaseViewModel: NewReleaseViewModel =
+        hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
 ) {
     val context = LocalContext.current
     val database = LocalDatabase.current
@@ -176,37 +156,44 @@ fun SearchScreen(
     val focusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
 
-    val isPlaying by (playerConnection?.isEffectivelyPlaying ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
-    val mediaMetadata by (playerConnection?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow(null)).collectAsState()
+    val isPlaying by
+        (playerConnection?.isEffectivelyPlaying ?: kotlinx.coroutines.flow.MutableStateFlow(false))
+            .collectAsState()
+    val mediaMetadata by
+        (playerConnection?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow(null))
+            .collectAsState()
 
     val chartsPage by chartsViewModel.chartsPage.collectAsState()
     val isChartsLoading by chartsViewModel.isLoading.collectAsState()
     val chartsError by chartsViewModel.error.collectAsState()
     val newReleaseAlbums by newReleaseViewModel.newReleaseAlbums.collectAsState()
 
-    val suggestionSongs = remember(chartsPage) {
-        val sections = chartsPage?.sections.orEmpty()
-        val prioritized = sections.filter {
-            it.chartType == ChartsPage.ChartType.TOP || it.chartType == ChartsPage.ChartType.TRENDING
+    val suggestionSongs =
+        remember(chartsPage) {
+            val sections = chartsPage?.sections.orEmpty()
+            val prioritized = sections.filter {
+                it.chartType == ChartsPage.ChartType.TOP ||
+                    it.chartType == ChartsPage.ChartType.TRENDING
+            }
+            (prioritized.ifEmpty { sections })
+                .flatMap { it.items }
+                .filterIsInstance<SongItem>()
+                .distinctBy { it.id }
+                .take(50)
         }
-        (prioritized.ifEmpty { sections })
-            .flatMap { it.items }
-            .filterIsInstance<SongItem>()
-            .distinctBy { it.id }
-            .take(50)
-    }
 
     NetworkReload(
         onReload = {
             if (chartsPage == null) {
                 chartsViewModel.loadCharts()
             }
-        }
+        },
     )
 
-    var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue())
-    }
+    var query by
+        rememberSaveable(stateSaver = TextFieldValue.Saver) {
+            mutableStateOf(TextFieldValue())
+        }
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
 
     var lastSubmittedQuery by remember { mutableStateOf("") }
@@ -255,32 +242,32 @@ fun SearchScreen(
                 navController.navigate("search/${URLEncoder.encode(searchQuery, "UTF-8")}")
             }
         }
-
     }
 
-    val submitSearch: (String) -> Unit = remember(pauseSearchHistory) {
-        { rawQuery ->
-            val searchQuery = rawQuery.trim()
-            val now = SystemClock.uptimeMillis()
-            val isDuplicateSubmit =
-                searchQuery == lastSubmittedQuery && (now - lastSubmittedAtMs) < 400L
+    val submitSearch: (String) -> Unit =
+        remember(pauseSearchHistory) {
+            { rawQuery ->
+                val searchQuery = rawQuery.trim()
+                val now = SystemClock.uptimeMillis()
+                val isDuplicateSubmit =
+                    searchQuery == lastSubmittedQuery && (now - lastSubmittedAtMs) < 400L
 
-            if (searchQuery.isNotEmpty() && !isDuplicateSubmit) {
-                lastSubmittedQuery = searchQuery
-                lastSubmittedAtMs = now
-                query = TextFieldValue("")
-                keyboardController?.hide()
+                if (searchQuery.isNotEmpty() && !isDuplicateSubmit) {
+                    lastSubmittedQuery = searchQuery
+                    lastSubmittedAtMs = now
+                    query = TextFieldValue("")
+                    keyboardController?.hide()
 
-                if (!pauseSearchHistory) {
-                    database.query {
-                        insert(SearchHistory(query = searchQuery))
+                    if (!pauseSearchHistory) {
+                        database.query {
+                            insert(SearchHistory(query = searchQuery))
+                        }
                     }
-                }
 
-                pendingSubmittedQuery = searchQuery
+                    pendingSubmittedQuery = searchQuery
+                }
             }
         }
-    }
 
     val beginVoiceListening: () -> Unit = {
         if (SpeechRecognizer.isRecognitionAvailable(context)) {
@@ -294,15 +281,17 @@ fun SearchScreen(
         }
     }
 
-    val micPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            beginVoiceListening()
-        } else {
-            Toast.makeText(context, R.string.voice_search_permission_denied, Toast.LENGTH_SHORT).show()
+    val micPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            if (granted) {
+                beginVoiceListening()
+            } else {
+                Toast.makeText(context, R.string.voice_search_permission_denied, Toast.LENGTH_SHORT)
+                    .show()
+            }
         }
-    }
 
     Scaffold(
         topBar = {
@@ -312,7 +301,12 @@ fun SearchScreen(
                 onSearch = submitSearch,
                 onVoiceSearch = {
                     keyboardController?.hide()
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    if (
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.RECORD_AUDIO,
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
                         beginVoiceListening()
                     } else {
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -323,18 +317,17 @@ fun SearchScreen(
             ) {
                 DynamicSearchPlaceholder(
                     searchSource = SearchSource.ONLINE,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    ),
+                    style =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        ),
                 )
             }
         },
-        containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
+        containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .padding(top = paddingValues.calculateTopPadding())
-                .fillMaxSize()
+            modifier = Modifier.padding(top = paddingValues.calculateTopPadding()).fillMaxSize(),
         ) {
             if (query.text.isNotBlank()) {
                 OnlineSearchScreen(
@@ -350,7 +343,11 @@ fun SearchScreen(
                     pureBlack = pureBlack,
                 )
             } else {
-                val bottomPadding = LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
+                val bottomPadding =
+                    LocalPlayerAwareWindowInsets.current
+                        .union(WindowInsets.ime)
+                        .asPaddingValues()
+                        .calculateBottomPadding()
                 val pullToRefreshState = rememberPullToRefreshState()
                 val isRefreshing = isChartsLoading && suggestionSongs.isNotEmpty()
 
@@ -369,10 +366,11 @@ fun SearchScreen(
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            top = 16.dp,
-                            bottom = bottomPadding + 16.dp,
-                        ),
+                        contentPadding =
+                            PaddingValues(
+                                top = 16.dp,
+                                bottom = bottomPadding + 16.dp,
+                            ),
                     ) {
                         if (isChartsLoading && suggestionSongs.isEmpty()) {
                             item(key = "suggestions_skeleton") {
@@ -381,27 +379,35 @@ fun SearchScreen(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                 ) {
                                     Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(listItemShape(index = 0, count = 2))
-                                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                                            .padding(16.dp),
+                                        modifier =
+                                            Modifier.fillMaxWidth()
+                                                .clip(listItemShape(index = 0, count = 2))
+                                                .background(
+                                                    MaterialTheme.colorScheme.surfaceContainer,
+                                                )
+                                                .padding(16.dp),
                                     ) {
                                         Text(
                                             text = stringResource(R.string.suggestions),
-                                            style = MaterialTheme.typography.headlineSmallEmphasized,
+                                            style =
+                                                MaterialTheme.typography.headlineSmallEmphasized,
                                             color = Color.Transparent,
-                                            modifier = Modifier.background(
-                                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
-                                                MaterialTheme.shapes.extraSmall,
-                                            ),
+                                            modifier =
+                                                Modifier.background(
+                                                    MaterialTheme.colorScheme.onSurface.copy(
+                                                        alpha = 0.2f,
+                                                    ),
+                                                    MaterialTheme.shapes.extraSmall,
+                                                ),
                                         )
                                     }
                                     ShimmerHost(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(listItemShape(index = 1, count = 2))
-                                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                                        modifier =
+                                            Modifier.fillMaxWidth()
+                                                .clip(listItemShape(index = 1, count = 2))
+                                                .background(
+                                                    MaterialTheme.colorScheme.surfaceContainer,
+                                                ),
                                     ) {
                                         for (i in 0 until 5) {
                                             ListItemPlaceHolder(modifier = Modifier.fillMaxWidth())
@@ -415,9 +421,7 @@ fun SearchScreen(
                                 val pagerState = rememberPagerState(pageCount = { pageCount })
 
                                 Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                 ) {
                                     SearchSuggestionsHeader()
 
@@ -426,9 +430,11 @@ fun SearchScreen(
                                     HorizontalPager(
                                         state = pagerState,
                                         verticalAlignment = Alignment.Top,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .animateContentSize(tween(300, easing = FastOutSlowInEasing)),
+                                        modifier =
+                                            Modifier.fillMaxWidth()
+                                                .animateContentSize(
+                                                    tween(300, easing = FastOutSlowInEasing),
+                                                ),
                                     ) { page ->
                                         val startIdx = page * 5
                                         val endIdx = minOf(startIdx + 5, suggestionSongs.size)
@@ -441,28 +447,39 @@ fun SearchScreen(
                                             for (offset in 0 until pageSize) {
                                                 val globalIndex = startIdx + offset
                                                 val song = suggestionSongs[globalIndex]
-                                                // Offset index by 1 because the header sits above as the top-curved item.
-                                                val shape = listItemShape(
-                                                    index = offset + 1,
-                                                    count = pageSize + 1,
-                                                )
+                                                // Offset index by 1 because the header sits above
+                                                // as the top-curved item.
+                                                val shape =
+                                                    listItemShape(
+                                                        index = offset + 1,
+                                                        count = pageSize + 1,
+                                                    )
 
                                                 Surface(
                                                     modifier = Modifier.fillMaxWidth(),
                                                     shape = shape,
-                                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                                    color =
+                                                        MaterialTheme.colorScheme.surfaceContainer,
                                                 ) {
                                                     ListItem(
-                                                        modifier = Modifier.clickable {
-                                                            playerConnection?.playQueue(
-                                                                YouTubeQueue.radio(song.toMediaMetadata())
-                                                            )
-                                                        },
-                                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                                        modifier =
+                                                            Modifier.clickable {
+                                                                playerConnection?.playQueue(
+                                                                    YouTubeQueue.radio(
+                                                                        song.toMediaMetadata(),
+                                                                    ),
+                                                                )
+                                                            },
+                                                        colors =
+                                                            ListItemDefaults.colors(
+                                                                containerColor = Color.Transparent,
+                                                            ),
                                                         overlineContent = {
                                                             Text(
                                                                 text = "#${globalIndex + 1}",
-                                                                color = MaterialTheme.colorScheme.primary,
+                                                                color =
+                                                                    MaterialTheme.colorScheme
+                                                                        .primary,
                                                                 fontWeight = FontWeight.Bold,
                                                             )
                                                         },
@@ -474,36 +491,57 @@ fun SearchScreen(
                                                             )
                                                         },
                                                         supportingContent = {
-                                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                            Row(
+                                                                verticalAlignment =
+                                                                    Alignment.CenterVertically,
+                                                            ) {
                                                                 if (song.explicit) {
                                                                     Icon(
-                                                                        painter = painterResource(R.drawable.explicit),
+                                                                        painter =
+                                                                            painterResource(
+                                                                                R.drawable.explicit,
+                                                                            ),
                                                                         contentDescription = null,
-                                                                        modifier = Modifier
-                                                                            .size(16.dp)
-                                                                            .padding(end = 4.dp),
+                                                                        modifier =
+                                                                            Modifier.size(16.dp)
+                                                                                .padding(
+                                                                                    end = 4.dp,
+                                                                                ),
                                                                     )
                                                                 }
                                                                 Text(
-                                                                    text = song.artists.joinToString { it.name },
+                                                                    text =
+                                                                        song.artists.joinToString {
+                                                                            it.name
+                                                                        },
                                                                     maxLines = 1,
-                                                                    modifier = Modifier.basicMarquee(),
+                                                                    modifier =
+                                                                        Modifier.basicMarquee(),
                                                                 )
                                                             }
                                                         },
                                                         trailingContent = {
                                                             SubcomposeAsyncImage(
-                                                                model = song.thumbnail.resize(544, 544),
+                                                                model =
+                                                                    song.thumbnail.resize(544, 544),
                                                                 contentDescription = song.title,
                                                                 contentScale = ContentScale.Crop,
                                                                 loading = {
-                                                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                                    Box(
+                                                                        Modifier.fillMaxSize(),
+                                                                        contentAlignment =
+                                                                            Alignment.Center,
+                                                                    ) {
                                                                         LoadingIndicator()
                                                                     }
                                                                 },
-                                                                modifier = Modifier
-                                                                    .size(56.dp)
-                                                                    .clip(RoundedCornerShape(6.dp)),
+                                                                modifier =
+                                                                    Modifier.size(56.dp)
+                                                                        .clip(
+                                                                            RoundedCornerShape(
+                                                                                6.dp,
+                                                                            ),
+                                                                        ),
                                                             )
                                                         },
                                                     )
@@ -525,41 +563,61 @@ fun SearchScreen(
                                                 Surface(
                                                     onClick = {
                                                         coroutineScope.launch {
-                                                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                                            pagerState.animateScrollToPage(
+                                                                pagerState.currentPage - 1,
+                                                            )
                                                         }
                                                     },
                                                     enabled = pagerState.currentPage > 0,
-                                                    shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 4.dp, bottomEnd = 4.dp),
-                                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                                    contentColor = if (pagerState.currentPage > 0) {
-                                                        MaterialTheme.colorScheme.onSurface
-                                                    } else {
-                                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                                    },
+                                                    shape =
+                                                        RoundedCornerShape(
+                                                            topStart = 12.dp,
+                                                            bottomStart = 12.dp,
+                                                            topEnd = 4.dp,
+                                                            bottomEnd = 4.dp,
+                                                        ),
+                                                    color =
+                                                        MaterialTheme.colorScheme.surfaceContainer,
+                                                    contentColor =
+                                                        if (pagerState.currentPage > 0) {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                                .copy(alpha = 0.38f)
+                                                        },
                                                     modifier = Modifier.size(48.dp),
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
-                                                        Icon(painterResource(R.drawable.chevron_leftpx), contentDescription = null)
+                                                        Icon(
+                                                            painterResource(
+                                                                R.drawable.chevron_leftpx,
+                                                            ),
+                                                            contentDescription = null,
+                                                        )
                                                     }
                                                 }
                                                 Surface(
                                                     shape = RoundedCornerShape(4.dp),
-                                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                                    modifier = Modifier
-                                                        .height(48.dp)
-                                                        .defaultMinSize(minWidth = 88.dp),
+                                                    color =
+                                                        MaterialTheme.colorScheme.surfaceContainer,
+                                                    modifier =
+                                                        Modifier.height(48.dp)
+                                                            .defaultMinSize(minWidth = 88.dp),
                                                 ) {
                                                     Box(
                                                         contentAlignment = Alignment.Center,
-                                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                                        modifier =
+                                                            Modifier.padding(horizontal = 16.dp),
                                                     ) {
                                                         Text(
-                                                            text = stringResource(
-                                                                R.string.page_indicator,
-                                                                pagerState.currentPage + 1,
-                                                                pagerState.pageCount,
-                                                            ),
-                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            text =
+                                                                stringResource(
+                                                                    R.string.page_indicator,
+                                                                    pagerState.currentPage + 1,
+                                                                    pagerState.pageCount,
+                                                                ),
+                                                            style =
+                                                                MaterialTheme.typography.bodyMedium,
                                                             maxLines = 1,
                                                             softWrap = false,
                                                         )
@@ -568,21 +626,42 @@ fun SearchScreen(
                                                 Surface(
                                                     onClick = {
                                                         coroutineScope.launch {
-                                                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                                            pagerState.animateScrollToPage(
+                                                                pagerState.currentPage + 1,
+                                                            )
                                                         }
                                                     },
-                                                    enabled = pagerState.currentPage < pagerState.pageCount - 1,
-                                                    shape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 12.dp, bottomEnd = 12.dp),
-                                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                                    contentColor = if (pagerState.currentPage < pagerState.pageCount - 1) {
-                                                        MaterialTheme.colorScheme.onSurface
-                                                    } else {
-                                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                                    },
+                                                    enabled =
+                                                        pagerState.currentPage <
+                                                            pagerState.pageCount - 1,
+                                                    shape =
+                                                        RoundedCornerShape(
+                                                            topStart = 4.dp,
+                                                            bottomStart = 4.dp,
+                                                            topEnd = 12.dp,
+                                                            bottomEnd = 12.dp,
+                                                        ),
+                                                    color =
+                                                        MaterialTheme.colorScheme.surfaceContainer,
+                                                    contentColor =
+                                                        if (
+                                                            pagerState.currentPage <
+                                                                pagerState.pageCount - 1
+                                                        ) {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                                .copy(alpha = 0.38f)
+                                                        },
                                                     modifier = Modifier.size(48.dp),
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
-                                                        Icon(painterResource(R.drawable.chevron_right_px), contentDescription = null)
+                                                        Icon(
+                                                            painterResource(
+                                                                R.drawable.chevron_right_px,
+                                                            ),
+                                                            contentDescription = null,
+                                                        )
                                                     }
                                                 }
                                             }
@@ -601,9 +680,10 @@ fun SearchScreen(
                                 }
                                 item(key = "new_releases_row") {
                                     LazyRow(
-                                        contentPadding = WindowInsets.systemBars
-                                            .only(WindowInsetsSides.Horizontal)
-                                            .asPaddingValues(),
+                                        contentPadding =
+                                            WindowInsets.systemBars
+                                                .only(WindowInsetsSides.Horizontal)
+                                                .asPaddingValues(),
                                     ) {
                                         items(
                                             items = newReleaseAlbums.distinctBy { it.id },
@@ -614,19 +694,26 @@ fun SearchScreen(
                                                 isActive = mediaMetadata?.album?.id == album.id,
                                                 isPlaying = isPlaying,
                                                 coroutineScope = coroutineScope,
-                                                modifier = Modifier.combinedClickable(
-                                                    onClick = { navController.navigate("album/${album.id}") },
-                                                    onLongClick = {
-                                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        menuState.show {
-                                                            YouTubeAlbumMenu(
-                                                                albumItem = album,
-                                                                navController = navController,
-                                                                onDismiss = menuState::dismiss,
+                                                modifier =
+                                                    Modifier.combinedClickable(
+                                                        onClick = {
+                                                            navController.navigate(
+                                                                "album/${album.id}",
                                                             )
-                                                        }
-                                                    },
-                                                ),
+                                                        },
+                                                        onLongClick = {
+                                                            haptic.performHapticFeedback(
+                                                                HapticFeedbackType.LongPress,
+                                                            )
+                                                            menuState.show {
+                                                                YouTubeAlbumMenu(
+                                                                    albumItem = album,
+                                                                    navController = navController,
+                                                                    onDismiss = menuState::dismiss,
+                                                                )
+                                                            }
+                                                        },
+                                                    ),
                                             )
                                         }
                                     }
@@ -634,7 +721,10 @@ fun SearchScreen(
                             }
 
                             chartsPage?.sections.orEmpty().forEachIndexed { sectionIndex, section ->
-                                val playlists = section.items.filterIsInstance<PlaylistItem>().distinctBy { it.id }
+                                val playlists =
+                                    section.items.filterIsInstance<PlaylistItem>().distinctBy {
+                                        it.id
+                                    }
                                 if (playlists.isNotEmpty()) {
                                     item(key = "chart_playlists_title_$sectionIndex") {
                                         NavigationTitle(
@@ -644,9 +734,10 @@ fun SearchScreen(
                                     }
                                     item(key = "chart_playlists_row_$sectionIndex") {
                                         LazyRow(
-                                            contentPadding = WindowInsets.systemBars
-                                                .only(WindowInsetsSides.Horizontal)
-                                                .asPaddingValues(),
+                                            contentPadding =
+                                                WindowInsets.systemBars
+                                                    .only(WindowInsetsSides.Horizontal)
+                                                    .asPaddingValues(),
                                         ) {
                                             items(
                                                 items = playlists,
@@ -657,19 +748,28 @@ fun SearchScreen(
                                                     isActive = false,
                                                     isPlaying = isPlaying,
                                                     coroutineScope = coroutineScope,
-                                                    modifier = Modifier.combinedClickable(
-                                                        onClick = { navController.navigate("online_playlist/${playlist.id}") },
-                                                        onLongClick = {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                            menuState.show {
-                                                                YouTubePlaylistMenu(
-                                                                    playlist = playlist,
-                                                                    coroutineScope = coroutineScope,
-                                                                    onDismiss = menuState::dismiss,
+                                                    modifier =
+                                                        Modifier.combinedClickable(
+                                                            onClick = {
+                                                                navController.navigate(
+                                                                    "online_playlist/${playlist.id}",
                                                                 )
-                                                            }
-                                                        },
-                                                    ),
+                                                            },
+                                                            onLongClick = {
+                                                                haptic.performHapticFeedback(
+                                                                    HapticFeedbackType.LongPress,
+                                                                )
+                                                                menuState.show {
+                                                                    YouTubePlaylistMenu(
+                                                                        playlist = playlist,
+                                                                        coroutineScope =
+                                                                            coroutineScope,
+                                                                        onDismiss =
+                                                                            menuState::dismiss,
+                                                                    )
+                                                                }
+                                                            },
+                                                        ),
                                                 )
                                             }
                                         }
@@ -679,14 +779,14 @@ fun SearchScreen(
                         } else if (!isChartsLoading) {
                             item(key = "suggestions_empty") {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 100.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(top = 100.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
-                                            text = chartsError ?: stringResource(R.string.error_unknown),
+                                            text =
+                                                chartsError
+                                                    ?: stringResource(R.string.error_unknown),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -707,47 +807,63 @@ fun SearchScreen(
     if (showVoiceSheet) {
         DisposableEffect(voiceAttempt) {
             val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
-            recognizer.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    isListening = true
-                    voiceError = null
-                }
-                override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(rmsdB: Float) {}
-                override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() {
-                    isListening = false
-                }
-                override fun onError(error: Int) {
-                    isListening = false
-                    voiceError = context.getString(R.string.voice_search_no_match)
-                }
-                override fun onResults(results: Bundle?) {
-                    isListening = false
-                    val spoken = results
-                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull { it.isNotBlank() }
-                    if (!spoken.isNullOrBlank()) {
-                        showVoiceSheet = false
-                        submitSearch(spoken)
-                    } else {
+            recognizer.setRecognitionListener(
+                object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) {
+                        isListening = true
+                        voiceError = null
+                    }
+
+                    override fun onBeginningOfSpeech() {}
+
+                    override fun onRmsChanged(rmsdB: Float) {}
+
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+
+                    override fun onEndOfSpeech() {
+                        isListening = false
+                    }
+
+                    override fun onError(error: Int) {
+                        isListening = false
                         voiceError = context.getString(R.string.voice_search_no_match)
                     }
-                }
-                override fun onPartialResults(partialResults: Bundle?) {
-                    val partial = partialResults
-                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull { it.isNotBlank() }
-                    if (!partial.isNullOrBlank()) {
-                        voiceTranscript = partial
+
+                    override fun onResults(results: Bundle?) {
+                        isListening = false
+                        val spoken =
+                            results
+                                ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                ?.firstOrNull { it.isNotBlank() }
+                        if (!spoken.isNullOrBlank()) {
+                            showVoiceSheet = false
+                            submitSearch(spoken)
+                        } else {
+                            voiceError = context.getString(R.string.voice_search_no_match)
+                        }
                     }
+
+                    override fun onPartialResults(partialResults: Bundle?) {
+                        val partial =
+                            partialResults
+                                ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                ?.firstOrNull { it.isNotBlank() }
+                        if (!partial.isNullOrBlank()) {
+                            voiceTranscript = partial
+                        }
+                    }
+
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                },
+            )
+            val intent =
+                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                    )
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 }
-                override fun onEvent(eventType: Int, params: Bundle?) {}
-            })
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            }
             recognizer.startListening(intent)
             onDispose {
                 recognizer.destroy()
@@ -757,72 +873,74 @@ fun SearchScreen(
         ModalBottomSheet(
             onDismissRequest = { showVoiceSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 28.dp)
+                modifier =
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 28.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                        modifier =
+                            Modifier.size(48.dp)
+                                .clip(MaterialShapes.Cookie9Sided.toShape())
+                                .background(MaterialTheme.colorScheme.secondaryContainer),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.mic),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.voice_search),
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = voiceError ?: voiceTranscript.ifBlank { stringResource(R.string.voice_search_listening) },
+                            text =
+                                voiceError
+                                    ?: voiceTranscript.ifBlank {
+                                        stringResource(R.string.voice_search_listening)
+                                    },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
 
                 if (isListening) {
                     LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp),
-                        strokeCap = StrokeCap.Round
+                        modifier = Modifier.fillMaxWidth().height(4.dp),
+                        strokeCap = StrokeCap.Round,
                     )
                 }
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     OutlinedButton(onClick = { showVoiceSheet = false }) {
                         Text(stringResource(R.string.cancel))
                     }
                     if (!isListening) {
-                        Button(onClick = {
-                            voiceTranscript = ""
-                            voiceError = null
-                            isListening = true
-                            voiceAttempt++
-                        }) {
+                        Button(
+                            onClick = {
+                                voiceTranscript = ""
+                                voiceError = null
+                                isListening = true
+                                voiceAttempt++
+                            },
+                        ) {
                             Text(stringResource(R.string.voice_search_try_again))
                         }
                     }

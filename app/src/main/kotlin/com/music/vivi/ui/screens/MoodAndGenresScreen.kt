@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens
 
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -62,7 +58,7 @@ fun MoodAndGenresScreen(
         if (moodAndGenresList == null) {
             item(key = "mood_and_genres_shimmer") {
                 ShimmerHost(
-                    modifier = Modifier.animateItem()
+                    modifier = Modifier.animateItem(),
                 ) {
                     repeat(8) {
                         ListItemPlaceHolder()
@@ -74,9 +70,7 @@ fun MoodAndGenresScreen(
         moodAndGenresList?.forEachIndexed { index, moodAndGenres ->
             item(key = "mood_and_genres_section_$index") {
                 Column(
-                    modifier = Modifier
-                        .animateItem()
-                        .padding(horizontal = 6.dp),
+                    modifier = Modifier.animateItem().padding(horizontal = 6.dp),
                 ) {
                     NavigationTitle(
                         title = moodAndGenres.title,
@@ -87,12 +81,11 @@ fun MoodAndGenresScreen(
                                 MoodAndGenresButton(
                                     title = it.title,
                                     onClick = {
-                                        navController.navigate("youtube_browse/${it.endpoint.browseId}?params=${it.endpoint.params}")
+                                        navController.navigate(
+                                            "youtube_browse/${it.endpoint.browseId}?params=${it.endpoint.params}",
+                                        )
                                     },
-                                    modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .padding(6.dp),
+                                    modifier = Modifier.weight(1f).padding(6.dp),
                                 )
                             }
 
@@ -131,14 +124,16 @@ fun MoodAndGenresButton(
     FilledTonalButton(
         onClick = onClick,
         modifier = modifier.height(MoodAndGenresButtonHeight),
-        shapes = ButtonDefaults.shapes(
-            shape = RoundedCornerShape(16.dp),
-            pressedShape = RoundedCornerShape(8.dp)
-        ),
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
+        shapes =
+            ButtonDefaults.shapes(
+                shape = RoundedCornerShape(16.dp),
+                pressedShape = RoundedCornerShape(8.dp),
+            ),
+        colors =
+            ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
         contentPadding = PaddingValues(horizontal = 12.dp),
     ) {
         Text(
@@ -146,7 +141,7 @@ fun MoodAndGenresButton(
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

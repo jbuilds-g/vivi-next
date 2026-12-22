@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.di
 
 import android.content.Context
@@ -27,5 +24,6 @@ object WrappedModule {
 
     @Provides
     @Singleton
-    fun provideWrappedAudioService(@ApplicationContext context: Context): WrappedAudioService = WrappedAudioService(context)
+    fun provideWrappedAudioService(@ApplicationContext context: Context): WrappedAudioService =
+        WrappedAudioService(context)
 }

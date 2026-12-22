@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models.body
 
 import com.music.innertube.models.Context
@@ -19,16 +16,16 @@ data class PlayerBody(
 ) {
     @Serializable
     data class PlaybackContext(
-        val contentPlaybackContext: ContentPlaybackContext
+        val contentPlaybackContext: ContentPlaybackContext,
     ) {
         @Serializable
         data class ContentPlaybackContext(
-            val signatureTimestamp: Int
+            val signatureTimestamp: Int,
         )
     }
 
     @Serializable
     data class ServiceIntegrityDimensions(
-        val poToken: String
+        val poToken: String,
     )
 }

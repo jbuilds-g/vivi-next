@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings.integrations
 
 import androidx.compose.foundation.layout.Column
@@ -23,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
-import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.utils.backToMain
 
@@ -35,47 +31,47 @@ fun IntegrationScreen(
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .padding(horizontal = 16.dp),
     ) {
         ExpressiveSettingGroup(
             title = stringResource(R.string.general),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.discord),
-                    title = { Text(stringResource(R.string.discord_integration)) },
-                    searchKey = R.string.discord_integration,
-                    onClick = {
-                        navController.navigate("settings/integrations/discord")
-                    }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.discord),
+                        title = { Text(stringResource(R.string.discord_integration)) },
+                        searchKey = R.string.discord_integration,
+                        onClick = {
+                            navController.navigate("settings/integrations/discord")
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.lastfm),
+                        title = { Text(stringResource(R.string.lastfm_integration)) },
+                        searchKey = R.string.lastfm_integration,
+                        onClick = {
+                            navController.navigate("settings/integrations/lastfm")
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.listenbrainz),
+                        title = { Text(stringResource(R.string.listenbrainz_integration)) },
+                        searchKey = R.string.listenbrainz_integration,
+                        onClick = {
+                            navController.navigate("settings/integrations/listenbrainz")
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.spotify),
+                        title = { Text(stringResource(R.string.spotify)) },
+                        searchKey = R.string.spotify,
+                        onClick = {
+                            navController.navigate("settings/integrations/spotify")
+                        },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.lastfm),
-                    title = { Text(stringResource(R.string.lastfm_integration)) },
-                    searchKey = R.string.lastfm_integration,
-                    onClick = {
-                        navController.navigate("settings/integrations/lastfm")
-                    }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.listenbrainz),
-                    title = { Text(stringResource(R.string.listenbrainz_integration)) },
-                    searchKey = R.string.listenbrainz_integration,
-                    onClick = {
-                        navController.navigate("settings/integrations/listenbrainz")
-                    }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.spotify),
-                    title = { Text(stringResource(R.string.spotify)) },
-                    searchKey = R.string.spotify,
-                    onClick = {
-                        navController.navigate("settings/integrations/spotify")
-                    }
-                )
-            )
         )
     }
 
@@ -91,6 +87,6 @@ fun IntegrationScreen(
                     contentDescription = null,
                 )
             }
-        }
+        },
     )
 }

@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models
 
 import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_ALBUM
@@ -11,9 +8,8 @@ import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedC
 import kotlinx.serialization.Serializable
 
 /**
- * Two row: a big thumbnail, a title, and a subtitle
- * Used in [GridRenderer] and [MusicCarouselShelfRenderer]
- * Item type: song, video, album, playlist, artist
+ * Two row: a big thumbnail, a title, and a subtitle Used in [GridRenderer] and
+ * [MusicCarouselShelfRenderer] Item type: song, video, album, playlist, artist
  */
 @Serializable
 data class MusicTwoRowItemRenderer(
@@ -27,32 +23,31 @@ data class MusicTwoRowItemRenderer(
 ) {
     val isSong: Boolean
         get() = navigationEndpoint.endpoint is WatchEndpoint
+
     val isPlaylist: Boolean
         get() =
             navigationEndpoint.browseEndpoint
                 ?.browseEndpointContextSupportedConfigs
                 ?.browseEndpointContextMusicConfig
-                ?.pageType ==
-                MUSIC_PAGE_TYPE_PLAYLIST
+                ?.pageType == MUSIC_PAGE_TYPE_PLAYLIST
+
     val isAlbum: Boolean
         get() =
             navigationEndpoint.browseEndpoint
                 ?.browseEndpointContextSupportedConfigs
                 ?.browseEndpointContextMusicConfig
-                ?.pageType ==
-                MUSIC_PAGE_TYPE_ALBUM ||
+                ?.pageType == MUSIC_PAGE_TYPE_ALBUM ||
                 navigationEndpoint.browseEndpoint
                     ?.browseEndpointContextSupportedConfigs
                     ?.browseEndpointContextMusicConfig
-                    ?.pageType ==
-                MUSIC_PAGE_TYPE_AUDIOBOOK
+                    ?.pageType == MUSIC_PAGE_TYPE_AUDIOBOOK
+
     val isArtist: Boolean
         get() =
             navigationEndpoint.browseEndpoint
                 ?.browseEndpointContextSupportedConfigs
                 ?.browseEndpointContextMusicConfig
-                ?.pageType ==
-                MUSIC_PAGE_TYPE_ARTIST
+                ?.pageType == MUSIC_PAGE_TYPE_ARTIST
 
     val musicVideoType: String?
         get() =
@@ -61,6 +56,5 @@ data class MusicTwoRowItemRenderer(
                 ?.content
                 ?.musicPlayButtonRenderer
                 ?.playNavigationEndpoint
-                ?.musicVideoType
-                ?: navigationEndpoint.musicVideoType
+                ?.musicVideoType ?: navigationEndpoint.musicVideoType
 }

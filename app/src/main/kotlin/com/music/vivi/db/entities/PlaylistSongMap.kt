@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.db.entities
 
 import androidx.room.ColumnInfo
@@ -12,20 +8,21 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "playlist_song_map",
-    foreignKeys = [
-        ForeignKey(
-            entity = PlaylistEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["playlistId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-        ForeignKey(
-            entity = SongEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["songId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
+    foreignKeys =
+        [
+            ForeignKey(
+                entity = PlaylistEntity::class,
+                parentColumns = ["id"],
+                childColumns = ["playlistId"],
+                onDelete = ForeignKey.CASCADE,
+            ),
+            ForeignKey(
+                entity = SongEntity::class,
+                parentColumns = ["id"],
+                childColumns = ["songId"],
+                onDelete = ForeignKey.CASCADE,
+            ),
+        ],
 )
 data class PlaylistSongMap(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,

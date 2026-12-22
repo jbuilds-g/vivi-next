@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models.response
 
 import com.music.innertube.models.NavigationEndpoint
@@ -19,20 +16,24 @@ data class NextResponse(
 ) {
     @Serializable
     data class EngagementPanel(
-        val engagementPanelSectionListRenderer: EngagementPanelSectionListRenderer? = null
+        val engagementPanelSectionListRenderer: EngagementPanelSectionListRenderer? = null,
     ) {
         @Serializable
         data class EngagementPanelSectionListRenderer(
             val panelIdentifier: String? = null,
-            val content: Content? = null
+            val content: Content? = null,
         ) {
             @Serializable
             data class Content(
-                val sectionListRenderer: SectionListRenderer? = null
+                val sectionListRenderer: SectionListRenderer? = null,
             ) {
                 @Serializable
                 data class SectionListRenderer(
-                    val contents: List<YouTubeDataPage.Contents.TwoColumnWatchNextResults.Results.Results.Content>? = null
+                    val contents:
+                        List<
+                            YouTubeDataPage.Contents.TwoColumnWatchNextResults.Results.Results.Content,
+                        >? =
+                        null,
                 )
             }
         }

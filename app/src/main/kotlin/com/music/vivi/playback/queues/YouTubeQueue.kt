@@ -1,15 +1,11 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.playback.queues
 
 import androidx.media3.common.MediaItem
 import com.music.innertube.YouTube
 import com.music.innertube.models.WatchEndpoint
-import com.music.vivi.extensions.toMediaItem
 import com.music.innertube.pages.RadioChip
+import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.models.MediaMetadata
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,22 +30,24 @@ class YouTubeQueue(
     override suspend fun getInitialStatus(): Queue.Status {
         return withContext(IO) {
             var lastException: Throwable? = null
-            
+
             // Always use RDAMVM for single songs to ensure Radio Chips are provided
             if (endpoint.videoId != null && endpoint.playlistId == null) {
-                endpoint = WatchEndpoint(
-                    videoId = endpoint.videoId,
-                    playlistId = "RDAMVM${endpoint.videoId}"
-                )
+                endpoint =
+                    WatchEndpoint(
+                        videoId = endpoint.videoId,
+                        playlistId = "RDAMVM${endpoint.videoId}",
+                    )
             }
-            
+
             for (attempt in 0..maxRetries) {
                 try {
                     var nextResult = YouTube.next(endpoint, continuation).getOrThrow()
-                    
+
                     if (nextResult.radioChips.isEmpty() && endpoint.videoId != null) {
                         try {
-                            val fallbackResult = YouTube.next(WatchEndpoint(videoId = endpoint.videoId)).getOrNull()
+                            val fallbackResult =
+                                YouTube.next(WatchEndpoint(videoId = endpoint.videoId)).getOrNull()
                             if (fallbackResult != null && fallbackResult.radioChips.isNotEmpty()) {
                                 nextResult = nextResult.copy(radioChips = fallbackResult.radioChips)
                             }
@@ -61,7 +59,10 @@ class YouTubeQueue(
                     endpoint = nextResult.endpoint
                     continuation = nextResult.continuation
                     _radioChips.value = nextResult.radioChips
-                    timber.log.Timber.tag("Chippy").e("YouTubeQueue fetched NextResult, pushing ${nextResult.radioChips.size} chips to StateFlow! Endpoint: ${endpoint.playlistId}")
+                    timber.log.Timber.tag("Chippy")
+                        .e(
+                            "YouTubeQueue fetched NextResult, pushing ${nextResult.radioChips.size} chips to StateFlow! Endpoint: ${endpoint.playlistId}",
+                        )
                     retryCount = 0
                     return@withContext Queue.Status(
                         title = nextResult.title,
@@ -76,7 +77,8 @@ class YouTubeQueue(
             // Fallback: if RDAMVM failed, attempt loading watch queue with videoId alone
             if (endpoint.videoId != null && endpoint.playlistId?.startsWith("RDAMVM") == true) {
                 try {
-                    val fallbackResult = YouTube.next(WatchEndpoint(videoId = endpoint.videoId)).getOrThrow()
+                    val fallbackResult =
+                        YouTube.next(WatchEndpoint(videoId = endpoint.videoId)).getOrThrow()
                     if (fallbackResult.items.isNotEmpty()) {
                         endpoint = fallbackResult.endpoint
                         continuation = fallbackResult.continuation
@@ -102,7 +104,7 @@ class YouTubeQueue(
     override suspend fun nextPage(): List<MediaItem> {
         return withContext(IO) {
             var lastException: Throwable? = null
-            
+
             for (attempt in 0..maxRetries) {
                 try {
                     val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
@@ -124,16 +126,16 @@ class YouTubeQueue(
 
     companion object {
         /**
-         * Creates a radio queue based on a song.
-         * Uses only videoId to let YouTube personalize recommendations based on user's listening history.
+         * Creates a radio queue based on a song. Uses only videoId to let YouTube personalize
+         * recommendations based on user's listening history.
          */
         fun radio(song: MediaMetadata): YouTubeQueue {
             return YouTubeQueue(
                 WatchEndpoint(
                     videoId = song.id,
-                    playlistId = "RDAMVM${song.id}"
+                    playlistId = "RDAMVM${song.id}",
                 ),
-                song
+                song,
             )
         }
     }

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.db.entities
 
 import androidx.room.Entity
@@ -12,12 +8,13 @@ import java.time.LocalDateTime
 
 @Entity(
     tableName = "recognition_history",
-    indices = [
-        Index(
-            value = ["trackId"],
-            unique = false,
-        ),
-    ],
+    indices =
+        [
+            Index(
+                value = ["trackId"],
+                unique = false,
+            ),
+        ],
 )
 data class RecognitionHistory(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -36,5 +33,5 @@ data class RecognitionHistory(
     val isrc: String? = null,
     val youtubeVideoId: String? = null,
     val recognizedAt: LocalDateTime = LocalDateTime.now(),
-    val liked: Boolean = false
+    val liked: Boolean = false,
 )

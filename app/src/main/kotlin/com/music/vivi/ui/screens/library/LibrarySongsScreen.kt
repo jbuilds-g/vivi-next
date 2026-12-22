@@ -1,11 +1,5 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.library
-
-import com.music.vivi.playback.queues.shuffledForPlayback
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -58,11 +52,11 @@ import com.music.vivi.constants.SongSortTypeKey
 import com.music.vivi.constants.YtmSyncKey
 import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.playback.queues.ListQueue
+import com.music.vivi.playback.queues.shuffledForPlayback
 import com.music.vivi.ui.component.ChipsRow
 import com.music.vivi.ui.component.HideOnScrollFAB
 import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.SongListItem
-import com.music.vivi.ui.component.SortHeader
 import com.music.vivi.ui.menu.SongMenu
 import com.music.vivi.utils.listItemShape
 import com.music.vivi.utils.rememberEnumPreference
@@ -82,10 +76,11 @@ fun LibrarySongsScreen(
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
 
-    val (sortType, onSortTypeChange) = rememberEnumPreference(
-        SongSortTypeKey,
-        SongSortType.CREATE_DATE
-    )
+    val (sortType, onSortTypeChange) =
+        rememberEnumPreference(
+            SongSortTypeKey,
+            SongSortType.CREATE_DATE,
+        )
     val (sortDescending, onSortDescendingChange) = rememberPreference(SongSortDescendingKey, true)
 
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
@@ -118,11 +113,12 @@ fun LibrarySongsScreen(
         }
     }
 
-    val filteredSongs = if (hideExplicit) {
-        songs.filter { !it.song.explicit }
-    } else {
-        songs
-    }
+    val filteredSongs =
+        if (hideExplicit) {
+            songs.filter { !it.song.explicit }
+        } else {
+            songs
+        }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -140,24 +136,27 @@ fun LibrarySongsScreen(
                     FilterChip(
                         label = { Text(stringResource(R.string.songs)) },
                         selected = true,
-                        colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                            ),
                         onClick = onDeselect,
                         shape = RoundedCornerShape(16.dp),
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.close),
-                                contentDescription = ""
+                                contentDescription = "",
                             )
                         },
-                        modifier = Modifier.height(35.dp)
+                        modifier = Modifier.height(35.dp),
                     )
                     ChipsRow(
                         chips =
-                        listOf(
-                            SongFilter.LIKED to stringResource(R.string.filter_liked),
-                            SongFilter.LIBRARY to stringResource(R.string.filter_library),
-                            SongFilter.DOWNLOADED to stringResource(R.string.filter_downloaded),
-                        ),
+                            listOf(
+                                SongFilter.LIKED to stringResource(R.string.filter_liked),
+                                SongFilter.LIBRARY to stringResource(R.string.filter_library),
+                                SongFilter.DOWNLOADED to stringResource(R.string.filter_downloaded),
+                            ),
                         currentValue = filter,
                         onValueUpdate = {
                             filter = it
@@ -176,17 +175,18 @@ fun LibrarySongsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 ) {
                     Text(
-                        text = pluralStringResource(
-                            R.plurals.n_song,
-                            filteredSongs.size,
-                            filteredSongs.size
-                        ),
+                        text =
+                            pluralStringResource(
+                                R.plurals.n_song,
+                                filteredSongs.size,
+                                filteredSongs.size,
+                            ),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.secondary,
                     )
 
                     Spacer(Modifier.weight(1f))
-                    
+
                     com.music.vivi.ui.component.SortDropdownMenu(
                         sortType = sortType,
                         sortDescending = sortDescending,
@@ -236,22 +236,21 @@ fun LibrarySongsScreen(
                         }
                     },
                     modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (song.id == mediaMetadata?.id) {
-                                playerConnection.togglePlayPause()
-                            } else {
-                                playerConnection.playQueue(
-                                    ListQueue(
-                                        title = context.getString(R.string.queue_all_songs),
-                                        items = filteredSongs.map { it.toMediaItem() },
-                                        startIndex = index,
-                                    ),
-                                )
+                        Modifier.fillMaxWidth()
+                            .clickable {
+                                if (song.id == mediaMetadata?.id) {
+                                    playerConnection.togglePlayPause()
+                                } else {
+                                    playerConnection.playQueue(
+                                        ListQueue(
+                                            title = context.getString(R.string.queue_all_songs),
+                                            items = filteredSongs.map { it.toMediaItem() },
+                                            startIndex = index,
+                                        ),
+                                    )
+                                }
                             }
-                        }
-                        .animateItem(),
+                            .animateItem(),
                 )
             }
         }

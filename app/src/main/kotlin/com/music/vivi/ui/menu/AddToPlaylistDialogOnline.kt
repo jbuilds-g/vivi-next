@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
 
 import androidx.compose.foundation.Image
@@ -13,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import com.music.vivi.utils.listItemShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,39 +55,45 @@ import com.music.vivi.ui.component.ListDialog
 import com.music.vivi.ui.component.ListItem
 import com.music.vivi.ui.component.PlaylistListItem
 import com.music.vivi.ui.component.SortHeader
+import com.music.vivi.utils.listItemShape
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.utils.reportException
 import com.music.vivi.viewmodels.PlaylistsViewModel
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.net.URLDecoder
-import java.nio.charset.StandardCharsets
 
 @Composable
 fun AddToPlaylistDialogOnline(
     isVisible: Boolean,
     allowSyncing: Boolean = true,
     initialTextFieldValue: String? = null,
-    songs: SnapshotStateList<Song>, // list of song ids. Songs should be inserted to database in this function.
+    songs:
+        SnapshotStateList<
+            Song,
+        >, // list of song ids. Songs should be inserted to database in this function.
     onDismiss: () -> Unit,
     onProgressStart: (Boolean) -> Unit,
     onPercentageChange: (Int) -> Unit,
-    viewModel: PlaylistsViewModel = hiltViewModel()
+    viewModel: PlaylistsViewModel = hiltViewModel(),
 ) {
     val database = LocalDatabase.current
     val coroutineScope = rememberCoroutineScope()
     val viewStateMap = remember { mutableStateMapOf<String, ItemsPage?>() }
-    val (sortType, onSortTypeChange) = rememberEnumPreference(
-        AddToPlaylistSortTypeKey,
-        PlaylistSortType.NAME
-    )
-    val (sortDescending, onSortDescendingChange) = rememberPreference(
-        AddToPlaylistSortDescendingKey,
-        false
-    )
+    val (sortType, onSortTypeChange) =
+        rememberEnumPreference(
+            AddToPlaylistSortTypeKey,
+            PlaylistSortType.NAME,
+        )
+    val (sortDescending, onSortDescendingChange) =
+        rememberPreference(
+            AddToPlaylistSortDescendingKey,
+            false,
+        )
     val playlists by viewModel.allPlaylists.collectAsState()
 
     var showCreatePlaylistDialog by rememberSaveable {
@@ -115,18 +115,19 @@ fun AddToPlaylistDialogOnline(
     var searchQuery by rememberSaveable {
         mutableStateOf("")
     }
-    val filteredPlaylists = remember(playlists, searchQuery) {
-        if (searchQuery.isBlank()) {
-            playlists
-        } else {
-            playlists.filter { it.playlist.name.contains(searchQuery, ignoreCase = true) }
+    val filteredPlaylists =
+        remember(playlists, searchQuery) {
+            if (searchQuery.isBlank()) {
+                playlists
+            } else {
+                playlists.filter { it.playlist.name.contains(searchQuery, ignoreCase = true) }
+            }
         }
-    }
 
     if (isVisible) {
         val totalItemsCount = 1 + filteredPlaylists.size
         ListDialog(
-            onDismiss = onDismiss
+            onDismiss = onDismiss,
         ) {
             item {
                 ListItem(
@@ -136,13 +137,14 @@ fun AddToPlaylistDialogOnline(
                             painter = painterResource(id = R.drawable.playlist_add),
                             contentDescription = null,
                             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
-                            modifier = Modifier.size(ListThumbnailSize)
+                            modifier = Modifier.size(ListThumbnailSize),
                         )
                     },
                     shape = listItemShape(index = 0, count = totalItemsCount),
-                    modifier = Modifier.clickable {
-                        showCreatePlaylistDialog = true
-                    }
+                    modifier =
+                        Modifier.clickable {
+                            showCreatePlaylistDialog = true
+                        },
                 )
             }
 
@@ -151,18 +153,19 @@ fun AddToPlaylistDialogOnline(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { 
+                        placeholder = {
                             Text(
                                 text = stringResource(R.string.search),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                            ) 
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            )
                         },
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.search),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.primary,
                             )
                         },
                         trailingIcon = {
@@ -171,24 +174,25 @@ fun AddToPlaylistDialogOnline(
                                     Icon(
                                         painter = painterResource(R.drawable.close),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
                         },
                         singleLine = true,
                         shape = RoundedCornerShape(24.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                            cursorColor = MaterialTheme.colorScheme.primary,
-                        ),
+                        colors =
+                            OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                unfocusedContainerColor =
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                cursorColor = MaterialTheme.colorScheme.primary,
+                            ),
                         textStyle = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                 }
             }
@@ -223,10 +227,8 @@ fun AddToPlaylistDialogOnline(
                         text = stringResource(R.string.no_results_found),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                        textAlign = TextAlign.Center
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -235,148 +237,176 @@ fun AddToPlaylistDialogOnline(
                 PlaylistListItem(
                     playlist = playlist,
                     shape = listItemShape(index = index + 1, count = totalItemsCount),
-                    modifier = Modifier.clickable {
-                        selectedPlaylist = playlist
-                        coroutineScope.launch(Dispatchers.IO) {
-                            onDismiss()
-                            val songsTot = songs.count().toDouble()
-                            var  songsIdx = 0.toDouble()
-                            onProgressStart(true)
-                            songs.reversed().forEach{
-                                    song ->
-                                var allArtists = ""
-                                song.artists.forEach {
-                                        artist ->
-                                    allArtists += " ${URLDecoder.decode(artist.name, StandardCharsets.UTF_8.toString())}"
-                                }
-                                val query = "${song.title} - $allArtists"
-
-                                coroutineScope.launch {
-                                    try {
-                                        YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
-                                            .onSuccess { result ->
-                                                val items = result.items.distinctBy { it.id }
-                                                if (items.isNotEmpty()) {
-                                                    viewStateMap[YouTube.SearchFilter.FILTER_SONG.value] =
-                                                        ItemsPage(items, result.continuation)
-                                                    val itemsPage = viewStateMap.entries.firstOrNull()?.value
-                                                    val firstSong = itemsPage?.items?.firstOrNull() as? SongItem
-                                                    if (firstSong != null) {
-                                                        val firstSongMedia = firstSong.toMediaMetadata()
-                                                        val ids = listOf(firstSong.id)
-                                                        withContext(Dispatchers.IO) {
-                                                            try {
-                                                                database.insert(firstSongMedia)
-                                                            } catch (e: Exception) {
-                                                                Timber.tag("Exception inserting song in database:")
-                                                                    .e(e.toString())
-                                                            }
-                                                            database.addSongToPlaylist(playlist, ids)
-                                                        }
-                                                    }
-                                                    viewStateMap.clear()
-                                                }
-                                                songsIdx += 1
-                                            }
-                                            .onFailure {
-                                                reportException(it)
-                                                songsIdx += 1
-                                            }
-
-                                        if (songsIdx.toInt() == songsTot.toInt() - 1) {
-                                            onProgressStart(false)
-                                        }
-                                        onPercentageChange(((songsIdx / songsTot) * 100).toInt())
-
-                                    } catch (e: Exception){
-                                        Timber.tag("ERROR").v(e.toString())
+                    modifier =
+                        Modifier.clickable {
+                            selectedPlaylist = playlist
+                            coroutineScope.launch(Dispatchers.IO) {
+                                onDismiss()
+                                val songsTot = songs.count().toDouble()
+                                var songsIdx = 0.toDouble()
+                                onProgressStart(true)
+                                songs.reversed().forEach { song ->
+                                    var allArtists = ""
+                                    song.artists.forEach { artist ->
+                                        allArtists +=
+                                            " ${URLDecoder.decode(artist.name, StandardCharsets.UTF_8.toString())}"
                                     }
+                                    val query = "${song.title} - $allArtists"
 
+                                    coroutineScope.launch {
+                                        try {
+                                            YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
+                                                .onSuccess { result ->
+                                                    val items = result.items.distinctBy { it.id }
+                                                    if (items.isNotEmpty()) {
+                                                        viewStateMap[
+                                                            YouTube.SearchFilter.FILTER_SONG
+                                                                .value] =
+                                                            ItemsPage(items, result.continuation)
+                                                        val itemsPage =
+                                                            viewStateMap.entries
+                                                                .firstOrNull()
+                                                                ?.value
+                                                        val firstSong =
+                                                            itemsPage?.items?.firstOrNull()
+                                                                as? SongItem
+                                                        if (firstSong != null) {
+                                                            val firstSongMedia =
+                                                                firstSong.toMediaMetadata()
+                                                            val ids = listOf(firstSong.id)
+                                                            withContext(Dispatchers.IO) {
+                                                                try {
+                                                                    database.insert(firstSongMedia)
+                                                                } catch (e: Exception) {
+                                                                    Timber.tag(
+                                                                            "Exception inserting song in database:",
+                                                                        )
+                                                                        .e(e.toString())
+                                                                }
+                                                                database.addSongToPlaylist(
+                                                                    playlist,
+                                                                    ids,
+                                                                )
+                                                            }
+                                                        }
+                                                        viewStateMap.clear()
+                                                    }
+                                                    songsIdx += 1
+                                                }
+                                                .onFailure {
+                                                    reportException(it)
+                                                    songsIdx += 1
+                                                }
+
+                                            if (songsIdx.toInt() == songsTot.toInt() - 1) {
+                                                onProgressStart(false)
+                                            }
+                                            onPercentageChange(
+                                                ((songsIdx / songsTot) * 100).toInt(),
+                                            )
+                                        } catch (e: Exception) {
+                                            Timber.tag("ERROR").v(e.toString())
+                                        }
+                                    }
                                 }
-
                             }
-
-                        }
-                    }
+                        },
                 )
             }
 
             item {
                 ListItem(
-                    modifier = Modifier.clickable {
-                        coroutineScope.launch(Dispatchers.IO) {
-                            onDismiss()
-                            val songsTot = songs.count().toDouble()
-                            var  songsIdx = 0.toDouble()
-                            onProgressStart(true)
-                            songs.reversed().forEach{
-                                    song ->
-                                var allArtists = ""
-                                song.artists.forEach {
-                                        artist ->
-                                    allArtists += " ${URLDecoder.decode(artist.name, StandardCharsets.UTF_8.toString())}"
-                                }
-                                val query = "${song.title} - $allArtists"
+                    modifier =
+                        Modifier.clickable {
+                            coroutineScope.launch(Dispatchers.IO) {
+                                onDismiss()
+                                val songsTot = songs.count().toDouble()
+                                var songsIdx = 0.toDouble()
+                                onProgressStart(true)
+                                songs.reversed().forEach { song ->
+                                    var allArtists = ""
+                                    song.artists.forEach { artist ->
+                                        allArtists +=
+                                            " ${URLDecoder.decode(artist.name, StandardCharsets.UTF_8.toString())}"
+                                    }
+                                    val query = "${song.title} - $allArtists"
 
-                                coroutineScope.launch {
-                                    try {
-                                        YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
-                                            .onSuccess { result ->
-                                                val items = result.items.distinctBy { it.id }
-                                                if (items.isNotEmpty()) {
-                                                    viewStateMap[YouTube.SearchFilter.FILTER_SONG.value] =
-                                                        ItemsPage(items, result.continuation)
-                                                    val itemsPage = viewStateMap.entries.firstOrNull()?.value
-                                                    val firstSong = itemsPage?.items?.firstOrNull() as? SongItem
-                                                    if (firstSong != null) {
-                                                        val firstSongMedia = firstSong.toMediaMetadata()
-                                                        val firstSongEnt = firstSong.toMediaMetadata().toSongEntity()
-                                                        withContext(Dispatchers.IO) {
-                                                            try {
-                                                                database.insert(firstSongMedia)
-                                                                database.query {
-                                                                    update(firstSongEnt.toggleLike())
+                                    coroutineScope.launch {
+                                        try {
+                                            YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
+                                                .onSuccess { result ->
+                                                    val items = result.items.distinctBy { it.id }
+                                                    if (items.isNotEmpty()) {
+                                                        viewStateMap[
+                                                            YouTube.SearchFilter.FILTER_SONG
+                                                                .value] =
+                                                            ItemsPage(items, result.continuation)
+                                                        val itemsPage =
+                                                            viewStateMap.entries
+                                                                .firstOrNull()
+                                                                ?.value
+                                                        val firstSong =
+                                                            itemsPage?.items?.firstOrNull()
+                                                                as? SongItem
+                                                        if (firstSong != null) {
+                                                            val firstSongMedia =
+                                                                firstSong.toMediaMetadata()
+                                                            val firstSongEnt =
+                                                                firstSong
+                                                                    .toMediaMetadata()
+                                                                    .toSongEntity()
+                                                            withContext(Dispatchers.IO) {
+                                                                try {
+                                                                    database.insert(firstSongMedia)
+                                                                    database.query {
+                                                                        update(
+                                                                            firstSongEnt
+                                                                                .toggleLike(),
+                                                                        )
+                                                                    }
+                                                                } catch (e: Exception) {
+                                                                    Timber.tag(
+                                                                            "Exception inserting song in database:",
+                                                                        )
+                                                                        .e(e.toString())
                                                                 }
-                                                            } catch (e: Exception) {
-                                                                Timber.tag("Exception inserting song in database:")
-                                                                    .e(e.toString())
                                                             }
                                                         }
+                                                        viewStateMap.clear()
                                                     }
-                                                    viewStateMap.clear()
+                                                    songsIdx += 1
                                                 }
-                                                songsIdx += 1
-                                            }
-                                            .onFailure {
-                                                reportException(it)
-                                                songsIdx += 1
-                                            }
+                                                .onFailure {
+                                                    reportException(it)
+                                                    songsIdx += 1
+                                                }
 
-                                        if (songsIdx.toInt() == songsTot.toInt() - 1) {
-                                            onProgressStart(false)
+                                            if (songsIdx.toInt() == songsTot.toInt() - 1) {
+                                                onProgressStart(false)
+                                            }
+                                            onPercentageChange(
+                                                ((songsIdx / songsTot) * 100).toInt(),
+                                            )
+                                        } catch (e: Exception) {
+                                            Timber.tag("ERROR").v(e.toString())
                                         }
-                                        onPercentageChange(((songsIdx / songsTot) * 100).toInt())
-
-                                    } catch (e: Exception){
-                                        Timber.tag("ERROR").v(e.toString())
                                     }
-
                                 }
-
                             }
-
-                        }
-                    },
+                        },
                     title = stringResource(R.string.liked_songs),
                     thumbnailContent = {
                         Image(
                             painter = painterResource(id = R.drawable.favorite), // The XML image
                             contentDescription = null,
                             modifier = Modifier.size(40.dp), // Adjust size as needed
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground) // Optional tinting
+                            colorFilter =
+                                ColorFilter.tint(
+                                    MaterialTheme.colorScheme.onBackground,
+                                ), // Optional tinting
                         )
                     },
-                    trailingContent = {}
+                    trailingContent = {},
                 )
             }
 
@@ -384,7 +414,7 @@ fun AddToPlaylistDialogOnline(
                 Text(
                     text = stringResource(R.string.playlist_add_local_to_synced_note),
                     fontSize = TextUnit(12F, TextUnitType.Sp),
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
         }
@@ -394,7 +424,7 @@ fun AddToPlaylistDialogOnline(
         CreatePlaylistDialog(
             onDismiss = { showCreatePlaylistDialog = false },
             initialTextFieldValue = initialTextFieldValue,
-            allowSyncing = allowSyncing
+            allowSyncing = allowSyncing,
         )
     }
 
@@ -412,10 +442,10 @@ fun AddToPlaylistDialogOnline(
                                 selectedPlaylist!!,
                                 songIds!!.filter {
                                     !duplicates.contains(it)
-                                }
+                                },
                             )
                         }
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.skip_duplicates))
                 }
@@ -427,7 +457,7 @@ fun AddToPlaylistDialogOnline(
                         database.transaction {
                             addSongToPlaylist(selectedPlaylist!!, songIds!!)
                         }
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.add_anyway))
                 }
@@ -435,23 +465,24 @@ fun AddToPlaylistDialogOnline(
                 TextButton(
                     onClick = {
                         showDuplicateDialog = false
-                    }
+                    },
                 ) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },
             onDismiss = {
                 showDuplicateDialog = false
-            }
+            },
         ) {
             Text(
-                text = if (duplicates.size == 1) {
-                    stringResource(R.string.duplicates_description_single)
-                } else {
-                    stringResource(R.string.duplicates_description_multiple, duplicates.size)
-                },
+                text =
+                    if (duplicates.size == 1) {
+                        stringResource(R.string.duplicates_description_single)
+                    } else {
+                        stringResource(R.string.duplicates_description_multiple, duplicates.size)
+                    },
                 textAlign = TextAlign.Start,
-                modifier = Modifier.align(Alignment.Start)
+                modifier = Modifier.align(Alignment.Start),
             )
         }
     }

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.clickable
@@ -36,12 +32,11 @@ fun <T> EnumDialog(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onSelect(value)
-                    }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth()
+                        .clickable {
+                            onSelect(value)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 RadioButton(
                     selected = value == current,

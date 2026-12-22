@@ -1,17 +1,12 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models
-
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class YouTubeDataPage(
-    @SerialName("contents")
-    val contents: Contents? = null,
+    @SerialName("contents") val contents: Contents? = null,
 ) {
     @Serializable
     data class Contents(
@@ -20,18 +15,15 @@ data class YouTubeDataPage(
     ) {
         @Serializable
         data class TwoColumnWatchNextResults(
-            @SerialName("results")
-            val results: Results? = null,
+            @SerialName("results") val results: Results? = null,
         ) {
             @Serializable
             data class Results(
-                @SerialName("results")
-                val results: Results? = null,
+                @SerialName("results") val results: Results? = null,
             ) {
                 @Serializable
                 data class Results(
-                    @SerialName("contents")
-                    val content: List<Content?>? = null,
+                    @SerialName("contents") val content: List<Content?>? = null,
                 ) {
                     @Serializable
                     data class Content(
@@ -42,14 +34,14 @@ data class YouTubeDataPage(
                         @SerialName("itemSectionRenderer")
                         val itemSectionRenderer: ItemSectionRenderer? = null,
                         @SerialName("continuationItemRenderer")
-                        val continuationItemRenderer: ItemSectionRenderer.Content.ContinuationItemRenderer? = null,
+                        val continuationItemRenderer:
+                            ItemSectionRenderer.Content.ContinuationItemRenderer? =
+                            null,
                     ) {
                         @Serializable
                         data class ItemSectionRenderer(
-                            @SerialName("contents")
-                            val contents: List<Content?>? = null,
-                            @SerialName("sectionIdentifier")
-                            val sectionIdentifier: String? = null,
+                            @SerialName("contents") val contents: List<Content?>? = null,
+                            @SerialName("sectionIdentifier") val sectionIdentifier: String? = null,
                         ) {
                             @Serializable
                             data class Content(
@@ -58,8 +50,7 @@ data class YouTubeDataPage(
                             ) {
                                 @Serializable
                                 data class ContinuationItemRenderer(
-                                    @SerialName("trigger")
-                                    val trigger: String? = null,
+                                    @SerialName("trigger") val trigger: String? = null,
                                     @SerialName("continuationEndpoint")
                                     val continuationEndpoint: ContinuationEndpoint? = null,
                                 ) {
@@ -72,10 +63,8 @@ data class YouTubeDataPage(
                                     ) {
                                         @Serializable
                                         data class ContinuationCommand(
-                                            @SerialName("token")
-                                            val token: String? = null,
-                                            @SerialName("request")
-                                            val request: String? = null,
+                                            @SerialName("token") val token: String? = null,
+                                            @SerialName("request") val request: String? = null,
                                         )
                                     }
                                 }
@@ -84,22 +73,17 @@ data class YouTubeDataPage(
 
                         @Serializable
                         data class VideoPrimaryInfoRenderer(
-                            @SerialName("title")
-                            val title: Title? = null,
-                            @SerialName("viewCount")
-                            val viewCount: ViewCount? = null,
-                            @SerialName("dateText")
-                            val dateText: DateText? = null,
+                            @SerialName("title") val title: Title? = null,
+                            @SerialName("viewCount") val viewCount: ViewCount? = null,
+                            @SerialName("dateText") val dateText: DateText? = null,
                         ) {
                             @Serializable
                             data class Title(
-                                @SerialName("runs")
-                                val runs: List<Run>? = null,
+                                @SerialName("runs") val runs: List<Run>? = null,
                             ) {
                                 @Serializable
                                 data class Run(
-                                    @SerialName("text")
-                                    val text: String? = null,
+                                    @SerialName("text") val text: String? = null,
                                 )
                             }
 
@@ -115,30 +99,26 @@ data class YouTubeDataPage(
                                 ) {
                                     @Serializable
                                     data class ViewCount(
-                                        @SerialName("simpleText")
-                                        val simpleText: String? = null,
+                                        @SerialName("simpleText") val simpleText: String? = null,
                                     )
                                 }
                             }
 
                             @Serializable
                             data class DateText(
-                                @SerialName("simpleText")
-                                val simpleText: String? = null,
+                                @SerialName("simpleText") val simpleText: String? = null,
                             )
                         }
 
                         @Serializable
                         data class VideoSecondaryInfoRenderer(
-                            @SerialName("owner")
-                            val owner: Owner? = null,
+                            @SerialName("owner") val owner: Owner? = null,
                             @SerialName("attributedDescription")
                             val attributedDescription: AttributedDescription? = null,
                         ) {
                             @Serializable
                             data class AttributedDescription(
-                                @SerialName("content")
-                                val content: String? = null,
+                                @SerialName("content") val content: String? = null,
                             )
 
                             @Serializable
@@ -148,36 +128,33 @@ data class YouTubeDataPage(
                             ) {
                                 @Serializable
                                 data class VideoOwnerRenderer(
-                                    @SerialName("thumbnail")
-                                    val thumbnail: Thumbnail? = null,
+                                    @SerialName("thumbnail") val thumbnail: Thumbnail? = null,
                                     @SerialName("subscriberCountText")
                                     val subscriberCountText: SubscriberCountText? = null,
-                                    @SerialName("title")
-                                    val title: Title? = null,
+                                    @SerialName("title") val title: Title? = null,
                                     @SerialName("navigationEndpoint")
                                     val navigationEndpoint: NavigationEndpoint? = null,
                                 ) {
                                     @Serializable
                                     data class Thumbnail(
                                         @SerialName("thumbnails")
-                                        val thumbnails: List<com.music.innertube.models.Thumbnail>? = null,
+                                        val thumbnails:
+                                            List<com.music.innertube.models.Thumbnail>? =
+                                            null,
                                     )
 
                                     @Serializable
                                     data class SubscriberCountText(
-                                        @SerialName("simpleText")
-                                        val simpleText: String? = null,
+                                        @SerialName("simpleText") val simpleText: String? = null,
                                     )
 
                                     @Serializable
                                     data class Title(
-                                        @SerialName("runs")
-                                        val runs: List<Run>? = null,
+                                        @SerialName("runs") val runs: List<Run>? = null,
                                     ) {
                                         @Serializable
                                         data class Run(
-                                            @SerialName("text")
-                                            val text: String? = null,
+                                            @SerialName("text") val text: String? = null,
                                         )
                                     }
                                 }

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped
 
 import android.content.Context
@@ -15,6 +11,11 @@ import com.music.vivi.db.DatabaseDao
 import com.music.vivi.db.entities.Artist
 import com.music.vivi.db.entities.PlaylistEntity
 import com.music.vivi.db.entities.SongWithStats
+import java.io.File
+import java.io.FileOutputStream
+import java.time.LocalDateTime
+import java.util.Calendar
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,21 +29,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.File
-import java.io.FileOutputStream
-import java.time.LocalDateTime
-import java.util.Calendar
-import java.util.UUID
 
 sealed class PlaylistCreationState {
     object Idle : PlaylistCreationState()
+
     object Creating : PlaylistCreationState()
+
     object Success : PlaylistCreationState()
 }
 
 class WrappedManager(
     private val databaseDao: DatabaseDao,
-    private val context: Context
+    private val context: Context,
 ) {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
@@ -56,30 +54,49 @@ class WrappedManager(
         scope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val fromTimestamp = Calendar.getInstance().apply {
-                        set(WrappedConstants.YEAR, Calendar.JANUARY, 1, 0, 0, 0)
-                    }.timeInMillis
-                    val toTimestamp = Calendar.getInstance().apply {
-                        set(WrappedConstants.YEAR, Calendar.DECEMBER, 31, 23, 59, 59)
-                    }.timeInMillis
-                    val allSongs = databaseDao.mostPlayedSongsStats(fromTimestamp, toTimeStamp = toTimestamp, limit = -1).first()
+                    val fromTimestamp =
+                        Calendar.getInstance()
+                            .apply {
+                                set(WrappedConstants.YEAR, Calendar.JANUARY, 1, 0, 0, 0)
+                            }
+                            .timeInMillis
+                    val toTimestamp =
+                        Calendar.getInstance()
+                            .apply {
+                                set(WrappedConstants.YEAR, Calendar.DECEMBER, 31, 23, 59, 59)
+                            }
+                            .timeInMillis
+                    val allSongs =
+                        databaseDao
+                            .mostPlayedSongsStats(
+                                fromTimestamp,
+                                toTimeStamp = toTimestamp,
+                                limit = -1,
+                            )
+                            .first()
 
                     val playlistId = UUID.randomUUID().toString()
 
-                    val drawableId = context.resources.getIdentifier(imageResName, "drawable", context.packageName)
+                    val drawableId =
+                        context.resources.getIdentifier(
+                            imageResName,
+                            "drawable",
+                            context.packageName,
+                        )
                     val bitmap = BitmapFactory.decodeResource(context.resources, drawableId)
                     val file = File(context.cacheDir, "$playlistId.png")
                     FileOutputStream(file).use {
                         bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
                     }
 
-                    val newPlaylist = PlaylistEntity(
-                        id = playlistId,
-                        name = WrappedConstants.PLAYLIST_NAME,
-                        thumbnailUrl = file.toURI().toString(),
-                        bookmarkedAt = LocalDateTime.now(),
-                        isEditable = true
-                    )
+                    val newPlaylist =
+                        PlaylistEntity(
+                            id = playlistId,
+                            name = WrappedConstants.PLAYLIST_NAME,
+                            thumbnailUrl = file.toURI().toString(),
+                            bookmarkedAt = LocalDateTime.now(),
+                            isEditable = true,
+                        )
                     databaseDao.insert(newPlaylist)
 
                     val createdPlaylist = databaseDao.playlist(playlistId).first()
@@ -126,45 +143,58 @@ class WrappedManager(
 
             // Album Part: Random song from top album
             val topAlbum = _state.value.topAlbum
-            val albumSong = topAlbum?.let { album ->
-                val albumSongs = databaseDao.albumSongs(album.id).first()
-                albumSongs.randomOrNull()?.id
-            } ?: topSong.id // Fallback to top song if no album songs
+            val albumSong =
+                topAlbum?.let { album ->
+                    val albumSongs = databaseDao.albumSongs(album.id).first()
+                    albumSongs.randomOrNull()?.id
+                } ?: topSong.id // Fallback to top song if no album songs
             playlistMap[WrappedScreenType.TotalAlbums] = albumSong
             playlistMap[WrappedScreenType.TopAlbumReveal] = albumSong
             playlistMap[WrappedScreenType.Top5Albums] = albumSong
 
             // Artist Part: Top artist's song with specific rule
             val topArtist = topArtists.firstOrNull()
-            val fromTimestamp = Calendar.getInstance().apply {
-                set(WrappedConstants.YEAR, Calendar.JANUARY, 1, 0, 0, 0)
-            }.timeInMillis
-            val toTimestamp = Calendar.getInstance().apply {
-                set(WrappedConstants.YEAR, Calendar.DECEMBER, 31, 23, 59, 59)
-            }.timeInMillis
-
-            val artistSong = topArtist?.let { artist ->
-                val artistTopSongs = databaseDao.artistSongs(
-                    artistId = artist.id,
-                    sortType = ArtistSongSortType.PLAY_TIME,
-                    descending = true,
-                    fromTimeStamp = fromTimestamp,
-                    toTimeStamp = toTimestamp
-                ).first()
-                if (artistTopSongs.isNotEmpty()) {
-                    val artistTopSong = artistTopSongs.first()
-                    if (artistTopSong.id == topSong.id) {
-                        // Overlap: Use the artist's second song.
-                        // If a second song doesn't exist, use a random song from their list.
-                        artistTopSongs.getOrNull(1)?.id ?: artistTopSongs.filter { it.id != topSong.id }.randomOrNull()?.id ?: artistTopSong.id
-                    } else {
-                        artistTopSong.id
+            val fromTimestamp =
+                Calendar.getInstance()
+                    .apply {
+                        set(WrappedConstants.YEAR, Calendar.JANUARY, 1, 0, 0, 0)
                     }
-                } else {
-                    // Data anomaly: Fallback to the user's top song.
-                    topSong.id
-                }
-            } ?: topSong.id // Fallback if no top artist.
+                    .timeInMillis
+            val toTimestamp =
+                Calendar.getInstance()
+                    .apply {
+                        set(WrappedConstants.YEAR, Calendar.DECEMBER, 31, 23, 59, 59)
+                    }
+                    .timeInMillis
+
+            val artistSong =
+                topArtist?.let { artist ->
+                    val artistTopSongs =
+                        databaseDao
+                            .artistSongs(
+                                artistId = artist.id,
+                                sortType = ArtistSongSortType.PLAY_TIME,
+                                descending = true,
+                                fromTimeStamp = fromTimestamp,
+                                toTimeStamp = toTimestamp,
+                            )
+                            .first()
+                    if (artistTopSongs.isNotEmpty()) {
+                        val artistTopSong = artistTopSongs.first()
+                        if (artistTopSong.id == topSong.id) {
+                            // Overlap: Use the artist's second song.
+                            // If a second song doesn't exist, use a random song from their list.
+                            artistTopSongs.getOrNull(1)?.id
+                                ?: artistTopSongs.filter { it.id != topSong.id }.randomOrNull()?.id
+                                ?: artistTopSong.id
+                        } else {
+                            artistTopSong.id
+                        }
+                    } else {
+                        // Data anomaly: Fallback to the user's top song.
+                        topSong.id
+                    }
+                } ?: topSong.id // Fallback if no top artist.
             playlistMap[WrappedScreenType.TotalArtists] = artistSong
             playlistMap[WrappedScreenType.TopArtistReveal] = artistSong
             playlistMap[WrappedScreenType.Top5Artists] = artistSong
@@ -184,55 +214,102 @@ class WrappedManager(
         label: String,
         default: T,
         crossinline block: suspend () -> T,
-    ): T = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.tag("WrappedManager").e(e, "Error loading $label for Wrapped")
-        default
-    }
+    ): T =
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag("WrappedManager").e(e, "Error loading $label for Wrapped")
+            default
+        }
 
     suspend fun prepare() {
         if (_state.value.isDataReady) return
         Timber.tag("WrappedManager").d("Starting Wrapped data preparation")
 
-        val fromTimestamp = Calendar.getInstance().apply {
-            set(WrappedConstants.YEAR, Calendar.JANUARY, 1, 0, 0, 0)
-        }.timeInMillis
+        val fromTimestamp =
+            Calendar.getInstance()
+                .apply {
+                    set(WrappedConstants.YEAR, Calendar.JANUARY, 1, 0, 0, 0)
+                }
+                .timeInMillis
 
-        val toTimestamp = Calendar.getInstance().apply {
-            set(WrappedConstants.YEAR, Calendar.DECEMBER, 31, 23, 59, 59)
-        }.timeInMillis
+        val toTimestamp =
+            Calendar.getInstance()
+                .apply {
+                    set(WrappedConstants.YEAR, Calendar.DECEMBER, 31, 23, 59, 59)
+                }
+                .timeInMillis
 
         try {
             withContext(Dispatchers.IO) {
-                val accountInfoDeferred = async { safeQuery("accountInfo", null) { YouTube.accountInfo().getOrNull() } }
-                val topSongsDeferred = async { safeQuery("topSongs", emptyList()) { databaseDao.mostPlayedSongsStats(fromTimestamp, toTimeStamp = toTimestamp, limit = 30).first() } }
-                val topArtistsDeferred = async { safeQuery("topArtists", emptyList()) { databaseDao.mostPlayedArtists(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() } }
-                val topAlbumsDeferred = async { safeQuery("topAlbums", emptyList()) { databaseDao.mostPlayedAlbums(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() } }
-                val uniqueSongCountDeferred = async { safeQuery("uniqueSongCount", 0) { databaseDao.getUniqueSongCountInRange(fromTimestamp, toTimestamp).first() } }
-                val uniqueArtistCountDeferred = async { safeQuery("uniqueArtistCount", 0) { databaseDao.getUniqueArtistCountInRange(fromTimestamp, toTimestamp).first() } }
-                val uniqueAlbumCountDeferred = async { safeQuery("uniqueAlbumCount", 0) { databaseDao.getUniqueAlbumCountInRange(fromTimestamp, toTimestamp).first() } }
-                val totalPlayTimeMsDeferred = async { safeQuery("totalPlayTime", 0L) { databaseDao.getTotalPlayTimeInRange(fromTimestamp, toTimestamp).first() ?: 0L } }
+                val accountInfoDeferred = async {
+                    safeQuery("accountInfo", null) { YouTube.accountInfo().getOrNull() }
+                }
+                val topSongsDeferred = async {
+                    safeQuery("topSongs", emptyList()) {
+                        databaseDao
+                            .mostPlayedSongsStats(
+                                fromTimestamp,
+                                toTimeStamp = toTimestamp,
+                                limit = 30,
+                            )
+                            .first()
+                    }
+                }
+                val topArtistsDeferred = async {
+                    safeQuery("topArtists", emptyList()) {
+                        databaseDao
+                            .mostPlayedArtists(fromTimestamp, toTimeStamp = toTimestamp, limit = 5)
+                            .first()
+                    }
+                }
+                val topAlbumsDeferred = async {
+                    safeQuery("topAlbums", emptyList()) {
+                        databaseDao
+                            .mostPlayedAlbums(fromTimestamp, toTimeStamp = toTimestamp, limit = 5)
+                            .first()
+                    }
+                }
+                val uniqueSongCountDeferred = async {
+                    safeQuery("uniqueSongCount", 0) {
+                        databaseDao.getUniqueSongCountInRange(fromTimestamp, toTimestamp).first()
+                    }
+                }
+                val uniqueArtistCountDeferred = async {
+                    safeQuery("uniqueArtistCount", 0) {
+                        databaseDao.getUniqueArtistCountInRange(fromTimestamp, toTimestamp).first()
+                    }
+                }
+                val uniqueAlbumCountDeferred = async {
+                    safeQuery("uniqueAlbumCount", 0) {
+                        databaseDao.getUniqueAlbumCountInRange(fromTimestamp, toTimestamp).first()
+                    }
+                }
+                val totalPlayTimeMsDeferred = async {
+                    safeQuery("totalPlayTime", 0L) {
+                        databaseDao.getTotalPlayTimeInRange(fromTimestamp, toTimestamp).first()
+                            ?: 0L
+                    }
+                }
 
-                val results = awaitAll(
-                    accountInfoDeferred,
-                    topSongsDeferred,
-                    topArtistsDeferred,
-                    topAlbumsDeferred,
-                    uniqueSongCountDeferred,
-                    uniqueArtistCountDeferred,
-                    uniqueAlbumCountDeferred,
-                    totalPlayTimeMsDeferred
-                )
+                val results =
+                    awaitAll(
+                        accountInfoDeferred,
+                        topSongsDeferred,
+                        topArtistsDeferred,
+                        topAlbumsDeferred,
+                        uniqueSongCountDeferred,
+                        uniqueArtistCountDeferred,
+                        uniqueAlbumCountDeferred,
+                        totalPlayTimeMsDeferred,
+                    )
 
-                @Suppress("UNCHECKED_CAST")
-                val topSongsResult = results[1] as List<SongWithStats>
+                @Suppress("UNCHECKED_CAST") val topSongsResult = results[1] as List<SongWithStats>
                 @Suppress("UNCHECKED_CAST")
                 val topAlbumsResult = results[3] as List<com.music.vivi.db.entities.Album>
-                @Suppress("UNCHECKED_CAST")
-                val topArtistsResult = results[2] as List<Artist>
+                @Suppress("UNCHECKED_CAST") val topArtistsResult = results[2] as List<Artist>
                 _state.update {
                     it.copy(
                         accountInfo = results[0] as AccountInfo?,
@@ -243,7 +320,7 @@ class WrappedManager(
                         uniqueSongCount = results[4] as Int,
                         uniqueArtistCount = results[5] as Int,
                         totalAlbums = results[6] as Int,
-                        totalMinutes = (results[7] as Long) / 1000 / 60
+                        totalMinutes = (results[7] as Long) / 1000 / 60,
                     )
                 }
             }

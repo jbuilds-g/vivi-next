@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped.pages
 
 import androidx.compose.animation.AnimatedVisibility
@@ -31,7 +27,7 @@ fun WrappedMinutesTease(
     messagePair: MessagePair?,
     onNavigateForward: () -> Unit,
     isDataReady: Boolean,
-    isVisible: Boolean
+    isVisible: Boolean,
 ) {
     LaunchedEffect(isVisible) {
         if (isVisible) {
@@ -41,14 +37,12 @@ fun WrappedMinutesTease(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 28.dp),
-        contentAlignment = Alignment.Center
+        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
+        contentAlignment = Alignment.Center,
     ) {
         AnimatedVisibility(
             visible = isVisible && messagePair != null && isDataReady,
-            enter = fadeIn(tween(800)) + scaleIn(initialScale = 0.92f, animationSpec = tween(800))
+            enter = fadeIn(tween(800)) + scaleIn(initialScale = 0.92f, animationSpec = tween(800)),
         ) {
             Text(
                 text = messagePair?.tease ?: "",
@@ -57,7 +51,7 @@ fun WrappedMinutesTease(
                 lineHeight = 36.sp,
                 textAlign = TextAlign.Center,
                 fontFamily = GoogleSansFlexFontFamily,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
         }
     }

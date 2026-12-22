@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.pages
 
 import com.music.innertube.models.Album
@@ -30,18 +27,26 @@ object SearchPage {
                 ?.musicResponsiveListItemFlexColumnRenderer
                 ?.text
                 ?.runs
-                ?.splitBySeparator()
-                ?: return null
+                ?.splitBySeparator() ?: return null
         return when {
             renderer.isSong -> {
-                // Extract library tokens using the new method that properly handles multiple toggle items
-                val libraryTokens = PageHelper.extractLibraryTokensFromMenuItems(renderer.menu?.menuRenderer?.items)
+                // Extract library tokens using the new method that properly handles multiple toggle
+                // items
+                val libraryTokens =
+                    PageHelper.extractLibraryTokensFromMenuItems(renderer.menu?.menuRenderer?.items)
 
                 SongItem(
-                    id = renderer.playlistItemData?.videoId
-                        ?: renderer.navigationEndpoint?.watchEndpoint?.videoId
-                        ?: renderer.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchEndpoint?.videoId
-                        ?: return null,
+                    id =
+                        renderer.playlistItemData?.videoId
+                            ?: renderer.navigationEndpoint?.watchEndpoint?.videoId
+                            ?: renderer.overlay
+                                ?.musicItemThumbnailOverlayRenderer
+                                ?.content
+                                ?.musicPlayButtonRenderer
+                                ?.playNavigationEndpoint
+                                ?.watchEndpoint
+                                ?.videoId
+                            ?: return null,
                     title =
                         renderer.flexColumns
                             .firstOrNull()
@@ -58,29 +63,36 @@ object SearchPage {
                             )
                         } ?: return null,
                     album =
-                        secondaryLine.getOrNull(1)?.firstOrNull()?.takeIf { it.navigationEndpoint?.browseEndpoint != null }?.let {
-                            Album(
-                                name = it.text,
-                                id = it.navigationEndpoint?.browseEndpoint?.browseId!!,
-                            )
-                        },
-                    duration =
                         secondaryLine
-                            .lastOrNull()
+                            .getOrNull(1)
                             ?.firstOrNull()
-                            ?.text
-                            ?.parseTime(),
+                            ?.takeIf { it.navigationEndpoint?.browseEndpoint != null }
+                            ?.let {
+                                Album(
+                                    name = it.text,
+                                    id = it.navigationEndpoint?.browseEndpoint?.browseId!!,
+                                )
+                            },
+                    duration = secondaryLine.lastOrNull()?.firstOrNull()?.text?.parseTime(),
                     musicVideoType = renderer.musicVideoType,
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
+                    thumbnail =
+                        renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
+                            ?: return null,
                     explicit =
                         renderer.badges?.find {
                             it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                         } != null,
-                    endpoint = renderer.navigationEndpoint?.watchEndpoint
-                        ?: renderer.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchEndpoint,
+                    endpoint =
+                        renderer.navigationEndpoint?.watchEndpoint
+                            ?: renderer.overlay
+                                ?.musicItemThumbnailOverlayRenderer
+                                ?.content
+                                ?.musicPlayButtonRenderer
+                                ?.playNavigationEndpoint
+                                ?.watchEndpoint,
                     libraryAddToken = libraryTokens.addToken,
                     libraryRemoveToken = libraryTokens.removeToken,
-                    viewCountText = secondaryLine.findViewCountText()
+                    viewCountText = secondaryLine.findViewCountText(),
                 )
             }
             renderer.isArtist -> {
@@ -93,14 +105,17 @@ object SearchPage {
                             ?.text
                             ?.runs
                             ?.firstOrNull()
-                            ?.text
+                            ?.text ?: return null,
+                    thumbnail =
+                        renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
                             ?: return null,
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                     shuffleEndpoint =
                         renderer.menu
                             ?.menuRenderer
                             ?.items
-                            ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE" }
+                            ?.find {
+                                it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE"
+                            }
                             ?.menuNavigationItemRenderer
                             ?.navigationEndpoint
                             ?.watchPlaylistEndpoint ?: return null,
@@ -110,7 +125,10 @@ object SearchPage {
                             ?.menuNavigationItemRenderer
                             ?.navigationEndpoint
                             ?.watchPlaylistEndpoint ?: return null,
-                    subtext = secondaryLine.map { list -> list.joinToString(separator = "") { it.text } }.joinToString(separator = " • ")
+                    subtext =
+                        secondaryLine
+                            .map { list -> list.joinToString(separator = "") { it.text } }
+                            .joinToString(separator = " • "),
                 )
             }
             renderer.isAlbum -> {
@@ -123,8 +141,7 @@ object SearchPage {
                             ?.musicPlayButtonRenderer
                             ?.playNavigationEndpoint
                             ?.anyWatchEndpoint
-                            ?.playlistId
-                            ?: return null,
+                            ?.playlistId ?: return null,
                     title =
                         renderer.flexColumns
                             .firstOrNull()
@@ -140,13 +157,10 @@ object SearchPage {
                                 id = it.navigationEndpoint?.browseEndpoint?.browseId,
                             )
                         } ?: return null,
-                    year =
-                        secondaryLine
-                            .getOrNull(2)
-                            ?.firstOrNull()
-                            ?.text
-                            ?.toIntOrNull(),
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
+                    year = secondaryLine.getOrNull(2)?.firstOrNull()?.text?.toIntOrNull(),
+                    thumbnail =
+                        renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
+                            ?: return null,
                     explicit =
                         renderer.badges?.find {
                             it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
@@ -156,10 +170,8 @@ object SearchPage {
             renderer.isPlaylist -> {
                 PlaylistItem(
                     id =
-                        renderer.navigationEndpoint
-                            ?.browseEndpoint
-                            ?.browseId
-                            ?.removePrefix("VL") ?: return null,
+                        renderer.navigationEndpoint?.browseEndpoint?.browseId?.removePrefix("VL")
+                            ?: return null,
                     title =
                         renderer.flexColumns
                             .firstOrNull()
@@ -169,18 +181,31 @@ object SearchPage {
                             ?.firstOrNull()
                             ?.text ?: return null,
                     author =
-                        (if (secondaryLine.firstOrNull()?.firstOrNull()?.text.equals("Playlist", ignoreCase = true) ||
-                            secondaryLine.firstOrNull()?.firstOrNull()?.navigationEndpoint?.browseEndpoint?.browseId?.startsWith("UC") != true
-                        ) {
-                            secondaryLine.getOrNull(1)?.firstOrNull() ?: secondaryLine.firstOrNull()?.firstOrNull()
-                        } else {
-                            secondaryLine.firstOrNull()?.firstOrNull()
-                        })?.let {
-                            Artist(
-                                name = it.text,
-                                id = it.navigationEndpoint?.browseEndpoint?.browseId,
-                            )
-                        },
+                        (if (
+                                secondaryLine
+                                    .firstOrNull()
+                                    ?.firstOrNull()
+                                    ?.text
+                                    .equals("Playlist", ignoreCase = true) ||
+                                    secondaryLine
+                                        .firstOrNull()
+                                        ?.firstOrNull()
+                                        ?.navigationEndpoint
+                                        ?.browseEndpoint
+                                        ?.browseId
+                                        ?.startsWith("UC") != true
+                            ) {
+                                secondaryLine.getOrNull(1)?.firstOrNull()
+                                    ?: secondaryLine.firstOrNull()?.firstOrNull()
+                            } else {
+                                secondaryLine.firstOrNull()?.firstOrNull()
+                            })
+                            ?.let {
+                                Artist(
+                                    name = it.text,
+                                    id = it.navigationEndpoint?.browseEndpoint?.browseId,
+                                )
+                            },
                     songCountText =
                         renderer.flexColumns
                             .getOrNull(1)
@@ -189,7 +214,9 @@ object SearchPage {
                             ?.runs
                             ?.lastOrNull()
                             ?.text,
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
+                    thumbnail =
+                        renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
+                            ?: return null,
                     playEndpoint =
                         renderer.overlay
                             ?.musicItemThumbnailOverlayRenderer
@@ -202,12 +229,16 @@ object SearchPage {
                         renderer.menu
                             ?.menuRenderer
                             ?.items
-                            ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE" }
+                            ?.find {
+                                it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE"
+                            }
                             ?.menuNavigationItemRenderer
                             ?.navigationEndpoint
                             ?.watchPlaylistEndpoint,
                     radioEndpoint =
-                        renderer.menu?.menuRenderer?.items
+                        renderer.menu
+                            ?.menuRenderer
+                            ?.items
                             ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MIX" }
                             ?.menuNavigationItemRenderer
                             ?.navigationEndpoint

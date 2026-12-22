@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import android.content.Context
@@ -31,22 +27,22 @@ import androidx.compose.ui.unit.dp
 import com.music.innertube.YouTube
 import com.music.innertube.models.response.AddItemYouTubePlaylistResponse
 import com.music.vivi.App
-import com.music.vivi.db.MusicDatabase
-import com.music.vivi.utils.dataStore
-import io.ktor.client.call.body
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
 import com.music.vivi.LocalDatabase
 import com.music.vivi.R
 import com.music.vivi.constants.InnerTubeCookieKey
+import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.PlaylistEntity
 import com.music.vivi.db.entities.PlaylistSongMap
 import com.music.vivi.extensions.isSyncEnabled
+import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.rememberPreference
+import io.ktor.client.call.body
+import java.time.LocalDateTime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDateTime
 
 @Composable
 fun CreatePlaylistDialog(
@@ -74,24 +70,36 @@ fun CreatePlaylistDialog(
         onDone = { playlistName ->
             if (!creating && playlistName.isNotBlank()) {
                 creating = true
-                val playlistEntity = PlaylistEntity(
-                    name = playlistName.trim(),
-                    bookmarkedAt = LocalDateTime.now(),
-                    isEditable = true,
-                )
+                val playlistEntity =
+                    PlaylistEntity(
+                        name = playlistName.trim(),
+                        bookmarkedAt = LocalDateTime.now(),
+                        isEditable = true,
+                    )
                 val syncCookie = innerTubeCookie.takeIf { syncedPlaylist && it.isNotBlank() }
                 coroutineScope.launch {
                     try {
                         database.withTransaction {
                             insert(playlistEntity)
                         }
-                        // The playlist is committed before navigation. Network work outlives this dialog.
+                        // The playlist is committed before navigation. Network work outlives this
+                        // dialog.
                         if (syncedPlaylist && syncCookie == null) {
-                            Toast.makeText(context, R.string.vivi_playlist_created_locally_sync_failed, Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                    context,
+                                    R.string.vivi_playlist_created_locally_sync_failed,
+                                    Toast.LENGTH_LONG,
+                                )
+                                .show()
                         }
                         if (syncCookie != null) {
                             App.applicationScope.launch(Dispatchers.IO) {
-                                linkNewPlaylist(context.applicationContext, database, playlistEntity, syncCookie)
+                                linkNewPlaylist(
+                                    context.applicationContext,
+                                    database,
+                                    playlistEntity,
+                                    syncCookie,
+                                )
                             }
                         }
                         onPlaylistCreated?.invoke(playlistEntity.id)
@@ -99,7 +107,12 @@ fun CreatePlaylistDialog(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Toast.makeText(context, R.string.vivi_playlist_create_local_failed, Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                                context,
+                                R.string.vivi_playlist_create_local_failed,
+                                Toast.LENGTH_LONG,
+                            )
+                            .show()
                     } finally {
                         creating = false
                     }
@@ -109,7 +122,7 @@ fun CreatePlaylistDialog(
         extraContent = {
             if (allowSyncing) {
                 Row(
-                    modifier = Modifier.padding(vertical = 16.dp, horizontal = 40.dp)
+                    modifier = Modifier.padding(vertical = 16.dp, horizontal = 40.dp),
                 ) {
                     Column {
                         Text(
@@ -119,12 +132,12 @@ fun CreatePlaylistDialog(
                         Text(
                             text = stringResource(R.string.allows_for_sync_witch_youtube),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth(0.7f)
+                            modifier = Modifier.fillMaxWidth(0.7f),
                         )
                     }
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.End
+                        horizontalArrangement = Arrangement.End,
                     ) {
                         Switch(
                             checked = syncedPlaylist,
@@ -133,25 +146,27 @@ fun CreatePlaylistDialog(
                                 val isYtmSyncEnabled = context.isSyncEnabled()
                                 if (!isSignedIn && !syncedPlaylist) {
                                     Toast.makeText(
-                                        context,
-                                        context.getString(R.string.not_logged_in_youtube),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                            context,
+                                            context.getString(R.string.not_logged_in_youtube),
+                                            Toast.LENGTH_SHORT,
+                                        )
+                                        .show()
                                 } else if (!isYtmSyncEnabled) {
                                     Toast.makeText(
-                                        context,
-                                        context.getString(R.string.sync_disabled),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                            context,
+                                            context.getString(R.string.sync_disabled),
+                                            Toast.LENGTH_SHORT,
+                                        )
+                                        .show()
                                 } else {
                                     syncedPlaylist = !syncedPlaylist
                                 }
-                            }
+                            },
                         )
                     }
                 }
             }
-        }
+        },
     )
 }
 
@@ -162,7 +177,10 @@ private suspend fun linkNewPlaylist(
     syncCookie: String,
 ) {
     suspend fun checkAccount() {
-        check(context.dataStore.data.first()[InnerTubeCookieKey] == syncCookie && context.isSyncEnabled())
+        check(
+            context.dataStore.data.first()[InnerTubeCookieKey] == syncCookie &&
+                context.isSyncEnabled(),
+        )
     }
 
     try {
@@ -177,20 +195,33 @@ private suspend fun linkNewPlaylist(
             check(current.browseId == null && current.name == beforeCreate.name)
             current to playlistSongMaps(original.id, 0)
         }
-        val remoteEntries = snapshot.second.map { row ->
-            checkAccount()
-            require(Regex("[A-Za-z0-9_-]{11}").matches(row.songId))
-            val result = YouTube.addToPlaylist(remoteId, row.songId).getOrThrow().body<AddItemYouTubePlaylistResponse>()
-            check(result.status == "STATUS_SUCCEEDED")
-            val entry = result.playlistEditResults.map { it.playlistEditVideoAddedResultData }
-                .firstOrNull { it.videoId == row.songId } ?: error("Missing remote entry")
-            row.copy(setVideoId = entry.setVideoId)
-        }
+        val remoteEntries =
+            snapshot.second.map { row ->
+                checkAccount()
+                require(Regex("[A-Za-z0-9_-]{11}").matches(row.songId))
+                val result =
+                    YouTube.addToPlaylist(remoteId, row.songId)
+                        .getOrThrow()
+                        .body<AddItemYouTubePlaylistResponse>()
+                check(result.status == "STATUS_SUCCEEDED")
+                val entry =
+                    result.playlistEditResults
+                        .map { it.playlistEditVideoAddedResultData }
+                        .firstOrNull { it.videoId == row.songId } ?: error("Missing remote entry")
+                row.copy(setVideoId = entry.setVideoId)
+            }
         checkAccount()
         database.withTransaction {
             val current = getPlaylist(original.id)?.playlist ?: error("Playlist was deleted")
             // Never link an incomplete remote copy if local edits raced the upload.
-            check(canLinkNewPlaylist(current, snapshot.first, playlistSongMaps(original.id, 0), snapshot.second))
+            check(
+                canLinkNewPlaylist(
+                    current,
+                    snapshot.first,
+                    playlistSongMaps(original.id, 0),
+                    snapshot.second,
+                ),
+            )
             check(playlistByBrowseId(remoteId).first() == null)
             remoteEntries.forEach { update(it) }
             update(current.copy(browseId = remoteId))
@@ -202,7 +233,12 @@ private suspend fun linkNewPlaylist(
         throw e
     } catch (_: Exception) {
         withContext(Dispatchers.Main) {
-            Toast.makeText(context, R.string.vivi_playlist_created_locally_sync_failed, Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                    context,
+                    R.string.vivi_playlist_created_locally_sync_failed,
+                    Toast.LENGTH_LONG,
+                )
+                .show()
         }
     }
 }
@@ -212,7 +248,8 @@ internal fun canLinkNewPlaylist(
     snapshot: PlaylistEntity,
     currentRows: List<PlaylistSongMap>,
     snapshotRows: List<PlaylistSongMap>,
-): Boolean = current.browseId == null &&
-    current.name == snapshot.name &&
-    current.bookmarkedAt != null &&
-    currentRows == snapshotRows
+): Boolean =
+    current.browseId == null &&
+        current.name == snapshot.name &&
+        current.bookmarkedAt != null &&
+        currentRows == snapshotRows

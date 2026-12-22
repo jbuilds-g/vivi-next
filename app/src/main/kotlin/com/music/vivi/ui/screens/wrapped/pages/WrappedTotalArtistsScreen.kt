@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.wrapped.pages
 
 import androidx.compose.animation.AnimatedVisibility
@@ -44,7 +40,7 @@ import com.music.vivi.ui.theme.GoogleSansFlexFontFamily
 @Composable
 fun WrappedTotalArtistsScreen(
     uniqueArtistCount: Int,
-    isVisible: Boolean
+    isVisible: Boolean,
 ) {
     val animatedArtists = remember { Animatable(0f) }
     val textMeasurer = rememberTextMeasurer()
@@ -56,82 +52,88 @@ fun WrappedTotalArtistsScreen(
             if (uniqueArtistCount > 0) {
                 animatedArtists.animateTo(
                     targetValue = uniqueArtistCount.toFloat(),
-                    animationSpec = tween(1400, easing = FastOutSlowInEasing)
+                    animationSpec = tween(1400, easing = FastOutSlowInEasing),
                 )
             }
         }
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(600, delayMillis = 100)) + slideInVertically(tween(600, delayMillis = 100)) { -20 }
+            enter =
+                fadeIn(tween(600, delayMillis = 100)) +
+                    slideInVertically(tween(600, delayMillis = 100)) { -20 },
         ) {
             Text(
                 text = stringResource(id = R.string.wrapped_total_artists_title),
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    color = Color.White.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center
-                )
+                style =
+                    MaterialTheme.typography.headlineSmall.copy(
+                        color = Color.White.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center,
+                    ),
             )
         }
         Spacer(Modifier.height(16.dp))
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(600, delayMillis = 200))
+            enter = fadeIn(tween(600, delayMillis = 200)),
         ) {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
-                val baseStyle = MaterialTheme.typography.displayLarge.copy(
-                    color = Color(0xFFFB923C),
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    fontFamily = GoogleSansFlexFontFamily,
-                    letterSpacing = (-3).sp
-                )
-                val textStyle = remember(uniqueArtistCount, maxWidth) {
-                    val finalText = uniqueArtistCount.toString()
-                    var style = baseStyle.copy(fontSize = 112.sp)
-                    var textWidth = textMeasurer.measure(finalText, style).size.width
-                    while (textWidth > constraints.maxWidth) {
-                        style = style.copy(fontSize = style.fontSize * 0.92f)
-                        textWidth = textMeasurer.measure(finalText, style).size.width
+                val baseStyle =
+                    MaterialTheme.typography.displayLarge.copy(
+                        color = Color(0xFFFB923C),
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        fontFamily = GoogleSansFlexFontFamily,
+                        letterSpacing = (-3).sp,
+                    )
+                val textStyle =
+                    remember(uniqueArtistCount, maxWidth) {
+                        val finalText = uniqueArtistCount.toString()
+                        var style = baseStyle.copy(fontSize = 112.sp)
+                        var textWidth = textMeasurer.measure(finalText, style).size.width
+                        while (textWidth > constraints.maxWidth) {
+                            style = style.copy(fontSize = style.fontSize * 0.92f)
+                            textWidth = textMeasurer.measure(finalText, style).size.width
+                        }
+                        style.copy(lineHeight = style.fontSize * 1.02f)
                     }
-                    style.copy(lineHeight = style.fontSize * 1.02f)
-                }
                 Text(
                     text = animatedArtists.value.toInt().toString(),
                     style = textStyle,
                     maxLines = 1,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
             }
         }
         Spacer(Modifier.height(24.dp))
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(600, delayMillis = 360)) + slideInVertically(tween(600, delayMillis = 360)) { 24 }
+            enter =
+                fadeIn(tween(600, delayMillis = 360)) +
+                    slideInVertically(tween(600, delayMillis = 360)) { 24 },
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xFFF97316)
+                color = Color(0xFFF97316),
             ) {
                 Text(
                     text = stringResource(id = R.string.wrapped_total_artists_subtitle),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        color = Color(0xFF090D16),
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(
+                            color = Color(0xFF090D16),
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        ),
                 )
             }
         }

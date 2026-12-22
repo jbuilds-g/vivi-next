@@ -1,20 +1,16 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,8 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.music.vivi.ui.screens.Screens
-import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -56,80 +52,81 @@ fun AppNavigationRail(
     modifier: Modifier = Modifier,
     pureBlack: Boolean = false,
     slimNav: Boolean = false,
-    onSearchLongClick: (() -> Unit)? = null
+    onSearchLongClick: (() -> Unit)? = null,
 ) {
     val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
     val haptics = LocalHapticFeedback.current
     val viewConfiguration = LocalViewConfiguration.current
-    
+
     androidx.compose.material3.Surface(
         modifier = modifier,
-        color = containerColor
+        color = containerColor,
     ) {
         WideNavigationRail {
-        
-        navigationItems.forEach { screen ->
-            val isSelected = remember(currentRoute, screen.route) {
-                isRouteSelected(currentRoute, screen.route)
-            }
-            val iconRes = remember(isSelected, screen) {
-                if (isSelected) screen.iconIdActive else screen.iconIdInactive
-            }
-            
-            val isSearchItem = screen == Screens.Search && onSearchLongClick != null
-            val interactionSource = remember { MutableInteractionSource() }
-            var isLongClick by remember { mutableStateOf(false) }
-            
-            // Long press detection using InteractionSource
-            if (isSearchItem) {
-                val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
-                LaunchedEffect(interactionSource) {
-                    interactionSource.interactions.collectLatest { interaction ->
-                        when (interaction) {
-                            is PressInteraction.Press -> {
-                                isLongClick = false
-                                delay(viewConfiguration.longPressTimeoutMillis)
-                                isLongClick = true
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                currentOnSearchLongClick?.invoke()
-                            }
-                            is PressInteraction.Release -> Unit
-                            is PressInteraction.Cancel -> {
-                                isLongClick = false
+            navigationItems.forEach { screen ->
+                val isSelected =
+                    remember(currentRoute, screen.route) {
+                        isRouteSelected(currentRoute, screen.route)
+                    }
+                val iconRes =
+                    remember(isSelected, screen) {
+                        if (isSelected) screen.iconIdActive else screen.iconIdInactive
+                    }
+
+                val isSearchItem = screen == Screens.Search && onSearchLongClick != null
+                val interactionSource = remember { MutableInteractionSource() }
+                var isLongClick by remember { mutableStateOf(false) }
+
+                // Long press detection using InteractionSource
+                if (isSearchItem) {
+                    val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
+                    LaunchedEffect(interactionSource) {
+                        interactionSource.interactions.collectLatest { interaction ->
+                            when (interaction) {
+                                is PressInteraction.Press -> {
+                                    isLongClick = false
+                                    delay(viewConfiguration.longPressTimeoutMillis)
+                                    isLongClick = true
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    currentOnSearchLongClick?.invoke()
+                                }
+                                is PressInteraction.Release -> Unit
+                                is PressInteraction.Cancel -> {
+                                    isLongClick = false
+                                }
                             }
                         }
                     }
                 }
-            }
-            
-            WideNavigationRailItem(
-                railExpanded = false,
-                selected = isSelected,
-                onClick = { 
-                    if (!isLongClick) {
-                        onItemClick(screen, isSelected)
-                    }
-                    isLongClick = false
-                },
-                interactionSource = interactionSource,
-                icon = {
-                    Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = stringResource(screen.titleId)
-                    )
-                },
-                label = if (!slimNav) {
-                    {
-                        Text(
-                            text = stringResource(screen.titleId),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+
+                WideNavigationRailItem(
+                    railExpanded = false,
+                    selected = isSelected,
+                    onClick = {
+                        if (!isLongClick) {
+                            onItemClick(screen, isSelected)
+                        }
+                        isLongClick = false
+                    },
+                    interactionSource = interactionSource,
+                    icon = {
+                        Icon(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = stringResource(screen.titleId),
                         )
-                    }
-                } else null
-            )
-        }
-        
+                    },
+                    label =
+                        if (!slimNav) {
+                            {
+                                Text(
+                                    text = stringResource(screen.titleId),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else null,
+                )
+            }
         }
     }
 }
@@ -146,7 +143,7 @@ fun AppNavigationBar(
     onSearchLongClick: (() -> Unit)? = null,
     floatingNav: Boolean = false,
     bottomInset: Dp = 0.dp,
-    hazeState: HazeState? = null
+    hazeState: HazeState? = null,
 ) {
     if (floatingNav) {
         FloatingNavigationBar(
@@ -157,42 +154,52 @@ fun AppNavigationBar(
             pureBlack = pureBlack,
             onSearchLongClick = onSearchLongClick,
             bottomInset = bottomInset,
-            hazeState = hazeState
+            hazeState = hazeState,
         )
     } else {
-        val baseContainerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-        val contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        val baseContainerColor =
+            if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+        val contentColor =
+            if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
         val containerColor = if (hazeState != null) Color.Transparent else baseContainerColor
-        val navModifier = if (hazeState != null) {
-            val blurStyle = remember(baseContainerColor) {
-                HazeBlurStyle {
-                    blurRadius(18.dp)
-                    backgroundColor(baseContainerColor)
-                    colorEffects(listOf(HazeColorEffect.tint(baseContainerColor.copy(alpha = 0.65f))))
-                }
+        val navModifier =
+            if (hazeState != null) {
+                val blurStyle =
+                    remember(baseContainerColor) {
+                        HazeBlurStyle {
+                            blurRadius(18.dp)
+                            backgroundColor(baseContainerColor)
+                            colorEffects(
+                                listOf(
+                                    HazeColorEffect.tint(baseContainerColor.copy(alpha = 0.65f)),
+                                ),
+                            )
+                        }
+                    }
+                modifier.hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = blurStyle,
+                )
+            } else {
+                modifier
             }
-            modifier.hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = blurStyle
-            )
-        } else {
-            modifier
-        }
         val haptics = LocalHapticFeedback.current
         val viewConfiguration = LocalViewConfiguration.current
 
         ShortNavigationBar(
             modifier = navModifier,
             containerColor = containerColor,
-            contentColor = contentColor
+            contentColor = contentColor,
         ) {
             navigationItems.forEach { screen ->
-                val isSelected = remember(currentRoute, screen.route) {
-                    isRouteSelected(currentRoute, screen.route)
-                }
-                val iconRes = remember(isSelected, screen) {
-                    if (isSelected) screen.iconIdActive else screen.iconIdInactive
-                }
+                val isSelected =
+                    remember(currentRoute, screen.route) {
+                        isRouteSelected(currentRoute, screen.route)
+                    }
+                val iconRes =
+                    remember(isSelected, screen) {
+                        if (isSelected) screen.iconIdActive else screen.iconIdInactive
+                    }
 
                 val isSearchItem = screen == Screens.Search && onSearchLongClick != null
                 val interactionSource = remember { MutableInteractionSource() }
@@ -232,19 +239,23 @@ fun AppNavigationBar(
                     icon = {
                         Icon(
                             painter = painterResource(id = iconRes),
-                            contentDescription = stringResource(screen.titleId)
+                            contentDescription = stringResource(screen.titleId),
                         )
                     },
-                    label = if (!slimNav) {
-                        {
-                            Text(
-                                text = stringResource(screen.titleId),
-                                style = if (isSelected) MaterialTheme.typography.labelMediumEmphasized else MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    } else null
+                    label =
+                        if (!slimNav) {
+                            {
+                                Text(
+                                    text = stringResource(screen.titleId),
+                                    style =
+                                        if (isSelected)
+                                            MaterialTheme.typography.labelMediumEmphasized
+                                        else MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else null,
                 )
             }
         }

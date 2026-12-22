@@ -10,7 +10,10 @@ class AiModelCatalogTest {
     fun modelsEndpointDerivesExpectedUrls() {
         assertEquals(
             "https://openrouter.ai/api/v1/models",
-            AiModelCatalog.modelsEndpoint("OpenRouter", "https://openrouter.ai/api/v1/chat/completions"),
+            AiModelCatalog.modelsEndpoint(
+                "OpenRouter",
+                "https://openrouter.ai/api/v1/chat/completions",
+            ),
         )
         assertEquals(
             "https://api.aimlapi.com/v1/models",
@@ -22,20 +25,29 @@ class AiModelCatalogTest {
         )
         assertEquals(
             "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
-            AiModelCatalog.modelsEndpoint("Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"),
+            AiModelCatalog.modelsEndpoint(
+                "Gemini",
+                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+            ),
         )
         assertEquals(
             "https://api.openai.com/v1/models",
             AiModelCatalog.modelsEndpoint("OpenAI", "https://api.openai.com/v1/chat/completions"),
         )
-        assertNull(AiModelCatalog.modelsEndpoint("Perplexity", "https://api.perplexity.ai/chat/completions"))
+        assertNull(
+            AiModelCatalog.modelsEndpoint(
+                "Perplexity",
+                "https://api.perplexity.ai/chat/completions",
+            ),
+        )
         assertNull(AiModelCatalog.modelsEndpoint("DeepL", ""))
         assertNull(AiModelCatalog.modelsEndpoint("Custom", ""))
     }
 
     @Test
     fun parseOpenRouterModelsFiltersNonTextOutputs() {
-        val json = """
+        val json =
+            """
             {
               "data": [
                 {"id": "qwen/qwen3.7-flash", "architecture": {"output_modalities": ["text"]}},
@@ -44,7 +56,8 @@ class AiModelCatalogTest {
                 {"id": "google/gemma-4-26b-a4b-it:free"}
               ]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
 
         assertEquals(
             listOf("qwen/qwen3.7-flash", "google/gemma-4-26b-a4b-it:free"),
@@ -54,14 +67,16 @@ class AiModelCatalogTest {
 
     @Test
     fun parseAnthropicModelsReadsDataIds() {
-        val json = """
+        val json =
+            """
             {
               "data": [
                 {"id": "claude-haiku-5-5", "display_name": "Claude Haiku 5.5"},
                 {"id": "claude-sonnet-5-5", "display_name": "Claude Sonnet 5.5"}
               ]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
 
         assertEquals(
             listOf("claude-haiku-5-5", "claude-sonnet-5-5"),
@@ -71,7 +86,8 @@ class AiModelCatalogTest {
 
     @Test
     fun parseGeminiModelsFiltersGenerateContentAndStripsPrefix() {
-        val json = """
+        val json =
+            """
             {
               "models": [
                 {"name": "models/gemini-flash-lite-latest", "supportedGenerationMethods": ["generateContent"]},
@@ -79,7 +95,8 @@ class AiModelCatalogTest {
                 {"name": "models/gemini-2.5-flash-tts", "supportedGenerationMethods": ["generateContent"]}
               ]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
 
         assertEquals(
             listOf("gemini-flash-lite-latest"),

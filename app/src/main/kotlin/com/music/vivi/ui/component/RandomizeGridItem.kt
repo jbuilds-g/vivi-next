@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,36 +21,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.music.vivi.constants.ThumbnailCornerRadius
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RandomizeGridItem(
     isLoading: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     // When isLoading is true, multiplier goes to 0 (moving dots to center)
     // When isLoading is false, multiplier goes to 1 (moving dots to corners)
-    val dotOffsetMultiplier by animateFloatAsState(
-        targetValue = if (isLoading) 0f else 1f,
-        animationSpec = tween(durationMillis = 600),
-        label = "dotOffset"
-    )
+    val dotOffsetMultiplier by
+        animateFloatAsState(
+            targetValue = if (isLoading) 0f else 1f,
+            animationSpec = tween(durationMillis = 600),
+            label = "dotOffset",
+        )
 
-    val loadingAlpha by animateFloatAsState(
-        targetValue = if (isLoading) 1f else 0f,
-        animationSpec = tween(durationMillis = 400),
-        label = "loadingAlpha"
-    )
+    val loadingAlpha by
+        animateFloatAsState(
+            targetValue = if (isLoading) 1f else 0f,
+            animationSpec = tween(durationMillis = 400),
+            label = "loadingAlpha",
+        )
 
     Box(
-        modifier = modifier
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+        modifier =
+            modifier
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         // Die Dots (5-pattern)
         val dotColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -65,49 +64,49 @@ fun RandomizeGridItem(
 
         // Top Left
         Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .offset(x = -padding * dotOffsetMultiplier, y = -padding * dotOffsetMultiplier)
-                .size(dotSize)
-                .clip(CircleShape)
-                .background(dotColor)
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .offset(x = -padding * dotOffsetMultiplier, y = -padding * dotOffsetMultiplier)
+                    .size(dotSize)
+                    .clip(CircleShape)
+                    .background(dotColor),
         )
         // Top Right
         Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .offset(x = padding * dotOffsetMultiplier, y = -padding * dotOffsetMultiplier)
-                .size(dotSize)
-                .clip(CircleShape)
-                .background(dotColor)
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .offset(x = padding * dotOffsetMultiplier, y = -padding * dotOffsetMultiplier)
+                    .size(dotSize)
+                    .clip(CircleShape)
+                    .background(dotColor),
         )
         // Center
         Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(dotSize)
-                .clip(CircleShape)
-                .background(dotColor)
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .size(dotSize)
+                    .clip(CircleShape)
+                    .background(dotColor),
         )
         // Bottom Left
         Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .offset(x = -padding * dotOffsetMultiplier, y = padding * dotOffsetMultiplier)
-                .size(dotSize)
-                .clip(CircleShape)
-                .background(dotColor)
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .offset(x = -padding * dotOffsetMultiplier, y = padding * dotOffsetMultiplier)
+                    .size(dotSize)
+                    .clip(CircleShape)
+                    .background(dotColor),
         )
         // Bottom Right
         Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .offset(x = padding * dotOffsetMultiplier, y = padding * dotOffsetMultiplier)
-                .size(dotSize)
-                .clip(CircleShape)
-                .background(dotColor)
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .offset(x = padding * dotOffsetMultiplier, y = padding * dotOffsetMultiplier)
+                    .size(dotSize)
+                    .clip(CircleShape)
+                    .background(dotColor),
         )
-        
+
         // Loading Indicator overlay
         Box(modifier = Modifier.alpha(loadingAlpha)) {
             LoadingIndicator(

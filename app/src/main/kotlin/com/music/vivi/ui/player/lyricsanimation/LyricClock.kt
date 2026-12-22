@@ -15,12 +15,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 
 /**
- * High-performance frame-rate lyric clock steered by playback position.
- * Synchronizes with native display refresh (60Hz, 90Hz, 120Hz) via [withFrameNanos].
+ * High-performance frame-rate lyric clock steered by playback position. Synchronizes with native
+ * display refresh (60Hz, 90Hz, 120Hz) via [withFrameNanos].
  */
 internal class LyricClock(startMs: Long) {
     /** Where the lyrics are drawn, in song milliseconds. */
@@ -69,17 +69,18 @@ internal class LyricClock(startMs: Long) {
             if (lastDiscontinuity != null && !firstOfRun) jumpPending = true
             lastDiscontinuity = discontinuity
         }
-        val isNew = reportedMs != lastReportMs ||
-            (!sampledAtMs.isNaN() && sampledAtMs != lastSampledAtMs)
+        val isNew =
+            reportedMs != lastReportMs || (!sampledAtMs.isNaN() && sampledAtMs != lastSampledAtMs)
         lastReportMs = reportedMs
         lastSampledAtMs = sampledAtMs
 
         if (firstOfRun) {
             lastNowMs = nowMs
-            val takenAt = when {
-                sampledAtMs.isNaN() || sampledAtMs <= heldAtMs -> nowMs
-                else -> minOf(sampledAtMs, nowMs)
-            }
+            val takenAt =
+                when {
+                    sampledAtMs.isNaN() || sampledAtMs <= heldAtMs -> nowMs
+                    else -> minOf(sampledAtMs, nowMs)
+                }
             anchor(takenAt, reportedMs)
             displayedMs = targetAt(nowMs)
             return displayedMs.toLong()
@@ -112,8 +113,10 @@ internal class LyricClock(startMs: Long) {
         }
 
         val sinceSuspect = takenAt - suspectAtMs
-        val agrees = !suspectAtMs.isNaN() && sinceSuspect >= 0 &&
-            abs(reportedMs - (suspectMs + sinceSuspect * rate)) <= tolerance(sinceSuspect)
+        val agrees =
+            !suspectAtMs.isNaN() &&
+                sinceSuspect >= 0 &&
+                abs(reportedMs - (suspectMs + sinceSuspect * rate)) <= tolerance(sinceSuspect)
         rejections++
         if (agrees) {
             val firstAt = suspectAtMs
@@ -161,8 +164,11 @@ internal class LyricClock(startMs: Long) {
         }
         val pairSpan = historyAt[newest] - historyAt[newest - 1]
         if (!rateSettled && pairSpan >= MIN_PAIR_SPAN_MS) {
-            val measured = ((historyMs[newest] - historyMs[newest - 1]) / pairSpan)
-                .coerceIn(MIN_RATE, MAX_RATE)
+            val measured =
+                ((historyMs[newest] - historyMs[newest - 1]) / pairSpan).coerceIn(
+                    MIN_RATE,
+                    MAX_RATE,
+                )
             rate += (measured - rate) * PAIR_LEARNING
         }
     }
@@ -244,9 +250,10 @@ private const val SAME_CLOCK_NANOS = 50_000_000L
 @Composable
 internal fun rememberIsForeground(): Boolean {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var foreground by remember(lifecycle) {
-        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-    }
+    var foreground by
+        remember(lifecycle) {
+            mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { owner, _ ->
             foreground = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
@@ -258,9 +265,9 @@ internal fun rememberIsForeground(): Boolean {
 }
 
 /**
- * Returns a smoothly advancing playhead clock tied to display vsync.
- * Updates [MutableLongState] on frame callbacks so only the active line reading it
- * invalidates during the draw phase, without causing whole-screen recomposition.
+ * Returns a smoothly advancing playhead clock tied to display vsync. Updates [MutableLongState] on
+ * frame callbacks so only the active line reading it invalidates during the draw phase, without
+ * causing whole-screen recomposition.
  */
 @Composable
 fun rememberLyricClock(
@@ -302,10 +309,11 @@ fun rememberLyricClock(
 
     if (!isPlaying) {
         LaunchedEffect(engine) {
-            snapshotFlow { positionProvider() }.collect { currentPos ->
-                clock.longValue = currentPos
-                lastReportedPos = currentPos
-            }
+            snapshotFlow { positionProvider() }
+                .collect { currentPos ->
+                    clock.longValue = currentPos
+                    lastReportedPos = currentPos
+                }
         }
     }
 
@@ -318,16 +326,16 @@ fun rememberLyricClock(
                 val now = if (abs(system - frameNanos) < SAME_CLOCK_NANOS) frameNanos else system
                 val reported = if (lastReportedPos >= 0L) lastReportedPos else positionProvider()
                 val sampledAt = lastSampledAtNanos
-                clock.longValue = engine.frame(
-                    nowMs = now / 1_000_000.0,
-                    reportedMs = reported,
-                    sampledAtMs = if (sampledAt > 0L) sampledAt / 1_000_000.0 else Double.NaN,
-                    discontinuity = seekCount.toLong(),
-                )
+                clock.longValue =
+                    engine.frame(
+                        nowMs = now / 1_000_000.0,
+                        reportedMs = reported,
+                        sampledAtMs = if (sampledAt > 0L) sampledAt / 1_000_000.0 else Double.NaN,
+                        discontinuity = seekCount.toLong(),
+                    )
             }
         }
     }
 
     return clock
 }
-

@@ -1,28 +1,26 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.github
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.vivi.constants.GitHubAccessTokenKey
 import com.music.vivi.constants.HasStarredRepoKey
 import com.music.vivi.github.network.GitHubService
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
-class GitHubViewModel @Inject constructor(
-    private val gitHubService: GitHubService
+class GitHubViewModel
+@Inject
+constructor(
+    private val gitHubService: GitHubService,
 ) : ViewModel() {
 
     private val _isStarred = MutableStateFlow(false)
@@ -58,7 +56,7 @@ class GitHubViewModel @Inject constructor(
 
     fun toggleStar(
         context: Context,
-        onNavigateToRepo: () -> Unit
+        onNavigateToRepo: () -> Unit,
     ) {
         viewModelScope.launch {
             // Already starred — do nothing

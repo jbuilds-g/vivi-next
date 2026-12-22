@@ -1,29 +1,27 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.music.innertube.models.AiChannelFilter
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.constants.PlaylistSongSortDescendingKey
 import com.music.vivi.constants.PlaylistSongSortType
 import com.music.vivi.constants.PlaylistSongSortTypeKey
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.PlaylistSong
-import com.music.vivi.extensions.reversed
 import com.music.vivi.extensions.blocks
-import com.music.innertube.models.AiChannelFilter
+import com.music.vivi.extensions.reversed
 import com.music.vivi.extensions.toEnum
 import com.music.vivi.utils.SyncUtils
 import com.music.vivi.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import timber.log.Timber
+import java.text.Collator
+import java.util.Locale
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -32,9 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.text.Collator
-import java.util.Locale
-import javax.inject.Inject
+import timber.log.Timber
 
 @HiltViewModel
 class LocalPlaylistViewModel
@@ -47,48 +43,65 @@ constructor(
 ) : ViewModel() {
     val playlistId = savedStateHandle.get<String>("playlistId")!!
     val playlist =
-        database
-            .playlist(playlistId)
-            .stateIn(viewModelScope, SharingStarted.Lazily, null)
+        database.playlist(playlistId).stateIn(viewModelScope, SharingStarted.Lazily, null)
     val playlistSongs: StateFlow<List<PlaylistSong>> =
         combine(
-            database.playlistSongs(playlistId).combine(AiChannelFilter.active) { songs, ai ->
-                if (ai == null) songs else songs.filterNot { it.song.artists.any(ai::blocks) }
-            },
-            context.dataStore.data
-                .map {
-                    Triple(
-                        it[PlaylistSongSortTypeKey].toEnum(PlaylistSongSortType.CUSTOM),
-                        it[PlaylistSongSortDescendingKey] ?: true,
-                        it[HideVideoSongsKey] ?: false
+                database.playlistSongs(playlistId).combine(AiChannelFilter.active) { songs, ai ->
+                    if (ai == null) songs else songs.filterNot { it.song.artists.any(ai::blocks) }
+                },
+                context.dataStore.data
+                    .map {
+                        Triple(
+                            it[PlaylistSongSortTypeKey].toEnum(PlaylistSongSortType.CUSTOM),
+                            it[PlaylistSongSortDescendingKey] ?: true,
+                            it[HideVideoSongsKey] ?: false,
+                        )
+                    }
+                    .distinctUntilChanged(),
+            ) { songs, (sortType, sortDescending, hideVideoSongs) ->
+                val filteredSongs =
+                    if (hideVideoSongs) {
+                        val (videos, nonVideos) = songs.partition { it.song.song.isVideo }
+                        if (videos.isNotEmpty()) {
+                            Timber.tag("PlaylistAdd")
+                                .d(
+                                    "LocalPlaylistViewModel: hideVideoSongs is ON, filtered out ${videos.size} video songs: ${videos.map { it.song.song.title }}",
+                                )
+                        }
+                        nonVideos
+                    } else {
+                        songs
+                    }
+                Timber.tag("PlaylistAdd")
+                    .d(
+                        "LocalPlaylistViewModel: playlistSongs emitted ${songs.size} songs (after filter: ${filteredSongs.size}) for playlistId=$playlistId",
                     )
-                }.distinctUntilChanged(),
-        ) { songs, (sortType, sortDescending, hideVideoSongs) ->
-            val filteredSongs = if (hideVideoSongs) {
-                val (videos, nonVideos) = songs.partition { it.song.song.isVideo }
-                if (videos.isNotEmpty()) {
-                    Timber.tag("PlaylistAdd").d("LocalPlaylistViewModel: hideVideoSongs is ON, filtered out ${videos.size} video songs: ${videos.map { it.song.song.title }}")
-                }
-                nonVideos
-            } else {
-                songs
+                sortPlaylistSongs(filteredSongs, sortType, sortDescending)
             }
-            Timber.tag("PlaylistAdd").d("LocalPlaylistViewModel: playlistSongs emitted ${songs.size} songs (after filter: ${filteredSongs.size}) for playlistId=$playlistId")
-            sortPlaylistSongs(filteredSongs, sortType, sortDescending)
-        }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+            .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     init {
         viewModelScope.launch {
             // Trigger sync in background if it's a YouTube synced playlist
-            playlist.first { it != null }?.playlist?.browseId?.let { browseId ->
-                Timber.tag("PlaylistAdd").d("LocalPlaylistViewModel: Triggering background sync for playlistId=$playlistId, browseId=$browseId")
-                syncUtils.syncPlaylist(browseId, playlistId)
-            }
+            playlist
+                .first { it != null }
+                ?.playlist
+                ?.browseId
+                ?.let { browseId ->
+                    Timber.tag("PlaylistAdd")
+                        .d(
+                            "LocalPlaylistViewModel: Triggering background sync for playlistId=$playlistId, browseId=$browseId",
+                        )
+                    syncUtils.syncPlaylist(browseId, playlistId)
+                }
         }
 
         viewModelScope.launch {
             val sortedSongs =
-                database.playlistSongs(playlistId).first().sortedWith(compareBy({ it.map.position }, { it.map.id }))
+                database
+                    .playlistSongs(playlistId)
+                    .first()
+                    .sortedWith(compareBy({ it.map.position }, { it.map.id }))
             database.transaction {
                 sortedSongs.forEachIndexed { index, playlistSong ->
                     if (playlistSong.map.position != index) {
@@ -104,28 +117,33 @@ internal fun sortPlaylistSongs(
     songs: List<PlaylistSong>,
     sortType: PlaylistSongSortType,
     sortDescending: Boolean,
-): List<PlaylistSong> = when (sortType) {
-    PlaylistSongSortType.CUSTOM -> songs
-    PlaylistSongSortType.CREATE_DATE -> songs.sortedBy { it.map.id }
-    PlaylistSongSortType.NAME -> {
-        val collator = Collator.getInstance(Locale.getDefault())
-        collator.strength = Collator.PRIMARY
-        songs.sortedWith(compareBy(collator) { it.song.song.title })
-    }
-    PlaylistSongSortType.ARTIST -> {
-        val collator = Collator.getInstance(Locale.getDefault())
-        collator.strength = Collator.PRIMARY
-        songs
-            .sortedWith(compareBy(collator) { song -> song.song.artists.joinToString("") { it.name } })
-            .groupBy { it.song.album?.title }
-            .flatMap { (_, songsByAlbum) ->
-                songsByAlbum.sortedBy {
-                    it.song.artists.joinToString(
-                        ""
-                    ) { it.name }
+): List<PlaylistSong> =
+    when (sortType) {
+        PlaylistSongSortType.CUSTOM -> songs
+        PlaylistSongSortType.CREATE_DATE -> songs.sortedBy { it.map.id }
+        PlaylistSongSortType.NAME -> {
+            val collator = Collator.getInstance(Locale.getDefault())
+            collator.strength = Collator.PRIMARY
+            songs.sortedWith(compareBy(collator) { it.song.song.title })
+        }
+        PlaylistSongSortType.ARTIST -> {
+            val collator = Collator.getInstance(Locale.getDefault())
+            collator.strength = Collator.PRIMARY
+            songs
+                .sortedWith(
+                    compareBy(collator) { song -> song.song.artists.joinToString("") { it.name } },
+                )
+                .groupBy { it.song.album?.title }
+                .flatMap { (_, songsByAlbum) ->
+                    songsByAlbum.sortedBy {
+                        it.song.artists.joinToString(
+                            "",
+                        ) {
+                            it.name
+                        }
+                    }
                 }
-            }
-    }
+        }
 
-    PlaylistSongSortType.PLAY_TIME -> songs.sortedBy { it.song.song.totalPlayTime }
-}.reversed(sortDescending && sortType != PlaylistSongSortType.CUSTOM)
+        PlaylistSongSortType.PLAY_TIME -> songs.sortedBy { it.song.song.totalPlayTime }
+    }.reversed(sortDescending && sortType != PlaylistSongSortType.CUSTOM)

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.theme
 
 import androidx.compose.runtime.Composable
@@ -36,18 +32,18 @@ enum class CustomFontWeightSlot(
     MEDIUM(500, "medium"),
     SEMIBOLD(600, "semibold"),
     BOLD(700, "bold"),
-    EXTRABOLD(800, "extrabold"),
-    ;
+    EXTRABOLD(800, "extrabold");
 
     companion object {
-        fun nearestFor(weight: Int): CustomFontWeightSlot = when {
-            weight <= 349 -> LIGHT
-            weight <= 449 -> REGULAR
-            weight <= 549 -> MEDIUM
-            weight <= 649 -> SEMIBOLD
-            weight <= 749 -> BOLD
-            else -> EXTRABOLD
-        }
+        fun nearestFor(weight: Int): CustomFontWeightSlot =
+            when {
+                weight <= 349 -> LIGHT
+                weight <= 449 -> REGULAR
+                weight <= 549 -> MEDIUM
+                weight <= 649 -> SEMIBOLD
+                weight <= 749 -> BOLD
+                else -> EXTRABOLD
+            }
     }
 }
 
@@ -70,23 +66,20 @@ internal data class CustomFontMetadata(
 
 private const val SFNT_TRUETYPE_1 = 0x00010000
 private const val SFNT_TRUETYPE_APPLE = 0x74727565 // "true"
-private const val SFNT_OTTO = 0x4F54544F           // "OTTO"
-private const val SFNT_TYP1 = 0x74797031           // "typ1"
-private const val TAG_TTCF = 0x74746366            // "ttcf"
-private const val TAG_OS2 = 0x4F532F32             // "OS/2"
-private const val TAG_HEAD = 0x68656164            // "head"
-private const val TAG_FVAR = 0x66766172            // "fvar"
-private const val TAG_WGHT = 0x77676874            // "wght"
-private const val TAG_ITAL = 0x6974616C            // "ital"
-private const val TAG_SLNT = 0x736C6E74            // "slnt"
+private const val SFNT_OTTO = 0x4F54544F // "OTTO"
+private const val SFNT_TYP1 = 0x74797031 // "typ1"
+private const val TAG_TTCF = 0x74746366 // "ttcf"
+private const val TAG_OS2 = 0x4F532F32 // "OS/2"
+private const val TAG_HEAD = 0x68656164 // "head"
+private const val TAG_FVAR = 0x66766172 // "fvar"
+private const val TAG_WGHT = 0x77676874 // "wght"
+private const val TAG_ITAL = 0x6974616C // "ital"
+private const val TAG_SLNT = 0x736C6E74 // "slnt"
 
 private val STANDARD_WEIGHTS = listOf(100, 200, 300, 400, 500, 600, 700, 800, 900)
 
 private fun isValidSfntTag(tag: Int): Boolean =
-    tag == SFNT_TRUETYPE_1 ||
-        tag == SFNT_OTTO ||
-        tag == SFNT_TRUETYPE_APPLE ||
-        tag == SFNT_TYP1
+    tag == SFNT_TRUETYPE_1 || tag == SFNT_OTTO || tag == SFNT_TRUETYPE_APPLE || tag == SFNT_TYP1
 
 /**
  * Inspects OpenType / TrueType metadata (`OS/2`, `head`, and `fvar`) from [file] without reading
@@ -100,15 +93,16 @@ internal fun inspectFontFile(file: File): CustomFontMetadata? {
     return try {
         RandomAccessFile(file, "r").use { raf ->
             val firstTag = raf.readInt()
-            val fontStartOffset = if (firstTag == TAG_TTCF) {
-                if (fileLength < 16L) return null
-                raf.skipBytes(4) // ttc major/minor version
-                val numFonts = raf.readInt()
-                if (numFonts <= 0 || fileLength < 20L) return null
-                raf.readInt().toLong() and 0xFFFFFFFFL
-            } else {
-                0L
-            }
+            val fontStartOffset =
+                if (firstTag == TAG_TTCF) {
+                    if (fileLength < 16L) return null
+                    raf.skipBytes(4) // ttc major/minor version
+                    val numFonts = raf.readInt()
+                    if (numFonts <= 0 || fileLength < 20L) return null
+                    raf.readInt().toLong() and 0xFFFFFFFFL
+                } else {
+                    0L
+                }
 
             if (fontStartOffset + 12L > fileLength) return null
             raf.seek(fontStartOffset)
@@ -159,17 +153,18 @@ internal fun inspectFontFile(file: File): CustomFontMetadata? {
             if (os2Offset >= 0L && os2Length >= 6L) {
                 raf.seek(os2Offset + 4L)
                 val rawWeight = raf.readUnsignedShort()
-                weightClass = when {
-                    rawWeight in 100..1000 -> {
-                        hasOs2Weight = true
-                        rawWeight
+                weightClass =
+                    when {
+                        rawWeight in 100..1000 -> {
+                            hasOs2Weight = true
+                            rawWeight
+                        }
+                        rawWeight in 1..9 -> {
+                            hasOs2Weight = true
+                            rawWeight * 100
+                        }
+                        else -> 400
                     }
-                    rawWeight in 1..9 -> {
-                        hasOs2Weight = true
-                        rawWeight * 100
-                    }
-                    else -> 400
-                }
                 if (os2Length >= 64L) {
                     raf.seek(os2Offset + 62L)
                     val fsSelection = raf.readUnsignedShort()
@@ -204,7 +199,10 @@ internal fun inspectFontFile(file: File): CustomFontMetadata? {
                     val axisSize = raf.readUnsignedShort()
                     if (axisCount in 1..64 && axisSize >= 20) {
                         for (a in 0 until axisCount) {
-                            val recordStart = fvarOffset + axesArrayOffset.toLong() + a.toLong() * axisSize.toLong()
+                            val recordStart =
+                                fvarOffset +
+                                    axesArrayOffset.toLong() +
+                                    a.toLong() * axisSize.toLong()
                             if (recordStart + 16L > fvarOffset + fvarLength) break
                             raf.seek(recordStart)
                             val axisTag = raf.readInt()
@@ -248,20 +246,26 @@ internal fun inferWeightFromFileName(fileName: String): Int? {
     return when {
         "extrabold" in joined || "ultrabold" in joined || "w800" in joined || "800" in tokens -> 800
         "semibold" in joined || "demibold" in joined || "w600" in joined || "600" in tokens -> 600
-        "extralight" in joined || "ultralight" in joined || "w200" in joined || "200" in tokens -> 200
+        "extralight" in joined || "ultralight" in joined || "w200" in joined || "200" in tokens ->
+            200
         "medium" in joined || "w500" in joined || "500" in tokens -> 500
         "light" in joined || "w300" in joined || "300" in tokens -> 300
         "thin" in joined || "hairline" in joined || "w100" in joined || "100" in tokens -> 100
         "black" in joined || "heavy" in joined || "w900" in joined || "900" in tokens -> 900
         "bold" in joined || "w700" in joined || "700" in tokens -> 700
-        "regular" in joined || "normal" in joined || "book" in joined || "roman" in joined || "w400" in joined || "400" in tokens -> 400
+        "regular" in joined ||
+            "normal" in joined ||
+            "book" in joined ||
+            "roman" in joined ||
+            "w400" in joined ||
+            "400" in tokens -> 400
         else -> null
     }
 }
 
 /**
- * Resolves the effective intrinsic weight of a static font file using its `OS/2` weight class
- * and falling back to filename cues only when `OS/2` left the default `400` placeholder.
+ * Resolves the effective intrinsic weight of a static font file using its `OS/2` weight class and
+ * falling back to filename cues only when `OS/2` left the default `400` placeholder.
  */
 internal fun resolveStaticFontWeight(file: File, meta: CustomFontMetadata?): Int {
     val os2Weight = meta?.weightClass?.takeIf { it in 100..1000 } ?: 400
@@ -270,8 +274,8 @@ internal fun resolveStaticFontWeight(file: File, meta: CustomFontMetadata?): Int
 }
 
 /**
- * Produces the distinct weight stops inside [wghtAxis] so Compose's `FontMatcher` resolves
- * standard weights without triggering synthetic bolding when genuine strokes exist.
+ * Produces the distinct weight stops inside [wghtAxis] so Compose's `FontMatcher` resolves standard
+ * weights without triggering synthetic bolding when genuine strokes exist.
  */
 internal fun resolveVariableWeights(wghtAxis: AxisRange): List<Int> {
     val minW = wghtAxis.min.coerceIn(1f, 1000f)
@@ -328,7 +332,8 @@ fun loadCustomFontFamily(
                     if (slntAxis != null && 0f in slntAxis.min..slntAxis.max) {
                         add(FontVariation.slant(0f))
                     }
-                }.toTypedArray()
+                }
+                    .toTypedArray()
 
                 fonts.add(
                     Font(
@@ -336,7 +341,7 @@ fun loadCustomFontFamily(
                         weight = FontWeight(w),
                         style = FontStyle.Normal,
                         variationSettings = FontVariation.Settings(*normalSettings),
-                    )
+                    ),
                 )
 
                 val supportsItalAxis = italAxis != null && italAxis.max >= 1f
@@ -349,7 +354,8 @@ fun loadCustomFontFamily(
                         } else if (supportsSlntAxis && slntAxis != null) {
                             add(FontVariation.slant((-10f).coerceIn(slntAxis.min, slntAxis.max)))
                         }
-                    }.toTypedArray()
+                    }
+                        .toTypedArray()
 
                     fonts.add(
                         Font(
@@ -357,30 +363,35 @@ fun loadCustomFontFamily(
                             weight = FontWeight(w),
                             style = FontStyle.Italic,
                             variationSettings = FontVariation.Settings(*italicSettings),
-                        )
+                        ),
                     )
                 }
             }
             if (fonts.isEmpty()) FontFamily.Default else FontFamily(fonts)
         } else {
             val entries = LinkedHashMap<Pair<Int, FontStyle>, Font>()
-            val hasExtraWeights = extraWeightPaths.values.any { path ->
-                path.isNotBlank() && File(path).exists()
-            }
-            val primaryWeight = if (hasExtraWeights) {
-                // Keep primary anchored at 400 unless user explicitly imported a single non-regular font
-                val inferred = resolveStaticFontWeight(primaryFile, primaryMeta)
-                if (inferred in 350..449 || extraWeightPaths.containsKey(inferred)) 400 else inferred
-            } else {
-                resolveStaticFontWeight(primaryFile, primaryMeta)
-            }
+            val hasExtraWeights =
+                extraWeightPaths.values.any { path ->
+                    path.isNotBlank() && File(path).exists()
+                }
+            val primaryWeight =
+                if (hasExtraWeights) {
+                    // Keep primary anchored at 400 unless user explicitly imported a single
+                    // non-regular font
+                    val inferred = resolveStaticFontWeight(primaryFile, primaryMeta)
+                    if (inferred in 350..449 || extraWeightPaths.containsKey(inferred)) 400
+                    else inferred
+                } else {
+                    resolveStaticFontWeight(primaryFile, primaryMeta)
+                }
             val primaryStyle = if (primaryMeta.isItalic) FontStyle.Italic else FontStyle.Normal
-            entries[primaryWeight to primaryStyle] = Font(
-                file = primaryFile,
-                weight = FontWeight(primaryWeight),
-                style = primaryStyle,
-                variationSettings = FontVariation.Settings(),
-            )
+            entries[primaryWeight to primaryStyle] =
+                Font(
+                    file = primaryFile,
+                    weight = FontWeight(primaryWeight),
+                    style = primaryStyle,
+                    variationSettings = FontVariation.Settings(),
+                )
 
             for ((slotWeight, path) in extraWeightPaths) {
                 if (path.isBlank()) continue
@@ -389,22 +400,28 @@ fun loadCustomFontFamily(
                 val style = if (extraMeta.isItalic) FontStyle.Italic else FontStyle.Normal
                 val key = slotWeight.coerceIn(1, 1000) to style
                 if (!entries.containsKey(key)) {
-                    val varSettings = if (extraMeta.isVariableWeight) {
-                        val range = extraMeta.wghtAxis!!
-                        FontVariation.Settings(
-                            FontVariation.weight(
-                                slotWeight.toFloat().coerceIn(range.min, range.max).roundToInt().coerceIn(1, 1000)
+                    val varSettings =
+                        if (extraMeta.isVariableWeight) {
+                            val range = extraMeta.wghtAxis!!
+                            FontVariation.Settings(
+                                FontVariation.weight(
+                                    slotWeight
+                                        .toFloat()
+                                        .coerceIn(range.min, range.max)
+                                        .roundToInt()
+                                        .coerceIn(1, 1000),
+                                ),
                             )
+                        } else {
+                            FontVariation.Settings()
+                        }
+                    entries[key] =
+                        Font(
+                            file = extraFile,
+                            weight = FontWeight(key.first),
+                            style = style,
+                            variationSettings = varSettings,
                         )
-                    } else {
-                        FontVariation.Settings()
-                    }
-                    entries[key] = Font(
-                        file = extraFile,
-                        weight = FontWeight(key.first),
-                        style = style,
-                        variationSettings = varSettings,
-                    )
                 }
             }
 

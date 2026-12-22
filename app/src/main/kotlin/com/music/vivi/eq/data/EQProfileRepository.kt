@@ -1,13 +1,12 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.eq.data
 
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,36 +14,32 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
-import javax.inject.Singleton
 
-/**
- * Saved EQ Profile with metadata
- */
+/** Saved EQ Profile with metadata */
 @Serializable
 data class SavedEQProfile(
-    val id: String,                       // Unique identifier
-    val name: String,                     // Display name
-    val deviceModel: String,              // e.g., "Sony WH-1000XM4"
-    val bands: List<ParametricEQBand>,    // EQ bands
-    val preamp: Double = 0.0,             // Preamp gain in dB
-    val isCustom: Boolean = false,        // Whether this is a custom imported profile
-    val isActive: Boolean = false,        // Whether this profile is currently active
-    val addedTimestamp: Long = System.currentTimeMillis()
+    val id: String, // Unique identifier
+    val name: String, // Display name
+    val deviceModel: String, // e.g., "Sony WH-1000XM4"
+    val bands: List<ParametricEQBand>, // EQ bands
+    val preamp: Double = 0.0, // Preamp gain in dB
+    val isCustom: Boolean = false, // Whether this is a custom imported profile
+    val isActive: Boolean = false, // Whether this profile is currently active
+    val addedTimestamp: Long = System.currentTimeMillis(),
 )
 
-/**
- * Repository for managing EQ profiles
- * Handles saving, loading, and activating EQ profiles
- */
+/** Repository for managing EQ profiles Handles saving, loading, and activating EQ profiles */
 @Singleton
-class EQProfileRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+class EQProfileRepository
+@Inject
+constructor(
+    @ApplicationContext private val context: Context,
 ) {
-    private val prefs: SharedPreferences = context.getSharedPreferences(
-        "nanosonic_eq_profiles",
-        Context.MODE_PRIVATE
-    )
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences(
+            "nanosonic_eq_profiles",
+            Context.MODE_PRIVATE,
+        )
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -66,9 +61,7 @@ class EQProfileRepository @Inject constructor(
         loadProfiles()
     }
 
-    /**
-     * Load all saved profiles from SharedPreferences
-     */
+    /** Load all saved profiles from SharedPreferences */
     private fun loadProfiles() {
         try {
             val profilesJson = prefs.getString(KEY_PROFILES, null)
@@ -87,112 +80,105 @@ class EQProfileRepository @Inject constructor(
         }
     }
 
-    /**
-     * Save a new EQ profile
-     */
-    suspend fun saveProfile(profile: SavedEQProfile) = withContext(Dispatchers.IO) {
-        val currentProfiles = _profiles.value.toMutableList()
+    /** Save a new EQ profile */
+    suspend fun saveProfile(profile: SavedEQProfile) =
+        withContext(Dispatchers.IO) {
+            val currentProfiles = _profiles.value.toMutableList()
 
-        // Check if profile with same ID already exists
-        val existingIndex = currentProfiles.indexOfFirst { it.id == profile.id }
+            // Check if profile with same ID already exists
+            val existingIndex = currentProfiles.indexOfFirst { it.id == profile.id }
 
-        if (existingIndex >= 0) {
-            // Update existing profile
-            currentProfiles[existingIndex] = profile
-        } else {
-            // Add new profile
-            currentProfiles.add(profile)
+            if (existingIndex >= 0) {
+                // Update existing profile
+                currentProfiles[existingIndex] = profile
+            } else {
+                // Add new profile
+                currentProfiles.add(profile)
+            }
+
+            // Save to SharedPreferences
+            val profilesJson = json.encodeToString<List<SavedEQProfile>>(currentProfiles)
+            prefs.edit { putString(KEY_PROFILES, profilesJson) }
+
+            _profiles.value = currentProfiles
         }
 
-        // Save to SharedPreferences
-        val profilesJson = json.encodeToString<List<SavedEQProfile>>(currentProfiles)
-        prefs.edit { putString(KEY_PROFILES, profilesJson) }
+    /** Delete a profile */
+    suspend fun deleteProfile(profileId: String) =
+        withContext(Dispatchers.IO) {
+            val currentProfiles = _profiles.value.toMutableList()
+            currentProfiles.removeAll { it.id == profileId }
 
-        _profiles.value = currentProfiles
-    }
+            val profilesJson = json.encodeToString<List<SavedEQProfile>>(currentProfiles)
+            prefs.edit { putString(KEY_PROFILES, profilesJson) }
 
-    /**
-     * Delete a profile
-     */
-    suspend fun deleteProfile(profileId: String) = withContext(Dispatchers.IO) {
-        val currentProfiles = _profiles.value.toMutableList()
-        currentProfiles.removeAll { it.id == profileId }
+            // If deleted profile was active, clear active profile
+            if (_activeProfile.value?.id == profileId) {
+                _activeProfile.value = null
+                prefs.edit { remove(KEY_ACTIVE_PROFILE_ID) }
+            }
 
-        val profilesJson = json.encodeToString<List<SavedEQProfile>>(currentProfiles)
-        prefs.edit { putString(KEY_PROFILES, profilesJson) }
-
-        // If deleted profile was active, clear active profile
-        if (_activeProfile.value?.id == profileId) {
-            _activeProfile.value = null
-            prefs.edit { remove(KEY_ACTIVE_PROFILE_ID) }
+            _profiles.value = currentProfiles
         }
 
-        _profiles.value = currentProfiles
-    }
-
     /**
-     * Set a profile as active (only one profile can be active at a time)
-     * Pass null to deactivate all profiles
+     * Set a profile as active (only one profile can be active at a time) Pass null to deactivate
+     * all profiles
      */
-    suspend fun setActiveProfile(profileId: String?) = withContext(Dispatchers.IO) {
-        val currentProfiles = _profiles.value
+    suspend fun setActiveProfile(profileId: String?) =
+        withContext(Dispatchers.IO) {
+            val currentProfiles = _profiles.value
 
-        if (profileId == null) {
-            // Deactivate all profiles
-            _activeProfile.value = null
-            prefs.edit { remove(KEY_ACTIVE_PROFILE_ID) }
-        } else {
-            val profile = currentProfiles.find { it.id == profileId }
-            _activeProfile.value = profile
-            prefs.edit { putString(KEY_ACTIVE_PROFILE_ID, profileId) }
+            if (profileId == null) {
+                // Deactivate all profiles
+                _activeProfile.value = null
+                prefs.edit { remove(KEY_ACTIVE_PROFILE_ID) }
+            } else {
+                val profile = currentProfiles.find { it.id == profileId }
+                _activeProfile.value = profile
+                prefs.edit { putString(KEY_ACTIVE_PROFILE_ID, profileId) }
+            }
         }
-    }
 
-    /**
-     * Get all saved profiles
-     */
+    /** Get all saved profiles */
     fun getAllProfiles(): List<SavedEQProfile> {
         return _profiles.value
     }
 
-    /**
-     * Get active profile
-     */
+    /** Get active profile */
     fun getActiveProfile(): SavedEQProfile? {
         return _activeProfile.value
     }
 
-    /**
-     * Import a custom EQ profile from ParametricEQ data
-     */
+    /** Import a custom EQ profile from ParametricEQ data */
     suspend fun importCustomProfile(
         name: String,
-        parametricEQ: ParametricEQ
-    ) = withContext(Dispatchers.IO) {
-        // Generate unique ID for custom profile
-        val id = "custom_${System.currentTimeMillis()}_${name.hashCode()}"
+        parametricEQ: ParametricEQ,
+    ) =
+        withContext(Dispatchers.IO) {
+            // Generate unique ID for custom profile
+            val id = "custom_${System.currentTimeMillis()}_${name.hashCode()}"
 
-        val customProfile = SavedEQProfile(
-            id = id,
-            name = name,
-            deviceModel = name,
-            bands = parametricEQ.bands,  // Already ParametricEQBand
-            preamp = parametricEQ.preamp,
-            isActive = false,
-            isCustom = true // Ensure this flag is set!
-        )
+            val customProfile =
+                SavedEQProfile(
+                    id = id,
+                    name = name,
+                    deviceModel = name,
+                    bands = parametricEQ.bands, // Already ParametricEQBand
+                    preamp = parametricEQ.preamp,
+                    isActive = false,
+                    isCustom = true, // Ensure this flag is set!
+                )
 
-        saveProfile(customProfile)
-    }
+            saveProfile(customProfile)
+        }
 
     /**
-     * Get profiles sorted by type: AutoEQ first, then custom profiles
-     * Within each group, sort by timestamp (newest first)
+     * Get profiles sorted by type: AutoEQ first, then custom profiles Within each group, sort by
+     * timestamp (newest first)
      */
     fun getSortedProfiles(): List<SavedEQProfile> {
         // Only custom profiles are supported now
-        return _profiles.value
-            .filter { it.isCustom }
-            .sortedByDescending { it.addedTimestamp }
+        return _profiles.value.filter { it.isCustom }.sortedByDescending { it.addedTimestamp }
     }
 }

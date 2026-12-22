@@ -1,18 +1,14 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -36,8 +32,8 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -91,41 +87,51 @@ internal fun FloatingNavigationBar(
     val labelStyle = MaterialTheme.typography.labelLargeEmphasized
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val textWidth = if (selectedLabel == null) 0.dp else remember(selectedLabel, labelStyle, measurer, density) {
-        with(density) { measurer.measure(selectedLabel, labelStyle, maxLines = 1).size.width.toDp() }
-    }
+    val textWidth =
+        if (selectedLabel == null) 0.dp
+        else
+            remember(selectedLabel, labelStyle, measurer, density) {
+                with(density) {
+                    measurer.measure(selectedLabel, labelStyle, maxLines = 1).size.width.toDp()
+                }
+            }
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(bottom = bottomInset + 4.dp, start = 12.dp, end = 12.dp),
-        contentAlignment = Alignment.Center
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(bottom = bottomInset + 4.dp, start = 12.dp, end = 12.dp),
+        contentAlignment = Alignment.Center,
     ) {
         BoxWithConstraints(Modifier.widthIn(max = 420.dp)) {
             val padding = 6.dp
             val labelReserve = minOf(textWidth, 40.dp) + 6.dp
-            val tabSize = ((maxWidth - padding * 2 - labelReserve) / navigationItems.size)
-                .coerceIn(48.dp, 56.dp)
+            val tabSize =
+                ((maxWidth - padding * 2 - labelReserve) / navigationItems.size).coerceIn(
+                    48.dp,
+                    56.dp,
+                )
             val iconsWidth = tabSize * navigationItems.size + padding * 2
             val gapCount = navigationItems.lastIndex
-            val gap = if (gapCount > 0) {
-                ((maxWidth - iconsWidth - labelReserve) / gapCount).coerceIn(0.dp, 6.dp)
-            } else 0.dp
+            val gap =
+                if (gapCount > 0) {
+                    ((maxWidth - iconsWidth - labelReserve) / gapCount).coerceIn(0.dp, 6.dp)
+                } else 0.dp
             val availableLabel = (maxWidth - iconsWidth - gap * gapCount - 6.dp).coerceAtLeast(0.dp)
             val labelWidth = minOf(textWidth, availableLabel)
             val showLabel = labelWidth >= textWidth && textWidth > 0.dp
             val scrollTabs = iconsWidth > maxWidth
 
             Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .then(navBackdrop(container, hazeState))
-                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), CircleShape)
-                    .padding(padding)
-                    .horizontalScroll(rememberScrollState())
-                    .selectableGroup(),
+                modifier =
+                    Modifier.clip(CircleShape)
+                        .then(navBackdrop(container, hazeState))
+                        .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), CircleShape)
+                        .padding(padding)
+                        .horizontalScroll(rememberScrollState())
+                        .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 navigationItems.forEach { screen ->
                     key(screen.route) {
@@ -150,13 +156,14 @@ internal fun FloatingNavigationBar(
 @Composable
 private fun navBackdrop(color: Color, hazeState: HazeState?): Modifier {
     if (hazeState == null) return Modifier.background(color)
-    val style = remember(color) {
-        HazeBlurStyle {
-            blurRadius(18.dp)
-            backgroundColor(color)
-            colorEffects(listOf(HazeColorEffect.tint(color.copy(alpha = 0.7f))))
+    val style =
+        remember(color) {
+            HazeBlurStyle {
+                blurRadius(18.dp)
+                backgroundColor(color)
+                colorEffects(listOf(HazeColorEffect.tint(color.copy(alpha = 0.7f))))
+            }
         }
-    }
     return Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = style)
 }
 
@@ -182,60 +189,67 @@ private fun SpringNavTab(
     }
 
     val expanded = labelWidth > 0.dp
-    val width by animateDpAsState(
-        targetValue = if (expanded) tabSize + 6.dp + labelWidth else tabSize,
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.defaultSpatialSpec<Dp>(),
-        label = "bottomTabWidth",
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && !reducedMotion) 0.92f else 1f,
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
-        label = "bottomTabPress",
-    )
-    val container by animateColorAsState(
-        targetValue = colors.secondaryContainer.copy(alpha = if (selected) 1f else 0f),
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
-        label = "bottomTabContainer",
-    )
+    val width by
+        animateDpAsState(
+            targetValue = if (expanded) tabSize + 6.dp + labelWidth else tabSize,
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.defaultSpatialSpec<Dp>(),
+            label = "bottomTabWidth",
+        )
+    val scale by
+        animateFloatAsState(
+            targetValue = if (pressed && !reducedMotion) 0.92f else 1f,
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
+            label = "bottomTabPress",
+        )
+    val container by
+        animateColorAsState(
+            targetValue = colors.secondaryContainer.copy(alpha = if (selected) 1f else 0f),
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
+            label = "bottomTabContainer",
+        )
     val foreground = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
 
     Box(
-        modifier = Modifier
-            .width(width.coerceAtLeast(tabSize))
-            .height(54.dp)
-            .bringIntoViewRequester(bringIntoView)
-            .clip(CircleShape)
-            .combinedClickable(
-                role = Role.Tab,
-                interactionSource = interactionSource,
-                indication = ripple(),
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
-            .semantics {
-                this.selected = selected
-                contentDescription = label
-            },
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier.width(width.coerceAtLeast(tabSize))
+                .height(54.dp)
+                .bringIntoViewRequester(bringIntoView)
+                .clip(CircleShape)
+                .combinedClickable(
+                    role = Role.Tab,
+                    interactionSource = interactionSource,
+                    indication = ripple(),
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+                .semantics {
+                    this.selected = selected
+                    contentDescription = label
+                },
+        contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .background(container, CircleShape)
-                .padding(horizontal = 12.dp)
-                .clearAndSetSemantics {},
+            modifier =
+                Modifier.matchParentSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .background(container, CircleShape)
+                    .padding(horizontal = 12.dp)
+                    .clearAndSetSemantics {},
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painter = painterResource(if (selected) screen.iconIdActive else screen.iconIdInactive),
+                painter =
+                    painterResource(if (selected) screen.iconIdActive else screen.iconIdInactive),
                 contentDescription = null,
                 tint = foreground,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(24.dp),
             )
             if (expanded && width > tabSize + 10.dp) {
                 Text(

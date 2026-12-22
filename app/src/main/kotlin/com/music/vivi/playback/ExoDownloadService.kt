@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.playback
 
 import android.app.Notification
@@ -22,17 +18,16 @@ import com.music.vivi.R
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
-
 @AndroidEntryPoint
-class ExoDownloadService : DownloadService(
-    NOTIFICATION_ID,
-    1000L,
-    CHANNEL_ID,
-    R.string.downloading,
-    0
-) {
-    @Inject
-    lateinit var downloadUtil: DownloadUtil
+class ExoDownloadService :
+    DownloadService(
+        NOTIFICATION_ID,
+        1000L,
+        CHANNEL_ID,
+        R.string.downloading,
+        0,
+    ) {
+    @Inject lateinit var downloadUtil: DownloadUtil
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == REMOVE_ALL_PENDING_DOWNLOADS) {
@@ -49,37 +44,44 @@ class ExoDownloadService : DownloadService(
 
     override fun getForegroundNotification(
         downloads: MutableList<Download>,
-        notMetRequirements: Int
+        notMetRequirements: Int,
     ): Notification =
         Notification.Builder.recoverBuilder(
-            this, downloadUtil.downloadNotificationHelper.buildProgressNotification(
                 this,
-                R.drawable.download,
-                null,
-                if (downloads.size == 1) Util.fromUtf8Bytes(downloads[0].request.data)
-                else resources.getQuantityString(R.plurals.n_song, downloads.size, downloads.size),
-                downloads,
-                notMetRequirements
-            )
-        ).addAction(
-            Notification.Action.Builder(
-                Icon.createWithResource(this, R.drawable.close),
-                getString(android.R.string.cancel),
-                PendingIntent.getService(
+                downloadUtil.downloadNotificationHelper.buildProgressNotification(
                     this,
-                    0,
-                    Intent(this, ExoDownloadService::class.java).setAction(
-                        REMOVE_ALL_PENDING_DOWNLOADS
-                    ),
-                    PendingIntent.FLAG_IMMUTABLE
-                )
-            ).build()
-        ).build()
+                    R.drawable.download,
+                    null,
+                    if (downloads.size == 1) Util.fromUtf8Bytes(downloads[0].request.data)
+                    else
+                        resources.getQuantityString(
+                            R.plurals.n_song,
+                            downloads.size,
+                            downloads.size,
+                        ),
+                    downloads,
+                    notMetRequirements,
+                ),
+            )
+            .addAction(
+                Notification.Action.Builder(
+                        Icon.createWithResource(this, R.drawable.close),
+                        getString(android.R.string.cancel),
+                        PendingIntent.getService(
+                            this,
+                            0,
+                            Intent(this, ExoDownloadService::class.java)
+                                .setAction(
+                                    REMOVE_ALL_PENDING_DOWNLOADS,
+                                ),
+                            PendingIntent.FLAG_IMMUTABLE,
+                        ),
+                    )
+                    .build(),
+            )
+            .build()
 
-
-    /**
-     * This helper will outlive the lifespan of a single instance of [ExoDownloadService]
-     */
+    /** This helper will outlive the lifespan of a single instance of [ExoDownloadService] */
     class TerminalStateNotificationHelper(
         private val context: Context,
         private val notificationHelper: DownloadNotificationHelper,
@@ -91,12 +93,13 @@ class ExoDownloadService : DownloadService(
             finalException: Exception?,
         ) {
             if (download.state == Download.STATE_FAILED) {
-                val notification = notificationHelper.buildDownloadFailedNotification(
-                    context,
-                    R.drawable.error,
-                    null,
-                    Util.fromUtf8Bytes(download.request.data)
-                )
+                val notification =
+                    notificationHelper.buildDownloadFailedNotification(
+                        context,
+                        R.drawable.error,
+                        null,
+                        Util.fromUtf8Bytes(download.request.data),
+                    )
                 NotificationUtil.setNotification(context, nextNotificationId++, notification)
             }
         }

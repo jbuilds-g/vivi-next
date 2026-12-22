@@ -1,15 +1,10 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.vivimusic.changelog
-
-
 
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import android.util.AtomicFile
+import android.util.Log
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -50,35 +45,35 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
-import com.music.vivi.vivimusic.updater.parseMarkdownAndUrls
 import com.music.vivi.vivimusic.updater.REPOSITORY_API
 import com.music.vivi.vivimusic.updater.isStableReleaseTag
+import com.music.vivi.vivimusic.updater.parseMarkdownAndUrls
 import com.music.vivi.vivimusic.updater.parseReleaseNotes
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -95,7 +90,8 @@ fun ChangelogScreen(
     var isFetchingOldReleases by remember { mutableStateOf(true) }
 
     val selectedRelease = availableReleases.firstOrNull { it.tagName == currentVersionTag }
-    val changelogSections = remember(selectedRelease?.body) { parseReleaseNotes(selectedRelease?.body.orEmpty()) }
+    val changelogSections =
+        remember(selectedRelease?.body) { parseReleaseNotes(selectedRelease?.body.orEmpty()) }
     val pullToRefreshState = rememberPullToRefreshState()
     val isRefreshing = isFetchingOldReleases
 
@@ -108,27 +104,28 @@ fun ChangelogScreen(
         isFetchingOldReleases = true
         hasError = false
         try {
-            val (releases, cached) = withContext(Dispatchers.IO) {
-                val cache = AtomicFile(File(context.filesDir, "fork_release_bodies.json"))
-                try {
-                    val body = readChangelogUrl("$REPOSITORY_API/releases")
-                    val parsed = parseReleases(body)
-                    runCatching {
-                        val output = cache.startWrite()
-                        try {
-                            output.write(body.toByteArray(Charsets.UTF_8))
-                            cache.finishWrite(output)
-                        } catch (e: Exception) {
-                            cache.failWrite(output)
-                            throw e
+            val (releases, cached) =
+                withContext(Dispatchers.IO) {
+                    val cache = AtomicFile(File(context.filesDir, "fork_release_bodies.json"))
+                    try {
+                        val body = readChangelogUrl("$REPOSITORY_API/releases")
+                        val parsed = parseReleases(body)
+                        runCatching {
+                            val output = cache.startWrite()
+                            try {
+                                output.write(body.toByteArray(Charsets.UTF_8))
+                                cache.finishWrite(output)
+                            } catch (e: Exception) {
+                                cache.failWrite(output)
+                                throw e
+                            }
                         }
+                        parsed to false
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        parseReleases(cache.readFully().toString(Charsets.UTF_8)) to true
                     }
-                    parsed to false
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    parseReleases(cache.readFully().toString(Charsets.UTF_8)) to true
                 }
-            }
             availableReleases = releases
             showingCached = cached
             if (availableReleases.none { it.tagName == currentVersionTag }) {
@@ -146,11 +143,12 @@ fun ChangelogScreen(
     }
 
     Scaffold(
-        modifier = Modifier.pullToRefresh(
-            state = pullToRefreshState,
-            isRefreshing = isRefreshing,
-            onRefresh = { refreshCount++ }
-        ),
+        modifier =
+            Modifier.pullToRefresh(
+                state = pullToRefreshState,
+                isRefreshing = isRefreshing,
+                onRefresh = { refreshCount++ },
+            ),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.changelog_title)) },
@@ -159,32 +157,32 @@ fun ChangelogScreen(
                         Icon(painterResource(R.drawable.arrow_back), null)
                     }
                 },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
             )
-        }
+        },
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background)
-                .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom))
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(paddingValues)
+                    .background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(
+                        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom),
+                    ),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Version Selection Chips
                 if (availableReleases.isNotEmpty()) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                            horizontalArrangement =
+                                Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             availableReleases.forEachIndexed { index, release ->
                                 ToggleButton(
@@ -194,28 +192,31 @@ fun ChangelogScreen(
                                             currentVersionTag = release.tagName
                                         }
                                     },
-                                    shapes = when {
-                                        availableReleases.size == 1 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        index == availableReleases.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                    },
-                                    modifier = Modifier.semantics { role = Role.RadioButton }
+                                    shapes =
+                                        when {
+                                            availableReleases.size == 1 ->
+                                                ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                            index == 0 ->
+                                                ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                            index == availableReleases.lastIndex ->
+                                                ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                            else ->
+                                                ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                        },
+                                    modifier = Modifier.semantics { role = Role.RadioButton },
                                 ) {
                                     Text(
                                         text = release.tagName.substringBefore('-'),
-                                        style = MaterialTheme.typography.labelLarge
+                                        style = MaterialTheme.typography.labelLarge,
                                     )
                                 }
                             }
                         }
                         if (isFetchingOldReleases) {
                             CircularProgressIndicator(
-                                modifier = Modifier
-                                    .padding(start = 8.dp)
-                                    .size(24.dp),
+                                modifier = Modifier.padding(start = 8.dp).size(24.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
                             )
                         }
                     }
@@ -224,45 +225,67 @@ fun ChangelogScreen(
                 if (hasError && !isRefreshing) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(painterResource(R.drawable.error), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(48.dp))
+                            Icon(
+                                painterResource(R.drawable.error),
+                                null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(48.dp),
+                            )
                             Spacer(Modifier.height(16.dp))
-                            Text(stringResource(R.string.error_loading_changelog), color = MaterialTheme.colorScheme.error)
+                            Text(
+                                stringResource(R.string.error_loading_changelog),
+                                color = MaterialTheme.colorScheme.error,
+                            )
                         }
                     }
                 } else if (availableReleases.isEmpty()) {
                     if (!isRefreshing) {
-                        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.fillMaxSize().padding(24.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             Text(stringResource(R.string.fork_changelog_no_releases))
                         }
                     }
                 } else {
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     ) {
                         if (isRefreshing && availableReleases.isEmpty()) {
                             // Show nothing or a small loader while initial releases are fetching
                         } else {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
                                         text = currentVersionTag.substringBefore('-'),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
                                     if (showingCached) {
-                                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(8.dp)) {
-                                            Text(stringResource(R.string.cached), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            shape = RoundedCornerShape(8.dp),
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.cached),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier =
+                                                    Modifier.padding(
+                                                        horizontal = 8.dp,
+                                                        vertical = 4.dp,
+                                                    ),
+                                            )
                                         }
                                     }
                                 }
-                                
+
                                 if (changelogSections.isNotEmpty()) {
                                     changelogSections.forEach { section ->
                                         if (section.title.isNotBlank()) {
@@ -271,66 +294,118 @@ fun ChangelogScreen(
                                                 text = section.title,
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = MaterialTheme.colorScheme.primary,
                                             )
                                             Spacer(Modifier.height(8.dp))
                                         } else {
                                             Spacer(Modifier.height(16.dp))
                                         }
-                                        
+
                                         if (!section.description.isNullOrBlank()) {
                                             val primaryColor = MaterialTheme.colorScheme.primary
-                                            val annotatedText = section.description.trim().parseMarkdownAndUrls(primaryColor)
+                                            val annotatedText =
+                                                section.description
+                                                    .trim()
+                                                    .parseMarkdownAndUrls(primaryColor)
                                             ClickableText(
                                                 text = annotatedText,
                                                 onClick = { offset ->
-                                                    annotatedText.getStringAnnotations("URL", offset, offset).firstOrNull()?.let {
-                                                        ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(it.item)), null)
-                                                    }
+                                                    annotatedText
+                                                        .getStringAnnotations("URL", offset, offset)
+                                                        .firstOrNull()
+                                                        ?.let {
+                                                            ContextCompat.startActivity(
+                                                                context,
+                                                                Intent(
+                                                                    Intent.ACTION_VIEW,
+                                                                    Uri.parse(it.item),
+                                                                ),
+                                                                null,
+                                                            )
+                                                        }
                                                 },
-                                                style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                                                style =
+                                                    MaterialTheme.typography.bodyLarge.copy(
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                    ),
+                                                modifier =
+                                                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
                                             )
                                         }
 
                                         section.items.forEach { item ->
                                             val trimmed = item.trim()
-                                            val headingMatch = Regex("""^(#{1,6})\s+(.+)$""").matchEntire(trimmed)
+                                            val headingMatch =
+                                                Regex("""^(#{1,6})\s+(.+)$""").matchEntire(trimmed)
                                             if (headingMatch != null) {
                                                 val level = headingMatch.groupValues[1].length
                                                 val headingText = headingMatch.groupValues[2]
-                                                val headingStyle = when (level) {
-                                                    1 -> MaterialTheme.typography.titleLarge
-                                                    2 -> MaterialTheme.typography.titleMedium
-                                                    else -> MaterialTheme.typography.titleSmall
-                                                }
+                                                val headingStyle =
+                                                    when (level) {
+                                                        1 -> MaterialTheme.typography.titleLarge
+                                                        2 -> MaterialTheme.typography.titleMedium
+                                                        else -> MaterialTheme.typography.titleSmall
+                                                    }
                                                 Spacer(Modifier.height(12.dp))
                                                 Text(
                                                     text = headingText,
                                                     style = headingStyle,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.fillMaxWidth()
+                                                    modifier = Modifier.fillMaxWidth(),
                                                 )
                                                 Spacer(Modifier.height(4.dp))
                                             } else {
                                                 val primaryColor = MaterialTheme.colorScheme.primary
-                                                val annotatedText = trimmed.parseMarkdownAndUrls(primaryColor)
-                                                Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                                    Box(modifier = Modifier.padding(top = 8.dp).size(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                                                val annotatedText =
+                                                    trimmed.parseMarkdownAndUrls(primaryColor)
+                                                Row(
+                                                    modifier = Modifier.padding(vertical = 4.dp),
+                                                    verticalAlignment = Alignment.Top,
+                                                    horizontalArrangement =
+                                                        Arrangement.spacedBy(12.dp),
+                                                ) {
+                                                    Box(
+                                                        modifier =
+                                                            Modifier.padding(top = 8.dp)
+                                                                .size(6.dp)
+                                                                .background(
+                                                                    MaterialTheme.colorScheme
+                                                                        .primary,
+                                                                    CircleShape,
+                                                                ),
+                                                    )
                                                     ClickableText(
                                                         text = annotatedText,
                                                         onClick = { offset ->
-                                                            annotatedText.getStringAnnotations("URL", offset, offset).firstOrNull()?.let {
-                                                                ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(it.item)), null)
-                                                            }
+                                                            annotatedText
+                                                                .getStringAnnotations(
+                                                                    "URL",
+                                                                    offset,
+                                                                    offset,
+                                                                )
+                                                                .firstOrNull()
+                                                                ?.let {
+                                                                    ContextCompat.startActivity(
+                                                                        context,
+                                                                        Intent(
+                                                                            Intent.ACTION_VIEW,
+                                                                            Uri.parse(it.item),
+                                                                        ),
+                                                                        null,
+                                                                    )
+                                                                }
                                                         },
-                                                        style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+                                                        style =
+                                                            MaterialTheme.typography.bodyLarge.copy(
+                                                                color =
+                                                                    MaterialTheme.colorScheme
+                                                                        .onSurface,
+                                                            ),
                                                     )
                                                 }
                                             }
                                         }
-                                        
                                     }
                                 }
 
@@ -343,14 +418,15 @@ fun ChangelogScreen(
 
             // The Loading Indicator at the top center
             Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .graphicsLayer {
-                        scaleX = scaleFraction()
-                        scaleY = scaleFraction()
-                    }
+                Modifier.align(Alignment.TopCenter).graphicsLayer {
+                    scaleX = scaleFraction()
+                    scaleY = scaleFraction()
+                },
             ) {
-                PullToRefreshDefaults.LoadingIndicator(state = pullToRefreshState, isRefreshing = isRefreshing)
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = pullToRefreshState,
+                    isRefreshing = isRefreshing,
+                )
             }
         }
     }

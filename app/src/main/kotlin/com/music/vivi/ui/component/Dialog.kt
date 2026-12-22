@@ -1,10 +1,8 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,12 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.draw.clip
-import com.music.vivi.utils.listItemShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardActions
@@ -43,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
@@ -55,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.music.vivi.R
-
+import com.music.vivi.utils.listItemShape
 import kotlinx.coroutines.delay
 
 @Composable
@@ -70,26 +65,24 @@ fun DefaultDialog(
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            modifier = Modifier
-                .padding(24.dp)
-                .fillMaxWidth()
-                .widthIn(max = 560.dp),
+            modifier = Modifier.padding(24.dp).fillMaxWidth().widthIn(max = 560.dp),
             shape = AlertDialogDefaults.shape,
             color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation
+            tonalElevation = AlertDialogDefaults.TonalElevation,
         ) {
             Column(
                 horizontalAlignment = horizontalAlignment,
-                modifier = modifier
-                    .padding(24.dp)
+                modifier = modifier.padding(24.dp),
             ) {
                 if (icon != null) {
-                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.iconContentColor) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides AlertDialogDefaults.iconContentColor,
+                    ) {
                         Box(
-                            Modifier.align(Alignment.CenterHorizontally)
+                            Modifier.align(Alignment.CenterHorizontally),
                         ) {
                             icon()
                         }
@@ -98,11 +91,16 @@ fun DefaultDialog(
                     Spacer(Modifier.height(16.dp))
                 }
                 if (title != null) {
-                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.titleContentColor) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides AlertDialogDefaults.titleContentColor,
+                    ) {
                         ProvideTextStyle(MaterialTheme.typography.headlineSmallEmphasized) {
                             Box(
                                 // Align the title to the center when an icon is present.
-                                Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally)
+                                Modifier.align(
+                                    if (icon == null) Alignment.Start
+                                    else Alignment.CenterHorizontally,
+                                ),
                             ) {
                                 title()
                             }
@@ -118,11 +116,13 @@ fun DefaultDialog(
                     Spacer(Modifier.height(24.dp))
 
                     FlowRow(
-                        modifier = Modifier.align(Alignment.End)
+                        modifier = Modifier.align(Alignment.End),
                     ) {
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+                        CompositionLocalProvider(
+                            LocalContentColor provides MaterialTheme.colorScheme.primary,
+                        ) {
                             ProvideTextStyle(
-                                value = MaterialTheme.typography.labelLarge
+                                value = MaterialTheme.typography.labelLarge,
                             ) {
                                 buttons()
                             }
@@ -134,8 +134,6 @@ fun DefaultDialog(
     }
 }
 
-
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionPromptDialog(
@@ -145,22 +143,23 @@ fun ActionPromptDialog(
     onConfirm: () -> Unit,
     onReset: (() -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit = {}
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     DefaultDialog(
         onDismiss = onDismiss,
-        title = if (titleBar != null) {
-            { Row { titleBar() } }
-        } else if (title != null) {
-            {
-                Text(
-                    text = title,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-            }
-        } else null,
+        title =
+            if (titleBar != null) {
+                { Row { titleBar() } }
+            } else if (title != null) {
+                {
+                    Text(
+                        text = title,
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                }
+            } else null,
     ) {
         content()
 
@@ -179,23 +178,21 @@ fun ActionPromptDialog(
             actions.forEachIndexed { index, (label, action) ->
                 val shape = listItemShape(index, actions.size)
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 1.dp)
-                        .clip(shape)
-                        .clickable { action() },
+                    modifier =
+                        Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(shape).clickable {
+                            action()
+                        },
                     shape = shape,
-                    color = if (isSystemInDarkTheme()) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                    } else {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                    }
+                    color =
+                        if (isSystemInDarkTheme()) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                        } else {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                        },
                 ) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                        contentAlignment = Alignment.Center
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = label,
@@ -220,19 +217,14 @@ fun ListDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            modifier = Modifier
-                .padding(24.dp)
-                .fillMaxWidth()
-                .widthIn(max = 560.dp),
+            modifier = Modifier.padding(24.dp).fillMaxWidth().widthIn(max = 560.dp),
             shape = AlertDialogDefaults.shape,
             color = AlertDialogDefaults.containerColor,
             tonalElevation = AlertDialogDefaults.TonalElevation,
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = modifier
-                    .padding(vertical = 24.dp)
-                    .imePadding(),
+                modifier = modifier.padding(vertical = 24.dp).imePadding(),
             ) {
                 LazyColumn(content = content)
             }
@@ -242,23 +234,24 @@ fun ListDialog(
 
 @Composable
 fun InfoLabel(
-    text: String
-) = Row(
-    verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.padding(horizontal = 8.dp)
-) {
-    Icon(
-        painter = painterResource(id = R.drawable.info),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.secondary,
-        modifier = Modifier.padding(4.dp)
-    )
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 4.dp)
-    )
-}
+    text: String,
+) =
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 8.dp),
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.info),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.padding(4.dp),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
 
 @Composable
 fun TextFieldDialog(
@@ -278,7 +271,6 @@ fun TextFieldDialog(
     textFields: List<Pair<String, TextFieldValue>>? = null,
     onTextFieldsChange: ((Int, TextFieldValue) -> Unit)? = null,
     onDoneMultiple: ((List<String>) -> Unit)? = null,
-
     onDismiss: () -> Unit,
     autoDismiss: Boolean = true,
     extraContent: (@Composable () -> Unit)? = null,
@@ -304,8 +296,9 @@ fun TextFieldDialog(
                 Text(text = stringResource(android.R.string.cancel))
             }
 
-            val isValid = textFields?.all { isInputValid(it.second.text) }
-                ?: isInputValid(legacyFieldState.value.text)
+            val isValid =
+                textFields?.all { isInputValid(it.second.text) }
+                    ?: isInputValid(legacyFieldState.value.text)
 
             TextButton(
                 enabled = isValid,
@@ -316,14 +309,14 @@ fun TextFieldDialog(
                     } else {
                         onDone(legacyFieldState.value.text)
                     }
-                }
+                },
             ) {
                 Text(text = stringResource(android.R.string.ok))
             }
-        }
+        },
     ) {
         Column(
-            modifier = Modifier.weight(weight = 1f, fill = false)
+            modifier = Modifier.weight(weight = 1f, fill = false),
         ) {
             if (textFields != null) {
                 textFields.forEachIndexed { index, (label, value) ->
@@ -334,22 +327,27 @@ fun TextFieldDialog(
                         singleLine = singleLine,
                         maxLines = maxLines,
                         colors = OutlinedTextFieldDefaults.colors(),
-                        keyboardOptions = KeyboardOptions(
-                            imeAction = if (singleLine) ImeAction.Done else ImeAction.None,
-                            keyboardType = keyboardType
-                        ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            if (onDoneMultiple != null) {
-                                onDoneMultiple(textFields.map { it.second.text })
-                                if (autoDismiss) onDismiss()
-                            }
-                        }
-                    ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = if (index < textFields.size - 1) 12.dp else 0.dp)
-                            .then(if (index == 0) Modifier.focusRequester(focusRequester) else Modifier)
+                        keyboardOptions =
+                            KeyboardOptions(
+                                imeAction = if (singleLine) ImeAction.Done else ImeAction.None,
+                                keyboardType = keyboardType,
+                            ),
+                        keyboardActions =
+                            KeyboardActions(
+                                onDone = {
+                                    if (onDoneMultiple != null) {
+                                        onDoneMultiple(textFields.map { it.second.text })
+                                        if (autoDismiss) onDismiss()
+                                    }
+                                },
+                            ),
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .padding(bottom = if (index < textFields.size - 1) 12.dp else 0.dp)
+                                .then(
+                                    if (index == 0) Modifier.focusRequester(focusRequester)
+                                    else Modifier,
+                                ),
                     )
                 }
             } else {
@@ -360,19 +358,19 @@ fun TextFieldDialog(
                     singleLine = singleLine,
                     maxLines = maxLines,
                     colors = OutlinedTextFieldDefaults.colors(),
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = if (singleLine) ImeAction.Done else ImeAction.None,
-                        keyboardType = keyboardType
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            onDone(legacyFieldState.value.text)
-                            if (autoDismiss) onDismiss()
-                        }
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
+                    keyboardOptions =
+                        KeyboardOptions(
+                            imeAction = if (singleLine) ImeAction.Done else ImeAction.None,
+                            keyboardType = keyboardType,
+                        ),
+                    keyboardActions =
+                        KeyboardActions(
+                            onDone = {
+                                onDone(legacyFieldState.value.text)
+                                if (autoDismiss) onDismiss()
+                            },
+                        ),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
             }
 

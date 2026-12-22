@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models.response
 
 import com.music.innertube.models.Continuation
@@ -18,23 +15,23 @@ data class SearchResponse(
     data class Contents(
         val tabbedSearchResultsRenderer: Tabs?,
         val twoColumnSearchResultsRenderer: TwoColumnSearchResultsRenderer?,
-        val sectionListRenderer: com.music.innertube.models.SectionListRenderer?
+        val sectionListRenderer: com.music.innertube.models.SectionListRenderer?,
     )
 
     @Serializable
     data class TwoColumnSearchResultsRenderer(
-        val primaryContents: PrimaryContents?
+        val primaryContents: PrimaryContents?,
     ) {
         @Serializable
         data class PrimaryContents(
-            val sectionListRenderer: com.music.innertube.models.SectionListRenderer?
+            val sectionListRenderer: com.music.innertube.models.SectionListRenderer?,
         )
     }
 
     @Serializable
     data class ContinuationContents(
         val musicShelfContinuation: MusicShelfContinuation?,
-        val sectionListContinuation: SectionListContinuation?
+        val sectionListContinuation: SectionListContinuation?,
     ) {
         @Serializable
         data class MusicShelfContinuation(
@@ -49,7 +46,8 @@ data class SearchResponse(
 
         @Serializable
         data class SectionListContinuation(
-            val contents: List<com.music.innertube.models.SectionListRenderer.Content> = emptyList(),
+            val contents: List<com.music.innertube.models.SectionListRenderer.Content> =
+                emptyList(),
             val continuations: List<Continuation>?,
         )
     }

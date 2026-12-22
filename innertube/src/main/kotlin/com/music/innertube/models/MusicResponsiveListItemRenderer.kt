@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 @file:OptIn(ExperimentalSerializationApi::class)
 
 package com.music.innertube.models
@@ -16,9 +13,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
 
 /**
- * Typical list item
- * Used in [MusicCarouselShelfRenderer], [MusicShelfRenderer]
- * Appears in quick picks, search results, table items, etc.
+ * Typical list item Used in [MusicCarouselShelfRenderer], [MusicShelfRenderer] Appears in quick
+ * picks, search results, table items, etc.
  */
 @Serializable
 data class MusicResponsiveListItemRenderer(
@@ -32,15 +28,44 @@ data class MusicResponsiveListItemRenderer(
     val navigationEndpoint: NavigationEndpoint?,
 ) {
     val isSong: Boolean
-        get() = navigationEndpoint == null || navigationEndpoint.watchEndpoint != null || navigationEndpoint.watchPlaylistEndpoint != null
+        get() =
+            navigationEndpoint == null ||
+                navigationEndpoint.watchEndpoint != null ||
+                navigationEndpoint.watchPlaylistEndpoint != null
+
     val isPlaylist: Boolean
-        get() = navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType == MUSIC_PAGE_TYPE_PLAYLIST
+        get() =
+            navigationEndpoint
+                ?.browseEndpoint
+                ?.browseEndpointContextSupportedConfigs
+                ?.browseEndpointContextMusicConfig
+                ?.pageType == MUSIC_PAGE_TYPE_PLAYLIST
+
     val isAlbum: Boolean
-        get() = navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType == MUSIC_PAGE_TYPE_ALBUM ||
-                navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType == MUSIC_PAGE_TYPE_AUDIOBOOK
+        get() =
+            navigationEndpoint
+                ?.browseEndpoint
+                ?.browseEndpointContextSupportedConfigs
+                ?.browseEndpointContextMusicConfig
+                ?.pageType == MUSIC_PAGE_TYPE_ALBUM ||
+                navigationEndpoint
+                    ?.browseEndpoint
+                    ?.browseEndpointContextSupportedConfigs
+                    ?.browseEndpointContextMusicConfig
+                    ?.pageType == MUSIC_PAGE_TYPE_AUDIOBOOK
+
     val isArtist: Boolean
-        get() = navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType == MUSIC_PAGE_TYPE_ARTIST
-                || navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType == MUSIC_PAGE_TYPE_LIBRARY_ARTIST
+        get() =
+            navigationEndpoint
+                ?.browseEndpoint
+                ?.browseEndpointContextSupportedConfigs
+                ?.browseEndpointContextMusicConfig
+                ?.pageType == MUSIC_PAGE_TYPE_ARTIST ||
+                navigationEndpoint
+                    ?.browseEndpoint
+                    ?.browseEndpointContextSupportedConfigs
+                    ?.browseEndpointContextMusicConfig
+                    ?.pageType == MUSIC_PAGE_TYPE_LIBRARY_ARTIST
 
     val musicVideoType: String?
         get() =
@@ -49,14 +74,19 @@ data class MusicResponsiveListItemRenderer(
                 ?.content
                 ?.musicPlayButtonRenderer
                 ?.playNavigationEndpoint
-                ?.musicVideoType
-                ?: navigationEndpoint?.musicVideoType
+                ?.musicVideoType ?: navigationEndpoint?.musicVideoType
 
     val videoId: String?
-        get() = playlistItemData?.videoId
-            ?: navigationEndpoint?.watchEndpoint?.videoId
-            ?: overlay?.musicItemThumbnailOverlayRenderer?.content
-                ?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchEndpoint?.videoId
+        get() =
+            playlistItemData?.videoId
+                ?: navigationEndpoint?.watchEndpoint?.videoId
+                ?: overlay
+                    ?.musicItemThumbnailOverlayRenderer
+                    ?.content
+                    ?.musicPlayButtonRenderer
+                    ?.playNavigationEndpoint
+                    ?.watchEndpoint
+                    ?.videoId
 
     @Serializable
     data class FlexColumn(

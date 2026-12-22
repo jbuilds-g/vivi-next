@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
 import android.content.ContentValues
@@ -24,26 +21,25 @@ object PlaylistExporter {
         songs: List<PlaylistSong>,
     ): Result<File> =
         try {
-            val csvContent =
-                buildString {
-                    // Add CSV header
-                    append("Title,Artist,Album,YouTube Video ID\n")
+            val csvContent = buildString {
+                // Add CSV header
+                append("Title,Artist,Album,YouTube Video ID\n")
 
-                    // Add each song as a CSV row
-                    songs.forEach { playlistSong ->
-                        val song = playlistSong.song.song
-                        val artists = playlistSong.song.artists
-                        val album = playlistSong.song.album
-                        append("\"${song.title.replace("\"", "\"\"")}\"")
-                        append(",")
-                        append("\"${artists.joinToString("; ") { it.name.replace("\"", "\"\"") }}\"")
-                        append(",")
-                        append("\"${album?.title?.replace("\"", "\"\"") ?: ""}\"")
-                        append(",")
-                        append("${song.id}")
-                        append("\n")
-                    }
+                // Add each song as a CSV row
+                songs.forEach { playlistSong ->
+                    val song = playlistSong.song.song
+                    val artists = playlistSong.song.artists
+                    val album = playlistSong.song.album
+                    append("\"${song.title.replace("\"", "\"\"")}\"")
+                    append(",")
+                    append("\"${artists.joinToString("; ") { it.name.replace("\"", "\"\"") }}\"")
+                    append(",")
+                    append("\"${album?.title?.replace("\"", "\"\"") ?: ""}\"")
+                    append(",")
+                    append("${song.id}")
+                    append("\n")
                 }
+            }
 
             // Save to file
             val file = createExportFile(context, "$playlistName.csv")
@@ -60,21 +56,20 @@ object PlaylistExporter {
         songs: List<PlaylistSong>,
     ): Result<File> =
         try {
-            val m3uContent =
-                buildString {
-                    // Add M3U header
-                    append("#EXTM3U\n")
+            val m3uContent = buildString {
+                // Add M3U header
+                append("#EXTM3U\n")
 
-                    // Add each song as M3U entry
-                    songs.forEach { playlistSong ->
-                        val song = playlistSong.song.song
-                        val artists = playlistSong.song.artists
-                        append("#EXTINF:${song.duration},")
-                        append("${artists.joinToString(";") { it.name }} - ${song.title}")
-                        append("\n")
-                        append("https://youtube.com/watch?v=${song.id}\n")
-                    }
+                // Add each song as M3U entry
+                songs.forEach { playlistSong ->
+                    val song = playlistSong.song.song
+                    val artists = playlistSong.song.artists
+                    append("#EXTINF:${song.duration},")
+                    append("${artists.joinToString(";") { it.name }} - ${song.title}")
+                    append("\n")
+                    append("https://youtube.com/watch?v=${song.id}\n")
                 }
+            }
 
             // Save to file
             val file = createExportFile(context, "$playlistName.m3u")
@@ -92,23 +87,24 @@ fun exportYouTubePlaylistAsCSV(
     songs: List<SongItem>,
 ): Result<File> =
     try {
-        val csvContent =
-            buildString {
-                // Add CSV header
-                append("Title,Artist,Album,YouTube Video ID\n")
+        val csvContent = buildString {
+            // Add CSV header
+            append("Title,Artist,Album,YouTube Video ID\n")
 
-                // Add each song as a CSV row
-                songs.forEach { songItem ->
-                    append("\"${songItem.title.replace("\"", "\"\"")}\"")
-                    append(",")
-                    append("\"${songItem.artists.joinToString("; ") { it.name.replace("\"", "\"\"") }}\"")
-                    append(",")
-                    append("\"${songItem.album?.name?.replace("\"", "\"\"") ?: ""}\"")
-                    append(",")
-                    append("${songItem.id}")
-                    append("\n")
-                }
+            // Add each song as a CSV row
+            songs.forEach { songItem ->
+                append("\"${songItem.title.replace("\"", "\"\"")}\"")
+                append(",")
+                append(
+                    "\"${songItem.artists.joinToString("; ") { it.name.replace("\"", "\"\"") }}\"",
+                )
+                append(",")
+                append("\"${songItem.album?.name?.replace("\"", "\"\"") ?: ""}\"")
+                append(",")
+                append("${songItem.id}")
+                append("\n")
             }
+        }
 
         // Save to file
         val file = createExportFile(context, "$playlistName.csv")
@@ -125,21 +121,20 @@ fun exportYouTubePlaylistAsM3U(
     songs: List<SongItem>,
 ): Result<File> =
     try {
-        val m3uContent =
-            buildString {
-                // Add M3U header
-                append("#EXTM3U\n")
+        val m3uContent = buildString {
+            // Add M3U header
+            append("#EXTM3U\n")
 
-                // Add each song as M3U entry
-                songs.forEach { songItem ->
-                    append("#EXTINF:${songItem.duration},")
-                    append("${songItem.artists.joinToString(" - ") { it.name }} - ${songItem.title}")
-                    append("\n")
-                    // For M3U, we would typically include a URL, but since we don't have direct URLs,
-                    // we'll use a placeholder that indicates this is a YouTube Music track
-                    append("#YTM:${songItem.id}\n")
-                }
+            // Add each song as M3U entry
+            songs.forEach { songItem ->
+                append("#EXTINF:${songItem.duration},")
+                append("${songItem.artists.joinToString(" - ") { it.name }} - ${songItem.title}")
+                append("\n")
+                // For M3U, we would typically include a URL, but since we don't have direct URLs,
+                // we'll use a placeholder that indicates this is a YouTube Music track
+                append("#YTM:${songItem.id}\n")
             }
+        }
 
         // Save to file
         val file = createExportFile(context, "$playlistName.m3u")
@@ -155,7 +150,8 @@ private fun createExportFile(
     filename: String,
 ): File {
     // Create directory if it doesn't exist
-    val exportDir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "ViviMusicExports")
+    val exportDir =
+        File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "ViviMusicExports")
     if (!exportDir.exists()) {
         exportDir.mkdirs()
     }
@@ -197,8 +193,8 @@ fun getExportFileUri(
 ): Uri = getFileUri(context, file)
 
 /**
- * Copy a generated export file into the public Documents/ViviMusicExports folder using MediaStore (scoped storage).
- * Returns the Uri to the public copy on success.
+ * Copy a generated export file into the public Documents/ViviMusicExports folder using MediaStore
+ * (scoped storage). Returns the Uri to the public copy on success.
  */
 fun saveToPublicDocuments(
     context: Context,
@@ -223,13 +219,18 @@ fun saveToPublicDocuments(
             val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
             val destUri =
                 resolver.insert(collection, values)
-                    ?: return Result.failure(IOException("Failed to create destination in MediaStore"))
+                    ?: return Result.failure(
+                        IOException("Failed to create destination in MediaStore"),
+                    )
 
             resolver.openOutputStream(destUri)?.use { out ->
                 source.inputStream().use { input ->
                     input.copyTo(out)
                 }
-            } ?: return Result.failure(IOException("Failed to open output stream for MediaStore uri"))
+            }
+                ?: return Result.failure(
+                    IOException("Failed to open output stream for MediaStore uri"),
+                )
 
             // Mark as not pending so it becomes visible
             val complete = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }

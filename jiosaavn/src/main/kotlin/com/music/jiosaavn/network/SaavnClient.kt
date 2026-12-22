@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.jiosaavn.network
 
 import android.util.Base64
@@ -17,15 +14,16 @@ import kotlinx.serialization.json.Json
 
 object SaavnClient {
 
-    val BASE_URL: String = String(
-        Base64.decode("aHR0cHM6Ly93d3cuamlvc2Fhdm4uY29tL2FwaS5waHA=", Base64.DEFAULT),
-        Charsets.UTF_8
-    )
+    val BASE_URL: String =
+        String(
+            Base64.decode("aHR0cHM6Ly93d3cuamlvc2Fhdm4uY29tL2FwaS5waHA=", Base64.DEFAULT),
+            Charsets.UTF_8,
+        )
 
     val json: Json = Json {
-        isLenient         = true
+        isLenient = true
         ignoreUnknownKeys = true
-        explicitNulls     = false
+        explicitNulls = false
     }
 
     val client: HttpClient by lazy {
@@ -45,7 +43,7 @@ object SaavnClient {
                 // falls back to YouTube quickly.
                 requestTimeoutMillis = 6_000
                 connectTimeoutMillis = 4_000
-                socketTimeoutMillis  = 6_000
+                socketTimeoutMillis = 6_000
             }
             defaultRequest {
                 url(BASE_URL)
@@ -53,7 +51,7 @@ object SaavnClient {
                 // Use a standard valid browser User-Agent to avoid client blocks
                 headers.append(
                     HttpHeaders.UserAgent,
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
                 )
                 headers.append("X-Forwarded-For", "49.36.0.1")
                 headers.append("X-Real-IP", "49.36.0.1")
@@ -69,7 +67,7 @@ object SaavnClient {
             install(HttpTimeout) {
                 requestTimeoutMillis = 4_000
                 connectTimeoutMillis = 2_000
-                socketTimeoutMillis  = 4_000
+                socketTimeoutMillis = 4_000
             }
             expectSuccess = false
             followRedirects = true

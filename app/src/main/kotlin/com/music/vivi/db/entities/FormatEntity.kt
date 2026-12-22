@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.db.entities
 
 import androidx.room.Entity
@@ -20,5 +16,5 @@ data class FormatEntity(
     val loudnessDb: Double?,
     val perceptualLoudnessDb: Double? = null,
     @Deprecated("playbackTrackingUrl should be retrieved from a fresh player request")
-    val playbackUrl: String?
+    val playbackUrl: String?,
 )

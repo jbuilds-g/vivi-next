@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.playback.queues
 
 import androidx.media3.common.MediaItem
@@ -24,36 +20,41 @@ class LocalAlbumRadio(
 
     private lateinit var playlistId: String
     private val endpoint: WatchEndpoint
-        get() = WatchEndpoint(
-            playlistId = playlistId
-        )
+        get() =
+            WatchEndpoint(
+                playlistId = playlistId,
+            )
 
     private var continuation: String? = null
     private var firstTimeLoaded: Boolean = false
 
-    override suspend fun getInitialStatus(): Queue.Status = withContext(IO) {
-        Queue.Status(
-            title = albumWithSongs.album.title,
-            items = albumWithSongs.songs.map { it.toMediaItem() },
-            mediaItemIndex = startIndex
-        )
-    }
+    override suspend fun getInitialStatus(): Queue.Status =
+        withContext(IO) {
+            Queue.Status(
+                title = albumWithSongs.album.title,
+                items = albumWithSongs.songs.map { it.toMediaItem() },
+                mediaItemIndex = startIndex,
+            )
+        }
 
     override fun hasNextPage(): Boolean = !firstTimeLoaded || continuation != null
 
-    override suspend fun nextPage(): List<MediaItem> = withContext(IO) {
-        if (!firstTimeLoaded) {
-            playlistId = YouTube.album(albumWithSongs.album.id).getOrThrow().album.playlistId
+    override suspend fun nextPage(): List<MediaItem> =
+        withContext(IO) {
+            if (!firstTimeLoaded) {
+                playlistId = YouTube.album(albumWithSongs.album.id).getOrThrow().album.playlistId
+                val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
+                continuation = nextResult.continuation
+                firstTimeLoaded = true
+                return@withContext nextResult.items
+                    .subList(
+                        albumWithSongs.songs.size,
+                        nextResult.items.size,
+                    )
+                    .map { it.toMediaItem() }
+            }
             val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
             continuation = nextResult.continuation
-            firstTimeLoaded = true
-            return@withContext nextResult.items.subList(
-                albumWithSongs.songs.size,
-                nextResult.items.size
-            ).map { it.toMediaItem() }
+            nextResult.items.map { it.toMediaItem() }
         }
-        val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
-        continuation = nextResult.continuation
-        nextResult.items.map { it.toMediaItem() }
-    }
 }

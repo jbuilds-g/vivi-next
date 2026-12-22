@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.pages
 
 import com.music.innertube.models.BrowseEndpoint
@@ -39,10 +36,7 @@ data class MoodAndGenres(
 
         fun fromMusicNavigationButtonRenderer(renderer: MusicNavigationButtonRenderer): Item? {
             return Item(
-                title =
-                    renderer.buttonText.runs
-                        ?.firstOrNull()
-                        ?.text ?: return null,
+                title = renderer.buttonText.runs?.firstOrNull()?.text ?: return null,
                 stripeColor = renderer.solid?.leftStripeColor ?: return null,
                 endpoint = renderer.clickCommand.browseEndpoint ?: return null,
             )

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import androidx.compose.animation.animateColorAsState
@@ -22,8 +18,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.music.vivi.ui.component.AnimatedRadioButton
-
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -38,11 +32,12 @@ import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.constants.CanvasLoadOnlyWifiKey
+import com.music.vivi.constants.CanvasThumbnailAnimationKey
 import com.music.vivi.constants.MotionartworkSource
 import com.music.vivi.constants.MotionartworkSourceKey
-import com.music.vivi.constants.CanvasThumbnailAnimationKey
-import com.music.vivi.ui.component.IconButton
+import com.music.vivi.ui.component.AnimatedRadioButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.utils.backToMain
@@ -55,24 +50,26 @@ fun MotionartworkSelection(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    val (canvasThumbnailAnimation, onCanvasThumbnailAnimationChange) = rememberPreference(
-        CanvasThumbnailAnimationKey,
-        defaultValue = true
-    )
-    val (canvasLoadOnlyWifi, onCanvasLoadOnlyWifiChange) = rememberPreference(
-        CanvasLoadOnlyWifiKey,
-        defaultValue = false
-    )
-    val (motionartworkSource, onMotionartworkSourceChange) = rememberEnumPreference(
-        MotionartworkSourceKey,
-        defaultValue = MotionartworkSource.AUTO
-    )
+    val (canvasThumbnailAnimation, onCanvasThumbnailAnimationChange) =
+        rememberPreference(
+            CanvasThumbnailAnimationKey,
+            defaultValue = true,
+        )
+    val (canvasLoadOnlyWifi, onCanvasLoadOnlyWifiChange) =
+        rememberPreference(
+            CanvasLoadOnlyWifiKey,
+            defaultValue = false,
+        )
+    val (motionartworkSource, onMotionartworkSourceChange) =
+        rememberEnumPreference(
+            MotionartworkSourceKey,
+            defaultValue = MotionartworkSource.AUTO,
+        )
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
     ) {
 
         // Description text
@@ -80,114 +77,119 @@ fun MotionartworkSelection(
             text = stringResource(R.string.vivimusic_canvas_desc),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 24.dp, top = 16.dp)
+            modifier = Modifier.padding(bottom = 24.dp, top = 16.dp),
         )
 
         // Large capsule banner for main toggle
-        val containerColor by animateColorAsState(
-            targetValue = if (canvasThumbnailAnimation) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            },
-            label = "containerColor"
-        )
+        val containerColor by
+            animateColorAsState(
+                targetValue =
+                    if (canvasThumbnailAnimation) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    },
+                label = "containerColor",
+            )
 
-        val contentColor = if (canvasThumbnailAnimation) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+        val contentColor =
+            if (canvasThumbnailAnimation) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
 
         Card(
             onClick = { onCanvasThumbnailAnimationChange(!canvasThumbnailAnimation) },
             shape = RoundedCornerShape(50),
             colors = CardDefaults.cardColors(containerColor = containerColor),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = stringResource(R.string.use_canvas),
                     style = MaterialTheme.typography.titleMedium,
-                    color = contentColor
+                    color = contentColor,
                 )
                 ModernSwitch(
                     checked = canvasThumbnailAnimation,
-                    onCheckedChange = onCanvasThumbnailAnimationChange
+                    onCheckedChange = onCanvasThumbnailAnimationChange,
                 )
             }
         }
-
 
         Spacer(modifier = Modifier.height(24.dp))
 
         // Options settings group
         ExpressiveSettingGroup(
             title = stringResource(R.string.canvas_source),
-            items = listOf(
-                Material3SettingsItem(
-                    leadingContent = {
-                        AnimatedRadioButton(
-                            selected = motionartworkSource == MotionartworkSource.AUTO,
-                            onClick = null,
-                            enabled = canvasThumbnailAnimation
-                        )
-                    },
-                    title = { Text(stringResource(R.string.canvas_source_auto)) },
-                    searchKey = R.string.canvas_source_auto,
-                    description = { Text(stringResource(R.string.canvas_source_auto_desc)) },
-                    enabled = canvasThumbnailAnimation,
-                    onClick = { onMotionartworkSourceChange(MotionartworkSource.AUTO) }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        leadingContent = {
+                            AnimatedRadioButton(
+                                selected = motionartworkSource == MotionartworkSource.AUTO,
+                                onClick = null,
+                                enabled = canvasThumbnailAnimation,
+                            )
+                        },
+                        title = { Text(stringResource(R.string.canvas_source_auto)) },
+                        searchKey = R.string.canvas_source_auto,
+                        description = { Text(stringResource(R.string.canvas_source_auto_desc)) },
+                        enabled = canvasThumbnailAnimation,
+                        onClick = { onMotionartworkSourceChange(MotionartworkSource.AUTO) },
+                    ),
+                    Material3SettingsItem(
+                        leadingContent = {
+                            AnimatedRadioButton(
+                                selected = motionartworkSource == MotionartworkSource.APPLE_MUSIC,
+                                onClick = null,
+                                enabled = canvasThumbnailAnimation,
+                            )
+                        },
+                        title = { Text(stringResource(R.string.canvas_source_apple_music)) },
+                        searchKey = R.string.canvas_source_apple_music,
+                        description = {
+                            Text(stringResource(R.string.canvas_source_apple_music_desc))
+                        },
+                        enabled = canvasThumbnailAnimation,
+                        onClick = { onMotionartworkSourceChange(MotionartworkSource.APPLE_MUSIC) },
+                    ),
+                    Material3SettingsItem(
+                        leadingContent = {
+                            AnimatedRadioButton(
+                                selected = motionartworkSource == MotionartworkSource.VIVIMUSIC,
+                                onClick = null,
+                                enabled = canvasThumbnailAnimation,
+                            )
+                        },
+                        title = { Text(stringResource(R.string.canvas_source_vivimusic)) },
+                        searchKey = R.string.canvas_source_vivimusic,
+                        description = {
+                            Text(stringResource(R.string.canvas_source_vivimusic_desc))
+                        },
+                        enabled = canvasThumbnailAnimation,
+                        onClick = { onMotionartworkSourceChange(MotionartworkSource.VIVIMUSIC) },
+                    ),
+                    Material3SettingsItem(
+                        leadingContent = {
+                            AnimatedRadioButton(
+                                selected = motionartworkSource == MotionartworkSource.TIDAL,
+                                onClick = null,
+                                enabled = canvasThumbnailAnimation,
+                            )
+                        },
+                        title = { Text(stringResource(R.string.canvas_source_tidal)) },
+                        searchKey = R.string.canvas_source_tidal,
+                        description = { Text(stringResource(R.string.canvas_source_tidal_desc)) },
+                        enabled = canvasThumbnailAnimation,
+                        onClick = { onMotionartworkSourceChange(MotionartworkSource.TIDAL) },
+                    ),
                 ),
-                Material3SettingsItem(
-                    leadingContent = {
-                        AnimatedRadioButton(
-                            selected = motionartworkSource == MotionartworkSource.APPLE_MUSIC,
-                            onClick = null,
-                            enabled = canvasThumbnailAnimation
-                        )
-                    },
-                    title = { Text(stringResource(R.string.canvas_source_apple_music)) },
-                    searchKey = R.string.canvas_source_apple_music,
-                    description = { Text(stringResource(R.string.canvas_source_apple_music_desc)) },
-                    enabled = canvasThumbnailAnimation,
-                    onClick = { onMotionartworkSourceChange(MotionartworkSource.APPLE_MUSIC) }
-                ),
-                Material3SettingsItem(
-                    leadingContent = {
-                        AnimatedRadioButton(
-                            selected = motionartworkSource == MotionartworkSource.VIVIMUSIC,
-                            onClick = null,
-                            enabled = canvasThumbnailAnimation
-                        )
-                    },
-                    title = { Text(stringResource(R.string.canvas_source_vivimusic)) },
-                    searchKey = R.string.canvas_source_vivimusic,
-                    description = { Text(stringResource(R.string.canvas_source_vivimusic_desc)) },
-                    enabled = canvasThumbnailAnimation,
-                    onClick = { onMotionartworkSourceChange(MotionartworkSource.VIVIMUSIC) }
-                ),
-                Material3SettingsItem(
-                    leadingContent = {
-                        AnimatedRadioButton(
-                            selected = motionartworkSource == MotionartworkSource.TIDAL,
-                            onClick = null,
-                            enabled = canvasThumbnailAnimation
-                        )
-                    },
-                    title = { Text(stringResource(R.string.canvas_source_tidal)) },
-                    searchKey = R.string.canvas_source_tidal,
-                    description = { Text(stringResource(R.string.canvas_source_tidal_desc)) },
-                    enabled = canvasThumbnailAnimation,
-                    onClick = { onMotionartworkSourceChange(MotionartworkSource.TIDAL) }
-                )
-            )
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -195,27 +197,30 @@ fun MotionartworkSelection(
         // Network options group (bottom)
         ExpressiveSettingGroup(
             title = stringResource(R.string.canvas_network),
-            items = listOf(
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.canvas_load_only_wifi)) },
-                    searchKey = R.string.canvas_load_only_wifi,
-                    description = { Text(stringResource(R.string.canvas_load_only_wifi_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = canvasLoadOnlyWifi,
-                            onCheckedChange = onCanvasLoadOnlyWifiChange,
-                            enabled = canvasThumbnailAnimation
-                        )
-                    },
-                    enabled = canvasThumbnailAnimation,
-                    onClick = { if (canvasThumbnailAnimation) onCanvasLoadOnlyWifiChange(!canvasLoadOnlyWifi) }
-                )
-            )
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        title = { Text(stringResource(R.string.canvas_load_only_wifi)) },
+                        searchKey = R.string.canvas_load_only_wifi,
+                        description = { Text(stringResource(R.string.canvas_load_only_wifi_desc)) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = canvasLoadOnlyWifi,
+                                onCheckedChange = onCanvasLoadOnlyWifiChange,
+                                enabled = canvasThumbnailAnimation,
+                            )
+                        },
+                        enabled = canvasThumbnailAnimation,
+                        onClick = {
+                            if (canvasThumbnailAnimation)
+                                onCanvasLoadOnlyWifiChange(!canvasLoadOnlyWifi)
+                        },
+                    ),
+                ),
         )
 
         Spacer(modifier = Modifier.height(36.dp))
     }
-
 
     TopAppBar(
         title = { Text(stringResource(R.string.vivimusic_canvas)) },
@@ -229,6 +234,6 @@ fun MotionartworkSelection(
                     contentDescription = null,
                 )
             }
-        }
+        },
     )
 }

@@ -17,9 +17,13 @@ internal class LyricLineTiming(private val lines: List<LyricsEntry>) {
         lines.forEachIndexed { i, line ->
             priorStart = maxOf(priorStart, line.time)
             starts[i] = priorStart
-            val end = line.words?.lastOrNull()?.let { (it.endTime * 1000).toLong() }
-                ?: lines.getOrNull(i + 1)?.time ?: Long.MAX_VALUE
-            ends[i] = if ((line.time == 0L && line.text.isEmpty()) || end < starts[i]) Long.MIN_VALUE else end
+            val end =
+                line.words?.lastOrNull()?.let { (it.endTime * 1000).toLong() }
+                    ?: lines.getOrNull(i + 1)?.time
+                    ?: Long.MAX_VALUE
+            ends[i] =
+                if ((line.time == 0L && line.text.isEmpty()) || end < starts[i]) Long.MIN_VALUE
+                else end
             maxEnd = maxOf(maxEnd, ends[i])
             longestEnd[i] = maxEnd
             leadLine[i] = if (line.isBackground) mainLine else -1
@@ -33,7 +37,11 @@ internal class LyricLineTiming(private val lines: List<LyricsEntry>) {
     }
 
     fun currentLineAt(position: Long): Int =
-        insertionIndex(starts, position.coerceAtMost(Long.MAX_VALUE - 300) + 300, inclusive = false) - 1
+        insertionIndex(
+            starts,
+            position.coerceAtMost(Long.MAX_VALUE - 300) + 300,
+            inclusive = false,
+        ) - 1
 
     inner class ActiveLines {
         private var lastWindow = -1
@@ -51,10 +59,15 @@ internal class LyricLineTiming(private val lines: List<LyricsEntry>) {
                 i--
             }
             if (!hasWordTimings) {
-                val latestMainStart = matches.asSequence().filterNot { lines[it].isBackground }
-                    .maxOfOrNull { lines[it].time }
+                val latestMainStart =
+                    matches
+                        .asSequence()
+                        .filterNot { lines[it].isBackground }
+                        .maxOfOrNull { lines[it].time }
                 if (latestMainStart != null) {
-                    matches.removeAll { !lines[it].isBackground && lines[it].time < latestMainStart }
+                    matches.removeAll {
+                        !lines[it].isBackground && lines[it].time < latestMainStart
+                    }
                 }
             }
             val leadLines = matches.mapNotNull { leadLine[it].takeIf { lead -> lead >= 0 } }

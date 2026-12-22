@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
 
 import androidx.compose.foundation.layout.Arrangement
@@ -22,20 +18,18 @@ fun LoadingScreen(
     value: Int,
 ) {
     if (isVisible) {
-        Dialog (
-            onDismissRequest = {}
+        Dialog(
+            onDismissRequest = {},
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                verticalArrangement = Arrangement.Center,
             ) {
-
                 Text(
                     text = stringResource(R.string.progress_percent, value.toString()),
                     color = Color.White,
                     fontSize = 26.sp,
                 )
-
             }
         }
     }

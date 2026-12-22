@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.playback
 
 import android.content.Context
@@ -16,6 +12,7 @@ import androidx.media3.common.Player.REPEAT_MODE_OFF
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
+import com.music.innertube.pages.RadioChip
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.extensions.currentMetadata
 import com.music.vivi.extensions.getCurrentQueueIndex
@@ -25,8 +22,6 @@ import com.music.vivi.extensions.togglePlayPause
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.playback.MusicService.MusicBinder
 import com.music.vivi.playback.queues.Queue
-import com.music.vivi.playback.queues.YouTubeQueue
-import com.music.innertube.pages.RadioChip
 import com.music.vivi.utils.reportException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,31 +42,38 @@ class PlayerConnection(
 ) : Player.Listener {
     private companion object {
         private const val TAG = "PlayerConnection"
-        private const val PLAYER_INIT_TIMEOUT_MS = 5000L // 5 second timeout for player initialization
+        private const val PLAYER_INIT_TIMEOUT_MS =
+            5000L // 5 second timeout for player initialization
     }
 
     val service = binder.service
     private val playerReadinessFlow = service.isPlayerReady
-    
+
     /**
-     * Safe player accessor checks readiness & handles errors.
-     * Should be used by all player access within this class.
+     * Safe player accessor checks readiness & handles errors. Should be used by all player access
+     * within this class.
      */
     private fun getPlayerSafe(): ExoPlayer {
         return try {
             if (!playerReadinessFlow.value) {
-                Timber.tag(TAG).w("Player accessed before service initialization complete; returning best-effort reference")
+                Timber.tag(TAG)
+                    .w(
+                        "Player accessed before service initialization complete; returning best-effort reference",
+                    )
             }
             service.player
         } catch (e: UninitializedPropertyAccessException) {
             Timber.tag(TAG).e(e, "Fatal: player property accessed but not initialized")
-            throw IllegalStateException("MusicService.player not initialized; possible race condition in service startup", e)
+            throw IllegalStateException(
+                "MusicService.player not initialized; possible race condition in service startup",
+                e,
+            )
         }
     }
 
     /**
-     * Public accessor for player. Throws if player not ready.
-     * Callers should check [isPlayerInitialized] before calling, or handle exceptions.
+     * Public accessor for player. Throws if player not ready. Callers should check
+     * [isPlayerInitialized] before calling, or handle exceptions.
      */
     val player: ExoPlayer
         get() = getPlayerSafe()
@@ -82,34 +84,43 @@ class PlayerConnection(
     val playbackState: MutableStateFlow<Int>
     private val playWhenReady: MutableStateFlow<Boolean>
     val isPlaying: kotlinx.coroutines.flow.StateFlow<Boolean>
-    
+
     init {
         Timber.tag(TAG).d("PlayerConnection init: playerReady=${playerReadinessFlow.value}")
-        
+
         // Initialize with player state or safe defaults if player not ready
-        val initialState = try {
-            val initialPlayer = getPlayerSafe()
-            Triple(initialPlayer.playbackState, initialPlayer.playWhenReady, 
-                   initialPlayer.playWhenReady && initialPlayer.playbackState != STATE_ENDED)
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Error during PlayerConnection initialization, using defaults")
-            Triple(Player.STATE_IDLE, false, false)
-        }
-        
+        val initialState =
+            try {
+                val initialPlayer = getPlayerSafe()
+                Triple(
+                    initialPlayer.playbackState,
+                    initialPlayer.playWhenReady,
+                    initialPlayer.playWhenReady && initialPlayer.playbackState != STATE_ENDED,
+                )
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Error during PlayerConnection initialization, using defaults")
+                Triple(Player.STATE_IDLE, false, false)
+            }
+
         playbackState = MutableStateFlow(initialState.first)
         playWhenReady = MutableStateFlow(initialState.second)
-        isPlaying = combine(playbackState, playWhenReady, service.isCrossfadingFlow) { state, ready, isCrossfading ->
-            if (isCrossfading) {
-                ready
-            } else {
-                ready && state != STATE_ENDED
-            }
-        }.stateIn(
-            scope,
-            SharingStarted.Lazily,
-            initialState.third
-        )
-        
+        isPlaying =
+            combine(playbackState, playWhenReady, service.isCrossfadingFlow) {
+                    state,
+                    ready,
+                    isCrossfading ->
+                    if (isCrossfading) {
+                        ready
+                    } else {
+                        ready && state != STATE_ENDED
+                    }
+                }
+                .stateIn(
+                    scope,
+                    SharingStarted.Lazily,
+                    initialState.third,
+                )
+
         // Track service readiness changes in background.
         scope.launch {
             playerReadinessFlow.collect { ready ->
@@ -119,50 +130,62 @@ class PlayerConnection(
                 }
             }
         }
-        
+
         Timber.tag(TAG).d("PlayerConnection state flows initialized successfully")
     }
-    
+
     // Effective playing state, considers Cast when active
-    val isEffectivelyPlaying = combine(
-        isPlaying,
-        service.castConnectionHandler?.isCasting ?: MutableStateFlow(false),
-        service.castConnectionHandler?.castIsPlaying ?: MutableStateFlow(false)
-    ) { localPlaying, isCasting, castPlaying ->
-        if (isCasting) castPlaying else localPlaying
-    }.stateIn(
-        scope,
-        SharingStarted.Lazily,
-        isPlaying.value
-    )
-    
-    val mediaMetadata = MutableStateFlow<MediaMetadata?>(try { player.currentMetadata } catch (_: Exception) { null })
+    val isEffectivelyPlaying =
+        combine(
+                isPlaying,
+                service.castConnectionHandler?.isCasting ?: MutableStateFlow(false),
+                service.castConnectionHandler?.castIsPlaying ?: MutableStateFlow(false),
+            ) { localPlaying, isCasting, castPlaying ->
+                if (isCasting) castPlaying else localPlaying
+            }
+            .stateIn(
+                scope,
+                SharingStarted.Lazily,
+                isPlaying.value,
+            )
+
+    val mediaMetadata =
+        MutableStateFlow<MediaMetadata?>(
+            try {
+                player.currentMetadata
+            } catch (_: Exception) {
+                null
+            },
+        )
+
     fun getNextMediaMetadata(playerInstance: Player = player): MediaMetadata? {
         return try {
             val nextIndex = playerInstance.nextMediaItemIndex
-            if (nextIndex != androidx.media3.common.C.INDEX_UNSET && nextIndex < playerInstance.mediaItemCount) {
+            if (
+                nextIndex != androidx.media3.common.C.INDEX_UNSET &&
+                    nextIndex < playerInstance.mediaItemCount
+            ) {
                 playerInstance.getMediaItemAt(nextIndex).metadata
             } else null
         } catch (_: Exception) {
             null
         }
     }
+
     val nextMediaMetadata = MutableStateFlow<MediaMetadata?>(getNextMediaMetadata())
     val isCrossfading = service.isCrossfadingFlow
     val crossfadeOutgoingItem = service.crossfadeOutgoingItem
     val crossfadeIncomingItem = service.crossfadeIncomingItem
     val crossfadeProgress = service.crossfadeProgressFlow
-    val currentSong =
-        mediaMetadata.flatMapLatest {
-            database.song(it?.id)
-        }
+    val currentSong = mediaMetadata.flatMapLatest {
+        database.song(it?.id)
+    }
     val currentLyrics = mediaMetadata.flatMapLatest { mediaMetadata ->
         database.lyrics(mediaMetadata?.id)
     }
-    val currentFormat =
-        mediaMetadata.flatMapLatest { mediaMetadata ->
-            database.format(mediaMetadata?.id)
-        }
+    val currentFormat = mediaMetadata.flatMapLatest { mediaMetadata ->
+        database.format(mediaMetadata?.id)
+    }
 
     val radioChips = service.radioChips
     val queueTitle = MutableStateFlow<String?>(null)
@@ -180,13 +203,12 @@ class PlayerConnection(
     val isMuted = service.isMuted
 
     val waitingForNetworkConnection = service.waitingForNetworkConnection
-    
+
     // Callback to check if playback changes should be blocked (e.g., Listen Together guest)
     var shouldBlockPlaybackChanges: (() -> Boolean)? = null
-    
+
     // Flag to allow internal sync operations to bypass blocking (set by ListenTogetherManager)
-    @Volatile
-    var allowInternalSync: Boolean = false
+    @Volatile var allowInternalSync: Boolean = false
 
     var onSkipPrevious: (() -> Unit)? = null
     var onSkipNext: (() -> Unit)? = null
@@ -215,17 +237,21 @@ class PlayerConnection(
                         queueWindows.value = p.getQueueWindows()
                         nextMediaMetadata.value = getNextMediaMetadata(p)
                         updateCanSkipPreviousAndNext()
-                        Timber.tag(TAG).d("currentMediaMetadata sync: updated to ${meta.title} (id=${meta.id})")
+                        Timber.tag(TAG)
+                            .d(
+                                "currentMediaMetadata sync: updated to ${meta.title} (id=${meta.id})",
+                            )
                     }
                 }
             }
-            
+
             // Initial setup if flow hasn't emitted yet but service is ready
             if (attachedPlayer == null && service.isPlayerReady.value) {
                 try {
                     updateAttachedPlayer(player)
                 } catch (e: Exception) {
-                    Timber.tag(TAG).w(e, "Service marked ready but player attach deferred to flow observer")
+                    Timber.tag(TAG)
+                        .w(e, "Service marked ready but player attach deferred to flow observer")
                 }
             }
 
@@ -241,7 +267,7 @@ class PlayerConnection(
         attachedPlayer?.removeListener(this)
         attachedPlayer = newPlayer
         newPlayer.addListener(this)
-        
+
         // Refresh all state from new player
         playbackState.value = newPlayer.playbackState
         playWhenReady.value = newPlayer.playWhenReady
@@ -255,9 +281,13 @@ class PlayerConnection(
         repeatMode.value = newPlayer.repeatMode
         nextMediaMetadata.value = getNextMediaMetadata(newPlayer)
         updateCanSkipPreviousAndNext()
-        
-        Timber.tag(TAG).d("updateAttachedPlayer: mediaMetadata updated to ${meta?.title} (id=${meta?.id})")
-        Timber.tag(TAG).d("updateAttachedPlayer: queueIndex=${newPlayer.currentMediaItemIndex}, queueSize=${newPlayer.mediaItemCount}, canSkipNext=${canSkipNext.value}, canSkipPrevious=${canSkipPrevious.value}")
+
+        Timber.tag(TAG)
+            .d("updateAttachedPlayer: mediaMetadata updated to ${meta?.title} (id=${meta?.id})")
+        Timber.tag(TAG)
+            .d(
+                "updateAttachedPlayer: queueIndex=${newPlayer.currentMediaItemIndex}, queueSize=${newPlayer.mediaItemCount}, canSkipNext=${canSkipNext.value}, canSkipPrevious=${canSkipPrevious.value}",
+            )
     }
 
     fun playQueue(queue: Queue) {
@@ -288,7 +318,8 @@ class PlayerConnection(
             return
         }
         if (!playerReadinessFlow.value) {
-            Timber.tag(TAG).w("startRadioSeamlessly called before player ready; delegating to service")
+            Timber.tag(TAG)
+                .w("startRadioSeamlessly called before player ready; delegating to service")
         }
         try {
             service.startRadioSeamlessly()
@@ -354,9 +385,7 @@ class PlayerConnection(
         }
     }
 
-    /**
-     * Toggle play/pause - handles Cast when active
-     */
+    /** Toggle play/pause - handles Cast when active */
     fun togglePlayPause() {
         // Block if Listen Together guest (unless internal sync)
         if (!allowInternalSync && shouldBlockPlaybackChanges?.invoke() == true) {
@@ -378,10 +407,8 @@ class PlayerConnection(
             Timber.tag(TAG).e(e, "Error in togglePlayPause")
         }
     }
-    
-    /**
-     * Start playback - handles Cast when active
-     */
+
+    /** Start playback - handles Cast when active */
     fun play() {
         // Block if Listen Together guest (unless internal sync)
         if (!allowInternalSync && shouldBlockPlaybackChanges?.invoke() == true) {
@@ -402,10 +429,8 @@ class PlayerConnection(
             Timber.tag(TAG).e(e, "Error in play")
         }
     }
-    
-    /**
-     * Pause playback - handles Cast when active
-     */
+
+    /** Pause playback - handles Cast when active */
     fun pause() {
         // Block if Listen Together guest (unless internal sync)
         if (!allowInternalSync && shouldBlockPlaybackChanges?.invoke() == true) {
@@ -424,9 +449,7 @@ class PlayerConnection(
         }
     }
 
-    /**
-     * Seek to position - handles Cast when active
-     */
+    /** Seek to position - handles Cast when active */
     fun seekTo(position: Long) {
         // Block if Listen Together guest (unless internal sync)
         if (!allowInternalSync && shouldBlockPlaybackChanges?.invoke() == true) {
@@ -510,7 +533,10 @@ class PlayerConnection(
                 if (!service.manualSkipToPreviousWithCrossfade()) {
                     service.cancelCrossfadeIfActive()
                     p.seekToPreviousMediaItem()
-                    if (p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_ENDED) {
+                    if (
+                        p.playbackState == Player.STATE_IDLE ||
+                            p.playbackState == Player.STATE_ENDED
+                    ) {
                         p.prepare()
                     }
                     p.playWhenReady = true
@@ -598,12 +624,13 @@ class PlayerConnection(
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
-        if (events.containsAny(
+        if (
+            events.containsAny(
                 Player.EVENT_AVAILABLE_COMMANDS_CHANGED,
                 Player.EVENT_TIMELINE_CHANGED,
                 Player.EVENT_MEDIA_ITEM_TRANSITION,
                 Player.EVENT_REPEAT_MODE_CHANGED,
-                Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED
+                Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
             )
         ) {
             updateCanSkipPreviousAndNext()
@@ -614,14 +641,18 @@ class PlayerConnection(
         val p = attachedPlayer ?: player
         nextMediaMetadata.value = getNextMediaMetadata(p)
         try {
-            if (!p.currentTimeline.isEmpty && p.currentMediaItemIndex in 0 until p.currentTimeline.windowCount) {
-                val window =
-                    p.currentTimeline.getWindow(p.currentMediaItemIndex, Timeline.Window())
-                canSkipPrevious.value = p.hasPreviousMediaItem() ||
+            if (
+                !p.currentTimeline.isEmpty &&
+                    p.currentMediaItemIndex in 0 until p.currentTimeline.windowCount
+            ) {
+                val window = p.currentTimeline.getWindow(p.currentMediaItemIndex, Timeline.Window())
+                canSkipPrevious.value =
+                    p.hasPreviousMediaItem() ||
                         p.isCommandAvailable(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) ||
                         !window.isLive ||
                         p.isCommandAvailable(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                canSkipNext.value = p.hasNextMediaItem() ||
+                canSkipNext.value =
+                    p.hasNextMediaItem() ||
                         (window.isLive && window.isDynamic) ||
                         p.isCommandAvailable(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
             } else {

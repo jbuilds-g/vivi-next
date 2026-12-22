@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens
 
 import androidx.compose.runtime.Composable
@@ -12,7 +8,7 @@ import com.music.vivi.utils.NetworkConnectivityObserver
 
 @Composable
 fun NetworkReload(
-    onReload: () -> Unit
+    onReload: () -> Unit,
 ) {
     val context = LocalContext.current
     LaunchedEffect(context) {

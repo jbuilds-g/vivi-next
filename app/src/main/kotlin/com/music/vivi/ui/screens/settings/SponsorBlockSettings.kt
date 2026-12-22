@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import androidx.compose.animation.animateColorAsState
@@ -56,89 +52,97 @@ fun SponsorBlockSettings(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    val (sponsorBlockEnabled, onSponsorBlockEnabledChange) = rememberPreference(
-        EnableSponsorBlockKey,
-        defaultValue = false
-    )
-    val (skipNonMusic, onSkipNonMusicChange) = rememberPreference(
-        SponsorBlockSkipNonMusicKey,
-        defaultValue = true
-    )
-    val (skipSponsor, onSkipSponsorChange) = rememberPreference(
-        SponsorBlockSkipSponsorKey,
-        defaultValue = true
-    )
-    val (skipSelfPromo, onSkipSelfPromoChange) = rememberPreference(
-        SponsorBlockSkipSelfPromoKey,
-        defaultValue = true
-    )
-    val (skipInteraction, onSkipInteractionChange) = rememberPreference(
-        SponsorBlockSkipInteractionKey,
-        defaultValue = true
-    )
-    val (skipIntroOutro, onSkipIntroOutroChange) = rememberPreference(
-        SponsorBlockSkipIntroOutroKey,
-        defaultValue = true
-    )
-    val (skipPreviewFiller, onSkipPreviewFillerChange) = rememberPreference(
-        SponsorBlockSkipPreviewFillerKey,
-        defaultValue = false
-    )
-    val (showToast, onShowToastChange) = rememberPreference(
-        SponsorBlockShowToastKey,
-        defaultValue = true
-    )
+    val (sponsorBlockEnabled, onSponsorBlockEnabledChange) =
+        rememberPreference(
+            EnableSponsorBlockKey,
+            defaultValue = false,
+        )
+    val (skipNonMusic, onSkipNonMusicChange) =
+        rememberPreference(
+            SponsorBlockSkipNonMusicKey,
+            defaultValue = true,
+        )
+    val (skipSponsor, onSkipSponsorChange) =
+        rememberPreference(
+            SponsorBlockSkipSponsorKey,
+            defaultValue = true,
+        )
+    val (skipSelfPromo, onSkipSelfPromoChange) =
+        rememberPreference(
+            SponsorBlockSkipSelfPromoKey,
+            defaultValue = true,
+        )
+    val (skipInteraction, onSkipInteractionChange) =
+        rememberPreference(
+            SponsorBlockSkipInteractionKey,
+            defaultValue = true,
+        )
+    val (skipIntroOutro, onSkipIntroOutroChange) =
+        rememberPreference(
+            SponsorBlockSkipIntroOutroKey,
+            defaultValue = true,
+        )
+    val (skipPreviewFiller, onSkipPreviewFillerChange) =
+        rememberPreference(
+            SponsorBlockSkipPreviewFillerKey,
+            defaultValue = false,
+        )
+    val (showToast, onShowToastChange) =
+        rememberPreference(
+            SponsorBlockShowToastKey,
+            defaultValue = true,
+        )
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
     ) {
         Text(
             text = stringResource(R.string.sponsorblock_desc),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 24.dp, top = 16.dp)
+            modifier = Modifier.padding(bottom = 24.dp, top = 16.dp),
         )
 
         // Master toggle card
-        val containerColor by animateColorAsState(
-            targetValue = if (sponsorBlockEnabled) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            },
-            label = "containerColor"
-        )
+        val containerColor by
+            animateColorAsState(
+                targetValue =
+                    if (sponsorBlockEnabled) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    },
+                label = "containerColor",
+            )
 
-        val contentColor = if (sponsorBlockEnabled) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+        val contentColor =
+            if (sponsorBlockEnabled) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
 
         Card(
             onClick = { onSponsorBlockEnabledChange(!sponsorBlockEnabled) },
             shape = RoundedCornerShape(50),
             colors = CardDefaults.cardColors(containerColor = containerColor),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = stringResource(R.string.enable_sponsorblock),
                     style = MaterialTheme.typography.titleMedium,
-                    color = contentColor
+                    color = contentColor,
                 )
                 ModernSwitch(
                     checked = sponsorBlockEnabled,
-                    onCheckedChange = onSponsorBlockEnabledChange
+                    onCheckedChange = onSponsorBlockEnabledChange,
                 )
             }
         }
@@ -148,92 +152,105 @@ fun SponsorBlockSettings(
         // Categories Group
         ExpressiveSettingGroup(
             title = stringResource(R.string.sponsorblock_categories),
-            items = listOf(
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.sponsorblock_skip_non_music)) },
-                    searchKey = R.string.sponsorblock_skip_non_music,
-                    description = { Text(stringResource(R.string.sponsorblock_skip_non_music_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = skipNonMusic,
-                            onCheckedChange = onSkipNonMusicChange,
-                            enabled = sponsorBlockEnabled
-                        )
-                    },
-                    enabled = sponsorBlockEnabled,
-                    onClick = { onSkipNonMusicChange(!skipNonMusic) }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        title = { Text(stringResource(R.string.sponsorblock_skip_non_music)) },
+                        searchKey = R.string.sponsorblock_skip_non_music,
+                        description = {
+                            Text(stringResource(R.string.sponsorblock_skip_non_music_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = skipNonMusic,
+                                onCheckedChange = onSkipNonMusicChange,
+                                enabled = sponsorBlockEnabled,
+                            )
+                        },
+                        enabled = sponsorBlockEnabled,
+                        onClick = { onSkipNonMusicChange(!skipNonMusic) },
+                    ),
+                    Material3SettingsItem(
+                        title = { Text(stringResource(R.string.sponsorblock_skip_sponsor)) },
+                        searchKey = R.string.sponsorblock_skip_sponsor,
+                        description = {
+                            Text(stringResource(R.string.sponsorblock_skip_sponsor_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = skipSponsor,
+                                onCheckedChange = onSkipSponsorChange,
+                                enabled = sponsorBlockEnabled,
+                            )
+                        },
+                        enabled = sponsorBlockEnabled,
+                        onClick = { onSkipSponsorChange(!skipSponsor) },
+                    ),
+                    Material3SettingsItem(
+                        title = { Text(stringResource(R.string.sponsorblock_skip_selfpromo)) },
+                        searchKey = R.string.sponsorblock_skip_selfpromo,
+                        description = {
+                            Text(stringResource(R.string.sponsorblock_skip_selfpromo_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = skipSelfPromo,
+                                onCheckedChange = onSkipSelfPromoChange,
+                                enabled = sponsorBlockEnabled,
+                            )
+                        },
+                        enabled = sponsorBlockEnabled,
+                        onClick = { onSkipSelfPromoChange(!skipSelfPromo) },
+                    ),
+                    Material3SettingsItem(
+                        title = { Text(stringResource(R.string.sponsorblock_skip_interaction)) },
+                        searchKey = R.string.sponsorblock_skip_interaction,
+                        description = {
+                            Text(stringResource(R.string.sponsorblock_skip_interaction_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = skipInteraction,
+                                onCheckedChange = onSkipInteractionChange,
+                                enabled = sponsorBlockEnabled,
+                            )
+                        },
+                        enabled = sponsorBlockEnabled,
+                        onClick = { onSkipInteractionChange(!skipInteraction) },
+                    ),
+                    Material3SettingsItem(
+                        title = { Text(stringResource(R.string.sponsorblock_skip_intro_outro)) },
+                        searchKey = R.string.sponsorblock_skip_intro_outro,
+                        description = {
+                            Text(stringResource(R.string.sponsorblock_skip_intro_outro_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = skipIntroOutro,
+                                onCheckedChange = onSkipIntroOutroChange,
+                                enabled = sponsorBlockEnabled,
+                            )
+                        },
+                        enabled = sponsorBlockEnabled,
+                        onClick = { onSkipIntroOutroChange(!skipIntroOutro) },
+                    ),
+                    Material3SettingsItem(
+                        title = { Text(stringResource(R.string.sponsorblock_skip_preview_filler)) },
+                        searchKey = R.string.sponsorblock_skip_preview_filler,
+                        description = {
+                            Text(stringResource(R.string.sponsorblock_skip_preview_filler_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = skipPreviewFiller,
+                                onCheckedChange = onSkipPreviewFillerChange,
+                                enabled = sponsorBlockEnabled,
+                            )
+                        },
+                        enabled = sponsorBlockEnabled,
+                        onClick = { onSkipPreviewFillerChange(!skipPreviewFiller) },
+                    ),
                 ),
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.sponsorblock_skip_sponsor)) },
-                    searchKey = R.string.sponsorblock_skip_sponsor,
-                    description = { Text(stringResource(R.string.sponsorblock_skip_sponsor_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = skipSponsor,
-                            onCheckedChange = onSkipSponsorChange,
-                            enabled = sponsorBlockEnabled
-                        )
-                    },
-                    enabled = sponsorBlockEnabled,
-                    onClick = { onSkipSponsorChange(!skipSponsor) }
-                ),
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.sponsorblock_skip_selfpromo)) },
-                    searchKey = R.string.sponsorblock_skip_selfpromo,
-                    description = { Text(stringResource(R.string.sponsorblock_skip_selfpromo_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = skipSelfPromo,
-                            onCheckedChange = onSkipSelfPromoChange,
-                            enabled = sponsorBlockEnabled
-                        )
-                    },
-                    enabled = sponsorBlockEnabled,
-                    onClick = { onSkipSelfPromoChange(!skipSelfPromo) }
-                ),
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.sponsorblock_skip_interaction)) },
-                    searchKey = R.string.sponsorblock_skip_interaction,
-                    description = { Text(stringResource(R.string.sponsorblock_skip_interaction_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = skipInteraction,
-                            onCheckedChange = onSkipInteractionChange,
-                            enabled = sponsorBlockEnabled
-                        )
-                    },
-                    enabled = sponsorBlockEnabled,
-                    onClick = { onSkipInteractionChange(!skipInteraction) }
-                ),
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.sponsorblock_skip_intro_outro)) },
-                    searchKey = R.string.sponsorblock_skip_intro_outro,
-                    description = { Text(stringResource(R.string.sponsorblock_skip_intro_outro_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = skipIntroOutro,
-                            onCheckedChange = onSkipIntroOutroChange,
-                            enabled = sponsorBlockEnabled
-                        )
-                    },
-                    enabled = sponsorBlockEnabled,
-                    onClick = { onSkipIntroOutroChange(!skipIntroOutro) }
-                ),
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.sponsorblock_skip_preview_filler)) },
-                    searchKey = R.string.sponsorblock_skip_preview_filler,
-                    description = { Text(stringResource(R.string.sponsorblock_skip_preview_filler_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = skipPreviewFiller,
-                            onCheckedChange = onSkipPreviewFillerChange,
-                            enabled = sponsorBlockEnabled
-                        )
-                    },
-                    enabled = sponsorBlockEnabled,
-                    onClick = { onSkipPreviewFillerChange(!skipPreviewFiller) }
-                )
-            )
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -241,22 +258,25 @@ fun SponsorBlockSettings(
         // Notifications Group
         ExpressiveSettingGroup(
             title = stringResource(R.string.general),
-            items = listOf(
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.sponsorblock_show_toast)) },
-                    searchKey = R.string.sponsorblock_show_toast,
-                    description = { Text(stringResource(R.string.sponsorblock_show_toast_desc)) },
-                    trailingContent = {
-                        ModernSwitch(
-                            checked = showToast,
-                            onCheckedChange = onShowToastChange,
-                            enabled = sponsorBlockEnabled
-                        )
-                    },
-                    enabled = sponsorBlockEnabled,
-                    onClick = { onShowToastChange(!showToast) }
-                )
-            )
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        title = { Text(stringResource(R.string.sponsorblock_show_toast)) },
+                        searchKey = R.string.sponsorblock_show_toast,
+                        description = {
+                            Text(stringResource(R.string.sponsorblock_show_toast_desc))
+                        },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = showToast,
+                                onCheckedChange = onShowToastChange,
+                                enabled = sponsorBlockEnabled,
+                            )
+                        },
+                        enabled = sponsorBlockEnabled,
+                        onClick = { onShowToastChange(!showToast) },
+                    ),
+                ),
         )
 
         Spacer(modifier = Modifier.height(36.dp))
@@ -267,13 +287,13 @@ fun SponsorBlockSettings(
         navigationIcon = {
             IconButton(
                 onClick = navController::navigateUp,
-                onLongClick = navController::backToMain
+                onLongClick = navController::backToMain,
             ) {
                 Icon(
                     painterResource(R.drawable.arrow_back),
-                    contentDescription = null
+                    contentDescription = null,
                 )
             }
-        }
+        },
     )
 }

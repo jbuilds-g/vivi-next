@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
@@ -20,6 +16,7 @@ import com.music.vivi.utils.BackupSelection
 import com.music.vivi.utils.LibraryBackup
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +24,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import javax.inject.Inject
 
 data class CsvImportState(
     val previewRows: List<List<String>> = emptyList(),
@@ -43,19 +39,24 @@ data class ConvertedSongLog(
 )
 
 @HiltViewModel
-class BackupRestoreViewModel @Inject constructor(
+class BackupRestoreViewModel
+@Inject
+constructor(
     val database: MusicDatabase,
 ) : ViewModel() {
     private data class PendingBackup(val selection: BackupSelection, val password: CharArray?)
+
     private var pendingBackup: PendingBackup? = null
 
     internal data class RestorePasswordRequest(val uri: Uri, val incorrect: Boolean = false)
+
     private val _restorePasswordRequest = MutableStateFlow<RestorePasswordRequest?>(null)
     internal val restorePasswordRequest = _restorePasswordRequest.asStateFlow()
 
     internal fun prepareBackup(selection: BackupSelection, password: String) {
         clearPendingBackup()
-        pendingBackup = PendingBackup(selection, if (selection.sensitive) password.toCharArray() else null)
+        pendingBackup =
+            PendingBackup(selection, if (selection.sensitive) password.toCharArray() else null)
     }
 
     internal fun clearPendingBackup() {
@@ -86,8 +87,7 @@ class BackupRestoreViewModel @Inject constructor(
 
     fun restore(context: Context, uri: Uri) = restoreFromUri(context, uri, null)
 
-    fun restoreFromFile(context: Context, file: java.io.File) =
-        restore(context, Uri.fromFile(file))
+    fun restoreFromFile(context: Context, file: java.io.File) = restore(context, Uri.fromFile(file))
 
     internal fun dismissRestorePassword() {
         _restorePasswordRequest.value = null
@@ -102,15 +102,17 @@ class BackupRestoreViewModel @Inject constructor(
         viewModelScope.launch {
             _restorePasswordRequest.value = null
             try {
-                val result = withContext(Dispatchers.IO) {
-                    requireNotNull(context.contentResolver.openInputStream(uri)).use {
-                        LibraryBackup.restore(context, database, it, password)
+                val result =
+                    withContext(Dispatchers.IO) {
+                        requireNotNull(context.contentResolver.openInputStream(uri)).use {
+                            LibraryBackup.restore(context, database, it, password)
+                        }
                     }
-                }
-                val message = when (result) {
-                    LibraryBackup.Result.RESTORED -> R.string.vivi_backup_restored
-                    LibraryBackup.Result.SETTINGS_FAILED -> R.string.vivi_backup_settings_failed
-                }
+                val message =
+                    when (result) {
+                        LibraryBackup.Result.RESTORED -> R.string.vivi_backup_restored
+                        LibraryBackup.Result.SETTINGS_FAILED -> R.string.vivi_backup_settings_failed
+                    }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             } catch (_: BackupProtection.PasswordRequired) {
                 _restorePasswordRequest.value = RestorePasswordRequest(uri)
@@ -120,14 +122,19 @@ class BackupRestoreViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 reportException(e)
-                val message = when (e) {
-                    is SecurityException, is java.io.FileNotFoundException -> R.string.vivin_restore_access
-                    is android.database.sqlite.SQLiteFullException -> R.string.vivin_restore_space
-                    is java.util.zip.ZipException -> R.string.vivin_restore_archive
-                    is android.database.sqlite.SQLiteException -> R.string.vivin_restore_database
-                    is IllegalArgumentException, is IllegalStateException -> R.string.vivin_restore_incompatible
-                    else -> R.string.restore_failed
-                }
+                val message =
+                    when (e) {
+                        is SecurityException,
+                        is java.io.FileNotFoundException -> R.string.vivin_restore_access
+                        is android.database.sqlite.SQLiteFullException ->
+                            R.string.vivin_restore_space
+                        is java.util.zip.ZipException -> R.string.vivin_restore_archive
+                        is android.database.sqlite.SQLiteException ->
+                            R.string.vivin_restore_database
+                        is IllegalArgumentException,
+                        is IllegalStateException -> R.string.vivin_restore_incompatible
+                        else -> R.string.restore_failed
+                    }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             } finally {
                 password?.fill('\u0000')
@@ -149,16 +156,18 @@ class BackupRestoreViewModel @Inject constructor(
                 previewRows.addAll(rowsToPreview)
 
                 val hasHeader = lines.isNotEmpty() && lines[0].contains(",")
-                csvState = CsvImportState(
-                    previewRows = previewRows,
-                    hasHeader = hasHeader,
-                )
+                csvState =
+                    CsvImportState(
+                        previewRows = previewRows,
+                        hasHeader = hasHeader,
+                    )
                 return csvState
             }
-        }.onFailure {
-            reportException(it)
-            Toast.makeText(context, "Failed to preview CSV file", Toast.LENGTH_SHORT).show()
         }
+            .onFailure {
+                reportException(it)
+                Toast.makeText(context, "Failed to preview CSV file", Toast.LENGTH_SHORT).show()
+            }
         return CsvImportState()
     }
 
@@ -182,34 +191,47 @@ class BackupRestoreViewModel @Inject constructor(
                     val parts = parseCsvLine(line)
 
                     if (parts.isNotEmpty()) {
-                        if (columnMapping.artistColumnIndex < parts.size && columnMapping.titleColumnIndex < parts.size) {
+                        if (
+                            columnMapping.artistColumnIndex < parts.size &&
+                                columnMapping.titleColumnIndex < parts.size
+                        ) {
                             val title = parts[columnMapping.titleColumnIndex].trim()
                             val artistStr = parts[columnMapping.artistColumnIndex].trim()
-                            val url = if (columnMapping.urlColumnIndex >= 0 && columnMapping.urlColumnIndex < parts.size) {
-                                parts[columnMapping.urlColumnIndex].trim()
-                            } else {
-                                ""
-                            }
+                            val url =
+                                if (
+                                    columnMapping.urlColumnIndex >= 0 &&
+                                        columnMapping.urlColumnIndex < parts.size
+                                ) {
+                                    parts[columnMapping.urlColumnIndex].trim()
+                                } else {
+                                    ""
+                                }
 
                             if (title.isNotEmpty() && artistStr.isNotEmpty()) {
-                                val artists = artistStr.split(";", ",").map { it.trim() }
-                                    .filter { it.isNotEmpty() }
-                                    .map { ArtistEntity(id = "", name = it) }
+                                val artists =
+                                    artistStr
+                                        .split(";", ",")
+                                        .map { it.trim() }
+                                        .filter { it.isNotEmpty() }
+                                        .map { ArtistEntity(id = "", name = it) }
 
-                                val mockSong = Song(
-                                    song = SongEntity(
-                                        id = "",
-                                        title = title,
-                                    ),
-                                    artists = artists,
-                                )
+                                val mockSong =
+                                    Song(
+                                        song =
+                                            SongEntity(
+                                                id = "",
+                                                title = title,
+                                            ),
+                                        artists = artists,
+                                    )
                                 songs.add(mockSong)
 
                                 // Update log with last 3 songs
-                                val logEntry = ConvertedSongLog(
-                                    title = title,
-                                    artists = artists.joinToString(", ") { it.name },
-                                )
+                                val logEntry =
+                                    ConvertedSongLog(
+                                        title = title,
+                                        artists = artists.joinToString(", ") { it.name },
+                                    )
                                 recentLogs.add(0, logEntry)
                                 if (recentLogs.size > 3) {
                                     recentLogs.removeAt(recentLogs.size - 1)
@@ -224,22 +246,25 @@ class BackupRestoreViewModel @Inject constructor(
                     onProgress(progress.coerceIn(0, 99))
                 }
             }
-        }.onFailure {
-            reportException(it)
-            Timber.tag("CSV_IMPORT").e(it, "CSV import failed")
-            Toast.makeText(
-                context,
-                "Failed to import CSV file",
-                Toast.LENGTH_SHORT
-            ).show()
         }
+            .onFailure {
+                reportException(it)
+                Timber.tag("CSV_IMPORT").e(it, "CSV import failed")
+                Toast.makeText(
+                        context,
+                        "Failed to import CSV file",
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
+            }
 
         if (songs.isEmpty()) {
             Toast.makeText(
-                context,
-                "No songs found. Invalid file, or perhaps no song matches were found.",
-                Toast.LENGTH_SHORT
-            ).show()
+                    context,
+                    "No songs found. Invalid file, or perhaps no song matches were found.",
+                    Toast.LENGTH_SHORT,
+                )
+                .show()
         }
         return songs
     }
@@ -282,18 +307,27 @@ class BackupRestoreViewModel @Inject constructor(
                         if (rawLine.startsWith("#EXTINF:")) {
                             // maybe later write this to be more efficient
                             val artists =
-                                rawLine.substringAfter("#EXTINF:").substringAfter(',').substringBefore(" - ").split(';')
-                            val title = rawLine.substringAfter("#EXTINF:").substringAfter(',').substringAfter(" - ")
+                                rawLine
+                                    .substringAfter("#EXTINF:")
+                                    .substringAfter(',')
+                                    .substringBefore(" - ")
+                                    .split(';')
+                            val title =
+                                rawLine
+                                    .substringAfter("#EXTINF:")
+                                    .substringAfter(',')
+                                    .substringAfter(" - ")
 
-                            val mockSong = Song(
-                                song = SongEntity(
-                                    id = "",
-                                    title = title,
-                                ),
-                                artists = artists.map { ArtistEntity("", it) },
-                            )
+                            val mockSong =
+                                Song(
+                                    song =
+                                        SongEntity(
+                                            id = "",
+                                            title = title,
+                                        ),
+                                    artists = artists.map { ArtistEntity("", it) },
+                                )
                             songs.add(mockSong)
-
                         }
                     }
                 }
@@ -302,12 +336,12 @@ class BackupRestoreViewModel @Inject constructor(
 
         if (songs.isEmpty()) {
             Toast.makeText(
-                context,
-                "No songs found. Invalid file, or perhaps no song matches were found.",
-                Toast.LENGTH_SHORT
-            ).show()
+                    context,
+                    "No songs found. Invalid file, or perhaps no song matches were found.",
+                    Toast.LENGTH_SHORT,
+                )
+                .show()
         }
         return songs
     }
-
 }

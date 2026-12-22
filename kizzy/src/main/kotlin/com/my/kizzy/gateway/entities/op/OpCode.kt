@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.my.kizzy.gateway.entities.op
 
 import kotlinx.serialization.Serializable
@@ -42,5 +39,5 @@ enum class OpCode(val value: Int) {
     HEARTBEAT_ACK(11),
 
     /** For future use or unknown opcodes. */
-    UNKNOWN(-1);
+    UNKNOWN(-1),
 }

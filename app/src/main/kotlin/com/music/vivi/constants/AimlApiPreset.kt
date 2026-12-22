@@ -1,16 +1,12 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.constants
 
 /**
  * AI/ML API (https://aimlapi.com) preset for lyrics translation.
  *
  * The API is OpenAI-compatible, so requests go through OpenRouterService /
- * OpenRouterStreamingService with this base URL and a Bearer key.
- * Model ids come from https://api.aimlapi.com/v1/models (type openai/chat-completions).
+ * OpenRouterStreamingService with this base URL and a Bearer key. Model ids come from
+ * https://api.aimlapi.com/v1/models (type openai/chat-completions).
  */
 object AimlApiPreset {
     const val NAME = "AI/ML API"

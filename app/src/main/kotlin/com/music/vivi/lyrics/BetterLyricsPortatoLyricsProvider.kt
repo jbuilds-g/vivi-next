@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.lyrics
 
 import android.content.Context
@@ -14,7 +10,8 @@ import com.music.vivi.utils.get
 object BetterLyricsPortatoLyricsProvider : LyricsProvider {
     override val name = "BetterLyricsPortato"
 
-    override fun isEnabled(context: Context): Boolean = context.dataStore[EnableBetterLyricsPortatoKey] ?: true
+    override fun isEnabled(context: Context): Boolean =
+        context.dataStore[EnableBetterLyricsPortatoKey] ?: true
 
     override suspend fun getLyrics(
         id: String,
@@ -35,4 +32,3 @@ object BetterLyricsPortatoLyricsProvider : LyricsProvider {
         BetterLyrics.getAllPortatoLyrics(title, artist, duration, album, callback)
     }
 }
-

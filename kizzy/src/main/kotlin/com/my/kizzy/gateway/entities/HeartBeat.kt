@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 /*
  *
  *  ******************************************************************
@@ -21,6 +18,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Heartbeat(
-    @SerialName("heartbeat_interval")
-    val heartbeatInterval: Long,
+    @SerialName("heartbeat_interval") val heartbeatInterval: Long,
 )

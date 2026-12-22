@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.github.news.models
 
 import androidx.compose.runtime.Immutable
@@ -33,7 +30,9 @@ data class Announcement(
         get() = !imageUrl.isNullOrBlank() || !videoUrl.isNullOrBlank()
 
     val shouldPlayVideoInCard: Boolean
-        get() = !videoUrl.isNullOrBlank() && (previewMedia.equals("video", ignoreCase = true) || imageUrl.isNullOrBlank())
+        get() =
+            !videoUrl.isNullOrBlank() &&
+                (previewMedia.equals("video", ignoreCase = true) || imageUrl.isNullOrBlank())
 
     val isExpired: Boolean
         get() {
@@ -41,10 +40,15 @@ data class Announcement(
             if (exp.isEmpty() || exp.equals("null", ignoreCase = true)) return false
             return try {
                 val now = Instant.now()
-                val expiryInstant = when {
-                    exp.contains("T") -> Instant.parse(exp)
-                    else -> LocalDate.parse(exp).atTime(23, 59, 59).atZone(ZoneId.systemDefault()).toInstant()
-                }
+                val expiryInstant =
+                    when {
+                        exp.contains("T") -> Instant.parse(exp)
+                        else ->
+                            LocalDate.parse(exp)
+                                .atTime(23, 59, 59)
+                                .atZone(ZoneId.systemDefault())
+                                .toInstant()
+                    }
                 now.isAfter(expiryInstant)
             } catch (_: Exception) {
                 false

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -67,16 +63,21 @@ fun AccountScreen(
     val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = GridThumbnailHeight + if (gridItemSize == GridItemSize.BIG) 24.dp else (-24).dp),
+        columns =
+            GridCells.Adaptive(
+                minSize =
+                    GridThumbnailHeight + if (gridItemSize == GridItemSize.BIG) 24.dp else (-24).dp,
+            ),
         contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             ChipsRow(
-                chips = listOf(
-                    AccountContentType.PLAYLISTS to stringResource(R.string.filter_playlists),
-                    AccountContentType.ALBUMS to stringResource(R.string.filter_albums),
-                    AccountContentType.ARTISTS to stringResource(R.string.filter_artists),
-                ),
+                chips =
+                    listOf(
+                        AccountContentType.PLAYLISTS to stringResource(R.string.filter_playlists),
+                        AccountContentType.ALBUMS to stringResource(R.string.filter_albums),
+                        AccountContentType.ARTISTS to stringResource(R.string.filter_artists),
+                    ),
                 currentValue = selectedContentType,
                 onValueUpdate = { viewModel.setSelectedContentType(it) },
             )
@@ -91,8 +92,8 @@ fun AccountScreen(
                     YouTubeGridItem(
                         item = item,
                         fillMaxWidth = true,
-                        modifier = Modifier
-                            .combinedClickable(
+                        modifier =
+                            Modifier.combinedClickable(
                                 onClick = {
                                     navController.navigate("online_playlist/${item.id}")
                                 },
@@ -122,13 +123,13 @@ fun AccountScreen(
             AccountContentType.ALBUMS -> {
                 items(
                     items = albums.orEmpty().distinctBy { it.id },
-                    key = { it.id }
+                    key = { it.id },
                 ) { item ->
                     YouTubeGridItem(
                         item = item,
                         fillMaxWidth = true,
-                        modifier = Modifier
-                            .combinedClickable(
+                        modifier =
+                            Modifier.combinedClickable(
                                 onClick = {
                                     navController.navigate("album/${item.id}")
                                 },
@@ -138,11 +139,11 @@ fun AccountScreen(
                                         YouTubeAlbumMenu(
                                             albumItem = item,
                                             navController = navController,
-                                            onDismiss = menuState::dismiss
+                                            onDismiss = menuState::dismiss,
                                         )
                                     }
-                                }
-                            )
+                                },
+                            ),
                     )
                 }
 
@@ -158,13 +159,13 @@ fun AccountScreen(
             AccountContentType.ARTISTS -> {
                 items(
                     items = artists.orEmpty().distinctBy { it.id },
-                    key = { it.id }
+                    key = { it.id },
                 ) { item ->
                     YouTubeGridItem(
                         item = item,
                         fillMaxWidth = true,
-                        modifier = Modifier
-                            .combinedClickable(
+                        modifier =
+                            Modifier.combinedClickable(
                                 onClick = {
                                     navController.navigate("artist/${item.id}")
                                 },
@@ -173,11 +174,11 @@ fun AccountScreen(
                                     menuState.show {
                                         YouTubeArtistMenu(
                                             artist = item,
-                                            onDismiss = menuState::dismiss
+                                            onDismiss = menuState::dismiss,
                                         )
                                     }
-                                }
-                            )
+                                },
+                            ),
                     )
                 }
 

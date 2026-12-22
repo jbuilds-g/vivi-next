@@ -41,23 +41,23 @@ class ArabicUrduRomanizerTest {
 
         assertEquals(
             "habibi nur al-ayn as-saken khayali",
-            ArabicUrduRomanizer.romanizeArabic("حبيبي نور العين الساكن خيالي")
+            ArabicUrduRomanizer.romanizeArabic("حبيبي نور العين الساكن خيالي"),
         )
         assertEquals(
             "ashiq baqali sinin wala ghayrak fi bali",
-            ArabicUrduRomanizer.romanizeArabic("عاشق بقالي سنين ولا غيرك في بالي")
+            ArabicUrduRomanizer.romanizeArabic("عاشق بقالي سنين ولا غيرك في بالي"),
         )
         assertEquals(
             "qalbi daqq lamma shafak",
-            ArabicUrduRomanizer.romanizeArabic("قلبي دق لما شافك")
+            ArabicUrduRomanizer.romanizeArabic("قلبي دق لما شافك"),
         )
         assertEquals(
             "mushtaq lak mawt ya aghla nasi",
-            ArabicUrduRomanizer.romanizeArabic("مشتاقلك موت يا أغلى ناسي")
+            ArabicUrduRomanizer.romanizeArabic("مشتاقلك موت يا أغلى ناسي"),
         )
         assertEquals(
             "kull ma ufakkir fik taruh al-humum",
-            ArabicUrduRomanizer.romanizeArabic("كل ما أفكر فيك تروح الهموم")
+            ArabicUrduRomanizer.romanizeArabic("كل ما أفكر فيك تروح الهموم"),
         )
 
         val egyptianSample = "قولتلى حبيبى وحشتنى يا قلبى"
@@ -81,54 +81,67 @@ class ArabicUrduRomanizerTest {
 
     @Test
     fun colloquialUrduAndPunjabiLyricLinesRomanizeNaturally() {
-        val expectedPairs = listOf(
-            "مینوں سمجھا" to "mainu samjha",
-            "نہ تو مینوں آزما" to "na tu mainu aazma",
-            "جدوں دا میں بنیا رزلا" to "jadon da main baneya razla",
-            "نہ فکر نہ کوئی پروا" to "na fikr na koi parwa",
-            "تھام ہاتھ ہوں کھڑا" to "thaam haath hoon khara",
-            "تیرے نال ہے نصیب جُڑا" to "tere naal hai naseeb jura",
-            "میں آیا تھا لاہور" to "main aaya tha lahore",
-            "میں کری تینوں کال" to "main kari tainu call",
-            "تو چکدی نہیں فون میرا" to "tu chakdi nahin phone mera",
-            "ہنستے یا زیادہ کھانستے ہم" to "hanste ya zyada khaanste hum",
-            "سوئے مشکلوں سے اٹھیں، بات بات پہ ہم" to "soye mushkilon se uthein, baat baat pe hum",
-            "اور میں گرنے لگوں" to "aur main girne lagoon",
-            "اور میرا دل رک جائے" to "aur mera dil ruk jaaye",
-            "ایک پل میں یار کے سو روپ دکھ جائیں" to "ek pal mein yaar ke sau roop dikh jaayein",
-            "ہم تو کھوئے ہیں شہر میں، یہ شہر کس کا ہے" to "hum to khoye hain shehar mein, yeh shehar kis ka hai",
-            "ایک انجان سا قافلہ میرے گرد پھرتا ہے" to "ek anjaan sa qafila mere gird phirta hai",
-            "حسن کے بازار میں تو عشق سستا ہے" to "husn ke baazaar mein to ishq sasta hai",
-            "کوئی اشارہ آئے کہ ہم کس سمت جائیں" to "koi ishaara aaye ke hum kis simt jaayein",
-            "کیا بتاؤں میں کہاں" to "kya bataaon main kahan",
-            "ہاں میں گم ہوں، جانا میں ہوں لاپتہ" to "haan main gum hoon, jaana main hoon laapata",
-            "تو ہی زمین میری، تو ہی آسماں" to "tu hi zameen meri, tu hi aasmaan",
-            "کاش میرے نال ہوندی تو" to "kaash mere naal hondi tu",
-            "دل میرے نال لاندی تو" to "dil mere naal laandi tu",
-            "تیرے بن تنہا پھِردا" to "tere bin tanha phirda",
-            "آ جا سونئے تو آ" to "aa jaa sonye tu aa",
-        )
+        val expectedPairs =
+            listOf(
+                "مینوں سمجھا" to "mainu samjha",
+                "نہ تو مینوں آزما" to "na tu mainu aazma",
+                "جدوں دا میں بنیا رزلا" to "jadon da main baneya razla",
+                "نہ فکر نہ کوئی پروا" to "na fikr na koi parwa",
+                "تھام ہاتھ ہوں کھڑا" to "thaam haath hoon khara",
+                "تیرے نال ہے نصیب جُڑا" to "tere naal hai naseeb jura",
+                "میں آیا تھا لاہور" to "main aaya tha lahore",
+                "میں کری تینوں کال" to "main kari tainu call",
+                "تو چکدی نہیں فون میرا" to "tu chakdi nahin phone mera",
+                "ہنستے یا زیادہ کھانستے ہم" to "hanste ya zyada khaanste hum",
+                "سوئے مشکلوں سے اٹھیں، بات بات پہ ہم" to
+                    "soye mushkilon se uthein, baat baat pe hum",
+                "اور میں گرنے لگوں" to "aur main girne lagoon",
+                "اور میرا دل رک جائے" to "aur mera dil ruk jaaye",
+                "ایک پل میں یار کے سو روپ دکھ جائیں" to "ek pal mein yaar ke sau roop dikh jaayein",
+                "ہم تو کھوئے ہیں شہر میں، یہ شہر کس کا ہے" to
+                    "hum to khoye hain shehar mein, yeh shehar kis ka hai",
+                "ایک انجان سا قافلہ میرے گرد پھرتا ہے" to
+                    "ek anjaan sa qafila mere gird phirta hai",
+                "حسن کے بازار میں تو عشق سستا ہے" to "husn ke baazaar mein to ishq sasta hai",
+                "کوئی اشارہ آئے کہ ہم کس سمت جائیں" to "koi ishaara aaye ke hum kis simt jaayein",
+                "کیا بتاؤں میں کہاں" to "kya bataaon main kahan",
+                "ہاں میں گم ہوں، جانا میں ہوں لاپتہ" to
+                    "haan main gum hoon, jaana main hoon laapata",
+                "تو ہی زمین میری، تو ہی آسماں" to "tu hi zameen meri, tu hi aasmaan",
+                "کاش میرے نال ہوندی تو" to "kaash mere naal hondi tu",
+                "دل میرے نال لاندی تو" to "dil mere naal laandi tu",
+                "تیرے بن تنہا پھِردا" to "tere bin tanha phirda",
+                "آ جا سونئے تو آ" to "aa jaa sonye tu aa",
+            )
 
         expectedPairs.forEach { (source, expected) ->
             val actual = ArabicUrduRomanizer.romanizeUrdu(source)
             assertEquals("Mismatch for: $source", expected, actual)
-            assertFalse("Unexpected Arabic script left in: $actual", ArabicUrduRomanizer.hasArabicScript(actual))
+            assertFalse(
+                "Unexpected Arabic script left in: $actual",
+                ArabicUrduRomanizer.hasArabicScript(actual),
+            )
         }
     }
 
     @Test
     fun romanizeTextStripsAllArabicScriptCleanly() = runBlocking {
-        val lines = listOf(
-            "تم میرے دل کی روشنی ہو",
-            "تڑپ رہا ہے دل میرا"
-        )
-        lines.forEach { line ->
-            val result = LyricsRomanizationHelper.romanizeText(
-                text = line,
-                languageHint = "ur",
-                context = null
+        val lines =
+            listOf(
+                "تم میرے دل کی روشنی ہو",
+                "تڑپ رہا ہے دل میرا",
             )
-            assertFalse("Expected zero remaining Arabic chars in: $result", ArabicUrduRomanizer.hasArabicScript(result))
+        lines.forEach { line ->
+            val result =
+                LyricsRomanizationHelper.romanizeText(
+                    text = line,
+                    languageHint = "ur",
+                    context = null,
+                )
+            assertFalse(
+                "Expected zero remaining Arabic chars in: $result",
+                ArabicUrduRomanizer.hasArabicScript(result),
+            )
             assertTrue("Expected non-blank romanized line", result.isNotBlank())
         }
     }

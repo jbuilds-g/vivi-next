@@ -1,27 +1,22 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils.cipher
 
 import com.music.innertube.YouTube
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
-import java.io.File
 
 object PlayerJsFetcher {
     private const val TAG = "vivimusic_CipherFetcher"
     private const val IFRAME_API_URL = "https://www.youtube.com/iframe_api"
-    private const val PLAYER_JS_URL_TEMPLATE = "https://www.youtube.com/s/player/%s/player_ias.vflset/en_GB/base.js"
+    private const val PLAYER_JS_URL_TEMPLATE =
+        "https://www.youtube.com/s/player/%s/player_ias.vflset/en_GB/base.js"
     private const val CACHE_TTL_MS = 6 * 60 * 60 * 1000L // 6 hours
 
-    private val httpClient = OkHttpClient.Builder()
-        .proxy(YouTube.proxy)
-        .build()
+    private val httpClient = OkHttpClient.Builder().proxy(YouTube.proxy).build()
 
     // Regex to extract player hash from iframe_api response
     private val PLAYER_HASH_REGEX = Regex("""\\?/s\\?/player\\?/([a-zA-Z0-9_-]+)\\?/""")
@@ -32,45 +27,46 @@ object PlayerJsFetcher {
 
     private fun getHashFile(): File = File(getCacheDir(), "current_hash.txt")
 
-    suspend fun getPlayerJs(forceRefresh: Boolean = false): Pair<String, String>? = withContext(Dispatchers.IO) {
-        try {
-            val cacheDir = getCacheDir()
-            if (!cacheDir.exists()) cacheDir.mkdirs()
+    suspend fun getPlayerJs(forceRefresh: Boolean = false): Pair<String, String>? =
+        withContext(Dispatchers.IO) {
+            try {
+                val cacheDir = getCacheDir()
+                if (!cacheDir.exists()) cacheDir.mkdirs()
 
-            // Check cache first (unless forced refresh)
-            if (!forceRefresh) {
-                val cached = readFromCache()
-                if (cached != null) {
-                    Timber.tag(TAG).d("Using cached player JS (hash=${cached.second})")
-                    return@withContext cached
+                // Check cache first (unless forced refresh)
+                if (!forceRefresh) {
+                    val cached = readFromCache()
+                    if (cached != null) {
+                        Timber.tag(TAG).d("Using cached player JS (hash=${cached.second})")
+                        return@withContext cached
+                    }
                 }
+
+                // Fetch player hash from iframe_api
+                val hash = fetchPlayerHash()
+                if (hash == null) {
+                    Timber.tag(TAG).e("Failed to extract player hash from iframe_api")
+                    return@withContext null
+                }
+                Timber.tag(TAG).d("Extracted player hash: $hash")
+
+                // Download player JS
+                val playerJs = downloadPlayerJs(hash)
+                if (playerJs == null) {
+                    Timber.tag(TAG).e("Failed to download player JS for hash=$hash")
+                    return@withContext null
+                }
+                Timber.tag(TAG).d("Downloaded player JS: ${playerJs.length} chars")
+
+                // Cache the result
+                writeToCache(hash, playerJs)
+
+                Pair(playerJs, hash)
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "getPlayerJs exception: ${e.message}")
+                null
             }
-
-            // Fetch player hash from iframe_api
-            val hash = fetchPlayerHash()
-            if (hash == null) {
-                Timber.tag(TAG).e("Failed to extract player hash from iframe_api")
-                return@withContext null
-            }
-            Timber.tag(TAG).d("Extracted player hash: $hash")
-
-            // Download player JS
-            val playerJs = downloadPlayerJs(hash)
-            if (playerJs == null) {
-                Timber.tag(TAG).e("Failed to download player JS for hash=$hash")
-                return@withContext null
-            }
-            Timber.tag(TAG).d("Downloaded player JS: ${playerJs.length} chars")
-
-            // Cache the result
-            writeToCache(hash, playerJs)
-
-            Pair(playerJs, hash)
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "getPlayerJs exception: ${e.message}")
-            null
         }
-    }
 
     fun invalidateCache() {
         try {
@@ -128,10 +124,8 @@ object PlayerJsFetcher {
     }
 
     private fun fetchPlayerHash(): String? {
-        val request = Request.Builder()
-            .url(IFRAME_API_URL)
-            .header("User-Agent", "Mozilla/5.0")
-            .build()
+        val request =
+            Request.Builder().url(IFRAME_API_URL).header("User-Agent", "Mozilla/5.0").build()
 
         val response = httpClient.newCall(request).execute()
         if (!response.isSuccessful) {
@@ -146,10 +140,7 @@ object PlayerJsFetcher {
 
     private fun downloadPlayerJs(hash: String): String? {
         val url = PLAYER_JS_URL_TEMPLATE.format(hash)
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", "Mozilla/5.0")
-            .build()
+        val request = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()
 
         val response = httpClient.newCall(request).execute()
         if (!response.isSuccessful) {

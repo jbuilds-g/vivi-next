@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.recognition
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -73,16 +69,16 @@ import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.NavigationTitle
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.listItemShape
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun RecognitionHistoryScreen(
-    navController: NavController
+    navController: NavController,
 ) {
     val context = LocalContext.current
     val database = LocalDatabase.current
@@ -91,8 +87,10 @@ fun RecognitionHistoryScreen(
     val coroutineScope = rememberCoroutineScope()
 
     val historyItems by database.recognitionHistory().collectAsState(initial = emptyList())
-    val mediaMetadata by playerConnection?.mediaMetadata?.collectAsState() ?: remember { mutableStateOf(null) }
-    val isPlaying by playerConnection?.isPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
+    val mediaMetadata by
+        playerConnection?.mediaMetadata?.collectAsState() ?: remember { mutableStateOf(null) }
+    val isPlaying by
+        playerConnection?.isPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
 
     var showClearDialog by remember { mutableStateOf(false) }
     var itemToDelete by remember { mutableStateOf<RecognitionHistory?>(null) }
@@ -108,18 +106,19 @@ fun RecognitionHistoryScreen(
             val query = "${item.title} ${item.artist}"
             val searchResult = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
             val songs = searchResult?.items?.filterIsInstance<SongItem>().orEmpty()
-            val bestMatch = songs.firstOrNull { s ->
-                s.title.contains(item.title, ignoreCase = true) &&
-                s.artists.any { a -> a.name.contains(item.artist, ignoreCase = true) }
-            } ?: songs.firstOrNull()
+            val bestMatch =
+                songs.firstOrNull { s ->
+                    s.title.contains(item.title, ignoreCase = true) &&
+                        s.artists.any { a -> a.name.contains(item.artist, ignoreCase = true) }
+                } ?: songs.firstOrNull()
 
             withContext(Dispatchers.Main) {
                 if (bestMatch != null && playerConnection != null) {
                     playerConnection.playQueue(
                         YouTubeQueue(
                             WatchEndpoint(videoId = bestMatch.id),
-                            bestMatch.toMediaMetadata()
-                        )
+                            bestMatch.toMediaMetadata(),
+                        ),
                     )
                 } else {
                     navController.navigate("search/${java.net.URLEncoder.encode(query, "UTF-8")}")
@@ -129,33 +128,38 @@ fun RecognitionHistoryScreen(
     }
 
     // Search state
-    var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue())
-    }
+    var query by
+        rememberSaveable(stateSaver = TextFieldValue.Saver) {
+            mutableStateOf(TextFieldValue())
+        }
 
     // Filtered list - client-side, matches title or artist
-    val filteredItems = remember(historyItems, query) {
-        if (query.text.isEmpty()) historyItems
-        else historyItems.filter { item ->
-            item.title.contains(query.text, ignoreCase = true) ||
-                item.artist.contains(query.text, ignoreCase = true)
+    val filteredItems =
+        remember(historyItems, query) {
+            if (query.text.isEmpty()) historyItems
+            else
+                historyItems.filter { item ->
+                    item.title.contains(query.text, ignoreCase = true) ||
+                        item.artist.contains(query.text, ignoreCase = true)
+                }
         }
-    }
 
-    // Group by date label matching HistoryScreen (Today / Yesterday / This Week / Last Week / yyyy/MM)
-    val groupedItems = remember(filteredItems) {
-        val today = LocalDate.now()
-        filteredItems.groupBy { item ->
-            val date = item.recognizedAt.toLocalDate()
-            when {
-                date == today -> context.getString(R.string.today)
-                date == today.minusDays(1) -> context.getString(R.string.yesterday)
-                date >= today.minusDays(7) -> context.getString(R.string.this_week)
-                date >= today.minusDays(14) -> context.getString(R.string.last_week)
-                else -> item.recognizedAt.format(DateTimeFormatter.ofPattern("yyyy/MM"))
+    // Group by date label matching HistoryScreen (Today / Yesterday / This Week / Last Week /
+    // yyyy/MM)
+    val groupedItems =
+        remember(filteredItems) {
+            val today = LocalDate.now()
+            filteredItems.groupBy { item ->
+                val date = item.recognizedAt.toLocalDate()
+                when {
+                    date == today -> context.getString(R.string.today)
+                    date == today.minusDays(1) -> context.getString(R.string.yesterday)
+                    date >= today.minusDays(7) -> context.getString(R.string.this_week)
+                    date >= today.minusDays(14) -> context.getString(R.string.last_week)
+                    else -> item.recognizedAt.format(DateTimeFormatter.ofPattern("yyyy/MM"))
+                }
             }
         }
-    }
 
     if (showClearDialog) {
         DefaultDialog(
@@ -163,7 +167,7 @@ fun RecognitionHistoryScreen(
             icon = {
                 Icon(
                     painter = painterResource(R.drawable.delete),
-                    contentDescription = null
+                    contentDescription = null,
                 )
             },
             title = { Text(stringResource(R.string.clear_recognition_history)) },
@@ -179,15 +183,15 @@ fun RecognitionHistoryScreen(
                             }
                         }
                         showClearDialog = false
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.clear))
                 }
-            }
+            },
         ) {
             Text(
                 text = stringResource(R.string.clear_recognition_history_confirm),
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
@@ -198,7 +202,7 @@ fun RecognitionHistoryScreen(
             icon = {
                 Icon(
                     painter = painterResource(R.drawable.delete),
-                    contentDescription = null
+                    contentDescription = null,
                 )
             },
             title = { Text(stringResource(R.string.delete)) },
@@ -214,15 +218,15 @@ fun RecognitionHistoryScreen(
                             }
                         }
                         itemToDelete = null
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.delete))
                 }
-            }
+            },
         ) {
             Text(
                 text = stringResource(R.string.delete_playlist_confirm, item.title),
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
@@ -235,11 +239,11 @@ fun RecognitionHistoryScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = { navController.navigateUp() },
-                        onLongClick = { navController.backToMain() }
+                        onLongClick = { navController.backToMain() },
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.arrow_back),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     }
                 },
@@ -248,18 +252,17 @@ fun RecognitionHistoryScreen(
                         IconButton(onClick = { showClearDialog = true }) {
                             Icon(
                                 painter = painterResource(R.drawable.clear_all),
-                                contentDescription = stringResource(R.string.clear_recognition_history)
+                                contentDescription =
+                                    stringResource(R.string.clear_recognition_history),
                             )
                         }
                     }
-                }
+                },
             )
-        }
+        },
     ) { paddingValues ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
         ) {
             // ── Static search bar ──────────────────────────────────
             TextField(
@@ -269,14 +272,14 @@ fun RecognitionHistoryScreen(
                     Text(
                         text = stringResource(R.string.search),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.search),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
                 trailingIcon = {
@@ -285,7 +288,7 @@ fun RecognitionHistoryScreen(
                             Icon(
                                 painter = painterResource(R.drawable.close),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -293,16 +296,15 @@ fun RecognitionHistoryScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 shape = RoundedCornerShape(28.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor   = MaterialTheme.colorScheme.surfaceVariant,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    focusedIndicatorColor   = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor  = Color.Transparent,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                colors =
+                    TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                    ),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
             // ── List / empty state ─────────────────────────────────
@@ -311,22 +313,23 @@ fun RecognitionHistoryScreen(
                     // No history at all
                     Box(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.history),
                                 contentDescription = null,
                                 modifier = Modifier.size(64.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                tint =
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = "No recognition history",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -335,29 +338,30 @@ fun RecognitionHistoryScreen(
                     // History exists but query matches nothing
                     Box(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.search),
                                 contentDescription = null,
                                 modifier = Modifier.size(64.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                tint =
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = "No results for \"${query.text}\"",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                 }
                 else -> {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
                     ) {
                         if (query.text.isEmpty()) {
                             // Grouped by date - regular scrolling headers matching HistoryScreen
@@ -365,20 +369,33 @@ fun RecognitionHistoryScreen(
                                 item(key = "header_$label") {
                                     NavigationTitle(
                                         title = label,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(MaterialTheme.colorScheme.surface)
-                                            .animateItem()
+                                        modifier =
+                                            Modifier.fillMaxWidth()
+                                                .background(MaterialTheme.colorScheme.surface)
+                                                .animateItem(),
                                     )
                                 }
                                 itemsIndexed(
                                     items = groupItems,
-                                    key = { _, item -> item.id }
+                                    key = { _, item -> item.id },
                                 ) { index, item ->
-                                    val isActive = (item.youtubeVideoId != null && item.youtubeVideoId == mediaMetadata?.id) ||
-                                        (mediaMetadata != null &&
-                                            mediaMetadata?.title.equals(item.title, ignoreCase = true) &&
-                                            mediaMetadata?.artists?.any { it.name.contains(item.artist, ignoreCase = true) || item.artist.contains(it.name, ignoreCase = true) } == true)
+                                    val isActive =
+                                        (item.youtubeVideoId != null &&
+                                            item.youtubeVideoId == mediaMetadata?.id) ||
+                                            (mediaMetadata != null &&
+                                                mediaMetadata
+                                                    ?.title
+                                                    .equals(item.title, ignoreCase = true) &&
+                                                mediaMetadata?.artists?.any {
+                                                    it.name.contains(
+                                                        item.artist,
+                                                        ignoreCase = true,
+                                                    ) ||
+                                                        item.artist.contains(
+                                                            it.name,
+                                                            ignoreCase = true,
+                                                        )
+                                                } == true)
 
                                     RecognitionHistoryItem(
                                         item = item,
@@ -392,7 +409,7 @@ fun RecognitionHistoryScreen(
                                                 playHistoryItem(item)
                                             }
                                         },
-                                        onMoreClick = { itemToDelete = item }
+                                        onMoreClick = { itemToDelete = item },
                                     )
                                 }
                             }
@@ -400,12 +417,19 @@ fun RecognitionHistoryScreen(
                             // Active search → flat list, no date headers
                             itemsIndexed(
                                 items = filteredItems,
-                                key = { _, item -> item.id }
+                                key = { _, item -> item.id },
                             ) { index, item ->
-                                val isActive = (item.youtubeVideoId != null && item.youtubeVideoId == mediaMetadata?.id) ||
-                                    (mediaMetadata != null &&
-                                        mediaMetadata?.title.equals(item.title, ignoreCase = true) &&
-                                        mediaMetadata?.artists?.any { it.name.contains(item.artist, ignoreCase = true) || item.artist.contains(it.name, ignoreCase = true) } == true)
+                                val isActive =
+                                    (item.youtubeVideoId != null &&
+                                        item.youtubeVideoId == mediaMetadata?.id) ||
+                                        (mediaMetadata != null &&
+                                            mediaMetadata
+                                                ?.title
+                                                .equals(item.title, ignoreCase = true) &&
+                                            mediaMetadata?.artists?.any {
+                                                it.name.contains(item.artist, ignoreCase = true) ||
+                                                    item.artist.contains(it.name, ignoreCase = true)
+                                            } == true)
 
                                 RecognitionHistoryItem(
                                     item = item,
@@ -419,7 +443,7 @@ fun RecognitionHistoryScreen(
                                             playHistoryItem(item)
                                         }
                                     },
-                                    onMoreClick = { itemToDelete = item }
+                                    onMoreClick = { itemToDelete = item },
                                 )
                             }
                         }
@@ -440,24 +464,24 @@ private fun RecognitionHistoryItem(
     isActive: Boolean,
     isPlaying: Boolean,
     onClick: () -> Unit,
-    onMoreClick: () -> Unit
+    onMoreClick: () -> Unit,
 ) {
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm") }
 
     Surface(
         shape = shape,
-        color = if (isActive) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 2.dp)
-            .clip(shape)
-            .clickable { onClick() }
+        color =
+            if (isActive) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surfaceContainer,
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 2.dp)
+                .clip(shape)
+                .clickable { onClick() },
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // Album art with smooth rounded corners and active playing indicator overlay
             ItemThumbnail(
@@ -465,14 +489,14 @@ private fun RecognitionHistoryItem(
                 isActive = isActive,
                 isPlaying = isPlaying,
                 shape = RoundedCornerShape(ThumbnailCornerRadius),
-                modifier = Modifier.size(52.dp)
+                modifier = Modifier.size(52.dp),
             )
 
             Spacer(modifier = Modifier.width(14.dp))
 
             // Track info
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             ) {
                 Text(
                     text = item.title,
@@ -480,19 +504,19 @@ private fun RecognitionHistoryItem(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = item.artist,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = item.recognizedAt.format(dateFormatter),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 )
             }
 
@@ -501,7 +525,7 @@ private fun RecognitionHistoryItem(
                 Icon(
                     painter = painterResource(R.drawable.more_vert),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

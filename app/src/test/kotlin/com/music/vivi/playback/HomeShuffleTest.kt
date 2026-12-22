@@ -11,22 +11,45 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class HomeShuffleTest {
-    @Test fun skipsUnplayableRecommendationsAndUsesFallbackEndpoints() {
+    @Test
+    fun skipsUnplayableRecommendationsAndUsesFallbackEndpoints() {
         val radio = WatchEndpoint(playlistId = "radio")
-        val artist = ArtistItem(id = "artist", title = "Artist", thumbnail = null,
-            shuffleEndpoint = radio, radioEndpoint = WatchEndpoint())
+        val artist =
+            ArtistItem(
+                id = "artist",
+                title = "Artist",
+                thumbnail = null,
+                shuffleEndpoint = radio,
+                radioEndpoint = WatchEndpoint(),
+            )
         assertEquals(radio, artist.homeShuffleEndpoint())
         assertNull(artist.copy(shuffleEndpoint = null).homeShuffleEndpoint())
-        val playlist = PlaylistItem(id = "list", title = "List", author = null,
-            songCountText = null, thumbnail = null, playEndpoint = null,
-            shuffleEndpoint = radio, radioEndpoint = null)
+        val playlist =
+            PlaylistItem(
+                id = "list",
+                title = "List",
+                author = null,
+                songCountText = null,
+                thumbnail = null,
+                playEndpoint = null,
+                shuffleEndpoint = radio,
+                radioEndpoint = null,
+            )
         assertEquals(radio, playlist.homeShuffleEndpoint())
         assertNull(playlist.copy(shuffleEndpoint = null).homeShuffleEndpoint())
     }
 
-    @Test fun songsAndAlbumsRequireNonemptyIds() {
+    @Test
+    fun songsAndAlbumsRequireNonemptyIds() {
         val song = SongItem(id = "song", title = "Song", artists = emptyList(), thumbnail = "")
-        val album = AlbumItem(browseId = "album", playlistId = "playlist", title = "Album", artists = emptyList(), thumbnail = "")
+        val album =
+            AlbumItem(
+                browseId = "album",
+                playlistId = "playlist",
+                title = "Album",
+                artists = emptyList(),
+                thumbnail = "",
+            )
         assertEquals(WatchEndpoint(videoId = "song"), song.homeShuffleEndpoint())
         assertNull(song.copy(id = "").homeShuffleEndpoint())
         assertEquals(WatchEndpoint(playlistId = "playlist"), album.homeShuffleEndpoint())

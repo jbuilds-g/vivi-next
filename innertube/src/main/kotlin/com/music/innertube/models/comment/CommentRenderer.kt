@@ -1,12 +1,9 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models.comment
 
+import com.music.innertube.models.NavigationEndpoint
 import com.music.innertube.models.Runs
 import com.music.innertube.models.Thumbnails
-import com.music.innertube.models.NavigationEndpoint
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -31,7 +28,7 @@ data class CommentThreadRenderer(
             val actionButtons: CommentRenderer.ActionButtons? = null,
         )
     }
-    
+
     @Serializable
     data class Comment(
         val commentRenderer: CommentRenderer? = null,
@@ -74,10 +71,20 @@ data class CommentRenderer(
         val menuAction = actionMenu?.getDeleteActionToken()
         if (menuAction != null) return menuAction
 
-        return actionButtons?.commentActionButtonsRenderer?.deleteButton
-            ?.buttonRenderer?.serviceEndpoint?.performCommentActionEndpoint?.action
-            ?: actionButtons?.commentActionButtonsRenderer?.deleteButton
-                ?.buttonRenderer?.command?.performCommentActionEndpoint?.action
+        return actionButtons
+            ?.commentActionButtonsRenderer
+            ?.deleteButton
+            ?.buttonRenderer
+            ?.serviceEndpoint
+            ?.performCommentActionEndpoint
+            ?.action
+            ?: actionButtons
+                ?.commentActionButtonsRenderer
+                ?.deleteButton
+                ?.buttonRenderer
+                ?.command
+                ?.performCommentActionEndpoint
+                ?.action
     }
 
     @Serializable
@@ -86,20 +93,29 @@ data class CommentRenderer(
     ) {
         fun getDeleteActionToken(): String? {
             val items = menuRenderer?.items.orEmpty()
-            return items.mapNotNull { item ->
-                val serviceItem = item.menuServiceItemRenderer
-                val navItem = item.menuNavigationItemRenderer
-                val text = (serviceItem?.text ?: navItem?.text)?.runs?.firstOrNull()?.text?.lowercase().orEmpty()
-                val action = serviceItem?.serviceEndpoint?.performCommentActionEndpoint?.action
-                    ?: serviceItem?.command?.performCommentActionEndpoint?.action
-                    ?: navItem?.serviceEndpoint?.performCommentActionEndpoint?.action
-                    ?: navItem?.command?.performCommentActionEndpoint?.action
-                if (action != null && text.contains("delete")) {
-                    action
-                } else {
-                    null
+            return items
+                .mapNotNull { item ->
+                    val serviceItem = item.menuServiceItemRenderer
+                    val navItem = item.menuNavigationItemRenderer
+                    val text =
+                        (serviceItem?.text ?: navItem?.text)
+                            ?.runs
+                            ?.firstOrNull()
+                            ?.text
+                            ?.lowercase()
+                            .orEmpty()
+                    val action =
+                        serviceItem?.serviceEndpoint?.performCommentActionEndpoint?.action
+                            ?: serviceItem?.command?.performCommentActionEndpoint?.action
+                            ?: navItem?.serviceEndpoint?.performCommentActionEndpoint?.action
+                            ?: navItem?.command?.performCommentActionEndpoint?.action
+                    if (action != null && text.contains("delete")) {
+                        action
+                    } else {
+                        null
+                    }
                 }
-            }.firstOrNull()
+                .firstOrNull()
         }
 
         @Serializable
@@ -186,6 +202,7 @@ data class CommentRenderer(
                         data class CreateCommentReplyEndpoint(
                             val createReplyParams: String? = null,
                         )
+
                         @Serializable
                         data class PerformCommentActionEndpoint(
                             val action: String? = null,

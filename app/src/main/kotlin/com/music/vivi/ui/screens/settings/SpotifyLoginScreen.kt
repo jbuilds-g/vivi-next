@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import android.annotation.SuppressLint
@@ -56,9 +53,7 @@ fun SpotifyLoginScreen(
     }
 
     AndroidView(
-        modifier = Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .fillMaxSize(),
+        modifier = Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current).fillMaxSize(),
         factory = { context ->
             val cookieManager = CookieManager.getInstance()
             cookieManager.setAcceptCookie(true)
@@ -66,10 +61,11 @@ fun SpotifyLoginScreen(
             cookieManager.flush()
 
             WebView(context).apply {
-                layoutParams = android.view.ViewGroup.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                )
+                layoutParams =
+                    android.view.ViewGroup.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.setSupportZoom(true)
@@ -92,54 +88,57 @@ fun SpotifyLoginScreen(
                     false
                 }
 
-                webViewClient = object : WebViewClient() {
-                    private fun tryCapture(): Boolean {
-                        if (captured) return false
-                        cookieManager.flush()
-                        val cookiesStr = cookieManager.getCookie("https://open.spotify.com") ?: ""
-                        val cookies = cookiesStr.split(";").associate {
-                            val parts = it.split("=")
-                            val key = parts.firstOrNull()?.trim().orEmpty()
-                            val value = parts.drop(1).joinToString("=").trim()
-                            key to value
+                webViewClient =
+                    object : WebViewClient() {
+                        private fun tryCapture(): Boolean {
+                            if (captured) return false
+                            cookieManager.flush()
+                            val cookiesStr =
+                                cookieManager.getCookie("https://open.spotify.com") ?: ""
+                            val cookies =
+                                cookiesStr.split(";").associate {
+                                    val parts = it.split("=")
+                                    val key = parts.firstOrNull()?.trim().orEmpty()
+                                    val value = parts.drop(1).joinToString("=").trim()
+                                    key to value
+                                }
+                            val spDc = cookies["sp_dc"].orEmpty()
+                            if (spDc.isBlank()) return false
+                            captured = true
+                            onCookiesCaptured(spDc, cookies["sp_key"].orEmpty())
+                            navController.navigateUp()
+                            return true
                         }
-                        val spDc = cookies["sp_dc"].orEmpty()
-                        if (spDc.isBlank()) return false
-                        captured = true
-                        onCookiesCaptured(spDc, cookies["sp_key"].orEmpty())
-                        navController.navigateUp()
-                        return true
-                    }
 
-                    // shouldOverrideUrlLoading must return false to let WebView load the URL.
-                    // We only check cookies here without blocking navigation.
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView,
-                        request: WebResourceRequest,
-                    ): Boolean {
-                        tryCapture()
-                        return false
-                    }
+                        // shouldOverrideUrlLoading must return false to let WebView load the URL.
+                        // We only check cookies here without blocking navigation.
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView,
+                            request: WebResourceRequest,
+                        ): Boolean {
+                            tryCapture()
+                            return false
+                        }
 
-                    override fun onPageStarted(
-                        view: WebView,
-                        url: String?,
-                        favicon: android.graphics.Bitmap?,
-                    ) {
-                        tryCapture()
-                    }
+                        override fun onPageStarted(
+                            view: WebView,
+                            url: String?,
+                            favicon: android.graphics.Bitmap?,
+                        ) {
+                            tryCapture()
+                        }
 
-                    override fun onPageFinished(view: WebView, url: String?) {
-                        tryCapture()
+                        override fun onPageFinished(view: WebView, url: String?) {
+                            tryCapture()
+                        }
                     }
-                }
 
                 webChromeClient = android.webkit.WebChromeClient()
                 webViewRef = this
                 loadUrl(SpotifyAuth.LOGIN_URL)
             }
         },
-        update = { view -> webViewRef = view }
+        update = { view -> webViewRef = view },
     )
 
     TopAppBar(
@@ -154,7 +153,7 @@ fun SpotifyLoginScreen(
                     contentDescription = null,
                 )
             }
-        }
+        },
     )
 
     BackHandler(enabled = webViewRef?.canGoBack() == true) {

@@ -1,11 +1,8 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.api
 
 import com.music.vivi.constants.AimlApiPreset
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,24 +11,23 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 
-/**
- * Fetches and caches available chat-completion model IDs from supported AI providers.
- */
+/** Fetches and caches available chat-completion model IDs from supported AI providers. */
 object AiModelCatalog {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build()
+    private val client =
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
 
     private val cache = mutableMapOf<String, List<String>>()
     private val cacheMutex = Mutex()
 
-    private val excludedModelPattern = Regex(
-        "embed|whisper|tts|dall-e|image|moderation|realtime|audio|transcri|safeguard|prompt-guard",
-        RegexOption.IGNORE_CASE,
-    )
+    private val excludedModelPattern =
+        Regex(
+            "embed|whisper|tts|dall-e|image|moderation|realtime|audio|transcri|safeguard|prompt-guard",
+            RegexOption.IGNORE_CASE,
+        )
 
     fun modelsEndpoint(provider: String, baseUrl: String): String? =
         when (provider) {
@@ -39,7 +35,9 @@ object AiModelCatalog {
             AimlApiPreset.NAME -> "https://api.aimlapi.com/v1/models"
             "Claude" -> "https://api.anthropic.com/v1/models?limit=1000"
             "Gemini" -> "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
-            "OpenAI", "XAi", "Mistral" ->
+            "OpenAI",
+            "XAi",
+            "Mistral" ->
                 baseUrl.takeIf { it.isNotBlank() }?.replace(Regex("/chat/completions$"), "/models")
             else -> null
         }
@@ -53,8 +51,11 @@ object AiModelCatalog {
         baseUrl: String,
         forceRefresh: Boolean = false,
     ): Result<List<String>> {
-        val url = modelsEndpoint(provider, baseUrl)
-            ?: return Result.failure(IllegalArgumentException("No models endpoint for $provider"))
+        val url =
+            modelsEndpoint(provider, baseUrl)
+                ?: return Result.failure(
+                    IllegalArgumentException("No models endpoint for $provider"),
+                )
 
         val trimmedKey = apiKey.trim()
         if (trimmedKey.isEmpty() && requiresApiKey(provider)) {
@@ -63,7 +64,11 @@ object AiModelCatalog {
 
         val cacheKey = "$provider|$url|${trimmedKey.hashCode()}"
         if (!forceRefresh) {
-            cacheMutex.withLock { cache[cacheKey] }?.let { return Result.success(it) }
+            cacheMutex
+                .withLock { cache[cacheKey] }
+                ?.let {
+                    return Result.success(it)
+                }
         }
 
         return withContext(Dispatchers.IO) {
@@ -95,9 +100,10 @@ object AiModelCatalog {
                     if (models.isEmpty()) error("Empty model list")
                     models
                 }
-            }.onSuccess { models ->
-                cacheMutex.withLock { cache[cacheKey] = models }
             }
+                .onSuccess { models ->
+                    cacheMutex.withLock { cache[cacheKey] = models }
+                }
         }
     }
 
@@ -120,17 +126,20 @@ object AiModelCatalog {
                 if (requireTextModality && !hasTextOutputModality(obj)) continue
                 add(id)
             }
-        }.distinct()
+        }
+            .distinct()
     }
 
     internal fun parseAnthropicModels(body: String): List<String> {
         val data = JSONObject(body).optJSONArray("data") ?: return emptyList()
         return buildList {
             for (i in 0 until data.length()) {
-                val id = data.optJSONObject(i)?.optString("id")?.takeIf { it.isNotBlank() } ?: continue
+                val id =
+                    data.optJSONObject(i)?.optString("id")?.takeIf { it.isNotBlank() } ?: continue
                 add(id)
             }
-        }.distinct()
+        }
+            .distinct()
     }
 
     internal fun parseGeminiModels(body: String): List<String> {
@@ -140,11 +149,14 @@ object AiModelCatalog {
                 val obj = models.optJSONObject(i) ?: continue
                 val methods = obj.optJSONArray("supportedGenerationMethods")
                 if (!methods.containsString("generateContent")) continue
-                val id = obj.optString("name").removePrefix("models/").takeIf { it.isNotBlank() } ?: continue
+                val id =
+                    obj.optString("name").removePrefix("models/").takeIf { it.isNotBlank() }
+                        ?: continue
                 if (excludedModelPattern.containsMatchIn(id)) continue
                 add(id)
             }
-        }.distinct()
+        }
+            .distinct()
     }
 
     internal fun parseAimlApiModels(body: String): List<String> {
@@ -153,12 +165,18 @@ object AiModelCatalog {
             for (i in 0 until data.length()) {
                 val obj = data.optJSONObject(i) ?: continue
                 val type = obj.optString("type")
-                if (type.isNotBlank() && type != "chat-completion" && type != "openai/chat-completions") continue
+                if (
+                    type.isNotBlank() &&
+                        type != "chat-completion" &&
+                        type != "openai/chat-completions"
+                )
+                    continue
                 val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
                 if (excludedModelPattern.containsMatchIn(id)) continue
                 add(id)
             }
-        }.distinct()
+        }
+            .distinct()
     }
 
     private fun hasTextOutputModality(obj: JSONObject): Boolean {

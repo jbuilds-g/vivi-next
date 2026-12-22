@@ -1,11 +1,5 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.playlist
-
-import com.music.vivi.playback.queues.shuffledForPlayback
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -52,9 +46,6 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.music.innertube.models.AiChannelFilter
-import com.music.vivi.extensions.filterExplicit
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +57,6 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -82,17 +72,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachReversed
 import androidx.compose.ui.util.fastSumBy
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.music.innertube.models.AiChannelFilter
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
@@ -102,9 +93,11 @@ import com.music.vivi.constants.SongSortDescendingKey
 import com.music.vivi.constants.SongSortType
 import com.music.vivi.constants.SongSortTypeKey
 import com.music.vivi.db.entities.Song
+import com.music.vivi.extensions.filterExplicit
 import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.playback.queues.ListQueue
+import com.music.vivi.playback.queues.shuffledForPlayback
 import com.music.vivi.ui.component.DraggableScrollbar
 import com.music.vivi.ui.component.EmptyPlaceholder
 import com.music.vivi.ui.component.ExpandableText
@@ -140,33 +133,43 @@ fun CachePlaylistScreen(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val cachedSongs by viewModel.cachedSongs.collectAsStateWithLifecycle()
 
-    val (sortType, onSortTypeChange) = rememberEnumPreference(
-        SongSortTypeKey,
-        SongSortType.CREATE_DATE
-    )
+    val (sortType, onSortTypeChange) =
+        rememberEnumPreference(
+            SongSortTypeKey,
+            SongSortType.CREATE_DATE,
+        )
     val (sortDescending, onSortDescendingChange) = rememberPreference(SongSortDescendingKey, true)
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
 
     val aiFilter by AiChannelFilter.active.collectAsStateWithLifecycle()
-    val sortedSongs = remember(cachedSongs, sortType, sortDescending, hideExplicit, aiFilter) {
-        val sorted = when (sortType) {
-            SongSortType.CREATE_DATE -> cachedSongs.sortedBy { it.song.dateDownload ?: LocalDateTime.MIN }
-            SongSortType.NAME -> cachedSongs.sortedBy { it.song.title }
-            SongSortType.ARTIST -> cachedSongs.sortedBy { song ->
-                song.artists.joinToString(separator = "") { it.name }
-            }
-            SongSortType.PLAY_TIME -> cachedSongs.sortedBy { it.song.totalPlayTime }
+    val sortedSongs =
+        remember(cachedSongs, sortType, sortDescending, hideExplicit, aiFilter) {
+            val sorted =
+                when (sortType) {
+                    SongSortType.CREATE_DATE ->
+                        cachedSongs.sortedBy { it.song.dateDownload ?: LocalDateTime.MIN }
+                    SongSortType.NAME -> cachedSongs.sortedBy { it.song.title }
+                    SongSortType.ARTIST ->
+                        cachedSongs.sortedBy { song ->
+                            song.artists.joinToString(separator = "") { it.name }
+                        }
+                    SongSortType.PLAY_TIME -> cachedSongs.sortedBy { it.song.totalPlayTime }
+                }
+            if (sortDescending) sorted.asReversed().filterExplicit(hideExplicit)
+            else sorted.filterExplicit(hideExplicit)
         }
-        if (sortDescending) sorted.asReversed().filterExplicit(hideExplicit) else sorted.filterExplicit(hideExplicit)
-    }
 
     var inSelectMode by rememberSaveable { mutableStateOf(false) }
-    val selection = rememberSaveable(
-        saver = listSaver<MutableList<String>, String>(
-            save = { it.toList() },
-            restore = { it.toMutableStateList() }
-        )
-    ) { mutableStateListOf() }
+    val selection =
+        rememberSaveable(
+            saver =
+                listSaver<MutableList<String>, String>(
+                    save = { it.toList() },
+                    restore = { it.toMutableStateList() },
+                ),
+        ) {
+            mutableStateListOf()
+        }
     val onExitSelectionMode = {
         inSelectMode = false
         selection.clear()
@@ -192,13 +195,15 @@ fun CachePlaylistScreen(
         BackHandler(onBack = onExitSelectionMode)
     }
 
-    val filteredSongs = remember(sortedSongs, query) {
-        if (query.text.isEmpty()) sortedSongs
-        else sortedSongs.filter { song ->
-            song.title.contains(query.text, true) ||
-                song.artists.any { it.name.contains(query.text, true) }
+    val filteredSongs =
+        remember(sortedSongs, query) {
+            if (query.text.isEmpty()) sortedSongs
+            else
+                sortedSongs.filter { song ->
+                    song.title.contains(query.text, true) ||
+                        song.artists.any { it.name.contains(query.text, true) }
+                }
         }
-    }
 
     LaunchedEffect(filteredSongs) {
         selection.fastForEachReversed { songId ->
@@ -211,29 +216,33 @@ fun CachePlaylistScreen(
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && cachedSongs.isNotEmpty()) {
+        if (
+            LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                cachedSongs.isNotEmpty()
+        ) {
             val systemBarsInsets = WindowInsets.systemBars.asPaddingValues()
-            val playerInsets = LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues()
+            val playerInsets =
+                LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues()
             val topOffset = systemBarsInsets.calculateTopPadding() + AppBarHeight
             val layoutDirection = LocalLayoutDirection.current
 
             Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        start = playerInsets.calculateLeftPadding(layoutDirection),
-                        end = playerInsets.calculateRightPadding(layoutDirection),
-                    ),
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(
+                            start = playerInsets.calculateLeftPadding(layoutDirection),
+                            end = playerInsets.calculateRightPadding(layoutDirection),
+                        ),
             ) {
                 Column(
-                    modifier = Modifier
-                        .weight(0.45f)
-                        .fillMaxHeight()
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            top = topOffset,
-                            bottom = playerInsets.calculateBottomPadding(),
-                        ),
+                    modifier =
+                        Modifier.weight(0.45f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                top = topOffset,
+                                bottom = playerInsets.calculateBottomPadding(),
+                            ),
                 ) {
                     CachePlaylistHeader(
                         songs = filteredSongs,
@@ -243,23 +252,20 @@ fun CachePlaylistScreen(
                 }
 
                 Box(
-                    modifier = Modifier
-                        .weight(0.55f)
-                        .fillMaxHeight(),
+                    modifier = Modifier.weight(0.55f).fillMaxHeight(),
                 ) {
                     LazyColumn(
                         state = lazyListState,
-                        contentPadding = PaddingValues(
-                            top = topOffset,
-                            bottom = playerInsets.calculateBottomPadding(),
-                        ),
+                        contentPadding =
+                            PaddingValues(
+                                top = topOffset,
+                                bottom = playerInsets.calculateBottomPadding(),
+                            ),
                     ) {
                         item(key = "sort_header") {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .padding(start = 16.dp)
-                                    .animateItem(),
+                                modifier = Modifier.padding(start = 16.dp).animateItem(),
                             ) {
                                 SortHeader(
                                     sortType = sortType,
@@ -294,10 +300,169 @@ fun CachePlaylistScreen(
                                     if (inSelectMode) {
                                         Checkbox(
                                             checked = song.id in selection,
-                                            onCheckedChange = onCheckedChange
+                                            onCheckedChange = onCheckedChange,
                                         )
                                     } else {
-                                        IconButton(onClick = {
+                                        IconButton(
+                                            onClick = {
+                                                menuState.show {
+                                                    SongMenu(
+                                                        originalSong = song,
+                                                        navController = navController,
+                                                        onDismiss = menuState::dismiss,
+                                                        isFromCache = true,
+                                                    )
+                                                }
+                                            },
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.more_vert),
+                                                contentDescription = null,
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .animateItem()
+                                        .combinedClickable(
+                                            onClick = {
+                                                if (inSelectMode) {
+                                                    onCheckedChange(song.id !in selection)
+                                                } else if (song.id == mediaMetadata?.id) {
+                                                    playerConnection.togglePlayPause()
+                                                } else {
+                                                    playerConnection.playQueue(
+                                                        ListQueue(
+                                                            title = "Cache Songs",
+                                                            items =
+                                                                filteredSongs.map {
+                                                                    it.toMediaItem()
+                                                                },
+                                                            startIndex =
+                                                                filteredSongs.indexOfFirst {
+                                                                    it.id == song.id
+                                                                },
+                                                        ),
+                                                    )
+                                                }
+                                            },
+                                            onLongClick = {
+                                                if (!inSelectMode) {
+                                                    haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress,
+                                                    )
+                                                    inSelectMode = true
+                                                    onCheckedChange(true)
+                                                }
+                                            },
+                                        ),
+                            )
+                        }
+
+                        item(key = "bottom_spacer") {
+                            Spacer(Modifier.height(50.dp))
+                        }
+                    }
+
+                    DraggableScrollbar(
+                        modifier =
+                            Modifier.padding(
+                                    PaddingValues(
+                                        top = topOffset,
+                                        bottom = playerInsets.calculateBottomPadding(),
+                                    ),
+                                )
+                                .align(Alignment.CenterEnd),
+                        scrollState = lazyListState,
+                        headerItems = 1,
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                state = lazyListState,
+                contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+            ) {
+                if (filteredSongs.isEmpty() && !isSearching) {
+                    item(key = "empty_placeholder") {
+                        EmptyPlaceholder(
+                            icon = R.drawable.music_note,
+                            text = stringResource(R.string.playlist_is_empty),
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+
+                if (filteredSongs.isEmpty() && isSearching) {
+                    item(key = "no_results") {
+                        EmptyPlaceholder(
+                            icon = R.drawable.search,
+                            text = stringResource(R.string.no_results_found),
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                } else {
+                    if (filteredSongs.isNotEmpty() && !isSearching) {
+                        item(key = "playlist_header") {
+                            CachePlaylistHeader(
+                                songs = filteredSongs,
+                                context = context,
+                                menuState = menuState,
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
+
+                    if (filteredSongs.isNotEmpty()) {
+                        item(key = "sort_header") {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = 16.dp).animateItem(),
+                            ) {
+                                SortHeader(
+                                    sortType = sortType,
+                                    sortDescending = sortDescending,
+                                    onSortTypeChange = onSortTypeChange,
+                                    onSortDescendingChange = onSortDescendingChange,
+                                    sortTypeText = { sortType ->
+                                        when (sortType) {
+                                            SongSortType.CREATE_DATE -> R.string.sort_by_create_date
+                                            SongSortType.NAME -> R.string.sort_by_name
+                                            SongSortType.ARTIST -> R.string.sort_by_artist
+                                            SongSortType.PLAY_TIME -> R.string.sort_by_play_time
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+
+                    itemsIndexed(filteredSongs, key = { _, song -> song.id }) { index, song ->
+                        val onCheckedChange: (Boolean) -> Unit = {
+                            if (it) {
+                                selection.add(song.id)
+                            } else {
+                                selection.remove(song.id)
+                            }
+                        }
+
+                        SongListItem(
+                            song = song,
+                            isActive = song.id == mediaMetadata?.id,
+                            isPlaying = isPlaying,
+                            showInLibraryIcon = true,
+                            shape = listItemShape(index, filteredSongs.size),
+                            trailingContent = {
+                                if (inSelectMode) {
+                                    Checkbox(
+                                        checked = song.id in selection,
+                                        onCheckedChange = onCheckedChange,
+                                    )
+                                } else {
+                                    IconButton(
+                                        onClick = {
                                             menuState.show {
                                                 SongMenu(
                                                     originalSong = song,
@@ -306,16 +471,17 @@ fun CachePlaylistScreen(
                                                     isFromCache = true,
                                                 )
                                             }
-                                        }) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.more_vert),
-                                                contentDescription = null
-                                            )
-                                        }
+                                        },
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.more_vert),
+                                            contentDescription = null,
+                                        )
                                     }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
+                                }
+                            },
+                            modifier =
+                                Modifier.fillMaxWidth()
                                     .animateItem()
                                     .combinedClickable(
                                         onClick = {
@@ -327,190 +493,47 @@ fun CachePlaylistScreen(
                                                 playerConnection.playQueue(
                                                     ListQueue(
                                                         title = "Cache Songs",
-                                                        items = filteredSongs.map { it.toMediaItem() },
-                                                        startIndex = filteredSongs.indexOfFirst { it.id == song.id }
-                                                    )
+                                                        items =
+                                                            filteredSongs.map { it.toMediaItem() },
+                                                        startIndex =
+                                                            filteredSongs.indexOfFirst {
+                                                                it.id == song.id
+                                                            },
+                                                    ),
                                                 )
                                             }
                                         },
                                         onLongClick = {
                                             if (!inSelectMode) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                haptic.performHapticFeedback(
+                                                    HapticFeedbackType.LongPress,
+                                                )
                                                 inSelectMode = true
                                                 onCheckedChange(true)
                                             }
-                                        }
+                                        },
                                     )
-                            )
-                        }
-
-                        item(key = "bottom_spacer") {
-                            Spacer(Modifier.height(50.dp))
-                        }
-                    }
-
-                    DraggableScrollbar(
-                        modifier = Modifier
-                            .padding(
-                                PaddingValues(
-                                    top = topOffset,
-                                    bottom = playerInsets.calculateBottomPadding(),
-                                )
-                            )
-                            .align(Alignment.CenterEnd),
-                        scrollState = lazyListState,
-                        headerItems = 1
-                    )
-                }
-            }
-        } else {
-        LazyColumn(
-            state = lazyListState,
-            contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
-        ) {
-            if (filteredSongs.isEmpty() && !isSearching) {
-                item(key = "empty_placeholder") {
-                    EmptyPlaceholder(
-                        icon = R.drawable.music_note,
-                        text = stringResource(R.string.playlist_is_empty),
-                        modifier = Modifier.animateItem()
-                    )
-                }
-            }
-
-            if (filteredSongs.isEmpty() && isSearching) {
-                item(key = "no_results") {
-                    EmptyPlaceholder(
-                        icon = R.drawable.search,
-                        text = stringResource(R.string.no_results_found),
-                        modifier = Modifier.animateItem()
-                    )
-                }
-            } else {
-                if (filteredSongs.isNotEmpty() && !isSearching) {
-                    item(key = "playlist_header") {
-                        CachePlaylistHeader(
-                            songs = filteredSongs,
-                            context = context,
-                            menuState = menuState,
-                            modifier = Modifier.animateItem()
+                                    .animateItem(),
                         )
                     }
-                }
 
-                if (filteredSongs.isNotEmpty()) {
-                    item(key = "sort_header") {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .padding(start = 16.dp)
-                                .animateItem(),
-                        ) {
-                            SortHeader(
-                                sortType = sortType,
-                                sortDescending = sortDescending,
-                                onSortTypeChange = onSortTypeChange,
-                                onSortDescendingChange = onSortDescendingChange,
-                                sortTypeText = { sortType ->
-                                    when (sortType) {
-                                        SongSortType.CREATE_DATE -> R.string.sort_by_create_date
-                                        SongSortType.NAME -> R.string.sort_by_name
-                                        SongSortType.ARTIST -> R.string.sort_by_artist
-                                        SongSortType.PLAY_TIME -> R.string.sort_by_play_time
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                    item(key = "bottom_spacer") {
+                        Spacer(Modifier.height(50.dp))
                     }
-                }
-
-                itemsIndexed(filteredSongs, key = { _, song -> song.id }) { index, song ->
-                    val onCheckedChange: (Boolean) -> Unit = {
-                        if (it) {
-                            selection.add(song.id)
-                        } else {
-                            selection.remove(song.id)
-                        }
-                    }
-
-                    SongListItem(
-                        song = song,
-                        isActive = song.id == mediaMetadata?.id,
-                        isPlaying = isPlaying,
-                        showInLibraryIcon = true,
-                        shape = listItemShape(index, filteredSongs.size),
-                        trailingContent = {
-                            if (inSelectMode) {
-                                Checkbox(
-                                    checked = song.id in selection,
-                                    onCheckedChange = onCheckedChange
-                                )
-                            } else {
-                                IconButton(onClick = {
-                                    menuState.show {
-                                        SongMenu(
-                                            originalSong = song,
-                                            navController = navController,
-                                            onDismiss = menuState::dismiss,
-                                            isFromCache = true,
-                                        )
-                                    }
-                                }) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.more_vert),
-                                        contentDescription = null
-                                    )
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem()
-                            .combinedClickable(
-                                onClick = {
-                                    if (inSelectMode) {
-                                        onCheckedChange(song.id !in selection)
-                                    } else if (song.id == mediaMetadata?.id) {
-                                        playerConnection.togglePlayPause()
-                                    } else {
-                                        playerConnection.playQueue(
-                                            ListQueue(
-                                                title = "Cache Songs",
-                                                items = filteredSongs.map { it.toMediaItem() },
-                                                startIndex = filteredSongs.indexOfFirst { it.id == song.id }
-                                            )
-                                        )
-                                    }
-                                },
-                                onLongClick = {
-                                    if (!inSelectMode) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        inSelectMode = true
-                                        onCheckedChange(true)
-                                    }
-                                }
-                            )
-                            .animateItem()
-                    )
-                }
-
-                item(key = "bottom_spacer") {
-                    Spacer(Modifier.height(50.dp))
                 }
             }
-        }
 
-        DraggableScrollbar(
-            modifier = Modifier
-                .padding(
-                    LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime)
-                        .asPaddingValues()
-                )
-                .align(Alignment.CenterEnd),
-            scrollState = lazyListState,
-            headerItems = if (isSearching) 1 else 2
-        )
+            DraggableScrollbar(
+                modifier =
+                    Modifier.padding(
+                            LocalPlayerAwareWindowInsets.current
+                                .union(WindowInsets.ime)
+                                .asPaddingValues(),
+                        )
+                        .align(Alignment.CenterEnd),
+                scrollState = lazyListState,
+                headerItems = if (isSearching) 1 else 2,
+            )
         }
 
         TopAppBar(
@@ -518,8 +541,13 @@ fun CachePlaylistScreen(
                 when {
                     inSelectMode -> {
                         Text(
-                            text = pluralStringResource(R.plurals.n_song, selection.size, selection.size),
-                            style = MaterialTheme.typography.titleLarge
+                            text =
+                                pluralStringResource(
+                                    R.plurals.n_song,
+                                    selection.size,
+                                    selection.size,
+                                ),
+                            style = MaterialTheme.typography.titleLarge,
                         )
                     }
                     isSearching -> {
@@ -529,57 +557,60 @@ fun CachePlaylistScreen(
                             placeholder = {
                                 Text(
                                     text = stringResource(R.string.search),
-                                    style = MaterialTheme.typography.titleLarge
+                                    style = MaterialTheme.typography.titleLarge,
                                 )
                             },
                             singleLine = true,
                             textStyle = MaterialTheme.typography.titleLarge,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester)
+                            colors =
+                                TextFieldDefaults.colors(
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent,
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    disabledIndicatorColor = Color.Transparent,
+                                ),
+                            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                         )
                     }
                     else -> {
                         Text(
                             stringResource(R.string.cached_playlist),
-                            style = MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleLarge,
                         )
                     }
                 }
             },
             navigationIcon = {
-                IconButton(onClick = {
-                    when {
-                        isSearching -> {
-                            isSearching = false
-                            query = TextFieldValue()
-                            focusManager.clearFocus()
+                IconButton(
+                    onClick = {
+                        when {
+                            isSearching -> {
+                                isSearching = false
+                                query = TextFieldValue()
+                                focusManager.clearFocus()
+                            }
+                            inSelectMode -> {
+                                onExitSelectionMode()
+                            }
+                            else -> {
+                                navController.navigateUp()
+                            }
                         }
-                        inSelectMode -> {
-                            onExitSelectionMode()
+                    },
+                    onLongClick = {
+                        if (!isSearching && !inSelectMode) {
+                            navController.backToMain()
                         }
-                        else -> {
-                            navController.navigateUp()
-                        }
-                    }
-                }, onLongClick = {
-                    if (!isSearching && !inSelectMode) {
-                        navController.backToMain()
-                    }
-                }) {
+                    },
+                ) {
                     Icon(
-                        painter = painterResource(
-                            if (inSelectMode) R.drawable.close else R.drawable.arrow_back
-                        ),
-                        contentDescription = null
+                        painter =
+                            painterResource(
+                                if (inSelectMode) R.drawable.close else R.drawable.arrow_back,
+                            ),
+                        contentDescription = null,
                     )
                 }
             },
@@ -594,7 +625,7 @@ fun CachePlaylistScreen(
                                 selection.clear()
                                 selection.addAll(filteredSongs.map { it.id })
                             }
-                        }
+                        },
                     )
                     IconButton(
                         enabled = selection.isNotEmpty(),
@@ -603,25 +634,25 @@ fun CachePlaylistScreen(
                                 SelectionSongMenu(
                                     songSelection = filteredSongs.filter { it.id in selection },
                                     onDismiss = menuState::dismiss,
-                                    clearAction = onExitSelectionMode
+                                    clearAction = onExitSelectionMode,
                                 )
                             }
-                        }
+                        },
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     }
                 } else if (!isSearching) {
                     IconButton(onClick = { isSearching = true }) {
                         Icon(
                             painter = painterResource(R.drawable.search),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     }
                 }
-            }
+            },
         )
     }
 }
@@ -631,31 +662,29 @@ private fun CachePlaylistHeader(
     songs: List<Song>,
     context: android.content.Context,
     menuState: com.music.vivi.ui.component.MenuState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val cacheLength = remember(songs) { songs.fastSumBy { it.song.duration ?: 0 } }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Thumbnail - Centered with aspect ratio 1:1 and rounded corners
         Box(
-            modifier = Modifier
-                .padding(horizontal = 48.dp)
-                .padding(bottom = 24.dp)
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(8.dp))
+            modifier =
+                Modifier.padding(horizontal = 48.dp)
+                    .padding(bottom = 24.dp)
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(8.dp)),
         ) {
             AsyncImage(
                 model = songs.firstOrNull()?.thumbnailUrl,
                 contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             )
         }
 
@@ -663,13 +692,13 @@ private fun CachePlaylistHeader(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 24.dp)
+            modifier = Modifier.padding(horizontal = 24.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.cached),
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.primary,
             )
             Spacer(Modifier.width(8.dp))
             Text(
@@ -677,7 +706,7 @@ private fun CachePlaylistHeader(
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
 
@@ -685,26 +714,25 @@ private fun CachePlaylistHeader(
 
         // Metadata - Song Count • Duration
         Text(
-            text = buildString {
-                append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
-                if (cacheLength > 0) {
-                    append(" • ")
-                    append(makeTimeString(cacheLength * 1000L))
-                }
-            },
+            text =
+                buildString {
+                    append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
+                    if (cacheLength > 0) {
+                        append(" • ")
+                        append(makeTimeString(cacheLength * 1000L))
+                    }
+                },
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         Spacer(Modifier.height(24.dp))
 
         // Action Buttons Row
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // Play Button
             TextButton(
@@ -713,28 +741,27 @@ private fun CachePlaylistHeader(
                         ListQueue(
                             title = context.getString(R.string.cached_playlist),
                             items = songs.map { it.toMediaItem() },
-                        )
+                        ),
                     )
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
+                modifier = Modifier.weight(1f).height(48.dp),
                 shape = androidx.compose.foundation.shape.CircleShape,
-                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                colors =
+                    androidx.compose.material3.ButtonDefaults.textButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.play),
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.play),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
             }
 
@@ -745,28 +772,27 @@ private fun CachePlaylistHeader(
                         ListQueue(
                             title = context.getString(R.string.cached_playlist),
                             items = songs.shuffledForPlayback().map { it.toMediaItem() },
-                        )
+                        ),
                     )
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
+                modifier = Modifier.weight(1f).height(48.dp),
                 shape = androidx.compose.foundation.shape.CircleShape,
-                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                colors =
+                    androidx.compose.material3.ButtonDefaults.textButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.shuffle),
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.shuffle),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
             }
 
@@ -778,16 +804,16 @@ private fun CachePlaylistHeader(
                             downloadState = Download.STATE_STOPPED,
                             onQueue = {
                                 playerConnection.addToQueue(
-                                    songs.map { it.toMediaItem() }
+                                    songs.map { it.toMediaItem() },
                                 )
                             },
                             onDownload = {
                                 songs.forEach { song ->
-                                    val downloadRequest = DownloadRequest
-                                        .Builder(song.id, song.id.toUri())
-                                        .setCustomCacheKey(song.id)
-                                        .setData(song.title.toByteArray())
-                                        .build()
+                                    val downloadRequest =
+                                        DownloadRequest.Builder(song.id, song.id.toUri())
+                                            .setCustomCacheKey(song.id)
+                                            .setData(song.title.toByteArray())
+                                            .build()
                                     DownloadService.sendAddDownload(
                                         context,
                                         ExoDownloadService::class.java,
@@ -796,23 +822,23 @@ private fun CachePlaylistHeader(
                                     )
                                 }
                             },
-                            onDismiss = { menuState.dismiss() }
+                            onDismiss = { menuState.dismiss() },
                         )
                     }
                 },
                 shape = androidx.compose.foundation.shape.CircleShape,
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(48.dp),
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.more_vert),
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -820,31 +846,31 @@ private fun CachePlaylistHeader(
 
         Spacer(Modifier.height(24.dp))
 
-        val staticDescription = remember(songs.size, cacheLength) {
-            val name = context.getString(R.string.cached_playlist)
-            val trackCountText = context.resources.getQuantityString(R.plurals.n_song, songs.size, songs.size)
-            "$name is your local collection of cached tracks, featuring $trackCountText.${
+        val staticDescription =
+            remember(songs.size, cacheLength) {
+                val name = context.getString(R.string.cached_playlist)
+                val trackCountText =
+                    context.resources.getQuantityString(R.plurals.n_song, songs.size, songs.size)
+                "$name is your local collection of cached tracks, featuring $trackCountText.${
                 if (cacheLength > 0) " Combined duration is ${makeTimeString(cacheLength * 1000L)}." else ""
             } These songs are stored on your device for quick access."
-        }
+            }
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         ) {
             Text(
                 text = stringResource(R.string.about_album),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier.padding(bottom = 8.dp),
             )
 
             ExpandableText(
                 text = staticDescription,
                 runs = null,
-                collapsedMaxLines = 3
+                collapsedMaxLines = 3,
             )
         }
     }

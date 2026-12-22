@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.lyrics
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 data class WordTimestamp(
     val text: String,
     val startTime: Double,
-    val endTime: Double
+    val endTime: Double,
 )
 
 data class LyricsEntry(
@@ -20,7 +16,7 @@ data class LyricsEntry(
     val romanizedTextFlow: MutableStateFlow<String?> = MutableStateFlow(null),
     val translatedTextFlow: MutableStateFlow<String?> = MutableStateFlow(null),
     val agent: String? = null,
-    val isBackground: Boolean = false
+    val isBackground: Boolean = false,
 ) : Comparable<LyricsEntry> {
     override fun compareTo(other: LyricsEntry): Int = (time - other.time).toInt()
 

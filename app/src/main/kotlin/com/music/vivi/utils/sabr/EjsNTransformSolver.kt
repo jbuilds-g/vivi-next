@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils.sabr
 
 import android.content.Context
@@ -12,22 +9,21 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import com.music.vivi.utils.cipher.CipherDeobfuscator
 import com.music.vivi.utils.cipher.PlayerJsFetcher
+import java.io.File
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.File
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /**
  * Standalone EJS-based n-parameter transform solver for SABR URLs.
  *
- * Uses the same AST-based approach as yt-dlp's EJS solver (meriyah + astring +
- * yt.solver.core.js) to reliably extract and execute the n-transform function
- * from the YouTube player JS.
+ * Uses the same AST-based approach as yt-dlp's EJS solver (meriyah + astring + yt.solver.core.js)
+ * to reliably extract and execute the n-transform function from the YouTube player JS.
  */
 object EjsNTransformSolver {
     private const val TAG = "vivimusic_EjsNSolver"
@@ -35,8 +31,8 @@ object EjsNTransformSolver {
     private var solverWebView: SolverWebView? = null
 
     /**
-     * Transform the 'n' parameter in a SABR streaming URL.
-     * Returns the URL with the transformed 'n' value, or the original URL if transform fails.
+     * Transform the 'n' parameter in a SABR streaming URL. Returns the URL with the transformed 'n'
+     * value, or the original URL if transform fails.
      */
     suspend fun transformNParamInUrl(url: String): String {
         val nMatch = Regex("[?&]n=([^&]+)").find(url)
@@ -63,7 +59,7 @@ object EjsNTransformSolver {
                 Timber.tag(TAG).d("SABR n-param transformed: $nValue -> $transformed")
                 url.replaceFirst(
                     Regex("([?&])n=[^&]+"),
-                    "$1n=${Uri.encode(transformed)}"
+                    "$1n=${Uri.encode(transformed)}",
                 )
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "SABR n-transform failed: ${e.message}")
@@ -73,10 +69,14 @@ object EjsNTransformSolver {
     }
 
     private suspend fun getOrCreateSolver(): SolverWebView? {
-        solverWebView?.let { return it }
+        solverWebView?.let {
+            return it
+        }
 
         return withContext(NonCancellable) {
-            solverWebView?.let { return@withContext it }
+            solverWebView?.let {
+                return@withContext it
+            }
 
             val result = PlayerJsFetcher.getPlayerJs(forceRefresh = false)
             if (result == null) {
@@ -104,7 +104,8 @@ object EjsNTransformSolver {
         solverWebView = null
     }
 
-    class SolverWebView private constructor(
+    class SolverWebView
+    private constructor(
         context: Context,
         private val playerJs: String,
         private val initContinuation: Continuation<SolverWebView>,
@@ -127,15 +128,17 @@ object EjsNTransformSolver {
 
             webView.addJavascriptInterface(this, "EjsBridge")
 
-            webView.webChromeClient = object : WebChromeClient() {
-                override fun onConsoleMessage(m: ConsoleMessage): Boolean {
-                    val msg = m.message()
-                    if (msg.contains("Uncaught")) {
-                        Timber.tag(TAG).e("EJS WebView error: $msg at ${m.sourceId()}:${m.lineNumber()}")
+            webView.webChromeClient =
+                object : WebChromeClient() {
+                    override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                        val msg = m.message()
+                        if (msg.contains("Uncaught")) {
+                            Timber.tag(TAG)
+                                .e("EJS WebView error: $msg at ${m.sourceId()}:${m.lineNumber()}")
+                        }
+                        return super.onConsoleMessage(m)
                     }
-                    return super.onConsoleMessage(m)
                 }
-            }
         }
 
         private fun loadSolverAndPlayer() {
@@ -154,7 +157,8 @@ object EjsNTransformSolver {
             File(cacheDir, "player.js").writeText(playerJs)
             Timber.tag(TAG).d("EJS solver assets written (${playerJs.length} chars)")
 
-            val html = """<!DOCTYPE html>
+            val html =
+                """<!DOCTYPE html>
 <html><head>
 <script src="meriyah.js"></script>
 <script src="astring.js"></script>
@@ -228,7 +232,10 @@ function transformN(nValue) {
 
             webView.loadDataWithBaseURL(
                 "file://${cacheDir.absolutePath}/",
-                html, "text/html", "utf-8", null
+                html,
+                "text/html",
+                "utf-8",
+                null,
             )
         }
 
@@ -260,7 +267,7 @@ function transformN(nValue) {
                     nContinuation = cont
                     webView.evaluateJavascript(
                         "transformN('${escapeJsString(nValue)}')",
-                        null
+                        null,
                     )
                 }
             }

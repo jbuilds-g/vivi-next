@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.di
 
 import android.content.Context
@@ -27,10 +23,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -53,9 +49,9 @@ object AppModule {
     @Provides
     fun provideInternalDatabase(
         @ApplicationContext context: Context,
-    ): InternalDatabase = Room
-        .databaseBuilder(context, InternalDatabase::class.java, InternalDatabase.DB_NAME)
-        .build()
+    ): InternalDatabase =
+        Room.databaseBuilder(context, InternalDatabase::class.java, InternalDatabase.DB_NAME)
+            .build()
 
     @Singleton
     @Provides
@@ -80,10 +76,12 @@ object AppModule {
         val cacheSize = context.dataStore[MaxSongCacheSizeKey] ?: 1024
         return SimpleCache(
             context.filesDir.resolve("exoplayer"),
-            cacheChanges.observe(when (cacheSize) {
-                -1 -> NoOpCacheEvictor()
-                else -> LeastRecentlyUsedCacheEvictor(cacheSize * 1024 * 1024L)
-            }),
+            cacheChanges.observe(
+                when (cacheSize) {
+                    -1 -> NoOpCacheEvictor()
+                    else -> LeastRecentlyUsedCacheEvictor(cacheSize * 1024 * 1024L)
+                },
+            ),
             databaseProvider,
         )
     }
@@ -99,7 +97,7 @@ object AppModule {
         return SimpleCache(
             context.filesDir.resolve("download"),
             cacheChanges.observe(NoOpCacheEvictor()),
-            databaseProvider
+            databaseProvider,
         )
     }
 

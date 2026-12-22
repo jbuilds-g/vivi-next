@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component.shimmer
 
 import androidx.compose.animation.core.LinearEasing
@@ -34,10 +30,7 @@ fun ShimmerHost(
         horizontalAlignment = horizontalAlignment,
         verticalArrangement = verticalArrangement,
         modifier =
-        modifier
-            .shimmer()
-            .graphicsLayer(alpha = 0.99f)
-            .drawWithContent {
+            modifier.shimmer().graphicsLayer(alpha = 0.99f).drawWithContent {
                 drawContent()
                 drawRect(
                     brush = Brush.verticalGradient(listOf(Color.Black, Color.Transparent)),
@@ -51,19 +44,19 @@ fun ShimmerHost(
 val ShimmerTheme =
     defaultShimmerTheme.copy(
         animationSpec =
-        infiniteRepeatable(
-            animation =
-            tween(
-                durationMillis = 800,
-                easing = LinearEasing,
-                delayMillis = 250,
+            infiniteRepeatable(
+                animation =
+                    tween(
+                        durationMillis = 800,
+                        easing = LinearEasing,
+                        delayMillis = 250,
+                    ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
         shaderColors =
-        listOf(
-            Color.Unspecified.copy(alpha = 0.25f),
-            Color.Unspecified.copy(alpha = 0.50f),
-            Color.Unspecified.copy(alpha = 0.25f),
-        ),
+            listOf(
+                Color.Unspecified.copy(alpha = 0.25f),
+                Color.Unspecified.copy(alpha = 0.50f),
+                Color.Unspecified.copy(alpha = 0.25f),
+            ),
     )

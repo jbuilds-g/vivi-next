@@ -1,20 +1,19 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -31,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,10 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.vivi.R
 import com.music.vivi.constants.PlaylistSongSortType
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.draw.clip
 
 @Composable
 inline fun <reified T : Enum<T>> SortDropdownMenu(
@@ -65,13 +61,13 @@ inline fun <reified T : Enum<T>> SortDropdownMenu(
     Box(modifier = modifier) {
         androidx.compose.material3.IconButton(
             onClick = { menuExpanded = true },
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier.size(48.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.more_vert),
                 contentDescription = "Sort Options",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(24.dp),
             )
         }
 
@@ -81,13 +77,11 @@ inline fun <reified T : Enum<T>> SortDropdownMenu(
             modifier = Modifier.widthIn(min = 180.dp),
             shape = RoundedCornerShape(16.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            tonalElevation = 6.dp
+            tonalElevation = 6.dp,
         ) {
             if (displayDescending) {
                 DropdownMenuItem(
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .clip(RoundedCornerShape(12.dp)),
+                    modifier = Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(12.dp)),
                     text = {
                         Text(
                             text = if (sortDescending) "Descending" else "Ascending",
@@ -99,9 +93,10 @@ inline fun <reified T : Enum<T>> SortDropdownMenu(
                         Icon(
                             painter = painterResource(R.drawable.keyboard_arrow_down),
                             contentDescription = null,
-                            modifier = Modifier.graphicsLayer {
-                                rotationZ = if (sortDescending) 0f else 180f
-                            }
+                            modifier =
+                                Modifier.graphicsLayer {
+                                    rotationZ = if (sortDescending) 0f else 180f
+                                },
                         )
                     },
                     onClick = {
@@ -109,26 +104,32 @@ inline fun <reified T : Enum<T>> SortDropdownMenu(
                         menuExpanded = false
                     },
                 )
-                androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                androidx.compose.material3.HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
             }
 
             enumValues<T>().forEach { type ->
                 val isSelected = sortType == type
-                
-                val itemBackgroundColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent
-                val itemTextColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
-                
+
+                val itemBackgroundColor =
+                    if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+                    else androidx.compose.ui.graphics.Color.Transparent
+                val itemTextColor =
+                    if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer
+                    else MaterialTheme.colorScheme.onSurface
+
                 DropdownMenuItem(
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(itemBackgroundColor),
+                    modifier =
+                        Modifier.padding(horizontal = 4.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(itemBackgroundColor),
                     text = {
                         Text(
                             text = stringResource(sortTypeText(type)),
                             fontSize = 15.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = itemTextColor
+                            color = itemTextColor,
                         )
                     },
                     leadingIcon = {
@@ -137,10 +138,12 @@ inline fun <reified T : Enum<T>> SortDropdownMenu(
                                 painter = painterResource(R.drawable.check),
                                 contentDescription = null,
                                 tint = itemTextColor,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                         } else {
-                            androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(20.dp))
+                            androidx.compose.foundation.layout.Spacer(
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     },
                     onClick = {
@@ -172,11 +175,12 @@ inline fun <reified T : Enum<T>> SortHeader(
         leadingButton = {
             SplitButtonDefaults.LeadingButton(
                 onClick = { menuExpanded = !menuExpanded },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                modifier = Modifier.widthIn(min = 120.dp)
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                modifier = Modifier.widthIn(min = 120.dp),
             ) {
                 Text(
                     text = stringResource(sortTypeText(sortType)),
@@ -190,31 +194,36 @@ inline fun <reified T : Enum<T>> SortHeader(
             if (displayDescending) {
                 val description = "Toggle sort order"
                 TooltipBox(
-                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                    positionProvider =
+                        TooltipDefaults.rememberTooltipPositionProvider(
+                            TooltipAnchorPosition.Above,
+                        ),
                     tooltip = { PlainTooltip { Text(description) } },
                     state = rememberTooltipState(),
                 ) {
                     SplitButtonDefaults.TrailingButton(
                         checked = sortDescending,
                         onCheckedChange = { onSortDescendingChange(it) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        modifier = Modifier.semantics {
-                            stateDescription = if (sortDescending) "Descending" else "Ascending"
-                            contentDescription = description
-                        },
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                        modifier =
+                            Modifier.semantics {
+                                stateDescription = if (sortDescending) "Descending" else "Ascending"
+                                contentDescription = description
+                            },
                     ) {
-                        val rotation: Float by animateFloatAsState(
-                            targetValue = if (sortDescending) 180f else 0f,
-                            label = "Trailing Icon Rotation",
-                        )
+                        val rotation: Float by
+                            animateFloatAsState(
+                                targetValue = if (sortDescending) 180f else 0f,
+                                label = "Trailing Icon Rotation",
+                            )
                         Icon(
                             painter = painterResource(R.drawable.keyboard_arrow_down),
-                            modifier = Modifier
-                                .size(SplitButtonDefaults.TrailingIconSize)
-                                .graphicsLayer {
+                            modifier =
+                                Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer {
                                     this.rotationZ = rotation
                                 },
                             contentDescription = null,
@@ -225,24 +234,26 @@ inline fun <reified T : Enum<T>> SortHeader(
                 SplitButtonDefaults.TrailingButton(
                     checked = menuExpanded,
                     onCheckedChange = { menuExpanded = it },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier.semantics {
-                        stateDescription = if (menuExpanded) "Expanded" else "Collapsed"
-                        contentDescription = "Show sort options"
-                    },
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    modifier =
+                        Modifier.semantics {
+                            stateDescription = if (menuExpanded) "Expanded" else "Collapsed"
+                            contentDescription = "Show sort options"
+                        },
                 ) {
-                    val rotation: Float by animateFloatAsState(
-                        targetValue = if (menuExpanded) 180f else 0f,
-                        label = "Trailing Icon Rotation",
-                    )
+                    val rotation: Float by
+                        animateFloatAsState(
+                            targetValue = if (menuExpanded) 180f else 0f,
+                            label = "Trailing Icon Rotation",
+                        )
                     Icon(
                         painter = painterResource(R.drawable.keyboard_arrow_down),
-                        modifier = Modifier
-                            .size(SplitButtonDefaults.TrailingIconSize)
-                            .graphicsLayer {
+                        modifier =
+                            Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer {
                                 this.rotationZ = rotation
                             },
                         contentDescription = null,
@@ -250,7 +261,7 @@ inline fun <reified T : Enum<T>> SortHeader(
                 }
             }
         },
-        modifier = modifier.padding(vertical = 8.dp)
+        modifier = modifier.padding(vertical = 8.dp),
     )
 
     DropdownMenu(
@@ -269,10 +280,11 @@ inline fun <reified T : Enum<T>> SortHeader(
                 },
                 trailingIcon = {
                     Icon(
-                        painter = painterResource(
-                            if (sortType == type) R.drawable.radio_button_checked
-                            else R.drawable.radio_button_unchecked
-                        ),
+                        painter =
+                            painterResource(
+                                if (sortType == type) R.drawable.radio_button_checked
+                                else R.drawable.radio_button_unchecked,
+                            ),
                         contentDescription = null,
                     )
                 },

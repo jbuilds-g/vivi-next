@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.BorderStroke
@@ -37,22 +33,25 @@ fun connectedButtonShape(
     count: Int,
     outerRadius: Dp = 24.dp,
     innerRadius: Dp = 6.dp,
-): Shape = when {
-    count <= 1 -> RoundedCornerShape(outerRadius)
-    index == 0 -> RoundedCornerShape(
-        topStart = outerRadius,
-        bottomStart = outerRadius,
-        topEnd = innerRadius,
-        bottomEnd = innerRadius,
-    )
-    index == count - 1 -> RoundedCornerShape(
-        topStart = innerRadius,
-        bottomStart = innerRadius,
-        topEnd = outerRadius,
-        bottomEnd = outerRadius,
-    )
-    else -> RoundedCornerShape(innerRadius)
-}
+): Shape =
+    when {
+        count <= 1 -> RoundedCornerShape(outerRadius)
+        index == 0 ->
+            RoundedCornerShape(
+                topStart = outerRadius,
+                bottomStart = outerRadius,
+                topEnd = innerRadius,
+                bottomEnd = innerRadius,
+            )
+        index == count - 1 ->
+            RoundedCornerShape(
+                topStart = innerRadius,
+                bottomStart = innerRadius,
+                topEnd = outerRadius,
+                bottomEnd = outerRadius,
+            )
+        else -> RoundedCornerShape(innerRadius)
+    }
 
 data class ExpressiveConnectedButtonItem(
     val onClick: () -> Unit,
@@ -83,60 +82,66 @@ fun ExpressiveConnectedButtonGroup(
     ) {
         items.forEachIndexed { index, item ->
             val isAccented = accentLast && index == items.lastIndex && items.size > 1
-            val defaultContainer = if (isAccented) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            }
-            val defaultContent = if (isAccented) {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            }
+            val defaultContainer =
+                if (isAccented) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                }
+            val defaultContent =
+                if (isAccented) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
 
             val resolvedContainer = item.containerColor ?: defaultContainer
             val resolvedContent = item.contentColor ?: defaultContent
-            val shape = connectedButtonShape(
-                index = index,
-                count = items.size,
-                outerRadius = outerRadius,
-                innerRadius = innerRadius,
-            )
-            val blurStyle = if (hazeState != null) {
-                remember(resolvedContainer) {
-                    HazeBlurStyle {
-                        blurRadius(18.dp)
-                        backgroundColor(resolvedContainer)
-                        colorEffects(listOf(HazeColorEffect.tint(resolvedContainer.copy(alpha = 0.65f))))
+            val shape =
+                connectedButtonShape(
+                    index = index,
+                    count = items.size,
+                    outerRadius = outerRadius,
+                    innerRadius = innerRadius,
+                )
+            val blurStyle =
+                if (hazeState != null) {
+                    remember(resolvedContainer) {
+                        HazeBlurStyle {
+                            blurRadius(18.dp)
+                            backgroundColor(resolvedContainer)
+                            colorEffects(
+                                listOf(HazeColorEffect.tint(resolvedContainer.copy(alpha = 0.65f))),
+                            )
+                        }
                     }
+                } else {
+                    null
                 }
-            } else {
-                null
-            }
             val surfaceColor = if (hazeState != null) Color.Transparent else resolvedContainer
-            val innerBoxModifier = if (hazeState != null && blurStyle != null) {
-                Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
-            } else {
-                Modifier.fillMaxSize()
-            }
+            val innerBoxModifier =
+                if (hazeState != null && blurStyle != null) {
+                    Modifier.fillMaxSize()
+                        .clip(shape)
+                        .hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
+                } else {
+                    Modifier.fillMaxSize()
+                }
 
             Surface(
                 shape = shape,
                 color = surfaceColor,
                 contentColor = resolvedContent,
                 border = item.border,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(buttonHeight)
-                    .clip(shape)
-                    .combinedClickable(
-                        enabled = item.enabled,
-                        onClick = item.onClick,
-                        onLongClick = item.onLongClick,
-                    ),
+                modifier =
+                    Modifier.weight(1f)
+                        .height(buttonHeight)
+                        .clip(shape)
+                        .combinedClickable(
+                            enabled = item.enabled,
+                            onClick = item.onClick,
+                            onLongClick = item.onLongClick,
+                        ),
             ) {
                 Box(modifier = innerBoxModifier, contentAlignment = Alignment.Center) {
                     item.content()
@@ -145,4 +150,3 @@ fun ExpressiveConnectedButtonGroup(
         }
     }
 }
-

@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.eq.data
 
 import kotlinx.serialization.Serializable
@@ -17,5 +14,5 @@ enum class FilterType {
     /** Low-pass filter - attenuates frequencies above the cutoff */
     LPQ,
     /** High-pass filter - attenuates frequencies below the cutoff */
-    HPQ
+    HPQ,
 }

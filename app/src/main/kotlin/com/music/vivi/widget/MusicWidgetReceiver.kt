@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.widget
 
 import android.appwidget.AppWidgetManager
@@ -40,13 +36,17 @@ class MusicWidgetReceiver : AppWidgetProvider() {
         super.onReceive(context, intent)
 
         when (intent.action) {
-            ACTION_PLAY_PAUSE, ACTION_LIKE, ACTION_NEXT, ACTION_PREVIOUS -> {
+            ACTION_PLAY_PAUSE,
+            ACTION_LIKE,
+            ACTION_NEXT,
+            ACTION_PREVIOUS -> {
                 // User interactions from widget buttons can start the service
                 // Android allows starting FGS from widget PendingIntent clicks
-                val serviceIntent = Intent(context, MusicService::class.java).apply {
-                    action = intent.action
-                    putExtras(intent)
-                }
+                val serviceIntent =
+                    Intent(context, MusicService::class.java).apply {
+                        action = intent.action
+                        putExtras(intent)
+                    }
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         context.startService(serviceIntent)

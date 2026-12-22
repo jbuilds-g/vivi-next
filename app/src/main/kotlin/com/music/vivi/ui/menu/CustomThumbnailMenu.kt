@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
 
 import androidx.compose.foundation.clickable
@@ -30,17 +26,18 @@ fun CustomThumbnailMenu(
     onDismiss: () -> Unit,
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(
-            start = 8.dp,
-            top = 8.dp,
-            end = 8.dp,
-            bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-        ),
+        contentPadding =
+            PaddingValues(
+                start = 8.dp,
+                top = 8.dp,
+                end = 8.dp,
+                bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+            ),
     ) {
         item {
             ListItem(
-                headlineContent = { 
-                    Text(text = stringResource(R.string.choose_from_library)) 
+                headlineContent = {
+                    Text(text = stringResource(R.string.choose_from_library))
                 },
                 leadingContent = {
                     Icon(
@@ -48,16 +45,17 @@ fun CustomThumbnailMenu(
                         contentDescription = null,
                     )
                 },
-                modifier = Modifier.clickable {
-                    onEdit()
-                    onDismiss()
-                }
+                modifier =
+                    Modifier.clickable {
+                        onEdit()
+                        onDismiss()
+                    },
             )
         }
         item {
             ListItem(
-                headlineContent = { 
-                    Text(text = stringResource(R.string.remove_custom_image)) 
+                headlineContent = {
+                    Text(text = stringResource(R.string.remove_custom_image))
                 },
                 leadingContent = {
                     Icon(
@@ -65,10 +63,11 @@ fun CustomThumbnailMenu(
                         contentDescription = null,
                     )
                 },
-                modifier = Modifier.clickable {
-                    onRemove()
-                    onDismiss()
-                }
+                modifier =
+                    Modifier.clickable {
+                        onRemove()
+                        onDismiss()
+                    },
             )
         }
     }

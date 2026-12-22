@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.pages
 
 import com.music.innertube.models.YTItem
@@ -25,9 +22,9 @@ data class BrowseResult(
                     items.mapNotNull {
                         it.copy(
                             items =
-                                it.items
-                                    .filterExplicit(enabled)
-                                    .ifEmpty { return@mapNotNull null },
+                                it.items.filterExplicit(enabled).ifEmpty {
+                                    return@mapNotNull null
+                                },
                         )
                     },
             )
@@ -42,9 +39,9 @@ data class BrowseResult(
                     items.mapNotNull {
                         it.copy(
                             items =
-                                it.items
-                                    .filterVideoSongs(true)
-                                    .ifEmpty { return@mapNotNull null },
+                                it.items.filterVideoSongs(true).ifEmpty {
+                                    return@mapNotNull null
+                                },
                         )
                     },
             )
@@ -59,9 +56,9 @@ data class BrowseResult(
                     items.mapNotNull {
                         it.copy(
                             items =
-                                it.items
-                                    .filterYoutubeShorts(true)
-                                    .ifEmpty { return@mapNotNull null },
+                                it.items.filterYoutubeShorts(true).ifEmpty {
+                                    return@mapNotNull null
+                                },
                         )
                     },
             )

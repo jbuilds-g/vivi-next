@@ -1,11 +1,5 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
-
-import com.music.vivi.playback.queues.shuffledForPlayback
 
 import android.content.Intent
 import android.content.res.Configuration
@@ -32,17 +26,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.music.vivi.constants.PinnedLibraryItemsKey
-import com.music.vivi.utils.rememberPreference
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.constants.ArtistSongSortType
-import com.music.vivi.db.entities.SpeedDialItem
 import com.music.vivi.db.entities.Artist
+import com.music.vivi.db.entities.SpeedDialItem
 import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.playback.queues.ListQueue
+import com.music.vivi.playback.queues.shuffledForPlayback
 import com.music.vivi.ui.component.ArtistListItem
 import com.music.vivi.ui.component.Material3MenuGroup
 import com.music.vivi.ui.component.Material3MenuItemData
@@ -69,7 +62,6 @@ fun ArtistMenu(
     val artist = artistState.value ?: originalArtist
     val isPinned by database.speedDialDao.isPinned(artist.id).collectAsState(initial = false)
 
-
     ArtistListItem(
         artist = artist,
         badges = {},
@@ -85,166 +77,193 @@ fun ArtistMenu(
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
     LazyColumn(
-        contentPadding = PaddingValues(
-            start = 0.dp,
-            top = 0.dp,
-            end = 0.dp,
-            bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-        ),
+        contentPadding =
+            PaddingValues(
+                start = 0.dp,
+                top = 0.dp,
+                end = 0.dp,
+                bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+            ),
     ) {
         item {
             NewActionGrid(
-                actions = buildList {
-                    if (!isGuest) {
-                        if (artist.songCount > 0) {
-                            add(
-                                NewAction(
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.play),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(28.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    },
-                                    text = stringResource(R.string.play),
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            val songs = withContext(Dispatchers.IO) {
-                                                database
-                                                    .artistSongs(artist.id, ArtistSongSortType.CREATE_DATE, true)
-                                                    .first()
-                                                    .map { it.toMediaItem() }
-                                            }
-                                            playerConnection.playQueue(
-                                                ListQueue(
-                                                    title = artist.artist.name,
-                                                    items = songs,
-                                                ),
+                actions =
+                    buildList {
+                        if (!isGuest) {
+                            if (artist.songCount > 0) {
+                                add(
+                                    NewAction(
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.play),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(28.dp),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
-                                        }
-                                        onDismiss()
-                                    }
+                                        },
+                                        text = stringResource(R.string.play),
+                                        onClick = {
+                                            coroutineScope.launch {
+                                                val songs =
+                                                    withContext(Dispatchers.IO) {
+                                                        database
+                                                            .artistSongs(
+                                                                artist.id,
+                                                                ArtistSongSortType.CREATE_DATE,
+                                                                true,
+                                                            )
+                                                            .first()
+                                                            .map { it.toMediaItem() }
+                                                    }
+                                                playerConnection.playQueue(
+                                                    ListQueue(
+                                                        title = artist.artist.name,
+                                                        items = songs,
+                                                    ),
+                                                )
+                                            }
+                                            onDismiss()
+                                        },
+                                    ),
                                 )
-                            )
 
+                                add(
+                                    NewAction(
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.shuffle),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(28.dp),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
+                                        text = stringResource(R.string.shuffle),
+                                        onClick = {
+                                            coroutineScope.launch {
+                                                val songs =
+                                                    withContext(Dispatchers.IO) {
+                                                        database
+                                                            .artistSongs(
+                                                                artist.id,
+                                                                ArtistSongSortType.CREATE_DATE,
+                                                                true,
+                                                            )
+                                                            .first()
+                                                            .map { it.toMediaItem() }
+                                                            .shuffledForPlayback()
+                                                    }
+                                                playerConnection.playQueue(
+                                                    ListQueue(
+                                                        title = artist.artist.name,
+                                                        items = songs,
+                                                    ),
+                                                )
+                                            }
+                                            onDismiss()
+                                        },
+                                    ),
+                                )
+                            }
+                        }
+
+                        if (artist.artist.isYouTubeArtist) {
                             add(
                                 NewAction(
                                     icon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.shuffle),
+                                            painter = painterResource(R.drawable.share),
                                             contentDescription = null,
                                             modifier = Modifier.size(28.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
-                                    text = stringResource(R.string.shuffle),
+                                    text = stringResource(R.string.share),
                                     onClick = {
-                                        coroutineScope.launch {
-                                            val songs = withContext(Dispatchers.IO) {
-                                                database
-                                                    .artistSongs(artist.id, ArtistSongSortType.CREATE_DATE, true)
-                                                    .first()
-                                                    .map { it.toMediaItem() }
-                                                    .shuffledForPlayback()
-                                            }
-                                            playerConnection.playQueue(
-                                                ListQueue(
-                                                    title = artist.artist.name,
-                                                    items = songs,
-                                                ),
-                                            )
-                                        }
                                         onDismiss()
-                                    }
-                                )
+                                        val intent =
+                                            Intent().apply {
+                                                action = Intent.ACTION_SEND
+                                                type = "text/plain"
+                                                putExtra(
+                                                    Intent.EXTRA_TEXT,
+                                                    "https://music.youtube.com/channel/${artist.id}",
+                                                )
+                                            }
+                                        context.startActivity(Intent.createChooser(intent, null))
+                                    },
+                                ),
                             )
                         }
-                    }
-
-                    if (artist.artist.isYouTubeArtist) {
-                        add(
-                            NewAction(
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.share),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(28.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                },
-                                text = stringResource(R.string.share),
-                                onClick = {
-                                    onDismiss()
-                                val intent = Intent().apply {
-                                        action = Intent.ACTION_SEND
-                                        type = "text/plain"
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            "https://music.youtube.com/channel/${artist.id}"
-                                        )
-                                    }
-                                    context.startActivity(Intent.createChooser(intent, null))
-                                }
-                            )
-                        )
-                    }
-                },
+                    },
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
-                columns = if (isGuest) 1 else 3
+                columns = if (isGuest) 1 else 3,
             )
         }
 
         item {
             Material3MenuGroup(
                 expressive = true,
-                items = listOf(
-                    Material3MenuItemData(
-                        title = {
-                            Text(text = if (isPinned) "Unpin" else "Pin")
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(if (isPinned) R.drawable.remove else R.drawable.add),
-                                contentDescription = null,
-                            )
-                        },
-                        onClick = {
-                            coroutineScope.launch(Dispatchers.IO) {
-                                if (isPinned) {
-                                    database.speedDialDao.delete(artist.id)
-                                } else {
-                                    database.speedDialDao.insert(
-                                        SpeedDialItem(
-                                            id = artist.id,
-                                            title = artist.artist.name,
-                                            subtitle = null,
-                                            thumbnailUrl = artist.artist.thumbnailUrl,
-                                            type = "ARTIST"
+                items =
+                    listOf(
+                        Material3MenuItemData(
+                            title = {
+                                Text(text = if (isPinned) "Unpin" else "Pin")
+                            },
+                            icon = {
+                                Icon(
+                                    painter =
+                                        painterResource(
+                                            if (isPinned) R.drawable.remove else R.drawable.add,
+                                        ),
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                coroutineScope.launch(Dispatchers.IO) {
+                                    if (isPinned) {
+                                        database.speedDialDao.delete(artist.id)
+                                    } else {
+                                        database.speedDialDao.insert(
+                                            SpeedDialItem(
+                                                id = artist.id,
+                                                title = artist.artist.name,
+                                                subtitle = null,
+                                                thumbnailUrl = artist.artist.thumbnailUrl,
+                                                type = "ARTIST",
+                                            ),
                                         )
-                                    )
+                                    }
                                 }
-                            }
-                            onDismiss()
-                        }
+                                onDismiss()
+                            },
+                        ),
+                        Material3MenuItemData(
+                            title = {
+                                Text(
+                                    text =
+                                        if (artist.artist.bookmarkedAt != null)
+                                            stringResource(R.string.subscribed)
+                                        else stringResource(R.string.subscribe),
+                                )
+                            },
+                            icon = {
+                                Icon(
+                                    painter =
+                                        painterResource(
+                                            if (artist.artist.bookmarkedAt != null)
+                                                R.drawable.subscribed
+                                            else R.drawable.subscribe,
+                                        ),
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                database.transaction {
+                                    update(artist.artist.toggleLike())
+                                }
+                            },
+                        ),
                     ),
-                    Material3MenuItemData(
-                        title = {
-                            Text(text = if (artist.artist.bookmarkedAt != null) stringResource(R.string.subscribed) else stringResource(R.string.subscribe))
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(if (artist.artist.bookmarkedAt != null) R.drawable.subscribed else R.drawable.subscribe),
-                                contentDescription = null,
-                            )
-                        },
-                        onClick = {
-                            database.transaction {
-                                update(artist.artist.toggleLike())
-                            }
-                        }
-                    )
-                )
             )
         }
     }

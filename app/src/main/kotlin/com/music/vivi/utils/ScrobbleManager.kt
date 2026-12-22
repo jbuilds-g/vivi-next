@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils
 
 import android.content.Context
@@ -17,11 +13,11 @@ import com.music.vivi.constants.ListenBrainzTokenKey
 import com.music.vivi.constants.ListenBrainzUseNowPlayingKey
 import com.music.vivi.constants.ListenBrainzUseSendLikesKey
 import com.music.vivi.models.MediaMetadata
+import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.min
 
 class ScrobbleManager(
     private val context: Context,
@@ -29,7 +25,7 @@ class ScrobbleManager(
     var minSongDuration: Int = 30,
     var scrobbleDelayPercent: Float = 0.5f,
     var scrobbleDelaySeconds: Int = 50,
-    private val isSongLiked: suspend (String) -> Boolean = { false }
+    private val isSongLiked: suspend (String) -> Boolean = { false },
 ) {
     private var scrobbleJob: Job? = null
     private var prefsJob: Job? = null
@@ -123,8 +119,7 @@ class ScrobbleManager(
             scrobbleRemainingMillis -= elapsed
             if (scrobbleRemainingMillis < 0) scrobbleRemainingMillis = 0
             scrobbleTimerStartedAt = 0L
-        } else {
-        }
+        } else {}
     }
 
     private fun resumeScrobbleTimer(metadata: MediaMetadata) {
@@ -148,34 +143,44 @@ class ScrobbleManager(
         if (lastFmEnabled) {
             scope.launch {
                 if (LastFM.sessionKey == null) return@launch
-                val pending = PendingScrobble(
-                    artist = metadata.artists.joinToString { it.name },
-                    track = metadata.title,
-                    duration = metadata.duration,
-                    timestamp = songStartedAt,
-                    album = metadata.album?.title,
-                )
+                val pending =
+                    PendingScrobble(
+                        artist = metadata.artists.joinToString { it.name },
+                        track = metadata.title,
+                        duration = metadata.duration,
+                        timestamp = songStartedAt,
+                        album = metadata.album?.title,
+                    )
                 val result = LastFM.scrobble(listOf(pending))
                 if (result.isFailure) {
                     ScrobbleCache.save(context, pending)
                 }
                 if (lastFmSendLikes && (metadata.liked || isSongLiked(metadata.id))) {
-                    LastFM.setLoveStatus(artist = pending.artist, track = pending.track, love = true)
+                    LastFM.setLoveStatus(
+                        artist = pending.artist,
+                        track = pending.track,
+                        love = true,
+                    )
                 }
             }
         }
         if (listenBrainzEnabled) {
             scope.launch {
-                val pending = PendingScrobble(
-                    artist = metadata.artists.joinToString { it.name },
-                    track = metadata.title,
-                    duration = metadata.duration,
-                    timestamp = songStartedAt,
-                    album = metadata.album?.title,
-                )
+                val pending =
+                    PendingScrobble(
+                        artist = metadata.artists.joinToString { it.name },
+                        track = metadata.title,
+                        duration = metadata.duration,
+                        timestamp = songStartedAt,
+                        album = metadata.album?.title,
+                    )
                 ListenBrainz.scrobbleOrSave(context.filesDir, pending)
                 if (listenBrainzSendLikes && (metadata.liked || isSongLiked(metadata.id))) {
-                    ListenBrainz.setLoveStatus(artist = pending.artist, track = pending.track, love = true)
+                    ListenBrainz.setLoveStatus(
+                        artist = pending.artist,
+                        track = pending.track,
+                        love = true,
+                    )
                 }
             }
         }
@@ -189,7 +194,7 @@ class ScrobbleManager(
                     artist = metadata.artists.joinToString { it.name },
                     track = metadata.title,
                     album = metadata.album?.title,
-                    duration = metadata.duration
+                    duration = metadata.duration,
                 )
             }
         }
@@ -199,7 +204,7 @@ class ScrobbleManager(
                     artist = metadata.artists.joinToString { it.name },
                     track = metadata.title,
                     album = metadata.album?.title,
-                    duration = metadata.duration
+                    duration = metadata.duration,
                 )
             }
         }

@@ -52,7 +52,8 @@ class CharGrowth {
     var bloom: Float = 0f
 }
 
-class GrowingWord internal constructor(
+class GrowingWord
+internal constructor(
     val index: Int,
     word: LyricWord,
 ) {
@@ -69,16 +70,18 @@ class GrowingWord internal constructor(
 
     init {
         val held = (endMs - startMs).coerceAtLeast(1L).toFloat()
-        val earned = ((held - GROW_RAMP_MIN_MS) / (GROW_RAMP_MAX_MS - GROW_RAMP_MIN_MS))
-            .coerceIn(0f, 1f)
-            .let { it * it * it }
+        val earned =
+            ((held - GROW_RAMP_MIN_MS) / (GROW_RAMP_MAX_MS - GROW_RAMP_MIN_MS))
+                .coerceIn(0f, 1f)
+                .let { it * it * it }
         val decay = decayRate(chars, held)
         val bloomPace = minOf(GROW_BLOOM_PACE_MAX, held / GROW_BLOOM_PACE_MS)
-        val bloomSpread = when {
-            chars <= 3 -> GROW_BLOOM_SHORT
-            chars >= 6 -> GROW_BLOOM_LONG
-            else -> 1f
-        }
+        val bloomSpread =
+            when {
+                chars <= 3 -> GROW_BLOOM_SHORT
+                chars >= 6 -> GROW_BLOOM_LONG
+                else -> 1f
+            }
         val base = if (chars <= 3) GROW_BASE_SHORT else GROW_BASE_LONG
         val liftPace = (held / GROW_LIFT_PACE_MS).coerceIn(GROW_LIFT_FLOOR, 1f)
 
@@ -139,53 +142,65 @@ class ViviLyricLine(
     val words: List<LyricWord> = emptyList(),
     val sungUntilMs: Long? = null,
 ) {
-    val isGap: Boolean get() = text.isBlank()
-    val isWordSynced: Boolean get() = words.isNotEmpty()
+    val isGap: Boolean
+        get() = text.isBlank()
 
-    val wordSpans: List<IntRange> by lazy(LazyThreadSafetyMode.NONE) {
-        var offset = 0
-        words.map { word ->
-            val start = text.indexOf(word.text, offset, ignoreCase = true).takeIf { it >= 0 }
-                ?: text.indexOf(word.text.trim(), offset, ignoreCase = true).takeIf { it >= 0 }
-                ?: offset.coerceAtMost(text.length)
-            val end = (start + word.text.length).coerceAtMost(text.length)
-            offset = end
-            start until end
-        }
-    }
+    val isWordSynced: Boolean
+        get() = words.isNotEmpty()
 
-    val sweepSpans: List<IntRange> by lazy(LazyThreadSafetyMode.NONE) {
-        words.flatMapIndexed { index, word ->
-            val span = wordSpans.getOrNull(index) ?: (0 until 0)
-            if (word.syllables.isEmpty()) {
-                listOf(span)
-            } else {
-                word.syllables.map { (span.first + it.startChar) until (span.first + it.endChar) }
+    val wordSpans: List<IntRange> by
+        lazy(LazyThreadSafetyMode.NONE) {
+            var offset = 0
+            words.map { word ->
+                val start =
+                    text.indexOf(word.text, offset, ignoreCase = true).takeIf { it >= 0 }
+                        ?: text.indexOf(word.text.trim(), offset, ignoreCase = true).takeIf {
+                            it >= 0
+                        }
+                        ?: offset.coerceAtMost(text.length)
+                val end = (start + word.text.length).coerceAtMost(text.length)
+                offset = end
+                start until end
             }
         }
-    }
+
+    val sweepSpans: List<IntRange> by
+        lazy(LazyThreadSafetyMode.NONE) {
+            words.flatMapIndexed { index, word ->
+                val span = wordSpans.getOrNull(index) ?: (0 until 0)
+                if (word.syllables.isEmpty()) {
+                    listOf(span)
+                } else {
+                    word.syllables.map {
+                        (span.first + it.startChar) until (span.first + it.endChar)
+                    }
+                }
+            }
+        }
 
     val endMs: Long
         get() = words.lastOrNull()?.endMs ?: sungUntilMs ?: timeMs
 
-    val animatesFromMs: Long by lazy(LazyThreadSafetyMode.NONE) {
-        minOf(timeMs, words.firstOrNull()?.startMs ?: timeMs)
-    }
-
-    val animatesUntilMs: Long by lazy(LazyThreadSafetyMode.NONE) {
-        val settled = words.lastOrNull()?.let { it.endMs + RISE_MS.toLong() } ?: endMs
-        val grown = growingWords.maxOfOrNull { it.restsAtMs } ?: Long.MIN_VALUE
-        maxOf(endMs, settled, grown)
-    }
-
-    val growingWords: List<GrowingWord> by lazy(LazyThreadSafetyMode.NONE) {
-        words.mapIndexedNotNull { index, word ->
-            if (word.canGrow()) GrowingWord(index, word) else null
+    val animatesFromMs: Long by
+        lazy(LazyThreadSafetyMode.NONE) {
+            minOf(timeMs, words.firstOrNull()?.startMs ?: timeMs)
         }
-    }
 
-    fun growingAt(index: Int): GrowingWord? =
-        growingWords.firstOrNull { it.index == index }
+    val animatesUntilMs: Long by
+        lazy(LazyThreadSafetyMode.NONE) {
+            val settled = words.lastOrNull()?.let { it.endMs + RISE_MS.toLong() } ?: endMs
+            val grown = growingWords.maxOfOrNull { it.restsAtMs } ?: Long.MIN_VALUE
+            maxOf(endMs, settled, grown)
+        }
+
+    val growingWords: List<GrowingWord> by
+        lazy(LazyThreadSafetyMode.NONE) {
+            words.mapIndexedNotNull { index, word ->
+                if (word.canGrow()) GrowingWord(index, word) else null
+            }
+        }
+
+    fun growingAt(index: Int): GrowingWord? = growingWords.firstOrNull { it.index == index }
 
     fun isGrowing(positionMs: Long): Boolean = growingWords.any {
         positionMs >= it.startMs && positionMs <= it.restsAtMs
@@ -215,15 +230,17 @@ class ViviLyricLine(
         if (words.isEmpty()) return if (positionMs >= timeMs) text.length.toFloat() else 0f
         var offset = 0
         words.forEachIndexed { index, word ->
-            val start = text.indexOf(word.text, offset, ignoreCase = true).takeIf { it >= 0 }
-                ?: text.indexOf(word.text.trim(), offset, ignoreCase = true).takeIf { it >= 0 }
-                ?: offset.coerceAtMost(text.length)
+            val start =
+                text.indexOf(word.text, offset, ignoreCase = true).takeIf { it >= 0 }
+                    ?: text.indexOf(word.text.trim(), offset, ignoreCase = true).takeIf { it >= 0 }
+                    ?: offset.coerceAtMost(text.length)
             val end = (start + word.text.length).coerceAtMost(text.length)
             if (positionMs < word.startMs) return start.toFloat()
             if (positionMs < word.endMs) return start + word.charsSungAt(positionMs)
             val next = words.getOrNull(index + 1)
             if (next != null && positionMs < next.startMs) {
-                val gapStart = text.indexOf(next.text, end, ignoreCase = true).takeIf { it >= 0 } ?: end
+                val gapStart =
+                    text.indexOf(next.text, end, ignoreCase = true).takeIf { it >= 0 } ?: end
                 val pause = (next.startMs - word.endMs).coerceAtLeast(1L)
                 val through = (positionMs - word.endMs).toFloat() / pause
                 return end + through * (gapStart - end)
@@ -235,19 +252,20 @@ class ViviLyricLine(
 }
 
 fun LyricsEntry.toViviLyricLine(nextEntryTime: Long?): ViviLyricLine {
-    val wordList = if (words != null && words.isNotEmpty()) {
-        words.map { wt ->
-            val startMs = (wt.startTime * 1000).toLong()
-            val endMs = maxOf(startMs + 50L, (wt.endTime * 1000).toLong())
-            LyricWord(
-                startMs = startMs,
-                endMs = endMs,
-                text = wt.text,
-            )
+    val wordList =
+        if (words != null && words.isNotEmpty()) {
+            words.map { wt ->
+                val startMs = (wt.startTime * 1000).toLong()
+                val endMs = maxOf(startMs + 50L, (wt.endTime * 1000).toLong())
+                LyricWord(
+                    startMs = startMs,
+                    endMs = endMs,
+                    text = wt.text,
+                )
+            }
+        } else {
+            emptyList()
         }
-    } else {
-        emptyList()
-    }
     return ViviLyricLine(
         timeMs = time,
         text = text,
@@ -299,8 +317,7 @@ private fun decayRate(length: Int, heldMs: Float): Float {
 }
 
 private fun Char.isBlockScript(): Boolean =
-    this in '一'..'鿿' || this in '぀'..'ゟ' ||
-        this in '゠'..'ヿ' || this in '가'..'힯'
+    this in '一'..'鿿' || this in '぀'..'ゟ' || this in '゠'..'ヿ' || this in '가'..'힯'
 
 private fun Char.isJoinedScript(): Boolean =
     this in '\u0590'..'\u08FF' || this in '\u0900'..'\u0DFF'
@@ -369,12 +386,13 @@ fun List<LyricsEntry>.withInstrumentalGaps(): List<LyricsEntry> {
         val next = getOrNull(index + 1) ?: return@forEachIndexed
         if (line.isInstrumental || next.isInstrumental) return@forEachIndexed
 
-        val lineEnd = if (!line.words.isNullOrEmpty()) {
-            (line.words.last().endTime * 1000).toLong()
-        } else {
-            val estimatedDurationMs = (line.text.length * 120L).coerceIn(2_000L, 4_500L)
-            line.time + estimatedDurationMs
-        }
+        val lineEnd =
+            if (!line.words.isNullOrEmpty()) {
+                (line.words.last().endTime * 1000).toLong()
+            } else {
+                val estimatedDurationMs = (line.text.length * 120L).coerceIn(2_000L, 4_500L)
+                line.time + estimatedDurationMs
+            }
 
         val silence = next.time - lineEnd
         if (silence >= MIN_GAP_MS && lineEnd > line.time && lineEnd < next.time) {
@@ -384,7 +402,10 @@ fun List<LyricsEntry>.withInstrumentalGaps(): List<LyricsEntry> {
     return out
 }
 
-enum class LyricAlignment { Start, End }
+enum class LyricAlignment {
+    Start,
+    End,
+}
 
 val DUET_LANE = 44.dp
 
@@ -404,11 +425,14 @@ fun computeLineAlignments(lines: List<LyricsEntry>): List<LyricAlignment> {
         val rawSinger = entry.agent
         if (rawSinger.isNullOrBlank() || entry.text.isBlank()) return@map LyricAlignment.Start
         val singer = rawSinger.trim()
-        val type = when (singer.lowercase()) {
-            GROUP_AGENT, "group" -> GROUP
-            OTHER_AGENT, "other" -> OTHER
-            else -> "person"
-        }
+        val type =
+            when (singer.lowercase()) {
+                GROUP_AGENT,
+                "group" -> GROUP
+                OTHER_AGENT,
+                "other" -> OTHER
+                else -> "person"
+            }
         placed += 1
         if (type == GROUP) return@map LyricAlignment.Start
 
@@ -427,5 +451,3 @@ fun computeLineAlignments(lines: List<LyricsEntry>): List<LyricAlignment> {
         if (it == LyricAlignment.Start) LyricAlignment.End else LyricAlignment.Start
     }
 }
-
-

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
@@ -13,21 +9,20 @@ import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.filterExplicit
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.db.MusicDatabase
-import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.PersonalMusicBlocks
+import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.filterPersonalRecommendations
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
 import com.music.vivi.utils.get
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class NewReleaseViewModel
@@ -37,14 +32,15 @@ constructor(
     database: MusicDatabase,
 ) : ViewModel() {
     private val _newReleaseAlbums = MutableStateFlow<List<AlbumItem>>(emptyList())
-    val newReleaseAlbums = combine(_newReleaseAlbums, PersonalMusicBlocks.active) { albums, blocks ->
-        albums.filterPersonalRecommendations(blocks)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val newReleaseAlbums =
+        combine(_newReleaseAlbums, PersonalMusicBlocks.active) { albums, blocks ->
+                albums.filterPersonalRecommendations(blocks)
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
         viewModelScope.launch {
-            YouTube
-                .newReleaseAlbums()
+            YouTube.newReleaseAlbums()
                 .onSuccess { albums ->
                     val artists: MutableMap<Int, String> = mutableMapOf()
                     val favouriteArtists: MutableMap<Int, String> = mutableMapOf()
@@ -65,14 +61,20 @@ constructor(
                                 val firstArtistKey =
                                     artistIds.firstNotNullOfOrNull { artistId ->
                                         if (artistId in favouriteArtists.values) {
-                                            favouriteArtists.entries.firstOrNull { it.value == artistId }?.key
+                                            favouriteArtists.entries
+                                                .firstOrNull { it.value == artistId }
+                                                ?.key
                                         } else {
-                                            artists.entries.firstOrNull { it.value == artistId }?.key
+                                            artists.entries
+                                                .firstOrNull { it.value == artistId }
+                                                ?.key
                                         }
                                     } ?: Int.MAX_VALUE
                                 firstArtistKey
-                            }.filterExplicit(context.dataStore.get(HideExplicitKey, false))
-                }.onFailure {
+                            }
+                            .filterExplicit(context.dataStore.get(HideExplicitKey, false))
+                }
+                .onFailure {
                     reportException(it)
                 }
         }

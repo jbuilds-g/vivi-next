@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.lyricsify
 
 import io.ktor.client.HttpClient
@@ -10,9 +7,9 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
-import timber.log.Timber
 import java.net.URLEncoder
 import java.util.Locale
+import timber.log.Timber
 
 class CloudflareVerificationRequiredException(
     message: String = "Lyricsify requires Cloudflare verification",
@@ -32,20 +29,38 @@ object Lyricsify {
         }
     }
 
-    private val titleCleanupPatterns = listOf(
-        Regex("""\s*\(.*?(official|video|audio|lyrics|lyric|visualizer|hd|hq|4k|remaster|remix|live|acoustic|version|edit|extended|radio|clean|explicit).*?\)""", RegexOption.IGNORE_CASE),
-        Regex("""\s*\[.*?(official|video|audio|lyrics|lyric|visualizer|hd|hq|4k|remaster|remix|live|acoustic|version|edit|extended|radio|clean|explicit).*?\]""", RegexOption.IGNORE_CASE),
-        Regex("""\s*\(feat\..*?\)""", RegexOption.IGNORE_CASE),
-        Regex("""\s*\(ft\..*?\)""", RegexOption.IGNORE_CASE),
-        Regex("""\s*feat\..*$""", RegexOption.IGNORE_CASE),
-        Regex("""\s*ft\..*$""", RegexOption.IGNORE_CASE),
-    )
+    private val titleCleanupPatterns =
+        listOf(
+            Regex(
+                """\s*\(.*?(official|video|audio|lyrics|lyric|visualizer|hd|hq|4k|remaster|remix|live|acoustic|version|edit|extended|radio|clean|explicit).*?\)""",
+                RegexOption.IGNORE_CASE,
+            ),
+            Regex(
+                """\s*\[.*?(official|video|audio|lyrics|lyric|visualizer|hd|hq|4k|remaster|remix|live|acoustic|version|edit|extended|radio|clean|explicit).*?\]""",
+                RegexOption.IGNORE_CASE,
+            ),
+            Regex("""\s*\(feat\..*?\)""", RegexOption.IGNORE_CASE),
+            Regex("""\s*\(ft\..*?\)""", RegexOption.IGNORE_CASE),
+            Regex("""\s*feat\..*$""", RegexOption.IGNORE_CASE),
+            Regex("""\s*ft\..*$""", RegexOption.IGNORE_CASE),
+        )
 
-    private val lyricLinkRegex = Regex("""href=["'](/(?:lyrics|lrc)/[^"'#?]+)["']""", RegexOption.IGNORE_CASE)
-    private val entryDivRegex = Regex("""<div[^>]*id=["'](?:entry|lyrics|details)["'][^>]*>(.*?)</div>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-    private val preBlockRegex = Regex("""<pre[^>]*>(.*?)</pre>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-    private val lrcDownloadRegex = Regex("""href=["']([^"']*(?:\.lrc|/download/)[^"']*)["']""", RegexOption.IGNORE_CASE)
-    private val brOrBlockEndRegex = Regex("""<(?:br\s*/?|/p|/div|/li|/tr)>""", RegexOption.IGNORE_CASE)
+    private val lyricLinkRegex =
+        Regex("""href=["'](/(?:lyrics|lrc)/[^"'#?]+)["']""", RegexOption.IGNORE_CASE)
+    private val entryDivRegex =
+        Regex(
+            """<div[^>]*id=["'](?:entry|lyrics|details)["'][^>]*>(.*?)</div>""",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+        )
+    private val preBlockRegex =
+        Regex(
+            """<pre[^>]*>(.*?)</pre>""",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+        )
+    private val lrcDownloadRegex =
+        Regex("""href=["']([^"']*(?:\.lrc|/download/)[^"']*)["']""", RegexOption.IGNORE_CASE)
+    private val brOrBlockEndRegex =
+        Regex("""<(?:br\s*/?|/p|/div|/li|/tr)>""", RegexOption.IGNORE_CASE)
     // Preserve Enhanced LRC word timestamps like <00:12.34> when stripping HTML tags.
     private val htmlTagRegex = Regex("""<(?!\d{1,2}:\d{2}(?:[.:]\d{1,3})?>)[^>]+>""")
     private val numericEntityRegex = Regex("""&#(\d+);""")
@@ -56,13 +71,26 @@ object Lyricsify {
     private val leadingWordLineRegex = Regex("""^(\[(\d{1,2}:\d{2}\.\d{2,3})])([^<].*)""")
     private val nonAlnumRegex = Regex("""[^\p{L}\p{M}\p{N}\s]+""")
     private val unicodeEscapeRegex = Regex("""\\u([0-9a-fA-F]{4})""")
-    private val lrcLengthRegex = Regex("""\[length:\s*(\d{1,2}):(\d{2})(?:\.\d{1,3})?\s*]""", RegexOption.IGNORE_CASE)
+    private val lrcLengthRegex =
+        Regex("""\[length:\s*(\d{1,2}):(\d{2})(?:\.\d{1,3})?\s*]""", RegexOption.IGNORE_CASE)
     private val lrcOffsetRegex = Regex("""\[offset:\s*([+-]?\d+)\s*]""", RegexOption.IGNORE_CASE)
     private val anyTimestampRegex = Regex("""([\[<])(\d{1,2}):(\d{2})\.(\d{2,3})([\]>])""")
-    private val variantKeywords = listOf(
-        "remix", "slowed", "reverb", "lofi", "lo fi", "cover", "live",
-        "instrumental", "acoustic", "karaoke", "mashup", "8d", "unplugged",
-    )
+    private val variantKeywords =
+        listOf(
+            "remix",
+            "slowed",
+            "reverb",
+            "lofi",
+            "lo fi",
+            "cover",
+            "live",
+            "instrumental",
+            "acoustic",
+            "karaoke",
+            "mashup",
+            "8d",
+            "unplugged",
+        )
 
     private data class ParsedLrc(
         val lrc: String,
@@ -86,18 +114,18 @@ object Lyricsify {
         val lower = body.lowercase(Locale.ROOT)
         if (
             lower.contains("lyricsify - request for access") ||
-            lower.contains("hcaptcha.com/1/api.js") ||
-            lower.contains("class=\"h-captcha\"")
+                lower.contains("hcaptcha.com/1/api.js") ||
+                lower.contains("class=\"h-captcha\"")
         ) {
             return "Lyricsify requires hCaptcha verification"
         }
         if (
             statusCode == 403 ||
-            statusCode == 503 ||
-            lower.contains("just a moment...") ||
-            lower.contains("cf-browser-verification") ||
-            lower.contains("cf_chl_opt") ||
-            lower.contains("checking your browser before accessing")
+                statusCode == 503 ||
+                lower.contains("just a moment...") ||
+                lower.contains("cf-browser-verification") ||
+                lower.contains("cf_chl_opt") ||
+                lower.contains("checking your browser before accessing")
         ) {
             return "Lyricsify requires Cloudflare verification"
         }
@@ -105,23 +133,27 @@ object Lyricsify {
     }
 
     internal fun decodeHtmlEntities(input: String): String {
-        var text = unicodeEscapeRegex.replace(input) { match ->
-            match.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: match.value
-        }
-        text = text
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace("&#x27;", "'")
-            .replace("&nbsp;", " ")
-        text = numericEntityRegex.replace(text) { match ->
-            match.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: match.value
-        }
-        text = hexEntityRegex.replace(text) { match ->
-            match.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: match.value
-        }
+        var text =
+            unicodeEscapeRegex.replace(input) { match ->
+                match.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: match.value
+            }
+        text =
+            text
+                .replace("&amp;", "&")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&#x27;", "'")
+                .replace("&nbsp;", " ")
+        text =
+            numericEntityRegex.replace(text) { match ->
+                match.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: match.value
+            }
+        text =
+            hexEntityRegex.replace(text) { match ->
+                match.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: match.value
+            }
         return text
     }
 
@@ -152,9 +184,25 @@ object Lyricsify {
             val newSecs = (shifted % 60_000L) / 1_000L
             val newMs = shifted % 1_000L
             if (fracStr.length == 3) {
-                String.format(Locale.ROOT, "%s%02d:%02d.%03d%s", open, newMins, newSecs, newMs, close)
+                String.format(
+                    Locale.ROOT,
+                    "%s%02d:%02d.%03d%s",
+                    open,
+                    newMins,
+                    newSecs,
+                    newMs,
+                    close,
+                )
             } else {
-                String.format(Locale.ROOT, "%s%02d:%02d.%02d%s", open, newMins, newSecs, newMs / 10L, close)
+                String.format(
+                    Locale.ROOT,
+                    "%s%02d:%02d.%02d%s",
+                    open,
+                    newMins,
+                    newSecs,
+                    newMs / 10L,
+                    close,
+                )
             }
         }
     }
@@ -167,7 +215,8 @@ object Lyricsify {
             .substringBefore("\";")
             .trimEnd('\\', '"', ' ')
 
-    // Deduplicate when a page embeds both Enhanced LRC and standard LRC; prefer the enhanced line per timestamp.
+    // Deduplicate when a page embeds both Enhanced LRC and standard LRC; prefer the enhanced line
+    // per timestamp.
     private fun mergePreferEnhanced(lines: List<String>): List<String> {
         val byTimestamp = LinkedHashMap<String, String>()
         for (line in lines) {
@@ -190,20 +239,23 @@ object Lyricsify {
         var bestStandard: String? = null
 
         for (block in blocks) {
-            val plain = decodeHtmlEntities(
-                block
-                    .replace(brOrBlockEndRegex, "\n")
-                    .replace("\\r\\n", "\n")
-                    .replace("\\n", "\n")
-                    .replace(htmlTagRegex, "")
-            )
+            val plain =
+                decodeHtmlEntities(
+                    block
+                        .replace(brOrBlockEndRegex, "\n")
+                        .replace("\\r\\n", "\n")
+                        .replace("\\n", "\n")
+                        .replace(htmlTagRegex, ""),
+                )
 
             // First try strict line-by-line extraction.
-            val strictLines = plain.lineSequence()
-                .map(::cleanLrcLine)
-                .filter { it.startsWith("[") && lrcLineRegex.matches(it) }
-                .toList()
-                .let(::mergePreferEnhanced)
+            val strictLines =
+                plain
+                    .lineSequence()
+                    .map(::cleanLrcLine)
+                    .filter { it.startsWith("[") && lrcLineRegex.matches(it) }
+                    .toList()
+                    .let(::mergePreferEnhanced)
 
             if (strictLines.size >= 2) {
                 val joined = strictLines.joinToString("\n")
@@ -212,11 +264,13 @@ object Lyricsify {
             }
 
             // Fallback: extract each [mm:ss.xx]... segment even if lines share one HTML line.
-            val extractedLines = lrcLineRegex.findAll(plain)
-                .map { cleanLrcLine(it.value) }
-                .filter { it.isNotBlank() }
-                .toList()
-                .let(::mergePreferEnhanced)
+            val extractedLines =
+                lrcLineRegex
+                    .findAll(plain)
+                    .map { cleanLrcLine(it.value) }
+                    .filter { it.isNotBlank() }
+                    .toList()
+                    .let(::mergePreferEnhanced)
 
             if (extractedLines.size >= 2) {
                 val joined = extractedLines.joinToString("\n")
@@ -232,7 +286,9 @@ object Lyricsify {
     // Converts Enhanced LRC to standard line-synced LRC (equivalent to Lyricsify's lrc_mode=line).
     internal fun toLineSyncedLrc(lrc: String): String =
         lrc.lineSequence()
-            .map { line -> line.replace(enhancedWordTagRegex, "").replace(Regex("""\s{2,}"""), " ").trim() }
+            .map { line ->
+                line.replace(enhancedWordTagRegex, "").replace(Regex("""\s{2,}"""), " ").trim()
+            }
             .filter { it.isNotBlank() }
             .joinToString("\n")
 
@@ -254,9 +310,16 @@ object Lyricsify {
         var score = 0
         if (path.startsWith("/lrc/")) score += 4
         if (normTitle.isNotBlank() && slug.contains(normTitle)) score += 10
-        if (normArtist.isNotBlank() && (artistSlug.contains(normArtist) || slug.contains(normArtist))) score += 6
+        if (
+            normArtist.isNotBlank() &&
+                (artistSlug.contains(normArtist) || slug.contains(normArtist))
+        )
+            score += 6
         normTitle.split(' ').filter { it.length > 2 }.forEach { if (slug.contains(it)) score += 2 }
-        normArtist.split(' ').filter { it.length > 2 }.forEach { if (artistSlug.contains(it) || slug.contains(it)) score += 1 }
+        normArtist
+            .split(' ')
+            .filter { it.length > 2 }
+            .forEach { if (artistSlug.contains(it) || slug.contains(it)) score += 1 }
         variantKeywords.forEach { kw ->
             if (slug.contains(kw) && !normTitle.contains(kw)) {
                 score -= 8
@@ -271,17 +334,20 @@ object Lyricsify {
         userAgent: String?,
     ): ParsedLrc? {
         val pageUrl = if (path.startsWith("http")) path else "$BASE_URL$path"
-        val pageHtml = try {
-            fetchText(pageUrl, cookie, userAgent)
-        } catch (e: CloudflareVerificationRequiredException) {
-            throw e
-        } catch (_: Exception) {
-            return null
-        }
+        val pageHtml =
+            try {
+                fetchText(pageUrl, cookie, userAgent)
+            } catch (e: CloudflareVerificationRequiredException) {
+                throw e
+            } catch (_: Exception) {
+                return null
+            }
 
         val dlMatch = lrcDownloadRegex.find(pageHtml)?.groupValues?.getOrNull(1)
         val rawFromDownload = dlMatch?.let { lrcPath ->
-            val lrcUrl = if (lrcPath.startsWith("http")) lrcPath else "$BASE_URL${if (lrcPath.startsWith("/")) "" else "/"}$lrcPath"
+            val lrcUrl =
+                if (lrcPath.startsWith("http")) lrcPath
+                else "$BASE_URL${if (lrcPath.startsWith("/")) "" else "/"}$lrcPath"
             try {
                 fetchText(lrcUrl, cookie, userAgent)
             } catch (e: CloudflareVerificationRequiredException) {
@@ -292,7 +358,8 @@ object Lyricsify {
         }
 
         val lrcFromDownload = rawFromDownload?.let { raw ->
-            val lines = raw.lineSequence().map { it.trim() }.filter { lrcLineRegex.matches(it) }.toList()
+            val lines =
+                raw.lineSequence().map { it.trim() }.filter { lrcLineRegex.matches(it) }.toList()
             if (lines.size >= 2) lines.joinToString("\n") else null
         }
 
@@ -318,28 +385,42 @@ object Lyricsify {
 
     private suspend fun fetchText(url: String, cookie: String?, userAgent: String?): String {
         val effectiveUa = userAgent?.takeIf { it.isNotBlank() } ?: DEFAULT_USER_AGENT
-        val response = client.get(url) {
-            header(HttpHeaders.UserAgent, effectiveUa)
-            header(HttpHeaders.Accept, "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8")
-            header(HttpHeaders.AcceptLanguage, Locale.getDefault().toLanguageTag() + ",en;q=0.9")
-            header(HttpHeaders.Referrer, "$BASE_URL/")
-            if (!cookie.isNullOrBlank()) {
-                header(HttpHeaders.Cookie, cookie)
+        val response =
+            client.get(url) {
+                header(HttpHeaders.UserAgent, effectiveUa)
+                header(
+                    HttpHeaders.Accept,
+                    "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8",
+                )
+                header(
+                    HttpHeaders.AcceptLanguage,
+                    Locale.getDefault().toLanguageTag() + ",en;q=0.9",
+                )
+                header(HttpHeaders.Referrer, "$BASE_URL/")
+                if (!cookie.isNullOrBlank()) {
+                    header(HttpHeaders.Cookie, cookie)
+                }
             }
-        }
         val body = response.bodyAsText()
-        val cookieKeys = cookie.orEmpty()
-            .split(";")
-            .mapNotNull { it.trim().substringBefore("=", missingDelimiterValue = "").takeIf(String::isNotBlank) }
-            .joinToString(",")
-        Timber.tag("Lyricsify").d(
-            "GET %s -> %d (%d chars) cookies=[%s] customUa=%s",
-            url,
-            response.status.value,
-            body.length,
-            cookieKeys,
-            !userAgent.isNullOrBlank(),
-        )
+        val cookieKeys =
+            cookie
+                .orEmpty()
+                .split(";")
+                .mapNotNull {
+                    it.trim()
+                        .substringBefore("=", missingDelimiterValue = "")
+                        .takeIf(String::isNotBlank)
+                }
+                .joinToString(",")
+        Timber.tag("Lyricsify")
+            .d(
+                "GET %s -> %d (%d chars) cookies=[%s] customUa=%s",
+                url,
+                response.status.value,
+                body.length,
+                cookieKeys,
+                !userAgent.isNullOrBlank(),
+            )
         detectVerificationChallenge(response.status.value, body)?.let { reason ->
             throw CloudflareVerificationRequiredException(reason)
         }
@@ -354,20 +435,23 @@ object Lyricsify {
         userAgent: String? = null,
     ): Result<String> = runCatching {
         val cleanedTitle = cleanTitle(title)
-        val primaryArtist = artist.split(",", "&", "feat.", "ft.", ignoreCase = true, limit = 2).first().trim()
+        val primaryArtist =
+            artist.split(",", "&", "feat.", "ft.", ignoreCase = true, limit = 2).first().trim()
         val query = URLEncoder.encode("$primaryArtist $cleanedTitle".trim(), "UTF-8")
         val searchHtml = fetchText("$BASE_URL/search?q=$query", cookie, userAgent)
 
         val normTitle = normalize(cleanedTitle)
         val normArtist = normalize(primaryArtist)
 
-        val candidates = lyricLinkRegex.findAll(searchHtml)
-            .map { it.groupValues[1] }
-            .filter { it.count { ch -> ch == '/' } >= 3 }
-            .distinct()
-            .sortedByDescending { scoreCandidatePath(it, normTitle, normArtist) }
-            .take(5)
-            .toList()
+        val candidates =
+            lyricLinkRegex
+                .findAll(searchHtml)
+                .map { it.groupValues[1] }
+                .filter { it.count { ch -> ch == '/' } >= 3 }
+                .distinct()
+                .sortedByDescending { scoreCandidatePath(it, normTitle, normArtist) }
+                .take(5)
+                .toList()
 
         if (candidates.isEmpty()) {
             throw Exception("Lyricsify: no search results")
@@ -384,31 +468,36 @@ object Lyricsify {
 
             val enhanced = isEnhancedLrc(parsed.lrc)
             val diff = durationDiff(parsed, duration)
-            Timber.tag("Lyricsify").d(
-                "Parsed %s -> enhanced=%s, lines=%d, len=%s (target=%d, diff=%s), offset=%dms",
-                path,
-                enhanced,
-                parsed.lrc.lines().size,
-                parsed.lengthSeconds?.toString() ?: "?",
-                duration,
-                if (diff == Int.MAX_VALUE) "?" else "${diff}s",
-                parsed.offsetMs,
-            )
+            Timber.tag("Lyricsify")
+                .d(
+                    "Parsed %s -> enhanced=%s, lines=%d, len=%s (target=%d, diff=%s), offset=%dms",
+                    path,
+                    enhanced,
+                    parsed.lrc.lines().size,
+                    parsed.lengthSeconds?.toString() ?: "?",
+                    duration,
+                    if (diff == Int.MAX_VALUE) "?" else "${diff}s",
+                    parsed.offsetMs,
+                )
 
-            // Return immediately only when an enhanced match aligns closely with the track duration.
+            // Return immediately only when an enhanced match aligns closely with the track
+            // duration.
             if (enhanced && duration > 0 && diff <= 5) {
                 return@runCatching normalizeEnhancedLrc(parsed.lrc)
             }
             parsedResults.add(parsed)
         }
 
-        val best = parsedResults.sortedWith(
-            compareBy<ParsedLrc>(
-                { if (duration > 0 && durationDiff(it, duration) <= 15) 0 else 1 },
-                { if (isEnhancedLrc(it.lrc)) 0 else 1 },
-                { durationDiff(it, duration) },
-            )
-        ).firstOrNull()
+        val best =
+            parsedResults
+                .sortedWith(
+                    compareBy<ParsedLrc>(
+                        { if (duration > 0 && durationDiff(it, duration) <= 15) 0 else 1 },
+                        { if (isEnhancedLrc(it.lrc)) 0 else 1 },
+                        { durationDiff(it, duration) },
+                    ),
+                )
+                .firstOrNull()
 
         best?.let {
             if (isEnhancedLrc(it.lrc)) normalizeEnhancedLrc(it.lrc) else it.lrc
@@ -424,30 +513,36 @@ object Lyricsify {
         callback: (String) -> Unit,
     ): Result<Unit> = runCatching {
         val cleanedTitle = cleanTitle(title)
-        val primaryArtist = artist.split(",", "&", "feat.", "ft.", ignoreCase = true, limit = 2).first().trim()
+        val primaryArtist =
+            artist.split(",", "&", "feat.", "ft.", ignoreCase = true, limit = 2).first().trim()
         val query = URLEncoder.encode("$primaryArtist $cleanedTitle".trim(), "UTF-8")
         val searchHtml = fetchText("$BASE_URL/search?q=$query", cookie, userAgent)
 
         val normTitle = normalize(cleanedTitle)
         val normArtist = normalize(primaryArtist)
 
-        val candidates = lyricLinkRegex.findAll(searchHtml)
-            .map { it.groupValues[1] }
-            .filter { it.count { ch -> ch == '/' } >= 3 }
-            .distinct()
-            .sortedByDescending { scoreCandidatePath(it, normTitle, normArtist) }
-            .take(5)
-            .toList()
+        val candidates =
+            lyricLinkRegex
+                .findAll(searchHtml)
+                .map { it.groupValues[1] }
+                .filter { it.count { ch -> ch == '/' } >= 3 }
+                .distinct()
+                .sortedByDescending { scoreCandidatePath(it, normTitle, normArtist) }
+                .take(5)
+                .toList()
 
-        val parsedResults = candidates.mapNotNull { path ->
-            fetchCandidateLrc(path, cookie, userAgent)
-        }.sortedWith(
-            compareBy<ParsedLrc>(
-                { if (duration > 0 && durationDiff(it, duration) <= 15) 0 else 1 },
-                { durationDiff(it, duration) },
-                { if (isEnhancedLrc(it.lrc)) 0 else 1 },
-            )
-        )
+        val parsedResults =
+            candidates
+                .mapNotNull { path ->
+                    fetchCandidateLrc(path, cookie, userAgent)
+                }
+                .sortedWith(
+                    compareBy<ParsedLrc>(
+                        { if (duration > 0 && durationDiff(it, duration) <= 15) 0 else 1 },
+                        { durationDiff(it, duration) },
+                        { if (isEnhancedLrc(it.lrc)) 0 else 1 },
+                    ),
+                )
 
         val emitted = HashSet<String>()
 

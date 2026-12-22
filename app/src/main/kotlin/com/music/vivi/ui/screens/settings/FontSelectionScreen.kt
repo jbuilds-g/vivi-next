@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import android.content.Context
@@ -66,13 +62,13 @@ import com.music.vivi.ui.theme.rememberSelectedBrandFont
 import com.music.vivi.ui.theme.resolveStaticFontWeight
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.rememberPreference
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,35 +76,40 @@ fun FontSelectionScreen(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    val (selectedFontValue, onSelectedFontChange) = rememberPreference(
-        SelectedFontKey,
-        defaultValue = AppFont.GOOGLE_SANS_FLEX.value
-    )
+    val (selectedFontValue, onSelectedFontChange) =
+        rememberPreference(
+            SelectedFontKey,
+            defaultValue = AppFont.GOOGLE_SANS_FLEX.value,
+        )
     val selectedFont = AppFont.fromValue(selectedFontValue)
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val (customFontPath, onCustomFontPathChange) = rememberPreference(CustomFontPathKey, "")
     val (customLightPath, onCustomLightPathChange) = rememberPreference(CustomFontLightPathKey, "")
-    val (customMediumPath, onCustomMediumPathChange) = rememberPreference(CustomFontMediumPathKey, "")
-    val (customSemiBoldPath, onCustomSemiBoldPathChange) = rememberPreference(CustomFontSemiBoldPathKey, "")
+    val (customMediumPath, onCustomMediumPathChange) =
+        rememberPreference(CustomFontMediumPathKey, "")
+    val (customSemiBoldPath, onCustomSemiBoldPathChange) =
+        rememberPreference(CustomFontSemiBoldPathKey, "")
     val (customBoldPath, onCustomBoldPathChange) = rememberPreference(CustomFontBoldPathKey, "")
-    val (customExtraBoldPath, onCustomExtraBoldPathChange) = rememberPreference(CustomFontExtraBoldPathKey, "")
+    val (customExtraBoldPath, onCustomExtraBoldPathChange) =
+        rememberPreference(CustomFontExtraBoldPathKey, "")
 
-    val extraWeightPaths = remember(
-        customLightPath,
-        customMediumPath,
-        customSemiBoldPath,
-        customBoldPath,
-        customExtraBoldPath,
-    ) {
-        mapOf(
-            CustomFontWeightSlot.LIGHT.weight to customLightPath,
-            CustomFontWeightSlot.MEDIUM.weight to customMediumPath,
-            CustomFontWeightSlot.SEMIBOLD.weight to customSemiBoldPath,
-            CustomFontWeightSlot.BOLD.weight to customBoldPath,
-            CustomFontWeightSlot.EXTRABOLD.weight to customExtraBoldPath,
-        )
-    }
+    val extraWeightPaths =
+        remember(
+            customLightPath,
+            customMediumPath,
+            customSemiBoldPath,
+            customBoldPath,
+            customExtraBoldPath,
+        ) {
+            mapOf(
+                CustomFontWeightSlot.LIGHT.weight to customLightPath,
+                CustomFontWeightSlot.MEDIUM.weight to customMediumPath,
+                CustomFontWeightSlot.SEMIBOLD.weight to customSemiBoldPath,
+                CustomFontWeightSlot.BOLD.weight to customBoldPath,
+                CustomFontWeightSlot.EXTRABOLD.weight to customExtraBoldPath,
+            )
+        }
 
     val setPathForSlot: (CustomFontWeightSlot, String) -> Unit = { slot, value ->
         when (slot) {
@@ -133,17 +134,19 @@ fun FontSelectionScreen(
     }
 
     val clearExtraStaticSlots: () -> Unit = {
-        val stalePaths = listOf(
-            CustomFontWeightSlot.LIGHT,
-            CustomFontWeightSlot.MEDIUM,
-            CustomFontWeightSlot.SEMIBOLD,
-            CustomFontWeightSlot.BOLD,
-            CustomFontWeightSlot.EXTRABOLD,
-        ).mapNotNull { slot ->
-            val p = pathForSlot(slot)
-            setPathForSlot(slot, "")
-            p.takeIf { it.isNotBlank() }
-        }
+        val stalePaths =
+            listOf(
+                    CustomFontWeightSlot.LIGHT,
+                    CustomFontWeightSlot.MEDIUM,
+                    CustomFontWeightSlot.SEMIBOLD,
+                    CustomFontWeightSlot.BOLD,
+                    CustomFontWeightSlot.EXTRABOLD,
+                )
+                .mapNotNull { slot ->
+                    val p = pathForSlot(slot)
+                    setPathForSlot(slot, "")
+                    p.takeIf { it.isNotBlank() }
+                }
         if (stalePaths.isNotEmpty()) {
             coroutineScope.launch(Dispatchers.IO) {
                 stalePaths.forEach(::deleteFontFileIfExists)
@@ -153,179 +156,214 @@ fun FontSelectionScreen(
 
     var pendingSlot by remember { mutableStateOf(CustomFontWeightSlot.REGULAR) }
 
-    val fontPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { uris ->
-        if (uris.isEmpty()) return@rememberLauncherForActivityResult
-        coroutineScope.launch {
-            val previousPrimary = customFontPath
-            val previousExtras = extraWeightPaths
-            val outcome = withContext(Dispatchers.IO) {
-                val imported = uris.mapNotNull { uri -> copyAndValidateFont(context, uri) }
-                if (imported.isEmpty()) return@withContext null
+    val fontPickerLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenMultipleDocuments(),
+        ) { uris ->
+            if (uris.isEmpty()) return@rememberLauncherForActivityResult
+            coroutineScope.launch {
+                val previousPrimary = customFontPath
+                val previousExtras = extraWeightPaths
+                val outcome =
+                    withContext(Dispatchers.IO) {
+                        val imported = uris.mapNotNull { uri -> copyAndValidateFont(context, uri) }
+                        if (imported.isEmpty()) return@withContext null
 
-                // Variable fonts handle all weights from a single file cleanly
-                val variableCandidate = imported.firstOrNull { it.metadata.isVariableWeight && !it.metadata.isItalic }
-                    ?: imported.firstOrNull { it.metadata.isVariableWeight }
-                if (variableCandidate != null) {
-                    imported.filter { it !== variableCandidate }.forEach { it.tempFile.delete() }
-                    val finalFile = promoteTempFontFile(
-                        context = context,
-                        tempFile = variableCandidate.tempFile,
-                        slot = CustomFontWeightSlot.REGULAR,
-                        displayName = variableCandidate.displayName,
-                    )
-                    deleteFontFileIfExists(previousPrimary)
-                    previousExtras.values.forEach(::deleteFontFileIfExists)
-                    return@withContext mapOf(CustomFontWeightSlot.REGULAR to finalFile.absolutePath)
-                }
+                        // Variable fonts handle all weights from a single file cleanly
+                        val variableCandidate =
+                            imported.firstOrNull {
+                                it.metadata.isVariableWeight && !it.metadata.isItalic
+                            } ?: imported.firstOrNull { it.metadata.isVariableWeight }
+                        if (variableCandidate != null) {
+                            imported
+                                .filter { it !== variableCandidate }
+                                .forEach { it.tempFile.delete() }
+                            val finalFile =
+                                promoteTempFontFile(
+                                    context = context,
+                                    tempFile = variableCandidate.tempFile,
+                                    slot = CustomFontWeightSlot.REGULAR,
+                                    displayName = variableCandidate.displayName,
+                                )
+                            deleteFontFileIfExists(previousPrimary)
+                            previousExtras.values.forEach(::deleteFontFileIfExists)
+                            return@withContext mapOf(
+                                CustomFontWeightSlot.REGULAR to finalFile.absolutePath,
+                            )
+                        }
 
-                if (imported.size == 1) {
-                    val single = imported.first()
-                    val finalFile = promoteTempFontFile(
-                        context = context,
-                        tempFile = single.tempFile,
-                        slot = CustomFontWeightSlot.REGULAR,
-                        displayName = single.displayName,
-                    )
-                    deleteFontFileIfExists(previousPrimary)
-                    val preserved = previousExtras.entries
-                        .filter { (_, p) -> p.isNotBlank() }
-                        .associate { (w, p) -> CustomFontWeightSlot.nearestFor(w) to p }
-                    return@withContext preserved + (CustomFontWeightSlot.REGULAR to finalFile.absolutePath)
-                }
+                        if (imported.size == 1) {
+                            val single = imported.first()
+                            val finalFile =
+                                promoteTempFontFile(
+                                    context = context,
+                                    tempFile = single.tempFile,
+                                    slot = CustomFontWeightSlot.REGULAR,
+                                    displayName = single.displayName,
+                                )
+                            deleteFontFileIfExists(previousPrimary)
+                            val preserved =
+                                previousExtras.entries
+                                    .filter { (_, p) -> p.isNotBlank() }
+                                    .associate { (w, p) -> CustomFontWeightSlot.nearestFor(w) to p }
+                            return@withContext preserved +
+                                (CustomFontWeightSlot.REGULAR to finalFile.absolutePath)
+                        }
 
-                val assigned = LinkedHashMap<CustomFontWeightSlot, ImportedFontCandidate>()
-                for (candidate in imported) {
-                    val weight = resolveStaticFontWeight(File(candidate.displayName), candidate.metadata)
-                    val slot = CustomFontWeightSlot.nearestFor(weight)
-                    val existing = assigned[slot]
-                    if (existing == null || (existing.metadata.isItalic && !candidate.metadata.isItalic)) {
-                        existing?.tempFile?.delete()
-                        assigned[slot] = candidate
-                    } else {
-                        candidate.tempFile.delete()
+                        val assigned = LinkedHashMap<CustomFontWeightSlot, ImportedFontCandidate>()
+                        for (candidate in imported) {
+                            val weight =
+                                resolveStaticFontWeight(
+                                    File(candidate.displayName),
+                                    candidate.metadata,
+                                )
+                            val slot = CustomFontWeightSlot.nearestFor(weight)
+                            val existing = assigned[slot]
+                            if (
+                                existing == null ||
+                                    (existing.metadata.isItalic && !candidate.metadata.isItalic)
+                            ) {
+                                existing?.tempFile?.delete()
+                                assigned[slot] = candidate
+                            } else {
+                                candidate.tempFile.delete()
+                            }
+                        }
+                        val primaryCandidate =
+                            assigned[CustomFontWeightSlot.REGULAR]
+                                ?: assigned.entries.minByOrNull { abs(it.key.weight - 400) }?.value
+
+                        val result = LinkedHashMap<CustomFontWeightSlot, String>()
+                        if (primaryCandidate != null) {
+                            val promotedPrimary =
+                                promoteTempFontFile(
+                                    context = context,
+                                    tempFile = primaryCandidate.tempFile,
+                                    slot = CustomFontWeightSlot.REGULAR,
+                                    displayName = primaryCandidate.displayName,
+                                )
+                            deleteFontFileIfExists(previousPrimary)
+                            result[CustomFontWeightSlot.REGULAR] = promotedPrimary.absolutePath
+                        }
+
+                        listOf(
+                                CustomFontWeightSlot.LIGHT,
+                                CustomFontWeightSlot.MEDIUM,
+                                CustomFontWeightSlot.SEMIBOLD,
+                                CustomFontWeightSlot.BOLD,
+                                CustomFontWeightSlot.EXTRABOLD,
+                            )
+                            .forEach { slot ->
+                                val candidate = assigned[slot]
+                                deleteFontFileIfExists(previousExtras[slot.weight].orEmpty())
+                                if (candidate != null && candidate !== primaryCandidate) {
+                                    val promoted =
+                                        promoteTempFontFile(
+                                            context = context,
+                                            tempFile = candidate.tempFile,
+                                            slot = slot,
+                                            displayName = candidate.displayName,
+                                        )
+                                    result[slot] = promoted.absolutePath
+                                }
+                            }
+                        result
                     }
-                }
-                val primaryCandidate = assigned[CustomFontWeightSlot.REGULAR]
-                    ?: assigned.entries.minByOrNull { abs(it.key.weight - 400) }?.value
 
-                val result = LinkedHashMap<CustomFontWeightSlot, String>()
-                if (primaryCandidate != null) {
-                    val promotedPrimary = promoteTempFontFile(
-                        context = context,
-                        tempFile = primaryCandidate.tempFile,
-                        slot = CustomFontWeightSlot.REGULAR,
-                        displayName = primaryCandidate.displayName,
-                    )
-                    deleteFontFileIfExists(previousPrimary)
-                    result[CustomFontWeightSlot.REGULAR] = promotedPrimary.absolutePath
-                }
-
-                listOf(
-                    CustomFontWeightSlot.LIGHT,
-                    CustomFontWeightSlot.MEDIUM,
-                    CustomFontWeightSlot.SEMIBOLD,
-                    CustomFontWeightSlot.BOLD,
-                    CustomFontWeightSlot.EXTRABOLD,
-                ).forEach { slot ->
-                    val candidate = assigned[slot]
-                    deleteFontFileIfExists(previousExtras[slot.weight].orEmpty())
-                    if (candidate != null && candidate !== primaryCandidate) {
-                        val promoted = promoteTempFontFile(
-                            context = context,
-                            tempFile = candidate.tempFile,
-                            slot = slot,
-                            displayName = candidate.displayName,
+                if (outcome == null) {
+                    Toast.makeText(
+                            context,
+                            context.getString(R.string.error_invalid_font),
+                            Toast.LENGTH_SHORT,
                         )
-                        result[slot] = promoted.absolutePath
-                    }
+                        .show()
+                    return@launch
                 }
-                result
+                CustomFontWeightSlot.entries.forEach { slot ->
+                    setPathForSlot(slot, outcome[slot].orEmpty())
+                }
+                onSelectedFontChange(AppFont.CUSTOM.value)
             }
-
-            if (outcome == null) {
-                Toast.makeText(context, context.getString(R.string.error_invalid_font), Toast.LENGTH_SHORT).show()
-                return@launch
-            }
-            CustomFontWeightSlot.entries.forEach { slot ->
-                setPathForSlot(slot, outcome[slot].orEmpty())
-            }
-            onSelectedFontChange(AppFont.CUSTOM.value)
         }
-    }
 
-    val singleWeightPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        val targetSlot = pendingSlot
-        val previousSlotPath = pathForSlot(targetSlot)
-        coroutineScope.launch {
-            val promoted = withContext(Dispatchers.IO) {
-                val candidate = copyAndValidateFont(context, uri) ?: return@withContext null
-                val dest = promoteTempFontFile(
-                    context = context,
-                    tempFile = candidate.tempFile,
-                    slot = targetSlot,
-                    displayName = candidate.displayName,
-                )
-                deleteFontFileIfExists(previousSlotPath)
-                dest.absolutePath
+    val singleWeightPickerLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            uri ?: return@rememberLauncherForActivityResult
+            val targetSlot = pendingSlot
+            val previousSlotPath = pathForSlot(targetSlot)
+            coroutineScope.launch {
+                val promoted =
+                    withContext(Dispatchers.IO) {
+                        val candidate = copyAndValidateFont(context, uri) ?: return@withContext null
+                        val dest =
+                            promoteTempFontFile(
+                                context = context,
+                                tempFile = candidate.tempFile,
+                                slot = targetSlot,
+                                displayName = candidate.displayName,
+                            )
+                        deleteFontFileIfExists(previousSlotPath)
+                        dest.absolutePath
+                    }
+                if (promoted == null) {
+                    Toast.makeText(
+                            context,
+                            context.getString(R.string.error_invalid_font),
+                            Toast.LENGTH_SHORT,
+                        )
+                        .show()
+                    return@launch
+                }
+                setPathForSlot(targetSlot, promoted)
+                onSelectedFontChange(AppFont.CUSTOM.value)
             }
-            if (promoted == null) {
-                Toast.makeText(context, context.getString(R.string.error_invalid_font), Toast.LENGTH_SHORT).show()
-                return@launch
-            }
-            setPathForSlot(targetSlot, promoted)
-            onSelectedFontChange(AppFont.CUSTOM.value)
         }
-    }
 
     val activeFontFamily = rememberSelectedBrandFont(selectedFontValue)
-    val customFontPreviewFamily = remember(customFontPath, extraWeightPaths) {
-        loadCustomFontFamily(customFontPath, extraWeightPaths)
-    }
-    val primaryFontMeta = remember(customFontPath) {
-        customFontPath.takeIf { it.isNotEmpty() }?.let { inspectFontFile(File(it)) }
-    }
+    val customFontPreviewFamily =
+        remember(customFontPath, extraWeightPaths) {
+            loadCustomFontFamily(customFontPath, extraWeightPaths)
+        }
+    val primaryFontMeta =
+        remember(customFontPath) {
+            customFontPath.takeIf { it.isNotEmpty() }?.let { inspectFontFile(File(it)) }
+        }
     val customFontLoaded = customFontPath.isNotEmpty() && File(customFontPath).exists()
-    val loadedStaticCount = remember(customFontPath, extraWeightPaths) {
-        (listOf(customFontPath) + extraWeightPaths.values)
-            .filter { it.isNotEmpty() && File(it).exists() }
-            .distinct()
-            .size
-    }
+    val loadedStaticCount =
+        remember(customFontPath, extraWeightPaths) {
+            (listOf(customFontPath) + extraWeightPaths.values)
+                .filter { it.isNotEmpty() && File(it).exists() }
+                .distinct()
+                .size
+        }
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
     ) {
 
         // Typography Preview Card
         Card(
             shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp)
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp)
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
             ) {
                 Text(
                     text = stringResource(R.string.typography_preview),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
 
                 Text(
@@ -333,20 +371,21 @@ fun FontSelectionScreen(
                     fontFamily = activeFontFamily,
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    modifier = Modifier.padding(bottom = 12.dp),
                 )
 
                 Text(
-                    text = "Expressive typeface is applied to display, headlines, and titles. Body copy and labels adapt cleanly with the active font.",
+                    text =
+                        "Expressive typeface is applied to display, headlines, and titles. Body copy and labels adapt cleanly with the active font.",
                     fontFamily = activeFontFamily,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    modifier = Modifier.padding(bottom = 12.dp),
                 )
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = "Regular",
@@ -381,188 +420,202 @@ fun FontSelectionScreen(
         // Options settings group
         ExpressiveSettingGroup(
             title = stringResource(R.string.font_selection),
-            items = buildList {
-                add(
-                    Material3SettingsItem(
-                        leadingContent = {
-                            AnimatedRadioButton(
-                                selected = selectedFont == AppFont.GOOGLE_SANS_FLEX,
-                                onClick = null
-                            )
-                        },
-                        title = {
-                            Text(
-                                text = stringResource(R.string.font_google_sans_flex),
-                                fontFamily = GoogleSansFlexFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        },
-                        description = {
-                            Text(
-                                text = stringResource(R.string.font_google_sans_flex_desc),
-                                fontFamily = GoogleSansFlexFontFamily
-                            )
-                        },
-                        onClick = { onSelectedFontChange(AppFont.GOOGLE_SANS_FLEX.value) }
-                    )
-                )
-
-                add(
-                    Material3SettingsItem(
-                        leadingContent = {
-                            AnimatedRadioButton(
-                                selected = selectedFont == AppFont.SYSTEM,
-                                onClick = null
-                            )
-                        },
-                        title = {
-                            Text(
-                                text = stringResource(R.string.font_system),
-                                fontFamily = FontFamily.Default
-                            )
-                        },
-                        description = {
-                            Text(
-                                text = stringResource(R.string.font_system_desc),
-                                fontFamily = FontFamily.Default
-                            )
-                        },
-                        onClick = { onSelectedFontChange(AppFont.SYSTEM.value) }
-                    )
-                )
-
-                if (customFontLoaded) {
-                    val customSummary = primaryFontMeta?.wghtAxis?.takeIf { it.max > it.min }?.let { wght ->
-                        stringResource(
-                            R.string.custom_font_variable_summary,
-                            wght.min.roundToInt(),
-                            wght.max.roundToInt(),
-                        )
-                    } ?: stringResource(R.string.custom_font_static_summary, loadedStaticCount)
+            items =
+                buildList {
                     add(
                         Material3SettingsItem(
                             leadingContent = {
                                 AnimatedRadioButton(
-                                    selected = selectedFont == AppFont.CUSTOM,
-                                    onClick = null
+                                    selected = selectedFont == AppFont.GOOGLE_SANS_FLEX,
+                                    onClick = null,
                                 )
                             },
                             title = {
                                 Text(
-                                    text = stringResource(R.string.font_custom),
-                                    fontFamily = customFontPreviewFamily,
-                                    fontWeight = FontWeight.Medium,
+                                    text = stringResource(R.string.font_google_sans_flex),
+                                    fontFamily = GoogleSansFlexFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             },
                             description = {
                                 Text(
-                                    text = "${displayFontFileName(customFontPath)} • $customSummary",
-                                    fontFamily = FontFamily.Default
+                                    text = stringResource(R.string.font_google_sans_flex_desc),
+                                    fontFamily = GoogleSansFlexFontFamily,
                                 )
                             },
-                            trailingContent = {
-                                IconButton(
-                                    onClick = {
-                                        val primaryToDelete = customFontPath
-                                        onCustomFontPathChange("")
-                                        clearExtraStaticSlots()
-                                        if (selectedFont == AppFont.CUSTOM) {
-                                            onSelectedFontChange(AppFont.GOOGLE_SANS_FLEX.value)
-                                        }
-                                        coroutineScope.launch(Dispatchers.IO) {
-                                            deleteFontFileIfExists(primaryToDelete)
-                                        }
-                                    },
-                                    onLongClick = {}
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.delete),
-                                        contentDescription = "Delete Custom Font"
+                            onClick = { onSelectedFontChange(AppFont.GOOGLE_SANS_FLEX.value) },
+                        ),
+                    )
+
+                    add(
+                        Material3SettingsItem(
+                            leadingContent = {
+                                AnimatedRadioButton(
+                                    selected = selectedFont == AppFont.SYSTEM,
+                                    onClick = null,
+                                )
+                            },
+                            title = {
+                                Text(
+                                    text = stringResource(R.string.font_system),
+                                    fontFamily = FontFamily.Default,
+                                )
+                            },
+                            description = {
+                                Text(
+                                    text = stringResource(R.string.font_system_desc),
+                                    fontFamily = FontFamily.Default,
+                                )
+                            },
+                            onClick = { onSelectedFontChange(AppFont.SYSTEM.value) },
+                        ),
+                    )
+
+                    if (customFontLoaded) {
+                        val customSummary =
+                            primaryFontMeta
+                                ?.wghtAxis
+                                ?.takeIf { it.max > it.min }
+                                ?.let { wght ->
+                                    stringResource(
+                                        R.string.custom_font_variable_summary,
+                                        wght.min.roundToInt(),
+                                        wght.max.roundToInt(),
                                     )
                                 }
-                            },
-                            onClick = { onSelectedFontChange(AppFont.CUSTOM.value) }
+                                ?: stringResource(
+                                    R.string.custom_font_static_summary,
+                                    loadedStaticCount,
+                                )
+                        add(
+                            Material3SettingsItem(
+                                leadingContent = {
+                                    AnimatedRadioButton(
+                                        selected = selectedFont == AppFont.CUSTOM,
+                                        onClick = null,
+                                    )
+                                },
+                                title = {
+                                    Text(
+                                        text = stringResource(R.string.font_custom),
+                                        fontFamily = customFontPreviewFamily,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                },
+                                description = {
+                                    Text(
+                                        text =
+                                            "${displayFontFileName(customFontPath)} • $customSummary",
+                                        fontFamily = FontFamily.Default,
+                                    )
+                                },
+                                trailingContent = {
+                                    IconButton(
+                                        onClick = {
+                                            val primaryToDelete = customFontPath
+                                            onCustomFontPathChange("")
+                                            clearExtraStaticSlots()
+                                            if (selectedFont == AppFont.CUSTOM) {
+                                                onSelectedFontChange(AppFont.GOOGLE_SANS_FLEX.value)
+                                            }
+                                            coroutineScope.launch(Dispatchers.IO) {
+                                                deleteFontFileIfExists(primaryToDelete)
+                                            }
+                                        },
+                                        onLongClick = {},
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.delete),
+                                            contentDescription = "Delete Custom Font",
+                                        )
+                                    }
+                                },
+                                onClick = { onSelectedFontChange(AppFont.CUSTOM.value) },
+                            ),
                         )
+                    }
+
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.add),
+                            title = {
+                                Text(
+                                    text = stringResource(R.string.import_custom_font),
+                                    fontFamily = FontFamily.Default,
+                                )
+                            },
+                            description = {
+                                Text(
+                                    text = stringResource(R.string.font_custom_desc),
+                                    fontFamily = FontFamily.Default,
+                                )
+                            },
+                            onClick = { fontPickerLauncher.launch(arrayOf("*/*")) },
+                        ),
                     )
-                }
-                
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.add),
-                        title = {
-                            Text(
-                                text = stringResource(R.string.import_custom_font),
-                                fontFamily = FontFamily.Default
-                            )
-                        },
-                        description = {
-                            Text(
-                                text = stringResource(R.string.font_custom_desc),
-                                fontFamily = FontFamily.Default
-                            )
-                        },
-                        onClick = { fontPickerLauncher.launch(arrayOf("*/*")) }
-                    )
-                )
-            }
+                },
         )
 
         if (customFontLoaded && primaryFontMeta?.isVariableWeight != true) {
             Spacer(modifier = Modifier.height(16.dp))
-            val weightSlotLabels = mapOf(
-                CustomFontWeightSlot.LIGHT to R.string.font_weight_light,
-                CustomFontWeightSlot.REGULAR to R.string.font_weight_regular,
-                CustomFontWeightSlot.MEDIUM to R.string.font_weight_medium,
-                CustomFontWeightSlot.SEMIBOLD to R.string.font_weight_semibold,
-                CustomFontWeightSlot.BOLD to R.string.font_weight_bold,
-                CustomFontWeightSlot.EXTRABOLD to R.string.font_weight_extrabold,
-            )
+            val weightSlotLabels =
+                mapOf(
+                    CustomFontWeightSlot.LIGHT to R.string.font_weight_light,
+                    CustomFontWeightSlot.REGULAR to R.string.font_weight_regular,
+                    CustomFontWeightSlot.MEDIUM to R.string.font_weight_medium,
+                    CustomFontWeightSlot.SEMIBOLD to R.string.font_weight_semibold,
+                    CustomFontWeightSlot.BOLD to R.string.font_weight_bold,
+                    CustomFontWeightSlot.EXTRABOLD to R.string.font_weight_extrabold,
+                )
             ExpressiveSettingGroup(
                 title = stringResource(R.string.custom_font_weights_title),
-                items = CustomFontWeightSlot.entries.map { slot ->
-                    val slotPath = pathForSlot(slot)
-                    val isSet = slotPath.isNotEmpty() && File(slotPath).exists()
-                    Material3SettingsItem(
-                        title = {
-                            Text(
-                                text = stringResource(weightSlotLabels.getValue(slot)),
-                                fontFamily = customFontPreviewFamily,
-                                fontWeight = FontWeight(slot.weight),
-                            )
-                        },
-                        description = {
-                            Text(
-                                text = if (isSet) {
-                                    displayFontFileName(slotPath)
-                                } else {
-                                    stringResource(R.string.custom_font_weight_tap_to_set)
-                                }
-                            )
-                        },
-                        trailingContent = if (isSet && slot != CustomFontWeightSlot.REGULAR) {
-                            {
-                                IconButton(
-                                    onClick = {
-                                        setPathForSlot(slot, "")
-                                        coroutineScope.launch(Dispatchers.IO) {
-                                            deleteFontFileIfExists(slotPath)
+                items =
+                    CustomFontWeightSlot.entries.map { slot ->
+                        val slotPath = pathForSlot(slot)
+                        val isSet = slotPath.isNotEmpty() && File(slotPath).exists()
+                        Material3SettingsItem(
+                            title = {
+                                Text(
+                                    text = stringResource(weightSlotLabels.getValue(slot)),
+                                    fontFamily = customFontPreviewFamily,
+                                    fontWeight = FontWeight(slot.weight),
+                                )
+                            },
+                            description = {
+                                Text(
+                                    text =
+                                        if (isSet) {
+                                            displayFontFileName(slotPath)
+                                        } else {
+                                            stringResource(R.string.custom_font_weight_tap_to_set)
+                                        },
+                                )
+                            },
+                            trailingContent =
+                                if (isSet && slot != CustomFontWeightSlot.REGULAR) {
+                                    {
+                                        IconButton(
+                                            onClick = {
+                                                setPathForSlot(slot, "")
+                                                coroutineScope.launch(Dispatchers.IO) {
+                                                    deleteFontFileIfExists(slotPath)
+                                                }
+                                            },
+                                            onLongClick = {},
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.delete),
+                                                contentDescription = null,
+                                            )
                                         }
-                                    },
-                                    onLongClick = {}
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.delete),
-                                        contentDescription = null
-                                    )
-                                }
-                            }
-                        } else null,
-                        onClick = {
-                            pendingSlot = slot
-                            singleWeightPickerLauncher.launch(arrayOf("*/*"))
-                        }
-                    )
-                }
+                                    }
+                                } else null,
+                            onClick = {
+                                pendingSlot = slot
+                                singleWeightPickerLauncher.launch(arrayOf("*/*"))
+                            },
+                        )
+                    },
             )
         }
         Spacer(modifier = Modifier.height(36.dp))
@@ -580,7 +633,7 @@ fun FontSelectionScreen(
                     contentDescription = null,
                 )
             }
-        }
+        },
     )
 }
 
@@ -622,7 +675,11 @@ private fun copyAndValidateFont(context: Context, uri: Uri): ImportedFontCandida
             tempFile.delete()
             null
         } else {
-            ImportedFontCandidate(tempFile = tempFile, displayName = displayName, metadata = metadata)
+            ImportedFontCandidate(
+                tempFile = tempFile,
+                displayName = displayName,
+                metadata = metadata,
+            )
         }
     } catch (_: Exception) {
         tempFile.delete()
@@ -636,7 +693,11 @@ private fun promoteTempFontFile(
     slot: CustomFontWeightSlot,
     displayName: String,
 ): File {
-    val dest = File(customFontsDir(context), "${slot.storageKey}_${System.currentTimeMillis()}_$displayName")
+    val dest =
+        File(
+            customFontsDir(context),
+            "${slot.storageKey}_${System.currentTimeMillis()}_$displayName",
+        )
     if (!tempFile.renameTo(dest)) {
         tempFile.copyTo(dest, overwrite = true)
         tempFile.delete()

@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.equalizer
 
 import androidx.lifecycle.ViewModel
@@ -10,22 +7,21 @@ import com.music.vivi.eq.EqualizerService
 import com.music.vivi.eq.data.EQProfileRepository
 import com.music.vivi.eq.data.ParametricEQParser
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.InputStream
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.InputStream
-import javax.inject.Inject
 
-/**
- * ViewModel for EQ Screen
- * Manages EQ profiles and applies them to the EqualizerService
- */
+/** ViewModel for EQ Screen Manages EQ profiles and applies them to the EqualizerService */
 @HiltViewModel
-class EQViewModel @Inject constructor(
+class EQViewModel
+@Inject
+constructor(
     private val eqProfileRepository: EQProfileRepository,
-    private val equalizerService: EqualizerService
+    private val equalizerService: EqualizerService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EQState())
@@ -35,9 +31,7 @@ class EQViewModel @Inject constructor(
         loadProfiles()
     }
 
-    /**
-     * Load all saved EQ profiles (sorted: AutoEQ first, then custom)
-     */
+    /** Load all saved EQ profiles (sorted: AutoEQ first, then custom) */
     private fun loadProfiles() {
         // Observe profiles changes
         viewModelScope.launch {
@@ -59,10 +53,7 @@ class EQViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Select and apply an EQ profile
-     * Pass null to disable EQ
-     */
+    /** Select and apply an EQ profile Pass null to disable EQ */
     fun selectProfile(profileId: String?) {
         viewModelScope.launch {
             if (profileId == null) {
@@ -74,40 +65,36 @@ class EQViewModel @Inject constructor(
                 val profile = _state.value.profiles.find { it.id == profileId }
                 if (profile != null) {
                     val result = equalizerService.applyProfile(profile)
-                    result.onSuccess {
-                        eqProfileRepository.setActiveProfile(profileId)
-                    }.onFailure { e ->
-                        _state.update { it.copy(error = e.message ?: "Unknown error") }
-                    }
+                    result
+                        .onSuccess {
+                            eqProfileRepository.setActiveProfile(profileId)
+                        }
+                        .onFailure { e ->
+                            _state.update { it.copy(error = e.message ?: "Unknown error") }
+                        }
                 }
             }
         }
     }
 
-    /**
-     * Clear error message
-     */
+    /** Clear error message */
     fun clearError() {
         _state.update { it.copy(error = null) }
     }
 
-    /**
-     * Delete an EQ profile
-     */
+    /** Delete an EQ profile */
     fun deleteProfile(profileId: String) {
         viewModelScope.launch {
             eqProfileRepository.deleteProfile(profileId)
         }
     }
 
-    /**
-     * Import a custom EQ profile from a file
-     */
+    /** Import a custom EQ profile from a file */
     fun importCustomProfile(
         fileName: String,
         inputStream: InputStream,
         onSuccess: () -> Unit,
-        onError: (Exception) -> Unit
+        onError: (Exception) -> Unit,
     ) {
         viewModelScope.launch {
             try {

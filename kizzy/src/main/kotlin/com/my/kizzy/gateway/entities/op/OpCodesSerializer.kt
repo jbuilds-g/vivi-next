@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.my.kizzy.gateway.entities.op
 
 import kotlinx.serialization.KSerializer
@@ -17,7 +14,8 @@ class OpCodeSerializer : KSerializer<OpCode> {
 
     override fun deserialize(decoder: Decoder): OpCode {
         val opCode = decoder.decodeInt()
-        return OpCode.values().firstOrNull { it.value == opCode } ?: throw IllegalArgumentException("Unknown OpCode $opCode")
+        return OpCode.values().firstOrNull { it.value == opCode }
+            ?: throw IllegalArgumentException("Unknown OpCode $opCode")
     }
 
     override fun serialize(encoder: Encoder, value: OpCode) {

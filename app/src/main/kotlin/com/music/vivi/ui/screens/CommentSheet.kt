@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens
 
 import android.widget.Toast
@@ -104,7 +101,7 @@ import kotlinx.coroutines.launch
 
 enum class CommentSort {
     TOP,
-    NEWEST
+    NEWEST,
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -113,7 +110,7 @@ fun CommentSheet(
     videoId: String,
     onDismiss: () -> Unit,
     homeViewModel: HomeViewModel = hiltViewModel(),
-    commentViewModel: YTMusicCommentViewModel = hiltViewModel()
+    commentViewModel: YTMusicCommentViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -124,9 +121,10 @@ fun CommentSheet(
     val accountName by homeViewModel.accountName.collectAsState()
     val accountImageUrl by homeViewModel.accountImageUrl.collectAsState()
 
-    val isLoggedIn = remember(innerTubeCookie) {
-        innerTubeCookie.isNotEmpty() && "SAPISID" in parseCookieString(innerTubeCookie)
-    }
+    val isLoggedIn =
+        remember(innerTubeCookie) {
+            innerTubeCookie.isNotEmpty() && "SAPISID" in parseCookieString(innerTubeCookie)
+        }
 
     val comments by commentViewModel.comments.collectAsState()
     val isLoading by commentViewModel.isLoading.collectAsState()
@@ -161,9 +159,10 @@ fun CommentSheet(
     val isDark = isSystemInDarkTheme()
     val cookie12 = MaterialShapes.Cookie12Sided.toShape()
 
-    val currentUserName = remember(accountName, accountNamePref) {
-        accountName.ifBlank { accountNamePref }
-    }
+    val currentUserName =
+        remember(accountName, accountNamePref) {
+            accountName.ifBlank { accountNamePref }
+        }
 
     LaunchedEffect(Unit) {
         focusManager.clearFocus()
@@ -209,18 +208,33 @@ fun CommentSheet(
                     channelHandle = accountChannelHandle,
                     onSuccess = {
                         scope.launch { commentsListState.animateScrollToItem(0) }
-                    }
+                    },
                 )
             }
         } else {
             // Send reply to thread
             val mainComment = currentThread.comment?.commentRenderer
             val cid = mainComment?.commentId.orEmpty()
-            val replyParams = mainComment?.actionButtons?.commentActionButtonsRenderer?.replyButton
-                ?.buttonRenderer?.serviceEndpoint?.createCommentReplyEndpoint?.createReplyParams
-                ?: mainComment?.actionButtons?.commentActionButtonsRenderer?.replyButton
-                    ?.buttonRenderer?.command?.createCommentReplyEndpoint?.createReplyParams
-                ?: if (videoId.isNotBlank() && cid.isNotBlank()) YouTube.buildReplyParams(videoId, cid) else null
+            val replyParams =
+                mainComment
+                    ?.actionButtons
+                    ?.commentActionButtonsRenderer
+                    ?.replyButton
+                    ?.buttonRenderer
+                    ?.serviceEndpoint
+                    ?.createCommentReplyEndpoint
+                    ?.createReplyParams
+                    ?: mainComment
+                        ?.actionButtons
+                        ?.commentActionButtonsRenderer
+                        ?.replyButton
+                        ?.buttonRenderer
+                        ?.command
+                        ?.createCommentReplyEndpoint
+                        ?.createReplyParams
+                    ?: if (videoId.isNotBlank() && cid.isNotBlank())
+                        YouTube.buildReplyParams(videoId, cid)
+                    else null
 
             if (textInput.isNotBlank() && !isSubmitting && replyParams != null) {
                 val textToPost = textInput.trim()
@@ -237,7 +251,7 @@ fun CommentSheet(
                     channelHandle = accountChannelHandle,
                     onSuccess = {
                         scope.launch { repliesListState.animateScrollToItem(replies.size) }
-                    }
+                    },
                 )
             }
         }
@@ -282,27 +296,23 @@ fun CommentSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         dragHandle = { BottomSheetDefaults.DragHandle() },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .navigationBarsPadding()
+            modifier = Modifier.fillMaxHeight().navigationBarsPadding(),
         ) {
             val isDetail = selectedThread != null
 
             // Header Row
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 if (isDetail) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Surface(
                             onClick = {
@@ -314,44 +324,47 @@ fun CommentSheet(
                             },
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(38.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(R.drawable.arrow_back),
                                     contentDescription = "Back",
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
                         Text(
                             text = stringResource(R.string.replies),
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 } else {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.comments_header),
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
-                        val countDisplay = if (!totalComments.isNullOrBlank()) {
-                            totalComments!!.replace("Comments", "", ignoreCase = true)
-                                .replace("Comment", "", ignoreCase = true).trim()
-                        } else if (comments.isNotEmpty()) {
-                            "${comments.size}"
-                        } else null
+                        val countDisplay =
+                            if (!totalComments.isNullOrBlank()) {
+                                totalComments!!
+                                    .replace("Comments", "", ignoreCase = true)
+                                    .replace("Comment", "", ignoreCase = true)
+                                    .trim()
+                            } else if (comments.isNotEmpty()) {
+                                "${comments.size}"
+                            } else null
 
                         if (countDisplay != null) {
                             Text(
                                 text = countDisplay,
                                 style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -359,19 +372,21 @@ fun CommentSheet(
 
                 Surface(
                     onClick = {
-                        scope.launch { sheetState.hide() }.invokeOnCompletion {
-                            if (!sheetState.isVisible) onDismiss()
-                        }
+                        scope
+                            .launch { sheetState.hide() }
+                            .invokeOnCompletion {
+                                if (!sheetState.isVisible) onDismiss()
+                            }
                     },
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(38.dp)
+                    modifier = Modifier.size(38.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(R.drawable.close),
                             contentDescription = stringResource(R.string.close),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -381,11 +396,9 @@ fun CommentSheet(
             if (!isDetail) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
                         onClick = {
@@ -393,22 +406,26 @@ fun CommentSheet(
                             scope.launch { commentsListState.scrollToItem(0) }
                         },
                         shape = RoundedCornerShape(8.dp),
-                        color = if (selectedSort == CommentSort.TOP) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                        contentColor = if (selectedSort == CommentSort.TOP) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
+                        color =
+                            if (selectedSort == CommentSort.TOP) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            },
+                        contentColor =
+                            if (selectedSort == CommentSort.TOP) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                     ) {
                         Text(
                             text = stringResource(R.string.top_comments),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selectedSort == CommentSort.TOP) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            fontWeight =
+                                if (selectedSort == CommentSort.TOP) FontWeight.Bold
+                                else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         )
                     }
 
@@ -418,22 +435,26 @@ fun CommentSheet(
                             scope.launch { commentsListState.scrollToItem(0) }
                         },
                         shape = RoundedCornerShape(8.dp),
-                        color = if (selectedSort == CommentSort.NEWEST) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                        contentColor = if (selectedSort == CommentSort.NEWEST) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
+                        color =
+                            if (selectedSort == CommentSort.NEWEST) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            },
+                        contentColor =
+                            if (selectedSort == CommentSort.NEWEST) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                     ) {
                         Text(
                             text = stringResource(R.string.newest_comments),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selectedSort == CommentSort.NEWEST) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            fontWeight =
+                                if (selectedSort == CommentSort.NEWEST) FontWeight.Bold
+                                else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         )
                     }
                 }
@@ -451,43 +472,41 @@ fun CommentSheet(
                     transitionSpec = {
                         if (targetState != null) {
                             (slideInHorizontally { it / 3 } + fadeIn()).togetherWith(
-                                slideOutHorizontally { -it / 3 } + fadeOut())
+                                slideOutHorizontally { -it / 3 } + fadeOut(),
+                            )
                         } else {
                             (slideInHorizontally { -it / 3 } + fadeIn()).togetherWith(
-                                slideOutHorizontally { it / 3 } + fadeOut())
+                                slideOutHorizontally { it / 3 } + fadeOut(),
+                            )
                         }
                     },
-                    label = "CommentViewTransition"
+                    label = "CommentViewTransition",
                 ) { thread ->
                     if (thread == null) {
                         // Main Comments List View
                         when {
                             isLoading && comments.isEmpty() -> {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(300.dp),
-                                    contentAlignment = Alignment.Center
+                                    modifier = Modifier.fillMaxWidth().height(300.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     LoadingIndicator(
                                         modifier = Modifier.size(48.dp),
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
                             }
                             isError -> {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(300.dp),
-                                    contentAlignment = Alignment.Center
+                                    modifier = Modifier.fillMaxWidth().height(300.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Icon(
                                             painter = painterResource(R.drawable.error),
                                             contentDescription = null,
                                             modifier = Modifier.size(48.dp),
-                                            tint = MaterialTheme.colorScheme.error
+                                            tint = MaterialTheme.colorScheme.error,
                                         )
                                         Spacer(modifier = Modifier.height(16.dp))
                                         Text(text = stringResource(R.string.no_comments))
@@ -496,26 +515,25 @@ fun CommentSheet(
                             }
                             comments.isEmpty() -> {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(24.dp),
-                                    contentAlignment = Alignment.Center
+                                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         Surface(
                                             shape = cookie12,
                                             color = MaterialTheme.colorScheme.surfaceVariant,
-                                            modifier = Modifier.size(76.dp)
+                                            modifier = Modifier.size(76.dp),
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Icon(
                                                     painter = painterResource(R.drawable.person),
                                                     contentDescription = null,
                                                     modifier = Modifier.size(36.dp),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    tint =
+                                                        MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
                                         }
@@ -523,7 +541,7 @@ fun CommentSheet(
                                             text = stringResource(R.string.no_comments),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface,
                                         )
                                     }
                                 }
@@ -532,19 +550,40 @@ fun CommentSheet(
                                 LazyColumn(
                                     state = commentsListState,
                                     modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    contentPadding =
+                                        PaddingValues(
+                                            start = 16.dp,
+                                            end = 16.dp,
+                                            top = 6.dp,
+                                            bottom = 12.dp,
+                                        ),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
                                 ) {
                                     itemsIndexed(
                                         comments,
-                                        key = { _, item -> item.comment?.commentRenderer?.commentId ?: "comment-${item.hashCode()}" }
+                                        key = { _, item ->
+                                            item.comment?.commentRenderer?.commentId
+                                                ?: "comment-${item.hashCode()}"
+                                        },
                                     ) { index, itemThread ->
-                                        val renderer = itemThread.comment?.commentRenderer ?: return@itemsIndexed
-                                        val isOwn = commentViewModel.checkIsOwnComment(renderer, currentUserName, accountChannelHandle, isLoggedIn)
-                                        val shape = listItemShape(index, comments.size, radius = 20.dp)
-                                        val liveReplyCount = commentViewModel.getLiveReplyCount(itemThread)
+                                        val renderer =
+                                            itemThread.comment?.commentRenderer
+                                                ?: return@itemsIndexed
+                                        val isOwn =
+                                            commentViewModel.checkIsOwnComment(
+                                                renderer,
+                                                currentUserName,
+                                                accountChannelHandle,
+                                                isLoggedIn,
+                                            )
+                                        val shape =
+                                            listItemShape(index, comments.size, radius = 20.dp)
+                                        val liveReplyCount =
+                                            commentViewModel.getLiveReplyCount(itemThread)
                                         val cid = renderer.commentId.orEmpty()
-                                        val isLiked = likedCommentIds[cid] ?: (renderer.voteStatus == "UPVOTE")
+                                        val isLiked =
+                                            likedCommentIds[cid]
+                                                ?: (renderer.voteStatus == "UPVOTE")
 
                                         CommentCard(
                                             renderer = renderer,
@@ -560,15 +599,20 @@ fun CommentSheet(
                                                 textInput = ""
                                                 replyingToAuthor = null
                                             },
-                                            onReplyClick = if (isLoggedIn) {
-                                                {
-                                                    selectedThread = itemThread
-                                                    textInput = ""
-                                                    val author = renderer.authorText?.runs?.firstOrNull()?.text ?: ""
-                                                    onReplyToAuthor(author)
-                                                }
-                                            } else null,
-                                            onMoreClick = { menuComment = renderer }
+                                            onReplyClick =
+                                                if (isLoggedIn) {
+                                                    {
+                                                        selectedThread = itemThread
+                                                        textInput = ""
+                                                        val author =
+                                                            renderer.authorText
+                                                                ?.runs
+                                                                ?.firstOrNull()
+                                                                ?.text ?: ""
+                                                        onReplyToAuthor(author)
+                                                    }
+                                                } else null,
+                                            onMoreClick = { menuComment = renderer },
                                         )
                                     }
 
@@ -579,14 +623,14 @@ fun CommentSheet(
                                             }
                                             if (isLoadingMore) {
                                                 Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(vertical = 32.dp),
-                                                    contentAlignment = Alignment.Center
+                                                    modifier =
+                                                        Modifier.fillMaxWidth()
+                                                            .padding(vertical = 32.dp),
+                                                    contentAlignment = Alignment.Center,
                                                 ) {
                                                     LoadingIndicator(
                                                         modifier = Modifier.size(36.dp),
-                                                        color = MaterialTheme.colorScheme.primary
+                                                        color = MaterialTheme.colorScheme.primary,
                                                     )
                                                 }
                                             }
@@ -599,17 +643,26 @@ fun CommentSheet(
                         // Replies Detail View
                         val mainComment = thread.comment?.commentRenderer
                         if (mainComment != null) {
-                            val isMainOwn = commentViewModel.checkIsOwnComment(mainComment, currentUserName, accountChannelHandle, isLoggedIn)
-                            val parentAuthor = mainComment.authorText?.runs?.firstOrNull()?.text ?: ""
+                            val isMainOwn =
+                                commentViewModel.checkIsOwnComment(
+                                    mainComment,
+                                    currentUserName,
+                                    accountChannelHandle,
+                                    isLoggedIn,
+                                )
+                            val parentAuthor =
+                                mainComment.authorText?.runs?.firstOrNull()?.text ?: ""
 
                             LazyColumn(
                                 state = repliesListState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                contentPadding =
+                                    PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
                                 val mainCid = mainComment.commentId.orEmpty()
-                                val isMainLiked = likedCommentIds[mainCid] ?: (mainComment.voteStatus == "UPVOTE")
+                                val isMainLiked =
+                                    likedCommentIds[mainCid] ?: (mainComment.voteStatus == "UPVOTE")
 
                                 // Hero parent comment
                                 item {
@@ -623,44 +676,68 @@ fun CommentSheet(
                                         isLoggedIn = isLoggedIn,
                                         isLiked = isMainLiked,
                                         onLikeClick = { onLikeClick(mainComment) },
-                                        onReplyClick = if (isLoggedIn) {
-                                            { onReplyToAuthor(parentAuthor) }
-                                        } else null,
-                                        onMoreClick = { menuComment = mainComment }
+                                        onReplyClick =
+                                            if (isLoggedIn) {
+                                                { onReplyToAuthor(parentAuthor) }
+                                            } else null,
+                                        onMoreClick = { menuComment = mainComment },
                                     )
                                 }
 
                                 // Replies Section Header
                                 item {
-                                    val liveTotalReplies = maxOf(commentViewModel.getLiveReplyCount(thread), replies.size)
+                                    val liveTotalReplies =
+                                        maxOf(
+                                            commentViewModel.getLiveReplyCount(thread),
+                                            replies.size,
+                                        )
                                     Text(
-                                        text = if (liveTotalReplies > 0) {
-                                            "$liveTotalReplies " + (if (liveTotalReplies == 1) stringResource(R.string.reply) else stringResource(R.string.replies))
-                                        } else {
-                                            stringResource(R.string.replies)
-                                        },
+                                        text =
+                                            if (liveTotalReplies > 0) {
+                                                "$liveTotalReplies " +
+                                                    (if (liveTotalReplies == 1)
+                                                        stringResource(R.string.reply)
+                                                    else stringResource(R.string.replies))
+                                            } else {
+                                                stringResource(R.string.replies)
+                                            },
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
+                                        modifier =
+                                            Modifier.padding(
+                                                start = 4.dp,
+                                                top = 8.dp,
+                                                bottom = 4.dp,
+                                            ),
                                     )
                                 }
 
                                 // Replies Items
                                 itemsIndexed(
                                     replies,
-                                    key = { _, item -> item.commentId ?: "reply-${item.hashCode()}" }
+                                    key = { _, item ->
+                                        item.commentId ?: "reply-${item.hashCode()}"
+                                    },
                                 ) { index, replyRenderer ->
-                                    val isReplyOwn = commentViewModel.checkIsOwnComment(replyRenderer, currentUserName, accountChannelHandle, isLoggedIn)
-                                    val replyShape = listItemShape(index, replies.size, radius = 20.dp)
-                                    val replyAuthor = replyRenderer.authorText?.runs?.firstOrNull()?.text ?: ""
+                                    val isReplyOwn =
+                                        commentViewModel.checkIsOwnComment(
+                                            replyRenderer,
+                                            currentUserName,
+                                            accountChannelHandle,
+                                            isLoggedIn,
+                                        )
+                                    val replyShape =
+                                        listItemShape(index, replies.size, radius = 20.dp)
+                                    val replyAuthor =
+                                        replyRenderer.authorText?.runs?.firstOrNull()?.text ?: ""
                                     val replyCid = replyRenderer.commentId.orEmpty()
-                                    val isReplyLiked = likedCommentIds[replyCid] ?: (replyRenderer.voteStatus == "UPVOTE")
+                                    val isReplyLiked =
+                                        likedCommentIds[replyCid]
+                                            ?: (replyRenderer.voteStatus == "UPVOTE")
 
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(start = 16.dp)
+                                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp),
                                     ) {
                                         CommentCard(
                                             renderer = replyRenderer,
@@ -672,10 +749,11 @@ fun CommentSheet(
                                             isLoggedIn = isLoggedIn,
                                             isLiked = isReplyLiked,
                                             onLikeClick = { onLikeClick(replyRenderer) },
-                                            onReplyClick = if (isLoggedIn) {
-                                                { onReplyToAuthor(replyAuthor) }
-                                            } else null,
-                                            onMoreClick = { menuComment = replyRenderer }
+                                            onReplyClick =
+                                                if (isLoggedIn) {
+                                                    { onReplyToAuthor(replyAuthor) }
+                                                } else null,
+                                            onMoreClick = { menuComment = replyRenderer },
                                         )
                                     }
                                 }
@@ -684,27 +762,34 @@ fun CommentSheet(
                                     item {
                                         Surface(
                                             shape = RoundedCornerShape(20.dp),
-                                            color = if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(top = 4.dp)
+                                            color =
+                                                if (isDark)
+                                                    MaterialTheme.colorScheme.surfaceVariant.copy(
+                                                        alpha = 0.5f,
+                                                    )
+                                                else
+                                                    MaterialTheme.colorScheme.surfaceVariant.copy(
+                                                        alpha = 0.35f,
+                                                    ),
+                                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                modifier = Modifier.padding(16.dp)
+                                                modifier = Modifier.padding(16.dp),
                                             ) {
                                                 Icon(
                                                     painter = painterResource(R.drawable.chat_msg),
                                                     contentDescription = null,
                                                     modifier = Modifier.size(20.dp),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    tint =
+                                                        MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                                 Text(
                                                     text = stringResource(R.string.no_comments),
                                                     style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color =
+                                                        MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
                                         }
@@ -718,14 +803,12 @@ fun CommentSheet(
                                         }
                                         if (isLoadingReplies) {
                                             Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(16.dp),
-                                                contentAlignment = Alignment.Center
+                                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                                contentAlignment = Alignment.Center,
                                             ) {
                                                 LoadingIndicator(
                                                     modifier = Modifier.size(32.dp),
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    color = MaterialTheme.colorScheme.primary,
                                                 )
                                             }
                                         }
@@ -743,18 +826,17 @@ fun CommentSheet(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 2.dp)
+                        modifier =
+                            Modifier.padding(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.chat_msg),
                             contentDescription = null,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(14.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
@@ -763,16 +845,16 @@ fun CommentSheet(
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         IconButton(
                             onClick = { replyingToAuthor = null },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(28.dp),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.close),
                                 contentDescription = stringResource(R.string.close),
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(14.dp),
                             )
                         }
                     }
@@ -780,51 +862,61 @@ fun CommentSheet(
             }
 
             if (isLoggedIn) {
-                val placeholder = if (isDetail) {
-                    val target = replyingToAuthor ?: selectedThread?.comment?.commentRenderer?.authorText?.runs?.firstOrNull()?.text
-                    if (!target.isNullOrBlank()) stringResource(R.string.reply_to_comment, target)
-                    else stringResource(R.string.add_a_comment)
-                } else {
-                    stringResource(R.string.add_a_comment)
-                }
+                val placeholder =
+                    if (isDetail) {
+                        val target =
+                            replyingToAuthor
+                                ?: selectedThread
+                                    ?.comment
+                                    ?.commentRenderer
+                                    ?.authorText
+                                    ?.runs
+                                    ?.firstOrNull()
+                                    ?.text
+                        if (!target.isNullOrBlank())
+                            stringResource(R.string.reply_to_comment, target)
+                        else stringResource(R.string.add_a_comment)
+                    } else {
+                        stringResource(R.string.add_a_comment)
+                    }
 
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .imePadding()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .imePadding()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    tonalElevation = 2.dp
+                    tonalElevation = 2.dp,
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .padding(start = 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (!accountImageUrl.isNullOrBlank()) {
                             AsyncImage(
                                 model = accountImageUrl,
                                 contentDescription = null,
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(cookie12),
-                                contentScale = ContentScale.Crop
+                                modifier = Modifier.size(34.dp).clip(cookie12),
+                                contentScale = ContentScale.Crop,
                             )
                         } else {
                             Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(cookie12)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                                contentAlignment = Alignment.Center
+                                modifier =
+                                    Modifier.size(34.dp)
+                                        .clip(cookie12)
+                                        .background(
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                        ),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.person),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
@@ -832,37 +924,39 @@ fun CommentSheet(
                         Spacer(modifier = Modifier.width(10.dp))
 
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(vertical = 4.dp)
-                                .clickable(
+                            modifier =
+                                Modifier.weight(1f).padding(vertical = 4.dp).clickable(
                                     indication = null,
-                                    interactionSource = remember { MutableInteractionSource() }
+                                    interactionSource = remember { MutableInteractionSource() },
                                 ) {
-                                    try { focusRequester.requestFocus() } catch (_: Exception) {}
+                                    try {
+                                        focusRequester.requestFocus()
+                                    } catch (_: Exception) {}
                                 },
-                            contentAlignment = Alignment.CenterStart
+                            contentAlignment = Alignment.CenterStart,
                         ) {
                             if (textInput.isEmpty()) {
                                 Text(
                                     text = placeholder,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    color =
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                            alpha = 0.7f,
+                                        ),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             BasicTextField(
                                 value = textInput,
                                 onValueChange = { textInput = it },
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
+                                textStyle =
+                                    MaterialTheme.typography.bodyMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    ),
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                 maxLines = 3,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(focusRequester)
+                                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                             )
                         }
 
@@ -871,11 +965,11 @@ fun CommentSheet(
                         if (isSubmitting) {
                             Box(
                                 modifier = Modifier.size(36.dp),
-                                contentAlignment = Alignment.Center
+                                contentAlignment = Alignment.Center,
                             ) {
                                 LoadingIndicator(
                                     modifier = Modifier.size(24.dp),
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                             }
                         } else {
@@ -883,17 +977,23 @@ fun CommentSheet(
                                 onClick = onSend,
                                 enabled = textInput.isNotBlank(),
                                 shape = CircleShape,
-                                color = if (textInput.isNotBlank()) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                contentColor = if (textInput.isNotBlank()) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
-                                modifier = Modifier.size(36.dp)
+                                color =
+                                    if (textInput.isNotBlank()) MaterialTheme.colorScheme.primary
+                                    else
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                contentColor =
+                                    if (textInput.isNotBlank()) MaterialTheme.colorScheme.onPrimary
+                                    else
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                            alpha = 0.38f,
+                                        ),
+                                modifier = Modifier.size(36.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         painter = painterResource(R.drawable.send_chat),
                                         contentDescription = stringResource(R.string.send),
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 }
                             }
@@ -903,49 +1003,51 @@ fun CommentSheet(
             } else {
                 // Logged-out Banner
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    tonalElevation = 2.dp
+                    tonalElevation = 2.dp,
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.person),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.sign_in_to_comment),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         TextButton(
                             onClick = {
-                                scope.launch { sheetState.hide() }.invokeOnCompletion {
-                                    if (!sheetState.isVisible) onDismiss()
-                                }
+                                scope
+                                    .launch { sheetState.hide() }
+                                    .invokeOnCompletion {
+                                        if (!sheetState.isVisible) onDismiss()
+                                    }
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.login),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
+                                style =
+                                    MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                color = MaterialTheme.colorScheme.primary,
                             )
                         }
                     }
@@ -957,7 +1059,13 @@ fun CommentSheet(
     // Single Centralized Action Bottom Sheet for More Options
     menuComment?.let { comment ->
         val actionSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val isOwn = commentViewModel.checkIsOwnComment(comment, currentUserName, accountChannelHandle, isLoggedIn)
+        val isOwn =
+            commentViewModel.checkIsOwnComment(
+                comment,
+                currentUserName,
+                accountChannelHandle,
+                isLoggedIn,
+            )
         val commentText = comment.contentText?.runs?.joinToString("") { it.text }.orEmpty()
 
         ModalBottomSheet(
@@ -965,58 +1073,57 @@ fun CommentSheet(
             sheetState = actionSheetState,
             dragHandle = { BottomSheetDefaults.DragHandle() },
             shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 32.dp)
+                modifier =
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 32.dp),
             ) {
                 Material3MenuGroup(
                     expressive = true,
-                    items = listOfNotNull(
-                        if (commentText.isNotBlank()) {
-                            Material3MenuItemData(
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.content_copy),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                },
-                                title = { Text(stringResource(R.string.copy)) },
-                                onClick = {
-                                    menuComment = null
-                                    clipboardManager.setText(AnnotatedString(commentText))
-                                }
-                            )
-                        } else null,
-                        if (isOwn) {
-                            Material3MenuItemData(
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.delete),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                },
-                                title = {
-                                    Text(
-                                        stringResource(R.string.delete),
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                },
-                                onClick = {
-                                    val cid = comment.commentId
-                                    menuComment = null
-                                    deleteCommentId = cid
-                                }
-                            )
-                        } else null
-                    )
+                    items =
+                        listOfNotNull(
+                            if (commentText.isNotBlank()) {
+                                Material3MenuItemData(
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.content_copy),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    title = { Text(stringResource(R.string.copy)) },
+                                    onClick = {
+                                        menuComment = null
+                                        clipboardManager.setText(AnnotatedString(commentText))
+                                    },
+                                )
+                            } else null,
+                            if (isOwn) {
+                                Material3MenuItemData(
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.delete),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    title = {
+                                        Text(
+                                            stringResource(R.string.delete),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    onClick = {
+                                        val cid = comment.commentId
+                                        menuComment = null
+                                        deleteCommentId = cid
+                                    },
+                                )
+                            } else null,
+                        ),
                 )
             }
         }
@@ -1035,26 +1142,24 @@ fun CommentSheet(
                     onClick = {
                         deleteCommentId = null
                         onDeleteComment(cid)
-                    }
+                    },
                 ) {
                     Text(
                         text = stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
-            }
+            },
         ) {
             Text(
                 text = stringResource(R.string.delete_comment_confirm),
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
 }
 
-/**
- * Lightweight, stateless comment card row
- */
+/** Lightweight, stateless comment card row */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CommentCard(
@@ -1070,31 +1175,34 @@ private fun CommentCard(
     onLikeClick: () -> Unit,
     onCardClick: (() -> Unit)? = null,
     onReplyClick: (() -> Unit)? = null,
-    onMoreClick: () -> Unit
+    onMoreClick: () -> Unit,
 ) {
     Surface(
         shape = shape,
-        color = if (isOwn) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-        } else {
-            if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (onCardClick != null) {
-                    Modifier.clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) { onCardClick() }
-                } else Modifier
-            )
+        color =
+            if (isOwn) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+            },
+        modifier =
+            Modifier.fillMaxWidth()
+                .then(
+                    if (onCardClick != null) {
+                        Modifier.clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
+                        ) {
+                            onCardClick()
+                        }
+                    } else Modifier,
+                ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(if (isHero) 16.dp else if (isReply) 12.dp else 14.dp)
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(if (isHero) 16.dp else if (isReply) 12.dp else 14.dp),
         ) {
             val authorThumbnailUrl = renderer.authorThumbnail?.thumbnails?.lastOrNull()?.url
             val avatarSize = if (isHero) 42.dp else if (isReply) 28.dp else 36.dp
@@ -1106,24 +1214,22 @@ private fun CommentCard(
                 AsyncImage(
                     model = authorThumbnailUrl,
                     contentDescription = null,
-                    modifier = Modifier
-                        .size(avatarSize)
-                        .clip(cookie12),
-                    contentScale = ContentScale.Crop
+                    modifier = Modifier.size(avatarSize).clip(cookie12),
+                    contentScale = ContentScale.Crop,
                 )
             } else {
                 Box(
-                    modifier = Modifier
-                        .size(avatarSize)
-                        .clip(cookie12)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
+                    modifier =
+                        Modifier.size(avatarSize)
+                            .clip(cookie12)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.person),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(avatarIconSize)
+                        modifier = Modifier.size(avatarIconSize),
                     )
                 }
             }
@@ -1134,36 +1240,39 @@ private fun CommentCard(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = authorName,
-                        style = if (isHero) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge,
+                        style =
+                            if (isHero) MaterialTheme.typography.titleSmall
+                            else MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     if (isOwn) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
                         ) {
                             Text(
                                 text = stringResource(R.string.you),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
-                                ),
+                                style =
+                                    MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
                                 color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
                             )
                         }
                     }
                     Text(
                         text = renderer.publishedTimeText?.runs?.firstOrNull()?.text ?: "",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
@@ -1171,26 +1280,34 @@ private fun CommentCard(
 
                 val rawText = renderer.contentText?.runs?.joinToString("") { it.text } ?: ""
                 val primaryColor = MaterialTheme.colorScheme.primary
-                val styledText = remember(rawText, primaryColor) {
-                    buildAnnotatedString {
-                        val words = rawText.split(" ")
-                        words.forEachIndexed { i, word ->
-                            if (word.startsWith("@") && word.length > 1) {
-                                withStyle(SpanStyle(color = primaryColor, fontWeight = FontWeight.SemiBold)) {
+                val styledText =
+                    remember(rawText, primaryColor) {
+                        buildAnnotatedString {
+                            val words = rawText.split(" ")
+                            words.forEachIndexed { i, word ->
+                                if (word.startsWith("@") && word.length > 1) {
+                                    withStyle(
+                                        SpanStyle(
+                                            color = primaryColor,
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
+                                    ) {
+                                        append(word)
+                                    }
+                                } else {
                                     append(word)
                                 }
-                            } else {
-                                append(word)
+                                if (i < words.size - 1) append(" ")
                             }
-                            if (i < words.size - 1) append(" ")
                         }
                     }
-                }
 
                 Text(
                     text = styledText,
-                    style = if (isHero) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-                    lineHeight = if (isHero) 22.sp else 20.sp
+                    style =
+                        if (isHero) MaterialTheme.typography.bodyLarge
+                        else MaterialTheme.typography.bodyMedium,
+                    lineHeight = if (isHero) 22.sp else 20.sp,
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -1199,57 +1316,63 @@ private fun CommentCard(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     // Like pill (Material 3 Expressive)
                     val rawVoteCount = renderer.voteCount?.runs?.firstOrNull()?.text
                     val initiallyLiked = renderer.voteStatus == "UPVOTE"
-                    val displayVoteCount = remember(rawVoteCount, isLiked, initiallyLiked) {
-                        if (isLiked == initiallyLiked) {
-                            rawVoteCount ?: ""
-                        } else if (isLiked && !initiallyLiked) {
-                            if (rawVoteCount.isNullOrBlank() || rawVoteCount == "0") {
-                                "1"
-                            } else {
-                                val num = rawVoteCount.toIntOrNull()
-                                if (num != null) "${num + 1}" else rawVoteCount
-                            }
-                        } else {
-                            val num = rawVoteCount?.toIntOrNull()
-                            if (num != null && num > 1) {
-                                "${num - 1}"
-                            } else if (num == 1) {
-                                ""
-                            } else {
+                    val displayVoteCount =
+                        remember(rawVoteCount, isLiked, initiallyLiked) {
+                            if (isLiked == initiallyLiked) {
                                 rawVoteCount ?: ""
+                            } else if (isLiked && !initiallyLiked) {
+                                if (rawVoteCount.isNullOrBlank() || rawVoteCount == "0") {
+                                    "1"
+                                } else {
+                                    val num = rawVoteCount.toIntOrNull()
+                                    if (num != null) "${num + 1}" else rawVoteCount
+                                }
+                            } else {
+                                val num = rawVoteCount?.toIntOrNull()
+                                if (num != null && num > 1) {
+                                    "${num - 1}"
+                                } else if (num == 1) {
+                                    ""
+                                } else {
+                                    rawVoteCount ?: ""
+                                }
                             }
                         }
-                    }
 
                     Surface(
                         onClick = onLikeClick,
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isLiked) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
-                        contentColor = if (isLiked) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.height(32.dp)
+                        color =
+                            if (isLiked) MaterialTheme.colorScheme.primary
+                            else
+                                MaterialTheme.colorScheme.surfaceContainerHighest.copy(
+                                    alpha = 0.7f,
+                                ),
+                        contentColor =
+                            if (isLiked) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.height(32.dp),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier.padding(horizontal = 10.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.thumb_up_like),
                                 contentDescription = stringResource(R.string.like),
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(15.dp),
                             )
                             if (displayVoteCount.isNotBlank() && displayVoteCount != "0") {
                                 Text(
                                     text = displayVoteCount,
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
                         }
@@ -1260,24 +1383,25 @@ private fun CommentCard(
                         Surface(
                             onClick = { onCardClick?.invoke() ?: onReplyClick?.invoke() },
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                            color =
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.height(32.dp)
+                            modifier = Modifier.height(32.dp),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                modifier = Modifier.padding(horizontal = 10.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.chat_msg),
                                     contentDescription = stringResource(R.string.replies),
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(15.dp),
                                 )
                                 Text(
                                     text = replyCount.toString(),
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
                         }
@@ -1285,24 +1409,25 @@ private fun CommentCard(
                         Surface(
                             onClick = onReplyClick,
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                            color =
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.height(32.dp)
+                            modifier = Modifier.height(32.dp),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                modifier = Modifier.padding(horizontal = 10.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.chat_msg),
                                     contentDescription = stringResource(R.string.reply),
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(15.dp),
                                 )
                                 Text(
                                     text = stringResource(R.string.reply),
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
                         }
@@ -1314,15 +1439,16 @@ private fun CommentCard(
                     Surface(
                         onClick = onMoreClick,
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
-                        modifier = Modifier.size(32.dp)
+                        color =
+                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
+                        modifier = Modifier.size(32.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painter = painterResource(R.drawable.more_vert),
                                 contentDescription = stringResource(R.string.more_options),
                                 modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

@@ -1,26 +1,22 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.lyrics
 
 import android.content.Context
 import com.music.vivi.constants.EnableGeniusLyricsKey
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
+import java.net.URLEncoder
+import java.util.Locale
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
-import java.net.URLEncoder
-import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 /**
- * Fallback plain-text scraper for Genius.com.
- * Used when none of the time-synced providers have lyrics for a track.
+ * Fallback plain-text scraper for Genius.com. Used when none of the time-synced providers have
+ * lyrics for a track.
  */
 object GeniusLyricsProvider : LyricsProvider {
     override val name = "Genius"
@@ -33,7 +29,8 @@ object GeniusLyricsProvider : LyricsProvider {
             .build()
     }
 
-    override fun isEnabled(context: Context): Boolean = context.dataStore[EnableGeniusLyricsKey] ?: true
+    override fun isEnabled(context: Context): Boolean =
+        context.dataStore[EnableGeniusLyricsKey] ?: true
 
     override suspend fun getLyrics(
         id: String,
@@ -41,21 +38,25 @@ object GeniusLyricsProvider : LyricsProvider {
         artist: String,
         duration: Int,
         album: String?,
-    ): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
-            val cleanTitle = cleanSearchTerm(title)
-            val cleanArtist = cleanSearchTerm(artist)
+    ): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val cleanTitle = cleanSearchTerm(title)
+                val cleanArtist = cleanSearchTerm(artist)
 
-            val songUrl = searchSongUrl("$cleanArtist $cleanTitle".trim(), cleanTitle, cleanArtist)
-                ?: searchSongUrl(cleanTitle, cleanTitle, cleanArtist)
-                ?: throw IllegalStateException("Genius: song not found")
+                val songUrl =
+                    searchSongUrl("$cleanArtist $cleanTitle".trim(), cleanTitle, cleanArtist)
+                        ?: searchSongUrl(cleanTitle, cleanTitle, cleanArtist)
+                        ?: throw IllegalStateException("Genius: song not found")
 
-            val html = fetchHtml(songUrl) ?: throw IllegalStateException("Genius: could not fetch page")
-            val lyrics = parseLyricsFromHtml(html)
-            if (lyrics.isBlank()) throw IllegalStateException("Genius: lyrics container empty")
-            lyrics
+                val html =
+                    fetchHtml(songUrl)
+                        ?: throw IllegalStateException("Genius: could not fetch page")
+                val lyrics = parseLyricsFromHtml(html)
+                if (lyrics.isBlank()) throw IllegalStateException("Genius: lyrics container empty")
+                lyrics
+            }
         }
-    }
 
     private fun searchSongUrl(query: String, targetTitle: String, targetArtist: String): String? {
         val encoded = URLEncoder.encode(query, "UTF-8")
@@ -71,7 +72,10 @@ object GeniusLyricsProvider : LyricsProvider {
                 val sec = sections.getJSONObject(i)
                 if (sec.optString("type") == "song") {
                     val hits = sec.optJSONArray("hits") ?: continue
-                    val candidates = (0 until hits.length()).mapNotNull { hits.getJSONObject(it).optJSONObject("result") }
+                    val candidates =
+                        (0 until hits.length()).mapNotNull {
+                            hits.getJSONObject(it).optJSONObject("result")
+                        }
                     val best = bestMatch(candidates, targetTitle, targetArtist)
                     if (best != null) {
                         return best.optString("url").takeIf { it.isNotBlank() }
@@ -79,7 +83,8 @@ object GeniusLyricsProvider : LyricsProvider {
                 }
             }
             null
-        }.getOrNull()
+        }
+            .getOrNull()
     }
 
     private fun bestMatch(
@@ -99,22 +104,34 @@ object GeniusLyricsProvider : LyricsProvider {
             val artist = item.optString("artist_names").lowercase(Locale.ROOT)
             var score = 0
 
-            val titleMatches = normTitle.isNotBlank() && (title == normTitle || title.contains(normTitle) || normTitle.contains(title))
-            val artistMatches = normArtist.isNotBlank() && (artist == normArtist || artist.contains(normArtist) || normArtist.contains(artist))
+            val titleMatches =
+                normTitle.isNotBlank() &&
+                    (title == normTitle || title.contains(normTitle) || normTitle.contains(title))
+            val artistMatches =
+                normArtist.isNotBlank() &&
+                    (artist == normArtist ||
+                        artist.contains(normArtist) ||
+                        normArtist.contains(artist))
 
             if (!titleMatches && !artistMatches) continue
 
-            if (title == normTitle) score += 50
-            else if (titleMatches) score += 25
+            if (title == normTitle) score += 50 else if (titleMatches) score += 25
 
             if (artistMatches) {
-                if (artist == normArtist) score += 40
-                else score += 20
+                if (artist == normArtist) score += 40 else score += 20
             }
 
             val path = item.optString("path", "")
-            if (path.contains("translation", ignoreCase = true) && !normTitle.contains("translation")) score -= 30
-            if (path.contains("tracklist", ignoreCase = true) || path.contains("album-art", ignoreCase = true)) score -= 50
+            if (
+                path.contains("translation", ignoreCase = true) &&
+                    !normTitle.contains("translation")
+            )
+                score -= 30
+            if (
+                path.contains("tracklist", ignoreCase = true) ||
+                    path.contains("album-art", ignoreCase = true)
+            )
+                score -= 50
 
             if (score > highestScore) {
                 highestScore = score
@@ -125,10 +142,18 @@ object GeniusLyricsProvider : LyricsProvider {
     }
 
     private fun parseLyricsFromHtml(html: String): String {
-        val containerRegex = Regex("""<div[^>]*data-lyrics-container="true"[^>]*>(.*?)</div>""", RegexOption.DOT_MATCHES_ALL)
+        val containerRegex =
+            Regex(
+                """<div[^>]*data-lyrics-container="true"[^>]*>(.*?)</div>""",
+                RegexOption.DOT_MATCHES_ALL,
+            )
         var matches = containerRegex.findAll(html).toList()
         if (matches.isEmpty()) {
-            val legacyRegex = Regex("""<div[^>]*class="[^"]*lyrics[^"]*"[^>]*>(.*?)</div>""", RegexOption.DOT_MATCHES_ALL)
+            val legacyRegex =
+                Regex(
+                    """<div[^>]*class="[^"]*lyrics[^"]*"[^>]*>(.*?)</div>""",
+                    RegexOption.DOT_MATCHES_ALL,
+                )
             matches = legacyRegex.findAll(html).toList()
         }
         if (matches.isEmpty()) return ""
@@ -137,7 +162,11 @@ object GeniusLyricsProvider : LyricsProvider {
         for (match in matches) {
             var content = match.groupValues[1]
             // Remove scripts and styles
-            content = content.replace(Regex("""<(script|style)[^>]*>.*?</\1>""", RegexOption.DOT_MATCHES_ALL), "")
+            content =
+                content.replace(
+                    Regex("""<(script|style)[^>]*>.*?</\1>""", RegexOption.DOT_MATCHES_ALL),
+                    "",
+                )
             // Convert <br> and <p> to newlines
             content = content.replace(Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE), "\n")
             content = content.replace(Regex("""</p>""", RegexOption.IGNORE_CASE), "\n\n")
@@ -161,7 +190,8 @@ object GeniusLyricsProvider : LyricsProvider {
     }
 
     private fun decodeEntities(text: String): String {
-        return text.replace("&amp;", "&")
+        return text
+            .replace("&amp;", "&")
             .replace("&quot;", "\"")
             .replace("&apos;", "'")
             .replace("&#39;", "'")
@@ -178,21 +208,19 @@ object GeniusLyricsProvider : LyricsProvider {
     }
 
     private fun cleanSearchTerm(term: String): String =
-        term.replace(Regex("""\([^)]*\)"""), " ")
+        term
+            .replace(Regex("""\([^)]*\)"""), " ")
             .replace(Regex("""\[[^]]*]"""), " ")
             .replace(Regex("""\s+"""), " ")
             .trim()
 
     private fun httpGet(url: String): String? = runCatching {
-        val req = Request.Builder()
-            .url(url)
-            .header("User-Agent", "ViviMusic")
-            .build()
+        val req = Request.Builder().url(url).header("User-Agent", "ViviMusic").build()
         httpClient.newCall(req).execute().use { res ->
             if (res.isSuccessful) res.body?.string() else null
         }
-    }.getOrNull()
+    }
+        .getOrNull()
 
     private fun fetchHtml(url: String): String? = httpGet(url)
 }
-

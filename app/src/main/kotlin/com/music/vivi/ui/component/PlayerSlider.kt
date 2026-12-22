@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import androidx.compose.foundation.Canvas
@@ -33,16 +29,14 @@ fun PlayerSliderTrack(
     sliderState: SliderState,
     modifier: Modifier = Modifier,
     colors: SliderColors = SliderDefaults.colors(),
-    trackHeight: Dp = 7.25.dp
+    trackHeight: Dp = 7.25.dp,
 ) {
     val inactiveTrackColor = colors.inactiveTrackColor
     val activeTrackColor = colors.activeTrackColor
     val inactiveTickColor = colors.inactiveTickColor
     val activeTickColor = colors.activeTickColor
     Canvas(
-        modifier
-            .fillMaxWidth()
-            .height(trackHeight)
+        modifier.fillMaxWidth().height(trackHeight),
     ) {
         drawTrack(
             stepsToTickFractions(sliderState.steps),
@@ -52,7 +46,7 @@ fun PlayerSliderTrack(
             activeTrackColor,
             inactiveTickColor,
             activeTickColor,
-            trackHeight
+            trackHeight,
         )
     }
 }
@@ -65,7 +59,7 @@ private fun DrawScope.drawTrack(
     activeTrackColor: Color,
     inactiveTickColor: Color,
     activeTickColor: Color,
-    trackHeight: Dp = 7.25.dp
+    trackHeight: Dp = 7.25.dp,
 ) {
     val isRtl = layoutDirection == LayoutDirection.Rtl
     val sliderLeft = Offset(0f, center.y)
@@ -76,17 +70,18 @@ private fun DrawScope.drawTrack(
     val trackStrokeWidth = trackHeight.toPx()
 
     val cornerRadius = CornerRadius(trackStrokeWidth / 2f, trackStrokeWidth / 2f)
-    val trackPath = Path().apply {
-        addRoundRect(
-            RoundRect(
-                left = 0f,
-                top = center.y - trackStrokeWidth / 2f,
-                right = size.width,
-                bottom = center.y + trackStrokeWidth / 2f,
-                cornerRadius = cornerRadius
+    val trackPath =
+        Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = 0f,
+                    top = center.y - trackStrokeWidth / 2f,
+                    right = size.width,
+                    bottom = center.y + trackStrokeWidth / 2f,
+                    cornerRadius = cornerRadius,
+                ),
             )
-        )
-    }
+        }
     clipPath(trackPath) {
         // 1. Inactive track
         drawLine(
@@ -94,24 +89,26 @@ private fun DrawScope.drawTrack(
             start = sliderStart,
             end = sliderEnd,
             strokeWidth = trackStrokeWidth,
-            cap = StrokeCap.Butt
+            cap = StrokeCap.Butt,
         )
         // 2. Active track
         if (activeRangeEnd > activeRangeStart) {
-            val sliderValueEnd = Offset(
-                sliderStart.x + (sliderEnd.x - sliderStart.x) * activeRangeEnd,
-                center.y
-            )
-            val sliderValueStart = Offset(
-                sliderStart.x + (sliderEnd.x - sliderStart.x) * activeRangeStart,
-                center.y
-            )
+            val sliderValueEnd =
+                Offset(
+                    sliderStart.x + (sliderEnd.x - sliderStart.x) * activeRangeEnd,
+                    center.y,
+                )
+            val sliderValueStart =
+                Offset(
+                    sliderStart.x + (sliderEnd.x - sliderStart.x) * activeRangeStart,
+                    center.y,
+                )
             drawLine(
                 color = activeTrackColor,
                 start = sliderValueStart,
                 end = sliderValueEnd,
                 strokeWidth = trackStrokeWidth,
-                cap = StrokeCap.Butt
+                cap = StrokeCap.Butt,
             )
         }
     }
@@ -121,7 +118,7 @@ private fun DrawScope.drawTrack(
         drawCircle(
             color = if (outsideFraction) inactiveTickColor else activeTickColor,
             center = Offset(lerp(sliderStart, sliderEnd, tick).x, center.y),
-            radius = tickSize / 2f
+            radius = tickSize / 2f,
         )
     }
 }

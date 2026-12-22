@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import androidx.compose.runtime.State
@@ -17,6 +13,7 @@ import com.music.vivi.lyrics.LyricsResult
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.utils.NetworkConnectivityObserver
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,8 +21,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import javax.inject.Inject
 
 @HiltViewModel
 class LyricsMenuViewModel
@@ -52,11 +47,12 @@ constructor(
             }
         }
 
-        _isNetworkAvailable.value = try {
-            networkConnectivity.isCurrentlyConnected()
-        } catch (e: Exception) {
-            true // Assume connected as fallback
-        }
+        _isNetworkAvailable.value =
+            try {
+                networkConnectivity.isCurrentlyConnected()
+            } catch (e: Exception) {
+                true // Assume connected as fallback
+            }
     }
 
     fun setCurrentSong(song: Song) {
@@ -100,7 +96,13 @@ constructor(
             }
             val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
             database.query {
-                upsert(LyricsEntity(mediaMetadata.id, lyricsWithProvider.lyrics, lyricsWithProvider.provider))
+                upsert(
+                    LyricsEntity(
+                        mediaMetadata.id,
+                        lyricsWithProvider.lyrics,
+                        lyricsWithProvider.provider,
+                    ),
+                )
             }
         }
     }

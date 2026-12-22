@@ -1,4 +1,5 @@
 [versions]
+spotless = "8.12.0"
 vico = "3.1.0-alpha.3"
 androidGradlePlugin = "9.1.1"
 kotlin = "2.4.21"
@@ -135,3 +136,4 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 protobufPlugin = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

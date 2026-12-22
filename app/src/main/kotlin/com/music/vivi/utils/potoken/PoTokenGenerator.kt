@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils.potoken
 
 import android.content.Context
@@ -30,7 +27,8 @@ class PoTokenGenerator(context: Context) {
     suspend fun getWebClientPoToken(videoId: String, sessionId: String): PoTokenResult? {
         Timber.tag(TAG).d("WebView state: supported=$webViewSupported, badImpl=$webViewBadImpl")
         if (!webViewSupported || webViewBadImpl) {
-            Timber.tag(TAG).d("WebView not available: supported=$webViewSupported, badImpl=$webViewBadImpl")
+            Timber.tag(TAG)
+                .d("WebView not available: supported=$webViewSupported, badImpl=$webViewBadImpl")
             return null
         }
 
@@ -43,7 +41,10 @@ class PoTokenGenerator(context: Context) {
             // memory, etc.) which leaves the PoToken WebView call hung indefinitely. Cap it so
             // playerResponseForPlayback can fall through to non-PoToken fallback clients (e.g.
             // ANDROID_VR) instead of blocking the entire playback path.
-            Timber.tag(TAG).w("poToken generation timed out after ${POTOKEN_TIMEOUT_MS}ms; proceeding without PoToken")
+            Timber.tag(TAG)
+                .w(
+                    "poToken generation timed out after ${POTOKEN_TIMEOUT_MS}ms; proceeding without PoToken",
+                )
             clearGenerator()
             null
         } catch (e: CancellationException) {
@@ -69,7 +70,10 @@ class PoTokenGenerator(context: Context) {
                     webPoTokenGenerator?.close()
                 }
             } catch (error: Exception) {
-                Timber.tag(TAG).e("PO token WebView cleanup failed type=${error::class.simpleName ?: "unknown"}")
+                Timber.tag(TAG)
+                    .e(
+                        "PO token WebView cleanup failed type=${error::class.simpleName ?: "unknown"}",
+                    )
             }
             webPoTokenGenerator = null
             webPoTokenStreamingPot = null
@@ -86,14 +90,20 @@ class PoTokenGenerator(context: Context) {
 
     /**
      * @param forceRecreate whether to force the recreation of [webPoTokenGenerator], to be used in
-     * case the current [webPoTokenGenerator] threw an error last time
-     * [PoTokenWebView.generatePoToken] was called
+     *   case the current [webPoTokenGenerator] threw an error last time
+     *   [PoTokenWebView.generatePoToken] was called
      */
-    private suspend fun getWebClientPoToken(videoId: String, sessionId: String, forceRecreate: Boolean): PoTokenResult {
+    private suspend fun getWebClientPoToken(
+        videoId: String,
+        sessionId: String,
+        forceRecreate: Boolean,
+    ): PoTokenResult {
         val (poTokenGenerator, streamingPot, hasBeenRecreated) =
             webPoTokenGenLock.withLock {
                 val shouldRecreate =
-                    forceRecreate || webPoTokenGenerator == null || webPoTokenGenerator!!.isExpired ||
+                    forceRecreate ||
+                        webPoTokenGenerator == null ||
+                        webPoTokenGenerator!!.isExpired ||
                         // Renderer died (OOM kill) — recreate proactively instead of letting the
                         // first post-crash generatePoToken() fail against the dead instance.
                         webPoTokenGenerator!!.isDead ||
@@ -118,13 +128,14 @@ class PoTokenGenerator(context: Context) {
 
                     // The streaming poToken needs to be generated exactly once before generating
                     // any other (player) tokens.
-                    val newStreamingPot = try {
-                        newGenerator.generatePoToken(sessionId)
-                    } catch (t: Throwable) {
-                        // Don't leak the freshly created WebView (close() hops to Main itself).
-                        runCatching { newGenerator.close() }
-                        throw t
-                    }
+                    val newStreamingPot =
+                        try {
+                            newGenerator.generatePoToken(sessionId)
+                        } catch (t: Throwable) {
+                            // Don't leak the freshly created WebView (close() hops to Main itself).
+                            runCatching { newGenerator.close() }
+                            throw t
+                        }
 
                     webPoTokenGenerator = newGenerator
                     webPoTokenStreamingPot = newStreamingPot
@@ -135,21 +146,28 @@ class PoTokenGenerator(context: Context) {
                 Triple(webPoTokenGenerator!!, webPoTokenStreamingPot!!, shouldRecreate)
             }
 
-        val playerPot = try {
-            poTokenGenerator.generatePoToken(videoId)
-        } catch (throwable: Throwable) {
-            if (hasBeenRecreated) {
-                // the poTokenGenerator has just been recreated (and possibly this is already the
-                // second time we try), so there is likely nothing we can do
-                throw throwable
-            } else {
-                // retry, this time recreating the [webPoTokenGenerator] from scratch;
-                // this might happen for example if the app goes in the background and the WebView
-                // content is lost
-                Timber.tag(TAG).e("PO-token generation failed; recreating WebView")
-                return getWebClientPoToken(videoId = videoId, sessionId = sessionId, forceRecreate = true)
+        val playerPot =
+            try {
+                poTokenGenerator.generatePoToken(videoId)
+            } catch (throwable: Throwable) {
+                if (hasBeenRecreated) {
+                    // the poTokenGenerator has just been recreated (and possibly this is already
+                    // the
+                    // second time we try), so there is likely nothing we can do
+                    throw throwable
+                } else {
+                    // retry, this time recreating the [webPoTokenGenerator] from scratch;
+                    // this might happen for example if the app goes in the background and the
+                    // WebView
+                    // content is lost
+                    Timber.tag(TAG).e("PO-token generation failed; recreating WebView")
+                    return getWebClientPoToken(
+                        videoId = videoId,
+                        sessionId = sessionId,
+                        forceRecreate = true,
+                    )
+                }
             }
-        }
 
         Timber.tag(TAG).d("PO token generated successfully")
 

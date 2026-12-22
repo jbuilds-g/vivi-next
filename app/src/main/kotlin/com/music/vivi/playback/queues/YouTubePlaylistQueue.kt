@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.playback.queues
 
 import androidx.media3.common.MediaItem
@@ -22,7 +18,8 @@ class YouTubePlaylistQueue(
     private val startIndex: Int = 0,
     preloadItem: MediaMetadata? = null,
 ) : Queue {
-    override val preloadItem: MediaMetadata? = preloadItem ?: initialSongs.getOrNull(startIndex)?.toMediaMetadata()
+    override val preloadItem: MediaMetadata? =
+        preloadItem ?: initialSongs.getOrNull(startIndex)?.toMediaMetadata()
     private var continuation: String? = initialContinuation
     private var retryCount = 0
     private val maxRetries = 3
@@ -53,10 +50,11 @@ class YouTubePlaylistQueue(
         return withContext(IO) {
             val currentContinuation = continuation ?: return@withContext emptyList()
             var lastException: Throwable? = null
-            
+
             for (attempt in 0..maxRetries) {
                 try {
-                    val continuationPage = YouTube.playlistContinuation(currentContinuation).getOrThrow()
+                    val continuationPage =
+                        YouTube.playlistContinuation(currentContinuation).getOrThrow()
                     continuation = continuationPage.continuation
                     retryCount = 0
                     return@withContext continuationPage.songs.map { it.toMediaItem() }

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
 import android.annotation.SuppressLint
@@ -11,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,8 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -51,20 +49,15 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import coil3.compose.rememberAsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import com.music.vivi.R
-import com.music.vivi.models.MediaMetadata
-
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.toArgb
 import androidx.palette.graphics.Palette
 import coil3.SingletonImageLoader
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
 import coil3.request.allowHardware
+import coil3.request.crossfade
 import coil3.toBitmap
+import com.music.vivi.R
+import com.music.vivi.models.MediaMetadata
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -77,19 +70,21 @@ fun rememberAdjustedFontSize(
     initialFontSize: TextUnit = 20.sp,
     minFontSize: TextUnit = 14.sp,
     style: TextStyle = TextStyle.Default,
-    textMeasurer: androidx.compose.ui.text.TextMeasurer? = null
+    textMeasurer: androidx.compose.ui.text.TextMeasurer? = null,
 ): TextUnit {
     val measurer = textMeasurer ?: rememberTextMeasurer()
 
-    var calculatedFontSize by remember(text, maxWidth, maxHeight, style, density) {
-        val initialSize = when {
-            text.length < 50 -> initialFontSize
-            text.length < 100 -> (initialFontSize.value * 0.8f).sp
-            text.length < 200 -> (initialFontSize.value * 0.6f).sp
-            else -> (initialFontSize.value * 0.5f).sp
+    var calculatedFontSize by
+        remember(text, maxWidth, maxHeight, style, density) {
+            val initialSize =
+                when {
+                    text.length < 50 -> initialFontSize
+                    text.length < 100 -> (initialFontSize.value * 0.8f).sp
+                    text.length < 200 -> (initialFontSize.value * 0.6f).sp
+                    else -> (initialFontSize.value * 0.5f).sp
+                }
+            mutableStateOf(initialSize)
         }
-        mutableStateOf(initialSize)
-    }
 
     LaunchedEffect(key1 = text, key2 = maxWidth, key3 = maxHeight) {
         val targetWidthPx = with(density) { maxWidth.toPx() * 0.92f }
@@ -101,20 +96,22 @@ fun rememberAdjustedFontSize(
 
         if (text.length < 20) {
             val largerSize = (initialFontSize.value * 1.1f).sp
-            val result = measurer.measure(
-                text = AnnotatedString(text),
-                style = style.copy(fontSize = largerSize)
-            )
+            val result =
+                measurer.measure(
+                    text = AnnotatedString(text),
+                    style = style.copy(fontSize = largerSize),
+                )
             if (result.size.width <= targetWidthPx && result.size.height <= targetHeightPx) {
                 calculatedFontSize = largerSize
                 return@LaunchedEffect
             }
         } else if (text.length < 30) {
             val largerSize = (initialFontSize.value * 0.9f).sp
-            val result = measurer.measure(
-                text = AnnotatedString(text),
-                style = style.copy(fontSize = largerSize)
-            )
+            val result =
+                measurer.measure(
+                    text = AnnotatedString(text),
+                    style = style.copy(fontSize = largerSize),
+                )
             if (result.size.width <= targetWidthPx && result.size.height <= targetHeightPx) {
                 calculatedFontSize = largerSize
                 return@LaunchedEffect
@@ -131,10 +128,11 @@ fun rememberAdjustedFontSize(
             val midSize = (minSize + maxSize) / 2
             val midSizeSp = midSize.sp
 
-            val result = measurer.measure(
-                text = AnnotatedString(text),
-                style = style.copy(fontSize = midSizeSp)
-            )
+            val result =
+                measurer.measure(
+                    text = AnnotatedString(text),
+                    style = style.copy(fontSize = midSizeSp),
+                )
 
             if (result.size.width <= targetWidthPx && result.size.height <= targetHeightPx) {
                 bestFit = midSize
@@ -153,7 +151,7 @@ fun rememberAdjustedFontSize(
 enum class LyricsBackgroundStyle {
     SOLID,
     BLUR,
-    GRADIENT
+    GRADIENT,
 }
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
@@ -167,7 +165,7 @@ fun LyricsImageCard(
     backgroundStyle: LyricsBackgroundStyle = LyricsBackgroundStyle.SOLID,
     textColor: Color? = null,
     secondaryTextColor: Color? = null,
-    textAlign: TextAlign = TextAlign.Start
+    textAlign: TextAlign = TextAlign.Start,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -178,26 +176,31 @@ fun LyricsImageCard(
 
     val defaultBgColor = if (darkBackground) Color(0xFF121212) else Color(0xFFF5F5F5)
     val backgroundSolidColor = backgroundColor ?: defaultBgColor
-    
-    val mainTextColor = textColor ?: if (darkBackground) Color.White else Color.Black
-    val secondaryColor = secondaryTextColor ?: if (darkBackground) Color.White.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.7f)
 
-    val painter = rememberAsyncImagePainter(
-        ImageRequest.Builder(context)
-            .data(mediaMetadata.thumbnailUrl)
-            .crossfade(false)
-            .build()
-    )
-    
+    val mainTextColor = textColor ?: if (darkBackground) Color.White else Color.Black
+    val secondaryColor =
+        secondaryTextColor
+            ?: if (darkBackground) Color.White.copy(alpha = 0.7f)
+            else Color.Black.copy(alpha = 0.7f)
+
+    val painter =
+        rememberAsyncImagePainter(
+            ImageRequest.Builder(context).data(mediaMetadata.thumbnailUrl).crossfade(false).build(),
+        )
+
     // Calculate gradient colors if needed
     var gradientBrush by remember { mutableStateOf<Brush?>(null) }
-    
+
     if (backgroundStyle == LyricsBackgroundStyle.GRADIENT) {
         LaunchedEffect(mediaMetadata.thumbnailUrl) {
             withContext(Dispatchers.IO) {
                 try {
                     val loader = SingletonImageLoader.get(context)
-                    val req = ImageRequest.Builder(context).data(mediaMetadata.thumbnailUrl).allowHardware(false).build()
+                    val req =
+                        ImageRequest.Builder(context)
+                            .data(mediaMetadata.thumbnailUrl)
+                            .allowHardware(false)
+                            .build()
                     val result = loader.execute(req)
                     val bmp = result.image?.toBitmap()
                     if (bmp != null) {
@@ -205,14 +208,15 @@ fun LyricsImageCard(
                         val vibrant = palette.getVibrantColor(defaultBgColor.toArgb())
                         val muted = palette.getMutedColor(defaultBgColor.toArgb())
                         val darkVibrant = palette.getDarkVibrantColor(defaultBgColor.toArgb())
-                        
+
                         val color1 = Color(vibrant)
                         val color2 = Color(darkVibrant)
-                        
-                        gradientBrush = Brush.linearGradient(
-                            colors = listOf(color1, color2),
-                            tileMode = TileMode.Clamp
-                        )
+
+                        gradientBrush =
+                            Brush.linearGradient(
+                                colors = listOf(color1, color2),
+                                tileMode = TileMode.Clamp,
+                            )
                     }
                 } catch (_: Exception) {}
             }
@@ -220,14 +224,12 @@ fun LyricsImageCard(
     }
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(cardCornerRadius)),
-        contentAlignment = Alignment.Center
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(cardCornerRadius)),
+        contentAlignment = Alignment.Center,
     ) {
         // Background Layer: matches content height
         Box(
-            modifier = Modifier.matchParentSize()
+            modifier = Modifier.matchParentSize(),
         ) {
             when (backgroundStyle) {
                 LyricsBackgroundStyle.SOLID -> {
@@ -239,31 +241,36 @@ fun LyricsImageCard(
                             painter = painter,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .blur(50.dp)
+                            modifier = Modifier.fillMaxSize().blur(50.dp),
                         )
-                        // Protective dark scrim on top of blur: prevents white/bright album art from washing out text
+                        // Protective dark scrim on top of blur: prevents white/bright album art
+                        // from washing out text
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            Color.Black.copy(alpha = 0.58f),
-                                            Color.Black.copy(alpha = 0.48f),
-                                            Color.Black.copy(alpha = 0.62f)
-                                        )
-                                    )
-                                )
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors =
+                                                listOf(
+                                                    Color.Black.copy(alpha = 0.58f),
+                                                    Color.Black.copy(alpha = 0.48f),
+                                                    Color.Black.copy(alpha = 0.62f),
+                                                ),
+                                        ),
+                                    ),
                         )
                     }
                 }
                 LyricsBackgroundStyle.GRADIENT -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(gradientBrush ?: androidx.compose.ui.graphics.Brush.linearGradient(listOf(backgroundSolidColor, backgroundSolidColor)))
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .background(
+                                    gradientBrush
+                                        ?: androidx.compose.ui.graphics.Brush.linearGradient(
+                                            listOf(backgroundSolidColor, backgroundSolidColor),
+                                        ),
+                                ),
                     )
                 }
             }
@@ -271,38 +278,38 @@ fun LyricsImageCard(
 
         // Inner Border
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .border(1.dp, mainTextColor.copy(alpha = 0.12f), RoundedCornerShape(cardCornerRadius))
+            modifier =
+                Modifier.matchParentSize()
+                    .border(
+                        1.dp,
+                        mainTextColor.copy(alpha = 0.12f),
+                        RoundedCornerShape(cardCornerRadius),
+                    ),
         )
 
         // Content Column: height wraps content dynamically based on lyrics!
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(padding)
+            modifier = Modifier.fillMaxWidth().padding(padding),
         ) {
             // Top Section: App name & badge on Top Right
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     text = context.getString(R.string.app_name),
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.05.em
+                    letterSpacing = 0.05.em,
                 )
                 Spacer(modifier = Modifier.width(7.dp))
                 Image(
                     painter = painterResource(id = R.drawable.icon),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .clip(CircleShape)
+                    modifier = Modifier.size(20.dp).clip(CircleShape),
                 )
             }
 
@@ -316,7 +323,7 @@ fun LyricsImageCard(
                 lineHeight = 26.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = textAlign,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
 
             Spacer(modifier = Modifier.height(22.dp))
@@ -325,22 +332,26 @@ fun LyricsImageCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Start,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Image(
                     painter = painter,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, mainTextColor.copy(alpha = 0.16f), RoundedCornerShape(8.dp))
+                    modifier =
+                        Modifier.size(44.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(
+                                1.dp,
+                                mainTextColor.copy(alpha = 0.16f),
+                                RoundedCornerShape(8.dp),
+                            ),
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.Start,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 ) {
                     Text(
                         text = mediaMetadata.title,
@@ -349,7 +360,7 @@ fun LyricsImageCard(
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(bottom = 2.dp)
+                        modifier = Modifier.padding(bottom = 2.dp),
                     )
                     Text(
                         text = mediaMetadata.artists.joinToString { it.name },
@@ -357,11 +368,10 @@ fun LyricsImageCard(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
     }
 }
-

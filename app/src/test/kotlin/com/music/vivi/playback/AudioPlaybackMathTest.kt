@@ -48,7 +48,10 @@ class AudioPlaybackMathTest {
         // Disabled or missing loudness -> neutral unity gain
         assertEquals(NormalizationGainResult(1f, 0), AudioNormalizationMath.compute(false, -4f))
         assertEquals(NormalizationGainResult(1f, 0), AudioNormalizationMath.compute(true, null))
-        assertEquals(NormalizationGainResult(1f, 0), AudioNormalizationMath.compute(true, Float.NaN))
+        assertEquals(
+            NormalizationGainResult(1f, 0),
+            AudioNormalizationMath.compute(true, Float.NaN),
+        )
 
         // Loud track (+6 dB above target) -> negative attenuation via volumeScale, zero mB boost
         val loud = AudioNormalizationMath.compute(true, 6.0f)

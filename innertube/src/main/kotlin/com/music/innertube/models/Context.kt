@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models
 
 import kotlinx.serialization.Serializable
@@ -11,7 +8,7 @@ data class Context(
     val client: Client,
     val thirdParty: ThirdParty? = null,
     val request: Request = Request(),
-    val user: User = User()
+    val user: User = User(),
 ) {
     @Serializable
     data class Client(

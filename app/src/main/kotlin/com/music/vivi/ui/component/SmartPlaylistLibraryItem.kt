@@ -39,15 +39,26 @@ fun SmartPlaylistLibraryItem(
     val downloads = LocalDownloadUtil.current.downloads
     val hideExplicit by rememberPreference(HideExplicitKey, false)
     val hideVideo by rememberPreference(HideVideoSongsKey, false)
-    val matches by remember(database, downloads, playlist, hideExplicit, hideVideo) {
-        smartPlaylistSongs(database, downloads, playlist, hideExplicit, hideVideo)
-    }.collectAsState(initial = emptyList<Song>())
+    val matches by
+        remember(database, downloads, playlist, hideExplicit, hideVideo) {
+                smartPlaylistSongs(database, downloads, playlist, hideExplicit, hideVideo)
+            }
+            .collectAsState(initial = emptyList<Song>())
     val presentation = remember(playlist, matches) { playlist.asPlaylist(matches) }
-    val clickableModifier = modifier.clickable { navController.navigate("smart_playlist/${playlist.id}") }
+    val clickableModifier = modifier.clickable {
+        navController.navigate("smart_playlist/${playlist.id}")
+    }
     val badge: @Composable RowScope.() -> Unit = {
         Icon(
-            painter = painterResource(if (playlist.aiPrompt != null) R.drawable.sparks else R.drawable.auto_play),
-            contentDescription = stringResource(if (playlist.aiPrompt != null) R.string.ai_playlist_label else R.string.smart_playlist_label),
+            painter =
+                painterResource(
+                    if (playlist.aiPrompt != null) R.drawable.sparks else R.drawable.auto_play,
+                ),
+            contentDescription =
+                stringResource(
+                    if (playlist.aiPrompt != null) R.string.ai_playlist_label
+                    else R.string.smart_playlist_label,
+                ),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(16.dp),
         )

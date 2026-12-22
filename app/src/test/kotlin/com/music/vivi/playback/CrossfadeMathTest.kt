@@ -5,7 +5,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CrossfadeMathTest {
-    @Test fun durationMatchesTheDisplayedSecondsForNewAndLegacyValues() {
+    @Test
+    fun durationMatchesTheDisplayedSecondsForNewAndLegacyValues() {
         for (seconds in 1..15) {
             assertEquals(seconds, CrossfadeMath.durationSeconds(seconds.toFloat()))
         }
@@ -14,7 +15,8 @@ class CrossfadeMathTest {
         assertEquals(15, CrossfadeMath.durationSeconds(16f))
     }
 
-    @Test fun beatMatchingPreservesTheSelectedFadeTime() {
+    @Test
+    fun beatMatchingPreservesTheSelectedFadeTime() {
         for (tempo in listOf(0.97f, 1f, 1.03f)) {
             val step = (100 * tempo).toLong()
             var progress = 0f
@@ -25,7 +27,8 @@ class CrossfadeMathTest {
         }
     }
 
-    @Test fun smartMixStaysCloseToAllFourCurvesEvenDuringSilence() {
+    @Test
+    fun smartMixStaysCloseToAllFourCurvesEvenDuringSilence() {
         val quiet = MixMeter()
         val loud = MixMeter()
         val soft = MixMeter()
@@ -57,7 +60,8 @@ class CrossfadeMathTest {
         }
     }
 
-    @Test fun bufferingEasesBackAndResumesFromTheSamePoint() {
+    @Test
+    fun bufferingEasesBackAndResumesFromTheSamePoint() {
         val first = CrossfadeMath.stallMix(0f, true, 25, 3000f)
         assertEquals(0.1f, first, 0.0001f)
         assertEquals(1f, CrossfadeMath.stallMix(first, true, 300, 2700f), 0f)
@@ -69,7 +73,8 @@ class CrossfadeMathTest {
         assertEquals(0.505f, CrossfadeMath.progress(held, 20, 6000, 1980), 0.0001f)
     }
 
-    @Test fun gaplessRequiresSameAlbumAndConsecutiveKnownTracks() {
+    @Test
+    fun gaplessRequiresSameAlbumAndConsecutiveKnownTracks() {
         val a = AlbumTrack("abc", "Live", "Band", 1)
         assertTrue(CrossfadeMath.gapless(a, a.copy(number = 2)))
         assertFalse(CrossfadeMath.gapless(a, a.copy(number = 3)))
@@ -78,19 +83,22 @@ class CrossfadeMathTest {
         assertTrue(CrossfadeMath.gapless(a, a.copy(id = null, number = null)))
     }
 
-    @Test fun protectBothTracksAndAllowUnknownIncomingDuration() {
+    @Test
+    fun protectBothTracksAndAllowUnknownIncomingDuration() {
         assertEquals(2000L, CrossfadeMath.window(6000, 6000, 180000))
         assertEquals(1000L, CrossfadeMath.window(6000, 180000, 3000))
         assertEquals(6000L, CrossfadeMath.window(6000, 180000, -1))
     }
 
-    @Test fun recalculateAtPlaybackSpeed() {
+    @Test
+    fun recalculateAtPlaybackSpeed() {
         assertEquals(250L, CrossfadeMath.waitMs(6500, 6000, 2f))
         assertEquals(1000L, CrossfadeMath.waitMs(6500, 6000, 0.5f))
         assertEquals(16L, CrossfadeMath.waitMs(5800, 6000, 1f))
     }
 
-    @Test fun pauseAndLateRecovery() {
+    @Test
+    fun pauseAndLateRecovery() {
         assertEquals(0.4f, CrossfadeMath.progress(0.4f, 0, 6000, 3000), 0f)
         var progress = 0f
         for (left in 990L downTo 0L step 10) {
@@ -101,7 +109,8 @@ class CrossfadeMathTest {
         assertEquals(1f, progress, 0f)
     }
 
-    @Test fun fiveSecondFadeKeepsOutgoingGainUntilIncomingAudioAdvances() {
+    @Test
+    fun fiveSecondFadeKeepsOutgoingGainUntilIncomingAudioAdvances() {
         for (curve in CrossfadeCurve.entries) {
             var progress = 0f
             var gain = 1f
@@ -120,21 +129,24 @@ class CrossfadeMathTest {
         }
     }
 
-    @Test fun handoffPrecedesQueueAdvanceAtDifferentSpeeds() {
+    @Test
+    fun handoffPrecedesQueueAdvanceAtDifferentSpeeds() {
         assertEquals(4950L, CrossfadeMath.untilHandoff(5000, 0.5f))
         assertEquals(4900L, CrossfadeMath.untilHandoff(5000, 1f))
         assertEquals(4800L, CrossfadeMath.untilHandoff(5000, 2f))
         assertEquals(0L, CrossfadeMath.untilHandoff(80, 2f))
     }
 
-    @Test fun stallTimeoutAndBoundaryFallback() {
+    @Test
+    fun stallTimeoutAndBoundaryFallback() {
         assertFalse(CrossfadeMath.abortStall(3999, 500, false))
         assertTrue(CrossfadeMath.abortStall(4000, 500, false))
         assertTrue(CrossfadeMath.abortStall(100, 140, false))
         assertTrue(CrossfadeMath.abortStall(0, 500, true))
     }
 
-    @Test fun detectPulsesThenDropBeatOnSilence() {
+    @Test
+    fun detectPulsesThenDropBeatOnSilence() {
         val meter = MixMeter()
         repeat(5) {
             repeat(480) { meter.sample(12000, 48000) }
@@ -148,7 +160,8 @@ class CrossfadeMathTest {
         assertEquals(0L, meter.quietMs)
     }
 
-    @Test fun onlyNudgeCompatibleRhythms() {
+    @Test
+    fun onlyNudgeCompatibleRhythms() {
         val beat = Beat(500, 100)
         assertEquals(1f, CrossfadeMath.beatSpeed(beat, null), 0f)
         assertEquals(1f, CrossfadeMath.beatSpeed(beat, Beat(700, 100)), 0f)

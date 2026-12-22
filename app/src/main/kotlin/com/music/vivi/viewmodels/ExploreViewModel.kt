@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import android.content.Context
@@ -13,21 +9,21 @@ import com.music.innertube.models.filterExplicit
 import com.music.innertube.pages.ExplorePage
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.db.MusicDatabase
-import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.PersonalMusicBlocks
+import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.filterPersonalRecommendations
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
 import com.music.vivi.utils.get
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class ExploreViewModel
@@ -37,13 +33,16 @@ constructor(
     val database: MusicDatabase,
 ) : ViewModel() {
     private val rawExplorePage = MutableStateFlow<ExplorePage?>(null)
-    val explorePage = combine(rawExplorePage, PersonalMusicBlocks.active) { page, blocks ->
-        page?.copy(newReleaseAlbums = page.newReleaseAlbums.filterPersonalRecommendations(blocks))
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val explorePage =
+        combine(rawExplorePage, PersonalMusicBlocks.active) { page, blocks ->
+                page?.copy(
+                    newReleaseAlbums = page.newReleaseAlbums.filterPersonalRecommendations(blocks),
+                )
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private suspend fun load() {
-        YouTube
-            .explore()
+        YouTube.explore()
             .onSuccess { page ->
                 val artists: MutableMap<Int, String> = mutableMapOf()
                 val favouriteArtists: MutableMap<Int, String> = mutableMapOf()
@@ -60,21 +59,27 @@ constructor(
                 rawExplorePage.value =
                     page.copy(
                         newReleaseAlbums =
-                        page.newReleaseAlbums
-                            .sortedBy { album ->
-                                val artistIds = album.artists.orEmpty().mapNotNull { it.id }
-                                val firstArtistKey =
-                                    artistIds.firstNotNullOfOrNull { artistId ->
-                                        if (artistId in favouriteArtists.values) {
-                                            favouriteArtists.entries.firstOrNull { it.value == artistId }?.key
-                                        } else {
-                                            artists.entries.firstOrNull { it.value == artistId }?.key
-                                        }
-                                    } ?: Int.MAX_VALUE
-                                firstArtistKey
-                            }.filterExplicit(context.dataStore.get(HideExplicitKey, false)),
+                            page.newReleaseAlbums
+                                .sortedBy { album ->
+                                    val artistIds = album.artists.orEmpty().mapNotNull { it.id }
+                                    val firstArtistKey =
+                                        artistIds.firstNotNullOfOrNull { artistId ->
+                                            if (artistId in favouriteArtists.values) {
+                                                favouriteArtists.entries
+                                                    .firstOrNull { it.value == artistId }
+                                                    ?.key
+                                            } else {
+                                                artists.entries
+                                                    .firstOrNull { it.value == artistId }
+                                                    ?.key
+                                            }
+                                        } ?: Int.MAX_VALUE
+                                    firstArtistKey
+                                }
+                                .filterExplicit(context.dataStore.get(HideExplicitKey, false)),
                     )
-            }.onFailure {
+            }
+            .onFailure {
                 reportException(it)
             }
     }

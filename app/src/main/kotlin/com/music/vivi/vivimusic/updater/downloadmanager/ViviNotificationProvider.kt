@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.vivimusic.updater.downloadmanager
 
 import android.app.Notification
@@ -21,8 +18,8 @@ import com.music.vivi.R
 import java.util.Locale
 
 /**
- * A custom MediaNotification.Provider that delegates to DefaultMediaNotificationProvider
- * and adds Android 16 Status Chips (Live Updates) support.
+ * A custom MediaNotification.Provider that delegates to DefaultMediaNotificationProvider and adds
+ * Android 16 Status Chips (Live Updates) support.
  */
 @OptIn(UnstableApi::class)
 class ViviNotificationProvider(
@@ -32,16 +29,15 @@ class ViviNotificationProvider(
     channelNameResourceId: Int,
 ) : MediaNotification.Provider {
 
-    private val defaultProvider = DefaultMediaNotificationProvider(
-        context,
-        notificationIdProvider,
-        channelId,
-        channelNameResourceId
-    )
+    private val defaultProvider =
+        DefaultMediaNotificationProvider(
+            context,
+            notificationIdProvider,
+            channelId,
+            channelNameResourceId,
+        )
 
-    /**
-     * Set the small icon for the notification. This is used by MusicService.
-     */
+    /** Set the small icon for the notification. This is used by MusicService. */
     fun setSmallIcon(iconResId: Int): ViviNotificationProvider {
         defaultProvider.setSmallIcon(iconResId)
         return this
@@ -54,12 +50,13 @@ class ViviNotificationProvider(
         onNotificationChangedCallback: MediaNotification.Provider.Callback,
     ): MediaNotification {
         // Get the default notification built by Media3
-        val mediaNotification = defaultProvider.createNotification(
-            mediaSession,
-            customLayout,
-            actionFactory,
-            onNotificationChangedCallback
-        )
+        val mediaNotification =
+            defaultProvider.createNotification(
+                mediaSession,
+                customLayout,
+                actionFactory,
+                onNotificationChangedCallback,
+            )
 
         // Android 16 Status Chips implementation (API 36 or "Baklava")
         val isAndroid16 = Build.VERSION.SDK_INT >= 36 || Build.VERSION.CODENAME == "Baklava"
@@ -72,14 +69,15 @@ class ViviNotificationProvider(
             val currentPosMs = player.currentPosition
 
             // Format duration for the chip (e.g., "5:20")
-            val formattedTime = if (durationMs != C.TIME_UNSET && durationMs > 0) {
-                val totalSeconds = durationMs / 1000
-                val minutes = totalSeconds / 60
-                val seconds = totalSeconds % 60
-                String.Companion.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
-            } else {
-                null
-            }
+            val formattedTime =
+                if (durationMs != C.TIME_UNSET && durationMs > 0) {
+                    val totalSeconds = durationMs / 1000
+                    val minutes = totalSeconds / 60
+                    val seconds = totalSeconds % 60
+                    String.Companion.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
+                } else {
+                    null
+                }
 
             // Use platform Builder to recover and modify the notification
             val notification = mediaNotification.notification
@@ -104,7 +102,10 @@ class ViviNotificationProvider(
 
             if (isPlaying) {
                 // Set the chip text (e.g., the track duration)
-                setShortCriticalTextSafely(builder, formattedTime ?: context.getString(R.string.playing_status))
+                setShortCriticalTextSafely(
+                    builder,
+                    formattedTime ?: context.getString(R.string.playing_status),
+                )
 
                 if (durationMs != C.TIME_UNSET && durationMs > 0) {
                     // Set 'when' to the completion time of the track for a live countdown
@@ -119,7 +120,10 @@ class ViviNotificationProvider(
                 }
             } else {
                 // When paused, show "Paused" or static duration in the chip
-                setShortCriticalTextSafely(builder, formattedTime ?: context.getString(R.string.paused_status))
+                setShortCriticalTextSafely(
+                    builder,
+                    formattedTime ?: context.getString(R.string.paused_status),
+                )
                 builder.setShowWhen(false)
                 builder.setUsesChronometer(false)
             }
@@ -129,19 +133,29 @@ class ViviNotificationProvider(
 
             // Re-attach the media session token if it was lost during build()
             if (Build.VERSION.SDK_INT >= 33) {
-                mediaNotification.notification.extras.getParcelable(
-                    Notification.EXTRA_MEDIA_SESSION,
-                    android.media.session.MediaSession.Token::class.java
-                )?.let {
-                    updatedNotification.extras.putParcelable(Notification.EXTRA_MEDIA_SESSION, it)
-                }
+                mediaNotification.notification.extras
+                    .getParcelable(
+                        Notification.EXTRA_MEDIA_SESSION,
+                        android.media.session.MediaSession.Token::class.java,
+                    )
+                    ?.let {
+                        updatedNotification.extras.putParcelable(
+                            Notification.EXTRA_MEDIA_SESSION,
+                            it,
+                        )
+                    }
             } else {
                 @Suppress("DEPRECATION")
-                mediaNotification.notification.extras.getParcelable<android.media.session.MediaSession.Token>(
-                    Notification.EXTRA_MEDIA_SESSION
-                )?.let {
-                    updatedNotification.extras.putParcelable(Notification.EXTRA_MEDIA_SESSION, it)
-                }
+                mediaNotification.notification.extras
+                    .getParcelable<android.media.session.MediaSession.Token>(
+                        Notification.EXTRA_MEDIA_SESSION,
+                    )
+                    ?.let {
+                        updatedNotification.extras.putParcelable(
+                            Notification.EXTRA_MEDIA_SESSION,
+                            it,
+                        )
+                    }
             }
 
             return MediaNotification(mediaNotification.notificationId, updatedNotification)
@@ -150,12 +164,18 @@ class ViviNotificationProvider(
         return mediaNotification
     }
 
-    override fun handleCustomCommand(session: MediaSession, action: String, extras: Bundle): Boolean =
-        defaultProvider.handleCustomCommand(session, action, extras)
+    override fun handleCustomCommand(
+        session: MediaSession,
+        action: String,
+        extras: Bundle,
+    ): Boolean = defaultProvider.handleCustomCommand(session, action, extras)
 
     private fun setShortCriticalTextSafely(builder: Notification.Builder, text: String) {
         try {
-            val method = Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java)
+            val method =
+                Notification.Builder::class
+                    .java
+                    .getMethod("setShortCriticalText", CharSequence::class.java)
             method.invoke(builder, text)
         } catch (e: Exception) {
             builder.getExtras().putCharSequence("android.shortCriticalText", text)
@@ -164,10 +184,13 @@ class ViviNotificationProvider(
 
     private fun setChronometerCountDownSafely(builder: Notification.Builder, countDown: Boolean) {
         try {
-            val method = Notification.Builder::class.java.getMethod(
-                "setChronometerCountDown",
-                Boolean::class.javaPrimitiveType
-            )
+            val method =
+                Notification.Builder::class
+                    .java
+                    .getMethod(
+                        "setChronometerCountDown",
+                        Boolean::class.javaPrimitiveType,
+                    )
             method.invoke(builder, countDown)
         } catch (e: Exception) {
             builder.getExtras().putBoolean("android.chronometerCountDown", countDown)
@@ -177,11 +200,15 @@ class ViviNotificationProvider(
     private fun setRequestPromotedOngoingSafely(builder: Notification.Builder, promoted: Boolean) {
         try {
             // Try different possible method names from various previews
-            val methodNames = arrayOf("setRequestPromotedOngoing", "setPromotedOngoing", "setOngoingActivity")
+            val methodNames =
+                arrayOf("setRequestPromotedOngoing", "setPromotedOngoing", "setOngoingActivity")
             var success = false
             for (name in methodNames) {
                 try {
-                    val method = Notification.Builder::class.java.getMethod(name, Boolean::class.javaPrimitiveType)
+                    val method =
+                        Notification.Builder::class
+                            .java
+                            .getMethod(name, Boolean::class.javaPrimitiveType)
                     method.invoke(builder, promoted)
                     success = true
                     break

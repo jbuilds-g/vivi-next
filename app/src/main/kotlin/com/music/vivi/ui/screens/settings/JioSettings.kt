@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import androidx.compose.animation.animateColorAsState
@@ -22,7 +18,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.music.vivi.ui.component.AnimatedRadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -39,8 +34,9 @@ import com.music.vivi.R
 import com.music.vivi.constants.EnableSaavnStreamingKey
 import com.music.vivi.constants.SaavnAudioQuality
 import com.music.vivi.constants.SaavnAudioQualityKey
-import com.music.vivi.ui.component.IconButton
+import com.music.vivi.ui.component.AnimatedRadioButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.utils.backToMain
@@ -53,66 +49,68 @@ fun JioSettings(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    val (saavnEnabled, onSaavnEnabledChange) = rememberPreference(
-        EnableSaavnStreamingKey,
-        defaultValue = false
-    )
-    val (saavnQuality, onSaavnQualityChange) = rememberEnumPreference(
-        SaavnAudioQualityKey,
-        defaultValue = SaavnAudioQuality.QUALITY_320
-    )
+    val (saavnEnabled, onSaavnEnabledChange) =
+        rememberPreference(
+            EnableSaavnStreamingKey,
+            defaultValue = false,
+        )
+    val (saavnQuality, onSaavnQualityChange) =
+        rememberEnumPreference(
+            SaavnAudioQualityKey,
+            defaultValue = SaavnAudioQuality.QUALITY_320,
+        )
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
     ) {
         // Description text
         Text(
             text = stringResource(R.string.enable_saavn_streaming_desc),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 24.dp, top = 16.dp)
+            modifier = Modifier.padding(bottom = 24.dp, top = 16.dp),
         )
 
         // Large capsule banner for main toggle
-        val containerColor by animateColorAsState(
-            targetValue = if (saavnEnabled) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            },
-            label = "containerColor"
-        )
+        val containerColor by
+            animateColorAsState(
+                targetValue =
+                    if (saavnEnabled) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    },
+                label = "containerColor",
+            )
 
-        val contentColor = if (saavnEnabled) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+        val contentColor =
+            if (saavnEnabled) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
 
         Card(
             onClick = { onSaavnEnabledChange(!saavnEnabled) },
             shape = RoundedCornerShape(50),
             colors = CardDefaults.cardColors(containerColor = containerColor),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = stringResource(R.string.enable_saavn_streaming),
                     style = MaterialTheme.typography.titleMedium,
-                    color = contentColor
+                    color = contentColor,
                 )
                 ModernSwitch(
                     checked = saavnEnabled,
-                    onCheckedChange = onSaavnEnabledChange
+                    onCheckedChange = onSaavnEnabledChange,
                 )
             }
         }
@@ -122,60 +120,61 @@ fun JioSettings(
         // Options settings group
         ExpressiveSettingGroup(
             title = stringResource(R.string.saavn_audio_quality),
-            items = listOf(
-                Material3SettingsItem(
-                    leadingContent = {
-                        AnimatedRadioButton(
-                            selected = saavnQuality == SaavnAudioQuality.QUALITY_320,
-                            onClick = null,
-                            enabled = saavnEnabled
-                        )
-                    },
-                    title = { Text(SaavnAudioQuality.QUALITY_320.toLabel()) },
-                    enabled = saavnEnabled,
-                    onClick = { onSaavnQualityChange(SaavnAudioQuality.QUALITY_320) }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        leadingContent = {
+                            AnimatedRadioButton(
+                                selected = saavnQuality == SaavnAudioQuality.QUALITY_320,
+                                onClick = null,
+                                enabled = saavnEnabled,
+                            )
+                        },
+                        title = { Text(SaavnAudioQuality.QUALITY_320.toLabel()) },
+                        enabled = saavnEnabled,
+                        onClick = { onSaavnQualityChange(SaavnAudioQuality.QUALITY_320) },
+                    ),
+                    Material3SettingsItem(
+                        leadingContent = {
+                            AnimatedRadioButton(
+                                selected = saavnQuality == SaavnAudioQuality.QUALITY_160,
+                                onClick = null,
+                                enabled = saavnEnabled,
+                            )
+                        },
+                        title = { Text(SaavnAudioQuality.QUALITY_160.toLabel()) },
+                        enabled = saavnEnabled,
+                        onClick = { onSaavnQualityChange(SaavnAudioQuality.QUALITY_160) },
+                    ),
+                    Material3SettingsItem(
+                        leadingContent = {
+                            AnimatedRadioButton(
+                                selected = saavnQuality == SaavnAudioQuality.QUALITY_96,
+                                onClick = null,
+                                enabled = saavnEnabled,
+                            )
+                        },
+                        title = { Text(SaavnAudioQuality.QUALITY_96.toLabel()) },
+                        enabled = saavnEnabled,
+                        onClick = { onSaavnQualityChange(SaavnAudioQuality.QUALITY_96) },
+                    ),
                 ),
-                Material3SettingsItem(
-                    leadingContent = {
-                        AnimatedRadioButton(
-                            selected = saavnQuality == SaavnAudioQuality.QUALITY_160,
-                            onClick = null,
-                            enabled = saavnEnabled
-                        )
-                    },
-                    title = { Text(SaavnAudioQuality.QUALITY_160.toLabel()) },
-                    enabled = saavnEnabled,
-                    onClick = { onSaavnQualityChange(SaavnAudioQuality.QUALITY_160) }
-                ),
-                Material3SettingsItem(
-                    leadingContent = {
-                        AnimatedRadioButton(
-                            selected = saavnQuality == SaavnAudioQuality.QUALITY_96,
-                            onClick = null,
-                            enabled = saavnEnabled
-                        )
-                    },
-                    title = { Text(SaavnAudioQuality.QUALITY_96.toLabel()) },
-                    enabled = saavnEnabled,
-                    onClick = { onSaavnQualityChange(SaavnAudioQuality.QUALITY_96) }
-                )
-            )
         )
 
         Row(
             modifier = Modifier.padding(top = 24.dp),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.Top,
         ) {
             Icon(
                 painter = painterResource(R.drawable.info),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = 8.dp)
+                modifier = Modifier.padding(end = 8.dp),
             )
             Text(
                 text = stringResource(R.string.jiosaavn_beta_info),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -187,13 +186,13 @@ fun JioSettings(
         navigationIcon = {
             IconButton(
                 onClick = navController::navigateUp,
-                onLongClick = navController::backToMain
+                onLongClick = navController::backToMain,
             ) {
                 Icon(
                     painterResource(R.drawable.arrow_back),
-                    contentDescription = null
+                    contentDescription = null,
                 )
             }
-        }
+        },
     )
 }

@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.artistvideo
 
 import android.view.TextureView
@@ -61,20 +58,17 @@ fun ArtistVideo(
         }
     val exoPlayer =
         remember(videoUrl) {
-            ExoPlayer.Builder(context)
-                .setMediaSourceFactory(mediaSourceFactory)
-                .build()
-                .apply {
-                    setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(C.USAGE_MEDIA)
-                            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                            .build(),
-                        false,
-                    )
-                    volume = 0f
-                    repeatMode = Player.REPEAT_MODE_ONE
-                }
+            ExoPlayer.Builder(context).setMediaSourceFactory(mediaSourceFactory).build().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                        .build(),
+                    false,
+                )
+                volume = 0f
+                repeatMode = Player.REPEAT_MODE_ONE
+            }
         }
 
     DisposableEffect(exoPlayer, videoUrl) {
@@ -101,10 +95,7 @@ fun ArtistVideo(
     LaunchedEffect(videoUrl, exoPlayer) {
         val normalized = videoUrl.trim()
 
-        val mediaItem =
-            MediaItem.Builder()
-                .setUri(normalized)
-                .build()
+        val mediaItem = MediaItem.Builder().setUri(normalized).build()
 
         isVideoReady = false
         exoPlayer.setMediaItem(mediaItem)
@@ -112,16 +103,18 @@ fun ArtistVideo(
         exoPlayer.playWhenReady = true
     }
 
-    val videoAlpha by animateFloatAsState(
-        targetValue = if (isVideoReady) 1f else 0f,
-        animationSpec = tween(durationMillis = 400),
-        label = "videoAlpha"
-    )
+    val videoAlpha by
+        animateFloatAsState(
+            targetValue = if (isVideoReady) 1f else 0f,
+            animationSpec = tween(durationMillis = 400),
+            label = "videoAlpha",
+        )
 
     Box(
-        modifier = modifier
-            .clipToBounds()
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
+        modifier =
+            modifier
+                .clipToBounds()
+                .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
     ) {
         key(exoPlayer) {
             AndroidView(
@@ -130,10 +123,11 @@ fun ArtistVideo(
                         layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
                         this.resizeMode = resizeMode
 
-                        val textureView = TextureView(viewContext).apply {
-                            layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-                            isOpaque = false
-                        }
+                        val textureView =
+                            TextureView(viewContext).apply {
+                                layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+                                isOpaque = false
+                            }
                         addView(textureView)
                         exoPlayer.setVideoTextureView(textureView)
                         setBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -145,9 +139,7 @@ fun ArtistVideo(
                     }
                     view.setAspectRatio(videoAspectRatio)
                 },
-                modifier = Modifier
-                    .matchParentSize()
-                    .alpha(videoAlpha),
+                modifier = Modifier.matchParentSize().alpha(videoAlpha),
             )
         }
     }

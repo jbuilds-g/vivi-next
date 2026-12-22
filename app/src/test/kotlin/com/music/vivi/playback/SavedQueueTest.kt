@@ -2,17 +2,18 @@ package com.music.vivi.playback
 
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.models.PersistQueue
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
-import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
 import java.io.Serializable
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Test
 
 class SavedQueueTest {
-    private val track = MediaMetadata(id = "track", title = "Track", artists = emptyList(), duration = 120)
+    private val track =
+        MediaMetadata(id = "track", title = "Track", artists = emptyList(), duration = 120)
     private val queue = PersistQueue("Saved songs", listOf(track, track), 0, 1000)
     private val automix = PersistQueue("automix", listOf(track), 0, 0)
     private val snapshot = QueueSnapshot("new", queue, automix, listOf(1, 0))
@@ -27,13 +28,14 @@ class SavedQueueTest {
 
     @Test
     fun staleOrInvalidCheckpointFallsBackToTheSnapshotPosition() {
-        val checkpoints = listOf(
-            null,
-            QueueCheckpoint("old", 1, 24_000),
-            QueueCheckpoint("new", 2, 24_000),
-            QueueCheckpoint("new", -1, 24_000),
-            QueueCheckpoint("new", 1, -1),
-        )
+        val checkpoints =
+            listOf(
+                null,
+                QueueCheckpoint("old", 1, 24_000),
+                QueueCheckpoint("new", 2, 24_000),
+                QueueCheckpoint("new", -1, 24_000),
+                QueueCheckpoint("new", 1, -1),
+            )
         checkpoints.forEach { assertSame(queue, SavedQueue(snapshot, it).queue) }
     }
 

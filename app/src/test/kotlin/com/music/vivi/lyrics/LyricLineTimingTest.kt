@@ -7,12 +7,18 @@ import org.junit.Test
 class LyricLineTimingTest {
     @Test
     fun activeIntervalsKeepOverlapsAndResolveBackwardSeeks() {
-        val lines = listOf(
-            LyricsEntry.HEAD_LYRICS_ENTRY,
-            LyricsEntry(1000, "lead", listOf(WordTimestamp("lead", 1.0, 2.0))),
-            LyricsEntry(1500, "background", listOf(WordTimestamp("background", 1.5, 2.8)), isBackground = true),
-            LyricsEntry(2400, "second lead", listOf(WordTimestamp("second lead", 2.4, 3.0))),
-        )
+        val lines =
+            listOf(
+                LyricsEntry.HEAD_LYRICS_ENTRY,
+                LyricsEntry(1000, "lead", listOf(WordTimestamp("lead", 1.0, 2.0))),
+                LyricsEntry(
+                    1500,
+                    "background",
+                    listOf(WordTimestamp("background", 1.5, 2.8)),
+                    isBackground = true,
+                ),
+                LyricsEntry(2400, "second lead", listOf(WordTimestamp("second lead", 2.4, 3.0))),
+            )
         val cursor = LyricLineTiming(lines).ActiveLines()
         assertEquals(emptySet<Int>(), cursor.at(500))
         assertEquals(setOf(1), cursor.at(1200))
@@ -28,12 +34,15 @@ class LyricLineTimingTest {
 
     @Test
     fun plainLinesPreferTheLatestLeadAndKeepThePreviousLookahead() {
-        val index = LyricLineTiming(listOf(
-            LyricsEntry.HEAD_LYRICS_ENTRY,
-            LyricsEntry(1000, "first"),
-            LyricsEntry(3000, "second"),
-            LyricsEntry(3000, "same start"),
-        ))
+        val index =
+            LyricLineTiming(
+                listOf(
+                    LyricsEntry.HEAD_LYRICS_ENTRY,
+                    LyricsEntry(1000, "first"),
+                    LyricsEntry(3000, "second"),
+                    LyricsEntry(3000, "same start"),
+                ),
+            )
         val active = index.ActiveLines()
         assertEquals(setOf(1), active.at(2999))
         assertEquals(setOf(2, 3), active.at(3000))
@@ -46,10 +55,13 @@ class LyricLineTimingTest {
 
     @Test
     fun anOutOfOrderTimestampDoesNotHideAnEarlierVisibleLine() {
-        val timing = LyricLineTiming(listOf(
-            LyricsEntry(3000, "first", listOf(WordTimestamp("first", 3.0, 4.0))),
-            LyricsEntry(1000, "second", listOf(WordTimestamp("second", 1.0, 4.0))),
-        ))
+        val timing =
+            LyricLineTiming(
+                listOf(
+                    LyricsEntry(3000, "first", listOf(WordTimestamp("first", 3.0, 4.0))),
+                    LyricsEntry(1000, "second", listOf(WordTimestamp("second", 1.0, 4.0))),
+                ),
+            )
         val active = timing.ActiveLines()
         assertEquals(emptySet<Int>(), active.at(2000))
         assertEquals(setOf(0, 1), active.at(3000))

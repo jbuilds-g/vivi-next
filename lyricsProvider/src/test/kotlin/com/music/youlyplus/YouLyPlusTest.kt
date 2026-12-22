@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.youlyplus
 
 import com.music.youlyplus.models.LyricsResponse
@@ -20,7 +17,8 @@ class YouLyPlusTest {
 
     @Test
     fun `convertToLrc emits bg and agent markers for line and word synced lyrics`() {
-        val payload = """
+        val payload =
+            """
             {
               "type": "Word",
               "lyrics": [
@@ -42,7 +40,8 @@ class YouLyPlusTest {
                 }
               ]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
 
         val response = json.decodeFromString<LyricsResponse>(payload)
         val lrc = with(YouLyPlus) { response.lyrics?.convertToLrc() }
@@ -54,4 +53,3 @@ class YouLyPlusTest {
         assertEquals("[00:03.500]{bg}{agent:v2}Backing vocal", lines[1])
     }
 }
-

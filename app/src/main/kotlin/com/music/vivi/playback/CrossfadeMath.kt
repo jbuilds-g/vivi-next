@@ -2,7 +2,12 @@ package com.music.vivi.playback
 
 import kotlin.math.abs
 
-internal data class AlbumTrack(val id: String?, val title: CharSequence?, val artist: CharSequence?, val number: Int?)
+internal data class AlbumTrack(
+    val id: String?,
+    val title: CharSequence?,
+    val artist: CharSequence?,
+    val number: Int?,
+)
 
 internal object CrossfadeMath {
     // Older sliders saved fractional seconds but displayed the integer part.
@@ -11,7 +16,8 @@ internal object CrossfadeMath {
     fun gapless(a: AlbumTrack, b: AlbumTrack): Boolean {
         if (a.number != null && b.number != null && b.number != a.number + 1) return false
         if (!a.id.isNullOrBlank() && !b.id.isNullOrBlank()) return a.id == b.id
-        return !a.title.isNullOrBlank() && a.title == b.title &&
+        return !a.title.isNullOrBlank() &&
+            a.title == b.title &&
             (a.artist == null || b.artist == null || a.artist == b.artist)
     }
 
@@ -28,7 +34,13 @@ internal object CrossfadeMath {
     fun untilHandoff(remaining: Long, speed: Float): Long =
         (remaining - (100 * speed).toLong()).coerceAtLeast(0L)
 
-    fun progress(previous: Float, elapsed: Long, duration: Long, remaining: Long, tempo: Float = 1f): Float {
+    fun progress(
+        previous: Float,
+        elapsed: Long,
+        duration: Long,
+        remaining: Long,
+        tempo: Float = 1f,
+    ): Float {
         if (remaining <= 0) return 1f
         // Beat matching changes the incoming clock, not the length of the fade.
         val step = elapsed / tempo
@@ -72,12 +84,18 @@ internal data class Beat(val period: Long, val age: Long)
 
 // Single audio-thread writer. Only publish measurements at 10 ms boundaries.
 internal class MixMeter {
-    @Volatile var quietMs = 0L
+    @Volatile
+    var quietMs = 0L
         private set
-    @Volatile var level = 0f
+
+    @Volatile
+    var level = 0f
         private set
-    @Volatile var beat: Beat? = null
+
+    @Volatile
+    var beat: Beat? = null
         private set
+
     private var time = 0L
     private var lastOnset = -1000L
     private var period = 0L
@@ -100,7 +118,8 @@ internal class MixMeter {
             period = interval
             lastOnset = time
         }
-        beat = if (matches >= 2 && time - lastOnset <= period) Beat(period, time - lastOnset) else null
+        beat =
+            if (matches >= 2 && time - lastOnset <= period) Beat(period, time - lastOnset) else null
         level += (rms - level) * 0.05f
         previous = rms
     }

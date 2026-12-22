@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.vivimusic
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -51,37 +48,39 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val LeftCapShape = RoundedCornerShape(
-    topStartPercent = 50,
-    bottomStartPercent = 50,
-    topEndPercent = 0,
-    bottomEndPercent = 0
-)
+private val LeftCapShape =
+    RoundedCornerShape(
+        topStartPercent = 50,
+        bottomStartPercent = 50,
+        topEndPercent = 0,
+        bottomEndPercent = 0,
+    )
 
-private val RightCapShape = RoundedCornerShape(
-    topStartPercent = 0,
-    bottomStartPercent = 0,
-    topEndPercent = 50,
-    bottomEndPercent = 50
-)
+private val RightCapShape =
+    RoundedCornerShape(
+        topStartPercent = 0,
+        bottomStartPercent = 0,
+        topEndPercent = 50,
+        bottomEndPercent = 50,
+    )
 
-private val FirstSegmentShape = RoundedCornerShape(
-    topStart = 6.dp,
-    bottomStart = 6.dp,
-    topEnd = 0.dp,
-    bottomEnd = 0.dp
-)
+private val FirstSegmentShape =
+    RoundedCornerShape(
+        topStart = 6.dp,
+        bottomStart = 6.dp,
+        topEnd = 0.dp,
+        bottomEnd = 0.dp,
+    )
 
-private val LastSegmentShape = RoundedCornerShape(
-    topStart = 0.dp,
-    bottomStart = 0.dp,
-    topEnd = 6.dp,
-    bottomEnd = 6.dp
-)
+private val LastSegmentShape =
+    RoundedCornerShape(
+        topStart = 0.dp,
+        bottomStart = 0.dp,
+        topEnd = 6.dp,
+        bottomEnd = 6.dp,
+    )
 
-/**
- * Custom pointer modifier supporting both single tap and hold-to-repeat (long-press).
- */
+/** Custom pointer modifier supporting both single tap and hold-to-repeat (long-press). */
 @Composable
 private fun Modifier.repeatableClickable(
     interactionSource: MutableInteractionSource,
@@ -89,50 +88,48 @@ private fun Modifier.repeatableClickable(
     initialDelayMillis: Long = 400L,
     repeatIntervalMillis: Long = 120L,
     onValueChangeFinished: (() -> Unit)? = null,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ): Modifier {
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
 
-    return this
-        .indication(interactionSource, ripple())
-        .pointerInput(enabled) {
-            if (!enabled) return@pointerInput
-            coroutineScope {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    down.consume()
-                    val press = PressInteraction.Press(down.position)
-                    interactionSource.tryEmit(press)
-                    currentOnClick()
+    return this.indication(interactionSource, ripple()).pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        coroutineScope {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
+                val press = PressInteraction.Press(down.position)
+                interactionSource.tryEmit(press)
+                currentOnClick()
 
-                    var isHeld = true
-                    val repeatJob = launch {
-                        delay(initialDelayMillis)
-                        while (isHeld) {
-                            currentOnClick()
-                            delay(repeatIntervalMillis)
-                        }
+                var isHeld = true
+                val repeatJob = launch {
+                    delay(initialDelayMillis)
+                    while (isHeld) {
+                        currentOnClick()
+                        delay(repeatIntervalMillis)
                     }
+                }
 
-                    try {
-                        val up = waitForUpOrCancellation()
-                        isHeld = false
-                        repeatJob.cancel()
-                        if (up != null) {
-                            up.consume()
-                            interactionSource.tryEmit(PressInteraction.Release(press))
-                        } else {
-                            interactionSource.tryEmit(PressInteraction.Cancel(press))
-                        }
-                        currentOnFinished?.invoke()
-                    } finally {
-                        isHeld = false
-                        repeatJob.cancel()
+                try {
+                    val up = waitForUpOrCancellation()
+                    isHeld = false
+                    repeatJob.cancel()
+                    if (up != null) {
+                        up.consume()
+                        interactionSource.tryEmit(PressInteraction.Release(press))
+                    } else {
+                        interactionSource.tryEmit(PressInteraction.Cancel(press))
                     }
+                    currentOnFinished?.invoke()
+                } finally {
+                    isHeld = false
+                    repeatJob.cancel()
                 }
             }
         }
+    }
 }
 
 /**
@@ -155,17 +152,17 @@ fun InlineSlider(
         Icon(
             painter = painterResource(R.drawable.volume_down),
             contentDescription = "Decrease",
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(20.dp),
         )
     },
     increaseIcon: @Composable () -> Unit = {
         Icon(
             painter = painterResource(R.drawable.volume_up),
             contentDescription = "Increase",
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(20.dp),
         )
     },
-    onValueChangeFinished: (() -> Unit)? = null
+    onValueChangeFinished: (() -> Unit)? = null,
 ) {
     val totalRange = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
     val targetFraction = ((value - valueRange.start) / totalRange).coerceIn(0f, 1f)
@@ -173,15 +170,17 @@ fun InlineSlider(
 
     var isDragging by remember { mutableStateOf(false) }
 
-    val animatedFraction by animateFloatAsState(
-        targetValue = targetFraction,
-        animationSpec = if (isDragging) {
-            snap()
-        } else {
-            tween(durationMillis = 150, easing = FastOutSlowInEasing)
-        },
-        label = "inlineSliderProgress"
-    )
+    val animatedFraction by
+        animateFloatAsState(
+            targetValue = targetFraction,
+            animationSpec =
+                if (isDragging) {
+                    snap()
+                } else {
+                    tween(durationMillis = 150, easing = FastOutSlowInEasing)
+                },
+            label = "inlineSliderProgress",
+        )
 
     val canDecrease = enabled && value > valueRange.start
     val canIncrease = enabled && value < valueRange.endInclusive
@@ -197,33 +196,28 @@ fun InlineSlider(
     val increaseInteractionSource = remember { MutableInteractionSource() }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(CircleShape)
-            .background(containerColor),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            modifier.fillMaxWidth().height(48.dp).clip(CircleShape).background(containerColor),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         // Left Button: D-shaped decrease cap with hold-to-repeat
         Box(
-            modifier = Modifier
-                .width(52.dp)
-                .fillMaxHeight()
-                .clip(LeftCapShape)
-                .repeatableClickable(
+            modifier =
+                Modifier.width(52.dp).fillMaxHeight().clip(LeftCapShape).repeatableClickable(
                     interactionSource = decreaseInteractionSource,
                     enabled = canDecrease,
-                    onValueChangeFinished = onValueChangeFinished
+                    onValueChangeFinished = onValueChangeFinished,
                 ) {
-                    val prevSegment = (ceil(targetFraction * totalSegments - 0.001f).toInt() - 1).coerceAtLeast(0)
+                    val prevSegment =
+                        (ceil(targetFraction * totalSegments - 0.001f).toInt() - 1).coerceAtLeast(0)
                     val prevFraction = prevSegment.toFloat() / totalSegments
                     val nextValue = valueRange.start + prevFraction * totalRange
                     onValueChange(nextValue)
                 },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             CompositionLocalProvider(
-                LocalContentColor provides (if (canDecrease) iconColor else disabledIconColor)
+                LocalContentColor provides (if (canDecrease) iconColor else disabledIconColor),
             ) {
                 decreaseIcon()
             }
@@ -231,19 +225,16 @@ fun InlineSlider(
 
         // Left Seam Divider
         Box(
-            modifier = Modifier
-                .width(1.dp)
-                .fillMaxHeight()
-                .background(dividerColor)
+            modifier = Modifier.width(1.dp).fillMaxHeight().background(dividerColor),
         )
 
         // Center: 6 Curved Segmented Blocks with Fluid Scrubbing & Snappy Animation
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clip(RectangleShape)
-                .pointerInput(enabled, valueRange) {
+            modifier =
+                Modifier.weight(1f).fillMaxHeight().clip(RectangleShape).pointerInput(
+                    enabled,
+                    valueRange,
+                ) {
                     if (!enabled) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -251,7 +242,8 @@ fun InlineSlider(
                         isDragging = true
                         val trackPaddingPx = 10.dp.toPx()
                         val availableWidth = (size.width - 2 * trackPaddingPx).coerceAtLeast(1f)
-                        val touchFraction = ((down.position.x - trackPaddingPx) / availableWidth).coerceIn(0f, 1f)
+                        val touchFraction =
+                            ((down.position.x - trackPaddingPx) / availableWidth).coerceIn(0f, 1f)
                         val initialValue = valueRange.start + touchFraction * totalRange
                         onValueChange(initialValue)
 
@@ -264,46 +256,49 @@ fun InlineSlider(
                                 break
                             }
                             change.consume()
-                            val dragFraction = ((change.position.x - trackPaddingPx) / availableWidth).coerceIn(0f, 1f)
+                            val dragFraction =
+                                ((change.position.x - trackPaddingPx) / availableWidth).coerceIn(
+                                    0f,
+                                    1f,
+                                )
                             val draggedValue = valueRange.start + dragFraction * totalRange
                             onValueChange(draggedValue)
                         }
                     }
                 },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp)
-                    .height(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 for (i in 0 until totalSegments) {
                     val segStart = i.toFloat() / totalSegments
                     val segEnd = (i + 1).toFloat() / totalSegments
-                    val segFillFraction = ((animatedFraction - segStart) / (segEnd - segStart)).coerceIn(0f, 1f)
+                    val segFillFraction =
+                        ((animatedFraction - segStart) / (segEnd - segStart)).coerceIn(0f, 1f)
 
-                    val shape = when (i) {
-                        0 -> FirstSegmentShape
-                        totalSegments - 1 -> LastSegmentShape
-                        else -> RectangleShape
-                    }
+                    val shape =
+                        when (i) {
+                            0 -> FirstSegmentShape
+                            totalSegments - 1 -> LastSegmentShape
+                            else -> RectangleShape
+                        }
 
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(shape)
-                            .background(inactiveTrackColor)
+                        modifier =
+                            Modifier.weight(1f)
+                                .fillMaxHeight()
+                                .clip(shape)
+                                .background(inactiveTrackColor),
                     ) {
                         if (segFillFraction > 0f) {
                             Box(
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .fillMaxWidth(segFillFraction)
-                                    .background(activeTrackColor)
+                                modifier =
+                                    Modifier.fillMaxHeight()
+                                        .fillMaxWidth(segFillFraction)
+                                        .background(activeTrackColor),
                             )
                         }
                     }
@@ -313,32 +308,29 @@ fun InlineSlider(
 
         // Right Seam Divider
         Box(
-            modifier = Modifier
-                .width(1.dp)
-                .fillMaxHeight()
-                .background(dividerColor)
+            modifier = Modifier.width(1.dp).fillMaxHeight().background(dividerColor),
         )
 
         // Right Button: D-shaped increase cap with hold-to-repeat
         Box(
-            modifier = Modifier
-                .width(52.dp)
-                .fillMaxHeight()
-                .clip(RightCapShape)
-                .repeatableClickable(
+            modifier =
+                Modifier.width(52.dp).fillMaxHeight().clip(RightCapShape).repeatableClickable(
                     interactionSource = increaseInteractionSource,
                     enabled = canIncrease,
-                    onValueChangeFinished = onValueChangeFinished
+                    onValueChangeFinished = onValueChangeFinished,
                 ) {
-                    val nextSegment = (floor(targetFraction * totalSegments + 0.001f).toInt() + 1).coerceAtMost(totalSegments)
+                    val nextSegment =
+                        (floor(targetFraction * totalSegments + 0.001f).toInt() + 1).coerceAtMost(
+                            totalSegments,
+                        )
                     val nextFraction = nextSegment.toFloat() / totalSegments
                     val nextValue = valueRange.start + nextFraction * totalRange
                     onValueChange(nextValue)
                 },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             CompositionLocalProvider(
-                LocalContentColor provides (if (canIncrease) iconColor else disabledIconColor)
+                LocalContentColor provides (if (canIncrease) iconColor else disabledIconColor),
             ) {
                 increaseIcon()
             }
@@ -346,9 +338,7 @@ fun InlineSlider(
     }
 }
 
-/**
- * ViviVolumeSlider component delegating to clean InlineSlider.
- */
+/** ViviVolumeSlider component delegating to clean InlineSlider. */
 @Composable
 fun ViviVolumeSlider(
     value: Float,
@@ -356,7 +346,7 @@ fun ViviVolumeSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier = Modifier,
     steps: Int = 5,
-    onValueChangeFinished: (() -> Unit)? = null
+    onValueChangeFinished: (() -> Unit)? = null,
 ) {
     InlineSlider(
         value = value,
@@ -364,6 +354,6 @@ fun ViviVolumeSlider(
         valueRange = valueRange,
         steps = steps,
         modifier = modifier,
-        onValueChangeFinished = onValueChangeFinished
+        onValueChangeFinished = onValueChangeFinished,
     )
 }

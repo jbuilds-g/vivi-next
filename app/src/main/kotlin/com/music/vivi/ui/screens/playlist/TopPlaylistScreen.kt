@@ -1,11 +1,5 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.playlist
-
-import com.music.vivi.playback.queues.shuffledForPlayback
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -19,8 +13,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -105,6 +99,7 @@ import com.music.vivi.db.entities.Song
 import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.playback.queues.ListQueue
+import com.music.vivi.playback.queues.shuffledForPlayback
 import com.music.vivi.ui.component.DefaultDialog
 import com.music.vivi.ui.component.DraggableScrollbar
 import com.music.vivi.ui.component.EmptyPlaceholder
@@ -120,6 +115,7 @@ import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.listItemShape
 import com.music.vivi.utils.makeTimeString
 import com.music.vivi.viewmodels.TopPlaylistViewModel
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TopPlaylistScreen(
@@ -139,9 +135,10 @@ fun TopPlaylistScreen(
     val songs by viewModel.topSongs.collectAsState(null)
     val mutableSongs = remember { mutableStateListOf<Song>() }
 
-    val likeLength = remember(songs) {
-        songs?.fastSumBy { it.song.duration } ?: 0
-    }
+    val likeLength =
+        remember(songs) {
+            songs?.fastSumBy { it.song.duration } ?: 0
+        }
 
     var isSearching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf(TextFieldValue()) }
@@ -154,24 +151,30 @@ fun TopPlaylistScreen(
     }
 
     var inSelectMode by rememberSaveable { mutableStateOf(false) }
-    val selection = rememberSaveable(
-        saver = listSaver<MutableList<String>, String>(
-            save = { it.toList() },
-            restore = { it.toMutableStateList() }
-        )
-    ) { mutableStateListOf() }
+    val selection =
+        rememberSaveable(
+            saver =
+                listSaver<MutableList<String>, String>(
+                    save = { it.toList() },
+                    restore = { it.toMutableStateList() },
+                ),
+        ) {
+            mutableStateListOf()
+        }
     val onExitSelectionMode = {
         inSelectMode = false
         selection.clear()
     }
 
-    val filteredSongs = remember(songs, query) {
-        if (query.text.isEmpty()) songs ?: emptyList()
-        else songs?.filter { song ->
-            song.title.contains(query.text, true) ||
-                song.artists.any { it.name.contains(query.text, true) }
-        } ?: emptyList()
-    }
+    val filteredSongs =
+        remember(songs, query) {
+            if (query.text.isEmpty()) songs ?: emptyList()
+            else
+                songs?.filter { song ->
+                    song.title.contains(query.text, true) ||
+                        song.artists.any { it.name.contains(query.text, true) }
+                } ?: emptyList()
+        }
 
     LaunchedEffect(filteredSongs) {
         selection.fastForEachReversed { songId ->
@@ -204,12 +207,15 @@ fun TopPlaylistScreen(
         if (songs?.isEmpty() == true) return@LaunchedEffect
         downloadUtil.downloads.collect { downloads ->
             downloadState =
-                if (songs?.all { downloads[it.song.id]?.state == Download.STATE_COMPLETED } == true) {
+                if (
+                    songs?.all { downloads[it.song.id]?.state == Download.STATE_COMPLETED } == true
+                ) {
                     Download.STATE_COMPLETED
-                } else if (songs?.all {
+                } else if (
+                    songs?.all {
                         downloads[it.song.id]?.state == Download.STATE_QUEUED ||
-                                downloads[it.song.id]?.state == Download.STATE_DOWNLOADING ||
-                                downloads[it.song.id]?.state == Download.STATE_COMPLETED
+                            downloads[it.song.id]?.state == Download.STATE_DOWNLOADING ||
+                            downloads[it.song.id]?.state == Download.STATE_COMPLETED
                     } == true
                 ) {
                     Download.STATE_DOWNLOADING
@@ -262,29 +268,33 @@ fun TopPlaylistScreen(
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && !songs.isNullOrEmpty()) {
+        if (
+            LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                !songs.isNullOrEmpty()
+        ) {
             val systemBarsInsets = WindowInsets.systemBars.asPaddingValues()
-            val playerInsets = LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues()
+            val playerInsets =
+                LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues()
             val topOffset = systemBarsInsets.calculateTopPadding() + AppBarHeight
             val layoutDirection = LocalLayoutDirection.current
 
             Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        start = playerInsets.calculateLeftPadding(layoutDirection),
-                        end = playerInsets.calculateRightPadding(layoutDirection),
-                    ),
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(
+                            start = playerInsets.calculateLeftPadding(layoutDirection),
+                            end = playerInsets.calculateRightPadding(layoutDirection),
+                        ),
             ) {
                 Column(
-                    modifier = Modifier
-                        .weight(0.45f)
-                        .fillMaxHeight()
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            top = topOffset,
-                            bottom = playerInsets.calculateBottomPadding(),
-                        ),
+                    modifier =
+                        Modifier.weight(0.45f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                top = topOffset,
+                                bottom = playerInsets.calculateBottomPadding(),
+                            ),
                 ) {
                     TopPlaylistHeader(
                         name = name,
@@ -297,16 +307,15 @@ fun TopPlaylistScreen(
                 }
 
                 Box(
-                    modifier = Modifier
-                        .weight(0.55f)
-                        .fillMaxHeight(),
+                    modifier = Modifier.weight(0.55f).fillMaxHeight(),
                 ) {
                     LazyColumn(
                         state = state,
-                        contentPadding = PaddingValues(
-                            top = topOffset,
-                            bottom = playerInsets.calculateBottomPadding(),
-                        ),
+                        contentPadding =
+                            PaddingValues(
+                                top = topOffset,
+                                bottom = playerInsets.calculateBottomPadding(),
+                            ),
                     ) {
                         item(key = "songs_header") {
                             Row(
@@ -352,7 +361,7 @@ fun TopPlaylistScreen(
                                         if (inSelectMode) {
                                             Checkbox(
                                                 checked = song.id in selection,
-                                                onCheckedChange = onCheckedChange
+                                                onCheckedChange = onCheckedChange,
                                             )
                                         } else {
                                             IconButton(
@@ -373,33 +382,41 @@ fun TopPlaylistScreen(
                                             }
                                         }
                                     },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .combinedClickable(
-                                            onClick = {
-                                                if (inSelectMode) {
-                                                    onCheckedChange(song.id !in selection)
-                                                } else if (song.song.id == mediaMetadata?.id) {
-                                                    playerConnection.togglePlayPause()
-                                                } else {
-                                                    playerConnection.playQueue(
-                                                        ListQueue(
-                                                            title = name,
-                                                            items = songs!!.map { it.toMediaItem() },
-                                                            startIndex = songs!!.indexOfFirst { it.id == song.id }
-                                                        ),
-                                                    )
-                                                }
-                                            },
-                                            onLongClick = {
-                                                if (!inSelectMode) {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    inSelectMode = true
-                                                    onCheckedChange(true)
-                                                }
-                                            },
-                                        )
-                                        .animateItem()
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .combinedClickable(
+                                                onClick = {
+                                                    if (inSelectMode) {
+                                                        onCheckedChange(song.id !in selection)
+                                                    } else if (song.song.id == mediaMetadata?.id) {
+                                                        playerConnection.togglePlayPause()
+                                                    } else {
+                                                        playerConnection.playQueue(
+                                                            ListQueue(
+                                                                title = name,
+                                                                items =
+                                                                    songs!!.map {
+                                                                        it.toMediaItem()
+                                                                    },
+                                                                startIndex =
+                                                                    songs!!.indexOfFirst {
+                                                                        it.id == song.id
+                                                                    },
+                                                            ),
+                                                        )
+                                                    }
+                                                },
+                                                onLongClick = {
+                                                    if (!inSelectMode) {
+                                                        haptic.performHapticFeedback(
+                                                            HapticFeedbackType.LongPress,
+                                                        )
+                                                        inSelectMode = true
+                                                        onCheckedChange(true)
+                                                    }
+                                                },
+                                            )
+                                            .animateItem(),
                                 )
                             }
                         }
@@ -410,75 +427,77 @@ fun TopPlaylistScreen(
                     }
 
                     DraggableScrollbar(
-                        modifier = Modifier
-                            .padding(
-                                PaddingValues(
-                                    top = topOffset,
-                                    bottom = playerInsets.calculateBottomPadding(),
+                        modifier =
+                            Modifier.padding(
+                                    PaddingValues(
+                                        top = topOffset,
+                                        bottom = playerInsets.calculateBottomPadding(),
+                                    ),
                                 )
-                            )
-                            .align(Alignment.CenterEnd),
+                                .align(Alignment.CenterEnd),
                         scrollState = state,
-                        headerItems = 1
+                        headerItems = 1,
                     )
                 }
             }
         } else {
-        LazyColumn(
-            state = state,
-            contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
-        ) {
-            if (songs != null) {
-                if (songs!!.isEmpty()) {
-                    item(key = "empty_placeholder") {
-                        EmptyPlaceholder(
-                            icon = R.drawable.music_note,
-                            text = stringResource(R.string.playlist_is_empty),
-                        )
-                    }
-                } else {
-                    if (!isSearching) {
-                        item(key = "playlist_header") {
-                            TopPlaylistHeader(
-                                name = name,
-                                songs = songs!!,
-                                likeLength = likeLength,
-                                downloadState = downloadState,
-                                onShowRemoveDownloadDialog = { showRemoveDownloadDialog = true },
-                                menuState = menuState,
-                                modifier = Modifier.animateItem()
+            LazyColumn(
+                state = state,
+                contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+            ) {
+                if (songs != null) {
+                    if (songs!!.isEmpty()) {
+                        item(key = "empty_placeholder") {
+                            EmptyPlaceholder(
+                                icon = R.drawable.music_note,
+                                text = stringResource(R.string.playlist_is_empty),
                             )
                         }
-                    }
+                    } else {
+                        if (!isSearching) {
+                            item(key = "playlist_header") {
+                                TopPlaylistHeader(
+                                    name = name,
+                                    songs = songs!!,
+                                    likeLength = likeLength,
+                                    downloadState = downloadState,
+                                    onShowRemoveDownloadDialog = {
+                                        showRemoveDownloadDialog = true
+                                    },
+                                    menuState = menuState,
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                        }
 
-                    item(key = "songs_header") {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
-                        ) {
-                            SortHeader(
-                                sortType = sortType,
-                                sortDescending = false,
-                                onSortTypeChange = {
-                                    viewModel.topPeriod.value = it
-                                },
-                                onSortDescendingChange = {},
-                                sortTypeText = { sortType ->
-                                    when (sortType) {
-                                        MyTopFilter.ALL_TIME -> R.string.all_time
-                                        MyTopFilter.DAY -> R.string.past_24_hours
-                                        MyTopFilter.WEEK -> R.string.past_week
-                                        MyTopFilter.MONTH -> R.string.past_month
-                                        MyTopFilter.YEAR -> R.string.past_year
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                                showDescending = false,
-                            )
+                        item(key = "songs_header") {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
+                            ) {
+                                SortHeader(
+                                    sortType = sortType,
+                                    sortDescending = false,
+                                    onSortTypeChange = {
+                                        viewModel.topPeriod.value = it
+                                    },
+                                    onSortDescendingChange = {},
+                                    sortTypeText = { sortType ->
+                                        when (sortType) {
+                                            MyTopFilter.ALL_TIME -> R.string.all_time
+                                            MyTopFilter.DAY -> R.string.past_24_hours
+                                            MyTopFilter.WEEK -> R.string.past_week
+                                            MyTopFilter.MONTH -> R.string.past_month
+                                            MyTopFilter.YEAR -> R.string.past_year
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    showDescending = false,
+                                )
+                            }
                         }
                     }
                 }
-            }
 
                 if (filteredSongs.isNotEmpty()) {
                     itemsIndexed(
@@ -495,7 +514,7 @@ fun TopPlaylistScreen(
 
                         SongListItem(
                             song = song,
-//                            albumIndex = index + 1,
+                            //                            albumIndex = index + 1,
                             isActive = song.song.id == mediaMetadata?.id,
                             isPlaying = isPlaying,
                             showInLibraryIcon = true,
@@ -504,7 +523,7 @@ fun TopPlaylistScreen(
                                 if (inSelectMode) {
                                     Checkbox(
                                         checked = song.id in selection,
-                                        onCheckedChange = onCheckedChange
+                                        onCheckedChange = onCheckedChange,
                                     )
                                 } else {
                                     IconButton(
@@ -525,33 +544,38 @@ fun TopPlaylistScreen(
                                     }
                                 }
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .combinedClickable(
-                                    onClick = {
-                                        if (inSelectMode) {
-                                            onCheckedChange(song.id !in selection)
-                                        } else if (song.song.id == mediaMetadata?.id) {
-                                            playerConnection.togglePlayPause()
-                                        } else {
-                                            playerConnection.playQueue(
-                                                ListQueue(
-                                                    title = name,
-                                                    items = songs!!.map { it.toMediaItem() },
-                                                    startIndex = songs!!.indexOfFirst { it.id == song.id }
-                                                ),
-                                            )
-                                        }
-                                    },
-                                    onLongClick = {
-                                        if (!inSelectMode) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            inSelectMode = true
-                                            onCheckedChange(true)
-                                        }
-                                    },
-                                )
-                                .animateItem()
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .combinedClickable(
+                                        onClick = {
+                                            if (inSelectMode) {
+                                                onCheckedChange(song.id !in selection)
+                                            } else if (song.song.id == mediaMetadata?.id) {
+                                                playerConnection.togglePlayPause()
+                                            } else {
+                                                playerConnection.playQueue(
+                                                    ListQueue(
+                                                        title = name,
+                                                        items = songs!!.map { it.toMediaItem() },
+                                                        startIndex =
+                                                            songs!!.indexOfFirst {
+                                                                it.id == song.id
+                                                            },
+                                                    ),
+                                                )
+                                            }
+                                        },
+                                        onLongClick = {
+                                            if (!inSelectMode) {
+                                                haptic.performHapticFeedback(
+                                                    HapticFeedbackType.LongPress,
+                                                )
+                                                inSelectMode = true
+                                                onCheckedChange(true)
+                                            }
+                                        },
+                                    )
+                                    .animateItem(),
                         )
                     }
                 }
@@ -560,17 +584,17 @@ fun TopPlaylistScreen(
                 }
             }
 
-
-        DraggableScrollbar(
-            modifier = Modifier
-                .padding(
-                    LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime)
-                        .asPaddingValues()
-                )
-                .align(Alignment.CenterEnd),
-            scrollState = state,
-            headerItems = if (isSearching) 1 else 2
-        )
+            DraggableScrollbar(
+                modifier =
+                    Modifier.padding(
+                            LocalPlayerAwareWindowInsets.current
+                                .union(WindowInsets.ime)
+                                .asPaddingValues(),
+                        )
+                        .align(Alignment.CenterEnd),
+                scrollState = state,
+                headerItems = if (isSearching) 1 else 2,
+            )
         }
 
         TopAppBar(
@@ -578,8 +602,13 @@ fun TopPlaylistScreen(
                 when {
                     inSelectMode -> {
                         Text(
-                            text = pluralStringResource(R.plurals.n_song, selection.size, selection.size),
-                            style = MaterialTheme.typography.titleLarge
+                            text =
+                                pluralStringResource(
+                                    R.plurals.n_song,
+                                    selection.size,
+                                    selection.size,
+                                ),
+                            style = MaterialTheme.typography.titleLarge,
                         )
                     }
                     isSearching -> {
@@ -589,22 +618,21 @@ fun TopPlaylistScreen(
                             placeholder = {
                                 Text(
                                     text = stringResource(R.string.search),
-                                    style = MaterialTheme.typography.titleLarge
+                                    style = MaterialTheme.typography.titleLarge,
                                 )
                             },
                             singleLine = true,
                             textStyle = MaterialTheme.typography.titleLarge,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester)
+                            colors =
+                                TextFieldDefaults.colors(
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent,
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    disabledIndicatorColor = Color.Transparent,
+                                ),
+                            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                         )
                     }
                     else -> {
@@ -633,13 +661,14 @@ fun TopPlaylistScreen(
                         if (!isSearching && !inSelectMode) {
                             navController.backToMain()
                         }
-                    }
+                    },
                 ) {
                     Icon(
-                        painter = painterResource(
-                            if (inSelectMode) R.drawable.close else R.drawable.arrow_back
-                        ),
-                        contentDescription = null
+                        painter =
+                            painterResource(
+                                if (inSelectMode) R.drawable.close else R.drawable.arrow_back,
+                            ),
+                        contentDescription = null,
                     )
                 }
             },
@@ -654,7 +683,7 @@ fun TopPlaylistScreen(
                                 selection.clear()
                                 selection.addAll(filteredSongs.map { it.id })
                             }
-                        }
+                        },
                     )
                     IconButton(
                         enabled = selection.isNotEmpty(),
@@ -670,20 +699,20 @@ fun TopPlaylistScreen(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     }
                 } else if (!isSearching) {
                     IconButton(
-                        onClick = { isSearching = true }
+                        onClick = { isSearching = true },
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.search),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     }
                 }
-            }
+            },
         )
     }
 }
@@ -696,44 +725,34 @@ private fun TopPlaylistHeader(
     downloadState: Int,
     onShowRemoveDownloadDialog: () -> Unit,
     menuState: com.music.vivi.ui.component.MenuState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val context = LocalContext.current
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(50.dp))
 
         // Playlist Artwork - Large and centered
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 48.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
         ) {
             AsyncImage(
                 model = songs[0].thumbnailUrl,
                 contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop,
             )
         }
 
         Spacer(Modifier.height(32.dp))
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp)
-                .padding(bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).padding(bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Title row with icon
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -741,7 +760,7 @@ private fun TopPlaylistHeader(
                     painter = painterResource(R.drawable.queue_music),
                     contentDescription = null,
                     modifier = Modifier.size(30.dp),
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -750,7 +769,7 @@ private fun TopPlaylistHeader(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -760,7 +779,7 @@ private fun TopPlaylistHeader(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Shuffle Button
                 Button(
@@ -769,30 +788,32 @@ private fun TopPlaylistHeader(
                             ListQueue(
                                 title = name,
                                 items = songs.shuffledForPlayback().map { it.toMediaItem() },
-                            )
+                            ),
                         )
                     },
                     shape = ButtonDefaults.shape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
-                    modifier = Modifier.weight(1f)
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    contentPadding =
+                        androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
+                    modifier = Modifier.weight(1f),
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.shuffle),
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.shuffle),
-                            style = MaterialTheme.typography.labelLarge
+                            style = MaterialTheme.typography.labelLarge,
                         )
                     }
                 }
@@ -804,31 +825,33 @@ private fun TopPlaylistHeader(
                             ListQueue(
                                 title = name,
                                 items = songs.map { it.toMediaItem() },
-                            )
+                            ),
                         )
                     },
                     shape = ButtonDefaults.shape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
-                    modifier = Modifier.weight(1f)
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    contentPadding =
+                        androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
+                    modifier = Modifier.weight(1f),
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.play),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onPrimary
+                            tint = MaterialTheme.colorScheme.onPrimary,
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.play),
-                            style = MaterialTheme.typography.labelLarge
+                            style = MaterialTheme.typography.labelLarge,
                         )
                     }
                 }
@@ -858,11 +881,14 @@ private fun TopPlaylistHeader(
 
                                         else -> {
                                             songs.forEach { song ->
-                                                val downloadRequest = DownloadRequest
-                                                    .Builder(song.id, song.id.toUri())
-                                                    .setCustomCacheKey(song.id)
-                                                    .setData(song.title.toByteArray())
-                                                    .build()
+                                                val downloadRequest =
+                                                    DownloadRequest.Builder(
+                                                            song.id,
+                                                            song.id.toUri(),
+                                                        )
+                                                        .setCustomCacheKey(song.id)
+                                                        .setData(song.title.toByteArray())
+                                                        .build()
                                                 DownloadService.sendAddDownload(
                                                     context,
                                                     ExoDownloadService::class.java,
@@ -873,23 +899,23 @@ private fun TopPlaylistHeader(
                                         }
                                     }
                                 },
-                                onDismiss = { menuState.dismiss() }
+                                onDismiss = { menuState.dismiss() },
                             )
                         }
                     },
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -899,33 +925,35 @@ private fun TopPlaylistHeader(
 
             // Song count & duration
             Text(
-                text = buildString {
-                    append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
-                    if (likeLength > 0) {
-                        append(" • ")
-                        append(makeTimeString(likeLength * 1000L))
-                    }
-                },
+                text =
+                    buildString {
+                        append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
+                        if (likeLength > 0) {
+                            append(" • ")
+                            append(makeTimeString(likeLength * 1000L))
+                        }
+                    },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             Spacer(Modifier.height(16.dp))
 
             // About / Description Section
             Column(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     text = stringResource(R.string.about_album),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
                 ExpandableText(
-                    text = "$name is a playlist featuring your ${songs.size} most played tracks. Keep listening to discover how your top songs evolve over time.",
-                    collapsedMaxLines = 3
+                    text =
+                        "$name is a playlist featuring your ${songs.size} most played tracks. Keep listening to discover how your top songs evolve over time.",
+                    collapsedMaxLines = 3,
                 )
             }
         }

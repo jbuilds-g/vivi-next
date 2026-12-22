@@ -1,17 +1,11 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.listentogether
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
-/**
- * Message types for Listen Together protocol
- */
+/** Message types for Listen Together protocol */
 object MessageTypes {
     // Client -> Server
     const val CREATE_ROOM = "create_room"
@@ -54,9 +48,7 @@ object MessageTypes {
     const val SUGGESTION_REJECTED = "suggestion_rejected"
 }
 
-/**
- * Playback action types
- */
+/** Playback action types */
 object PlaybackActions {
     const val PLAY = "play"
     const val PAUSE = "pause"
@@ -71,18 +63,14 @@ object PlaybackActions {
     const val SET_VOLUME = "set_volume"
 }
 
-/**
- * Base message structure
- */
+/** Base message structure */
 @Serializable
 data class Message(
     val type: String,
-    val payload: JsonElement? = null
+    val payload: JsonElement? = null,
 )
 
-/**
- * Track information
- */
+/** Track information */
 @Serializable
 data class TrackInfo(
     val id: String,
@@ -91,26 +79,23 @@ data class TrackInfo(
     val album: String? = null,
     val duration: Long, // milliseconds
     val thumbnail: String? = null,
-    @SerialName("suggested_by") val suggestedBy: String? = null
+    @SerialName("suggested_by") val suggestedBy: String? = null,
 )
 
-/**
- * User information
- */
+/** User information */
 @Serializable
 data class UserInfo(
     @SerialName("user_id") val userId: String,
     val username: String,
     @SerialName("is_host") val isHost: Boolean,
     @SerialName("is_connected") val isConnected: Boolean = true,
-    @SerialName("avatar_index") val avatarIndex: Int = 0
+    @SerialName("avatar_index") val avatarIndex: Int = 0,
 ) {
-    val cleanUsername: String get() = username
+    val cleanUsername: String
+        get() = username
 }
 
-/**
- * Room state
- */
+/** Room state */
 @Serializable
 data class RoomState(
     @SerialName("room_code") val roomCode: String,
@@ -121,7 +106,7 @@ data class RoomState(
     val position: Long, // milliseconds
     @SerialName("last_update") val lastUpdate: Long, // unix timestamp ms
     val volume: Float = 1f,
-    val queue: List<TrackInfo> = emptyList()
+    val queue: List<TrackInfo> = emptyList(),
 )
 
 // Request payloads
@@ -129,25 +114,25 @@ data class RoomState(
 @Serializable
 data class CreateRoomPayload(
     val username: String,
-    @SerialName("avatar_index") val avatarIndex: Int = 0
+    @SerialName("avatar_index") val avatarIndex: Int = 0,
 )
 
 @Serializable
 data class JoinRoomPayload(
     @SerialName("room_code") val roomCode: String,
     val username: String,
-    @SerialName("avatar_index") val avatarIndex: Int = 0
+    @SerialName("avatar_index") val avatarIndex: Int = 0,
 )
 
 @Serializable
 data class ApproveJoinPayload(
-    @SerialName("user_id") val userId: String
+    @SerialName("user_id") val userId: String,
 )
 
 @Serializable
 data class RejectJoinPayload(
     @SerialName("user_id") val userId: String,
-    val reason: String? = null
+    val reason: String? = null,
 )
 
 @Serializable
@@ -160,42 +145,42 @@ data class PlaybackActionPayload(
     val queue: List<TrackInfo>? = null,
     @SerialName("queue_title") val queueTitle: String? = null,
     val volume: Float? = null,
-    @SerialName("server_time") val serverTime: Long? = null
+    @SerialName("server_time") val serverTime: Long? = null,
 )
 
 @Serializable
 data class BufferReadyPayload(
-    @SerialName("track_id") val trackId: String
+    @SerialName("track_id") val trackId: String,
 )
 
 @Serializable
 data class KickUserPayload(
     @SerialName("user_id") val userId: String,
-    val reason: String? = null
+    val reason: String? = null,
 )
 
 @Serializable
 data class TransferHostPayload(
-    @SerialName("new_host_id") val newHostId: String
+    @SerialName("new_host_id") val newHostId: String,
 )
 
 @Serializable
 data class ChatPayload(
     val message: String,
-    @SerialName("reply_to") val replyTo: RepliedMessage? = null
+    @SerialName("reply_to") val replyTo: RepliedMessage? = null,
 )
 
 @Serializable
 data class RepliedMessage(
     val username: String,
-    val message: String
+    val message: String,
 )
 
 // Suggestions payloads
 
 @Serializable
 data class SuggestTrackPayload(
-    @SerialName("track_info") val trackInfo: TrackInfo
+    @SerialName("track_info") val trackInfo: TrackInfo,
 )
 
 @Serializable
@@ -203,30 +188,30 @@ data class SuggestionReceivedPayload(
     @SerialName("suggestion_id") val suggestionId: String,
     @SerialName("from_user_id") val fromUserId: String,
     @SerialName("from_username") val fromUsername: String,
-    @SerialName("track_info") val trackInfo: TrackInfo
+    @SerialName("track_info") val trackInfo: TrackInfo,
 )
 
 @Serializable
 data class ApproveSuggestionPayload(
-    @SerialName("suggestion_id") val suggestionId: String
+    @SerialName("suggestion_id") val suggestionId: String,
 )
 
 @Serializable
 data class RejectSuggestionPayload(
     @SerialName("suggestion_id") val suggestionId: String,
-    val reason: String? = null
+    val reason: String? = null,
 )
 
 @Serializable
 data class SuggestionApprovedPayload(
     @SerialName("suggestion_id") val suggestionId: String,
-    @SerialName("track_info") val trackInfo: TrackInfo
+    @SerialName("track_info") val trackInfo: TrackInfo,
 )
 
 @Serializable
 data class SuggestionRejectedPayload(
     @SerialName("suggestion_id") val suggestionId: String,
-    val reason: String? = null
+    val reason: String? = null,
 )
 
 // Response payloads
@@ -235,16 +220,17 @@ data class SuggestionRejectedPayload(
 data class RoomCreatedPayload(
     @SerialName("room_code") val roomCode: String,
     @SerialName("user_id") val userId: String,
-    @SerialName("session_token") val sessionToken: String
+    @SerialName("session_token") val sessionToken: String,
 )
 
 @Serializable
 data class JoinRequestPayload(
     @SerialName("user_id") val userId: String,
     val username: String,
-    @SerialName("avatar_index") val avatarIndex: Int = 0
+    @SerialName("avatar_index") val avatarIndex: Int = 0,
 ) {
-    val cleanUsername: String get() = username
+    val cleanUsername: String
+        get() = username
 }
 
 @Serializable
@@ -252,42 +238,42 @@ data class JoinApprovedPayload(
     @SerialName("room_code") val roomCode: String,
     @SerialName("user_id") val userId: String,
     @SerialName("session_token") val sessionToken: String,
-    val state: RoomState
+    val state: RoomState,
 )
 
 @Serializable
 data class JoinRejectedPayload(
-    val reason: String
+    val reason: String,
 )
 
 @Serializable
 data class UserJoinedPayload(
     @SerialName("user_id") val userId: String,
     val username: String,
-    @SerialName("avatar_index") val avatarIndex: Int = 0
+    @SerialName("avatar_index") val avatarIndex: Int = 0,
 )
 
 @Serializable
 data class UserLeftPayload(
     @SerialName("user_id") val userId: String,
-    val username: String
+    val username: String,
 )
 
 @Serializable
 data class BufferWaitPayload(
     @SerialName("track_id") val trackId: String,
-    @SerialName("waiting_for") val waitingFor: List<String>
+    @SerialName("waiting_for") val waitingFor: List<String>,
 )
 
 @Serializable
 data class BufferCompletePayload(
-    @SerialName("track_id") val trackId: String
+    @SerialName("track_id") val trackId: String,
 )
 
 @Serializable
 data class ErrorPayload(
     val code: String,
-    val message: String
+    val message: String,
 )
 
 @Serializable
@@ -296,23 +282,21 @@ data class ChatMessagePayload(
     val username: String,
     val message: String,
     val timestamp: Long,
-    @SerialName("reply_to") val replyTo: RepliedMessage? = null
+    @SerialName("reply_to") val replyTo: RepliedMessage? = null,
 )
 
 @Serializable
 data class HostChangedPayload(
     @SerialName("new_host_id") val newHostId: String,
-    @SerialName("new_host_name") val newHostName: String
+    @SerialName("new_host_name") val newHostName: String,
 )
 
 @Serializable
 data class KickedPayload(
-    val reason: String
+    val reason: String,
 )
 
-/**
- * Sync state payload - sent to guest when they request current state
- */
+/** Sync state payload - sent to guest when they request current state */
 @Serializable
 data class SyncStatePayload(
     @SerialName("current_track") val currentTrack: TrackInfo?,
@@ -320,14 +304,14 @@ data class SyncStatePayload(
     val position: Long,
     @SerialName("last_update") val lastUpdate: Long,
     val queue: List<TrackInfo>? = null,
-    val volume: Float? = null
+    val volume: Float? = null,
 )
 
 // Reconnection payloads
 
 @Serializable
 data class ReconnectPayload(
-    @SerialName("session_token") val sessionToken: String
+    @SerialName("session_token") val sessionToken: String,
 )
 
 @Serializable
@@ -335,17 +319,17 @@ data class ReconnectedPayload(
     @SerialName("room_code") val roomCode: String,
     @SerialName("user_id") val userId: String,
     val state: RoomState,
-    @SerialName("is_host") val isHost: Boolean
+    @SerialName("is_host") val isHost: Boolean,
 )
 
 @Serializable
 data class UserReconnectedPayload(
     @SerialName("user_id") val userId: String,
-    val username: String
+    val username: String,
 )
 
 @Serializable
 data class UserDisconnectedPayload(
     @SerialName("user_id") val userId: String,
-    val username: String
+    val username: String,
 )

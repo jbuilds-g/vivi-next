@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component.shimmer
 
 import androidx.compose.foundation.background
@@ -25,14 +21,15 @@ import kotlin.random.Random
 fun TextPlaceholder(
     modifier: Modifier = Modifier,
     height: Dp = 16.dp,
-    shape: CornerBasedShape = RoundedCornerShape(0.dp)
+    shape: CornerBasedShape = RoundedCornerShape(0.dp),
 ) {
     Box(
-        modifier = modifier
-            .padding(vertical = 4.dp)
-            .height(height)
-            .fillMaxWidth(remember { 0.25f + Random.nextFloat() * 0.5f })
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.onSurface)
+        modifier =
+            modifier
+                .padding(vertical = 4.dp)
+                .height(height)
+                .fillMaxWidth(remember { 0.25f + Random.nextFloat() * 0.5f })
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.onSurface),
     )
 }

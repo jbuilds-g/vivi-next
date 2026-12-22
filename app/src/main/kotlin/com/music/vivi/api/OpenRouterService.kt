@@ -1,38 +1,35 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.api
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.Response
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
-import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 
-import java.util.concurrent.TimeUnit
-
 object OpenRouterService {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(90, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .build()
+    private val client =
+        OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
     private val JSON = "application/json; charset=utf-8".toMediaType()
 
-    private val playlistClient = client.newBuilder().followRedirects(false).followSslRedirects(false).build()
+    private val playlistClient =
+        client.newBuilder().followRedirects(false).followSslRedirects(false).build()
 
     internal suspend fun completePlaylistJson(
         system: String,
@@ -43,53 +40,76 @@ object OpenRouterService {
         model: String,
     ): String {
         val url = baseUrl.toHttpUrlOrNull()
-        require(url != null && url.isHttps && apiKey.isNotBlank() && model.isNotBlank() && provider != "DeepL")
+        require(
+            url != null &&
+                url.isHttps &&
+                apiKey.isNotBlank() &&
+                model.isNotBlank() &&
+                provider != "DeepL",
+        )
         val claude = provider == "Claude"
-        val messages = JSONArray().apply {
-            if (!claude) put(JSONObject().put("role", "system").put("content", system))
-            put(JSONObject().put("role", "user").put("content", prompt))
-        }
-        val body = JSONObject().put("model", model).put("messages", messages).put("max_tokens", 4096)
-        if (claude) body.put("system", system)
-        val request = Request.Builder().url(url)
-            .apply {
-                if (claude) {
-                    header("x-api-key", apiKey.trim())
-                    header("anthropic-version", "2023-06-01")
-                } else {
-                    header("Authorization", "Bearer ${apiKey.trim()}")
-                }
+        val messages =
+            JSONArray().apply {
+                if (!claude) put(JSONObject().put("role", "system").put("content", system))
+                put(JSONObject().put("role", "user").put("content", prompt))
             }
-            .post(body.toString().toRequestBody(JSON)).build()
+        val body =
+            JSONObject().put("model", model).put("messages", messages).put("max_tokens", 4096)
+        if (claude) body.put("system", system)
+        val request =
+            Request.Builder()
+                .url(url)
+                .apply {
+                    if (claude) {
+                        header("x-api-key", apiKey.trim())
+                        header("anthropic-version", "2023-06-01")
+                    } else {
+                        header("Authorization", "Bearer ${apiKey.trim()}")
+                    }
+                }
+                .post(body.toString().toRequestBody(JSON))
+                .build()
         return suspendCancellableCoroutine { continuation ->
             val call = playlistClient.newCall(request)
             continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(e)
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    try {
-                        val result = response.use {
-                            check(it.isSuccessful) { "HTTP ${it.code}" }
-                            val json = JSONObject(requireNotNull(it.body).string())
-                            if (claude) {
-                                val content = json.getJSONArray("content")
-                                (0 until content.length()).mapNotNull { index ->
-                                    content.getJSONObject(index).takeIf { block -> block.optString("type") == "text" }
-                                        ?.optString("text")
-                                }.joinToString("\n")
-                            } else json.getJSONArray("choices").getJSONObject(0)
-                                .getJSONObject("message").getString("content")
-                        }
-                        require(result.isNotBlank() && result.length <= 65536)
-                        if (continuation.isActive) continuation.resume(result)
-                    } catch (error: Exception) {
-                        if (continuation.isActive) continuation.resumeWithException(error)
+            call.enqueue(
+                object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        if (continuation.isActive) continuation.resumeWithException(e)
                     }
-                }
-            })
+
+                    override fun onResponse(call: Call, response: Response) {
+                        try {
+                            val result = response.use {
+                                check(it.isSuccessful) { "HTTP ${it.code}" }
+                                val json = JSONObject(requireNotNull(it.body).string())
+                                if (claude) {
+                                    val content = json.getJSONArray("content")
+                                    (0 until content.length())
+                                        .mapNotNull { index ->
+                                            content
+                                                .getJSONObject(index)
+                                                .takeIf { block ->
+                                                    block.optString("type") == "text"
+                                                }
+                                                ?.optString("text")
+                                        }
+                                        .joinToString("\n")
+                                } else
+                                    json
+                                        .getJSONArray("choices")
+                                        .getJSONObject(0)
+                                        .getJSONObject("message")
+                                        .getString("content")
+                            }
+                            require(result.isNotBlank() && result.length <= 65536)
+                            if (continuation.isActive) continuation.resume(result)
+                        } catch (error: Exception) {
+                            if (continuation.isActive) continuation.resumeWithException(error)
+                        }
+                    }
+                },
+            )
         }
     }
 
@@ -101,22 +121,24 @@ object OpenRouterService {
         model: String,
         mode: String,
         maxRetries: Int = 3,
-        sourceLanguage: String? = null
-    ): Result<List<String>> = withContext(Dispatchers.IO) {
-        var currentAttempt = 0
-        
-        // Validate input
-        if (text.isBlank()) {
-            return@withContext Result.failure(Exception("Input text is empty"))
-        }
-        
-        val lines = text.lines()
-        val lineCount = lines.size
-        
-        while (currentAttempt < maxRetries) {
-            try {
-                // Enhanced prompt with strict formatting requirements
-                val systemPrompt = """You are a precise lyrics translation assistant. Your output must ALWAYS be a valid JSON array of strings.
+        sourceLanguage: String? = null,
+    ): Result<List<String>> =
+        withContext(Dispatchers.IO) {
+            var currentAttempt = 0
+
+            // Validate input
+            if (text.isBlank()) {
+                return@withContext Result.failure(Exception("Input text is empty"))
+            }
+
+            val lines = text.lines()
+            val lineCount = lines.size
+
+            while (currentAttempt < maxRetries) {
+                try {
+                    // Enhanced prompt with strict formatting requirements
+                    val systemPrompt =
+                        """You are a precise lyrics translation assistant. Your output must ALWAYS be a valid JSON array of strings.
 
 CRITICAL RULES:
 1. Output ONLY a JSON array: ["line1", "line2", "line3"]
@@ -126,8 +148,10 @@ CRITICAL RULES:
 5. Return EXACTLY $lineCount items in the array
 6. If uncertain, provide best approximation but maintain line count"""
 
-                val userPrompt = when (mode) {
-                    "Romanized" -> """Romanize/transliterate the following $lineCount lines into simple Latin script using ONLY basic English letters (a-z, A-Z).
+                    val userPrompt =
+                        when (mode) {
+                            "Romanized" ->
+                                """Romanize/transliterate the following $lineCount lines into simple Latin script using ONLY basic English letters (a-z, A-Z).
 
 CRITICAL REQUIREMENTS:
 - Use ONLY simple ASCII characters (a-z, A-Z, 0-9, basic punctuation)
@@ -149,7 +173,8 @@ $text
 
 Output MUST be a JSON array with EXACTLY $lineCount strings using ONLY simple ASCII characters."""
 
-                    "Transcribed" -> """Transcribe/transliterate the following $lineCount lines phonetically into $targetLanguage script.
+                            "Transcribed" ->
+                                """Transcribe/transliterate the following $lineCount lines phonetically into $targetLanguage script.
 
 CRITICAL REQUIREMENTS:
 - Convert the SOUND/PRONUNCIATION of the original text into $targetLanguage script
@@ -170,7 +195,8 @@ $text
 
 Output MUST be a JSON array with EXACTLY $lineCount strings in $targetLanguage script."""
 
-                    else -> """Translate the following $lineCount lines to $targetLanguage.
+                            else ->
+                                """Translate the following $lineCount lines to $targetLanguage.
 
 IMPORTANT:
 - Provide natural, accurate translation
@@ -183,133 +209,161 @@ Input ($lineCount lines):
 $text
 
 Output MUST be a JSON array with EXACTLY $lineCount strings."""
-                }
-                
-                val messages = JSONArray().apply {
-                    put(JSONObject().apply {
-                        put("role", "system")
-                        put("content", systemPrompt)
-                    })
-                    put(JSONObject().apply {
-                        put("role", "user")
-                        put("content", userPrompt)
-                    })
-                }
-
-                val jsonBody = JSONObject().apply {
-                    if (model.isNotBlank()) {
-                        put("model", model)
-                    }
-                    put("messages", messages)
-                    put("temperature", 0.3) // Lower temperature for more consistent output
-                    put("max_tokens", lineCount * 100) // Adequate tokens for translation
-                }
-
-                val request = Request.Builder()
-                    .url(baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" })
-                    .apply {
-                        if (apiKey.isNotBlank()) {
-                            addHeader("Authorization", "Bearer ${apiKey.trim()}")
                         }
+
+                    val messages =
+                        JSONArray().apply {
+                            put(
+                                JSONObject().apply {
+                                    put("role", "system")
+                                    put("content", systemPrompt)
+                                },
+                            )
+                            put(
+                                JSONObject().apply {
+                                    put("role", "user")
+                                    put("content", userPrompt)
+                                },
+                            )
+                        }
+
+                    val jsonBody =
+                        JSONObject().apply {
+                            if (model.isNotBlank()) {
+                                put("model", model)
+                            }
+                            put("messages", messages)
+                            put("temperature", 0.3) // Lower temperature for more consistent output
+                            put("max_tokens", lineCount * 100) // Adequate tokens for translation
+                        }
+
+                    val request =
+                        Request.Builder()
+                            .url(
+                                baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" },
+                            )
+                            .apply {
+                                if (apiKey.isNotBlank()) {
+                                    addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                                }
+                            }
+                            .addHeader("Content-Type", "application/json")
+                            .addHeader("HTTP-Referer", "https://github.com/vivizzz007/vivi-music")
+                            .addHeader("X-Title", "vivimusic")
+                            .post(jsonBody.toString().toRequestBody(JSON))
+                            .build()
+
+                    val response = client.newCall(request).execute()
+                    val responseBody = response.body?.string()
+
+                    if (!response.isSuccessful) {
+                        // Retry on server errors (5xx)
+                        if (response.code >= 500) {
+                            currentAttempt++
+                            kotlinx.coroutines.delay(1000L * currentAttempt)
+                            continue
+                        }
+
+                        val errorMsg =
+                            try {
+                                JSONObject(responseBody ?: "")
+                                    .optJSONObject("error")
+                                    ?.optString("message")
+                                    ?: "HTTP ${response.code}: ${response.message}"
+                            } catch (e: Exception) {
+                                "HTTP ${response.code}: ${response.message}"
+                            }
+                        return@withContext Result.failure(
+                            Exception("Translation failed: $errorMsg"),
+                        )
                     }
-                    .addHeader("Content-Type", "application/json")
-                    .addHeader("HTTP-Referer", "https://github.com/vivizzz007/vivi-music")
-                    .addHeader("X-Title", "vivimusic")
-                    .post(jsonBody.toString().toRequestBody(JSON))
-                    .build()
 
-                val response = client.newCall(request).execute()
-                val responseBody = response.body?.string()
-
-                if (!response.isSuccessful) {
-                    // Retry on server errors (5xx)
-                    if (response.code >= 500) {
+                    if (responseBody == null) {
                         currentAttempt++
-                        kotlinx.coroutines.delay(1000L * currentAttempt)
                         continue
                     }
-                    
-                    val errorMsg = try {
-                        JSONObject(responseBody ?: "").optJSONObject("error")?.optString("message") 
-                            ?: "HTTP ${response.code}: ${response.message}"
-                    } catch (e: Exception) {
-                        "HTTP ${response.code}: ${response.message}"
-                    }
-                    return@withContext Result.failure(Exception("Translation failed: $errorMsg"))
-                }
 
-                if (responseBody == null) {
-                    currentAttempt++
-                    continue
-                }
+                    val jsonResponse = JSONObject(responseBody)
+                    val choices = jsonResponse.optJSONArray("choices")
+                    if (choices != null && choices.length() > 0) {
+                        val message = choices.getJSONObject(0).optJSONObject("message")
+                        var content = message?.optString("content")?.trim()
 
-                val jsonResponse = JSONObject(responseBody)
-                val choices = jsonResponse.optJSONArray("choices")
-                if (choices != null && choices.length() > 0) {
-                    val message = choices.getJSONObject(0).optJSONObject("message")
-                    var content = message?.optString("content")?.trim()
-                    
-                    if (!content.isNullOrBlank()) {
-                        // Enhanced JSON extraction with multiple fallback strategies
-                        var translatedLines: List<String>? = null
-                        
-                        // Strategy 1: Try direct JSON parsing
-                        try {
-                            val jsonArray = JSONArray(content)
-                            translatedLines = (0 until jsonArray.length()).map { jsonArray.optString(it) }
-                        } catch (e: Exception) {
-                            // Strategy 2: Extract JSON from markdown code blocks
-                            content = content.replace("```json", "").replace("```", "").trim()
-                            
+                        if (!content.isNullOrBlank()) {
+                            // Enhanced JSON extraction with multiple fallback strategies
+                            var translatedLines: List<String>? = null
+
+                            // Strategy 1: Try direct JSON parsing
                             try {
                                 val jsonArray = JSONArray(content)
-                                translatedLines = (0 until jsonArray.length()).map { jsonArray.optString(it) }
-                            } catch (e2: Exception) {
-                                // Strategy 3: Find first [ and last ]
-                                val startIdx = content.indexOf('[')
-                                val endIdx = content.lastIndexOf(']')
-                                
-                                if (startIdx != -1 && endIdx != -1 && endIdx > startIdx) {
-                                    val jsonString = content.substring(startIdx, endIdx + 1)
-                                    try {
-                                        val jsonArray = JSONArray(jsonString)
-                                        translatedLines = (0 until jsonArray.length()).map { jsonArray.optString(it) }
-                                    } catch (e3: Exception) {
-                                        // Strategy 4: Manual line-by-line parsing as last resort
-                                        translatedLines = content.lines()
-                                            .filter { it.trim().isNotEmpty() }
-                                            .map { it.trim().removeSurrounding("\"").removeSurrounding("'") }
+                                translatedLines =
+                                    (0 until jsonArray.length()).map { jsonArray.optString(it) }
+                            } catch (e: Exception) {
+                                // Strategy 2: Extract JSON from markdown code blocks
+                                content = content.replace("```json", "").replace("```", "").trim()
+
+                                try {
+                                    val jsonArray = JSONArray(content)
+                                    translatedLines =
+                                        (0 until jsonArray.length()).map { jsonArray.optString(it) }
+                                } catch (e2: Exception) {
+                                    // Strategy 3: Find first [ and last ]
+                                    val startIdx = content.indexOf('[')
+                                    val endIdx = content.lastIndexOf(']')
+
+                                    if (startIdx != -1 && endIdx != -1 && endIdx > startIdx) {
+                                        val jsonString = content.substring(startIdx, endIdx + 1)
+                                        try {
+                                            val jsonArray = JSONArray(jsonString)
+                                            translatedLines =
+                                                (0 until jsonArray.length()).map {
+                                                    jsonArray.optString(it)
+                                                }
+                                        } catch (e3: Exception) {
+                                            // Strategy 4: Manual line-by-line parsing as last
+                                            // resort
+                                            translatedLines =
+                                                content
+                                                    .lines()
+                                                    .filter { it.trim().isNotEmpty() }
+                                                    .map {
+                                                        it.trim()
+                                                            .removeSurrounding("\"")
+                                                            .removeSurrounding("'")
+                                                    }
+                                        }
                                     }
                                 }
                             }
-                        }
-                        
-                        if (translatedLines != null) {
-                            // Validate line count matches
-                            if (translatedLines.size == lineCount) {
-                                return@withContext Result.success(translatedLines)
-                            } else if (translatedLines.size > lineCount) {
-                                // If we got more lines, take first N
-                                return@withContext Result.success(translatedLines.take(lineCount))
-                            } else {
-                                // If we got fewer lines, pad with empty strings
-                                val paddedLines = translatedLines.toMutableList()
-                                while (paddedLines.size < lineCount) {
-                                    paddedLines.add("")
+
+                            if (translatedLines != null) {
+                                // Validate line count matches
+                                if (translatedLines.size == lineCount) {
+                                    return@withContext Result.success(translatedLines)
+                                } else if (translatedLines.size > lineCount) {
+                                    // If we got more lines, take first N
+                                    return@withContext Result.success(
+                                        translatedLines.take(lineCount),
+                                    )
+                                } else {
+                                    // If we got fewer lines, pad with empty strings
+                                    val paddedLines = translatedLines.toMutableList()
+                                    while (paddedLines.size < lineCount) {
+                                        paddedLines.add("")
+                                    }
+                                    return@withContext Result.success(paddedLines)
                                 }
-                                return@withContext Result.success(paddedLines)
                             }
                         }
                     }
+                } catch (e: Exception) {
+                    if (currentAttempt == maxRetries - 1) {
+                        return@withContext Result.failure(e)
+                    }
                 }
-            } catch (e: Exception) {
-                if (currentAttempt == maxRetries - 1) {
-                    return@withContext Result.failure(e)
-                }
+                currentAttempt++
+                kotlinx.coroutines.delay(1000L * currentAttempt)
             }
-            currentAttempt++
-            kotlinx.coroutines.delay(1000L * currentAttempt)
+            return@withContext Result.failure(Exception("Max retries exceeded"))
         }
-        return@withContext Result.failure(Exception("Max retries exceeded"))
-    }
 }

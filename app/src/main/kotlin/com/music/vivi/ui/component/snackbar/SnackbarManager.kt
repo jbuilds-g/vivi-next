@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component.snackbar
 
 import androidx.compose.material3.SnackbarDuration
@@ -15,12 +12,13 @@ object SnackbarManager {
         val messageArgs: Any? = null,
         val actionLabel: Int? = null,
         val onAction: (() -> Unit)? = null,
-        val duration: SnackbarDuration = SnackbarDuration.Short
+        val duration: SnackbarDuration = SnackbarDuration.Short,
     )
 
-    private val _events = MutableSharedFlow<SnackbarEvent>(
-        extraBufferCapacity = 1
-    )
+    private val _events =
+        MutableSharedFlow<SnackbarEvent>(
+            extraBufferCapacity = 1,
+        )
     val events = _events.asSharedFlow()
 
     fun show(
@@ -28,7 +26,7 @@ object SnackbarManager {
         actionLabel: Int? = null,
         messageArgs: Any? = null,
         onAction: (() -> Unit)? = null,
-        duration: SnackbarDuration = SnackbarDuration.Short
+        duration: SnackbarDuration = SnackbarDuration.Short,
     ) {
         _events.tryEmit(
             SnackbarEvent(
@@ -36,8 +34,8 @@ object SnackbarManager {
                 actionLabel = actionLabel,
                 messageArgs = messageArgs,
                 onAction = onAction,
-                duration = duration
-            )
+                duration = duration,
+            ),
         )
     }
 }

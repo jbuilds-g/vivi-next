@@ -1,13 +1,6 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component
 
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.res.painterResource
-import com.music.vivi.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,11 +32,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.music.vivi.R
 
 /**
  * A Material 3 Expressive style settings group component
+ *
  * @param title The title of the settings group
  * @param items List of settings items to display
  */
@@ -51,14 +48,13 @@ import androidx.compose.ui.unit.dp
 fun Material3SettingsGroup(
     title: String? = null,
     items: List<Material3SettingsItem>,
-    itemMinHeight: Dp? = null
+    itemMinHeight: Dp? = null,
 ) {
     val visibleItems = items.filter { it.enabled }
     if (visibleItems.isEmpty()) return
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         // Section title
         title?.let {
@@ -66,27 +62,26 @@ fun Material3SettingsGroup(
                 text = it,
                 style = MaterialTheme.typography.labelLargeEmphasized,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 8.dp, top = 8.dp)
+                modifier = Modifier.padding(bottom = 8.dp, top = 8.dp),
             )
         }
 
         // Settings items
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             visibleItems.forEachIndexed { index, item ->
                 val shape = settingsItemShape(index, visibleItems.size)
 
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateContentSize(),
+                    modifier = Modifier.fillMaxWidth().animateContentSize(),
                     shape = shape,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 ) {
                     if (item.isExpressive) {
                         ExpressiveSettingsItemRow(item = item, minHeight = itemMinHeight)
@@ -99,119 +94,116 @@ fun Material3SettingsGroup(
     }
 }
 
-/**
- * Individual settings item row with Material 3 styling
- */
+/** Individual settings item row with Material 3 styling */
 @Composable
 internal fun Material3SettingsItemRow(
     item: Material3SettingsItem,
-    minHeight: Dp? = null
+    minHeight: Dp? = null,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                enabled = item.enabled && item.onClick != null,
-                onClick = { item.onClick?.invoke() }
-            )
-            .let {
-                if (minHeight != null) {
-                    it.heightIn(min = minHeight)
-                } else {
-                    it
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(
+                    enabled = item.enabled && item.onClick != null,
+                    onClick = { item.onClick?.invoke() },
+                )
+                .let {
+                    if (minHeight != null) {
+                        it.heightIn(min = minHeight)
+                    } else {
+                        it
+                    }
                 }
-            }
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         // Icon or leading content
         if (item.leadingContent != null) {
             item.leadingContent.invoke()
             Spacer(modifier = Modifier.width(16.dp))
-        } else item.icon?.let { icon ->
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(item.iconShape ?: RoundedCornerShape(12.dp))
-                    .background(
-                        if (item.tintIcon) {
-                            MaterialTheme.colorScheme.primary.copy(
-                                alpha = if (item.isHighlighted) 0.15f else 0.1f
-                            )
-                        } else {
-                            androidx.compose.ui.graphics.Color.Transparent
+        } else
+            item.icon?.let { icon ->
+                Box(
+                    modifier =
+                        Modifier.size(40.dp)
+                            .clip(item.iconShape ?: RoundedCornerShape(12.dp))
+                            .background(
+                                if (item.tintIcon) {
+                                    MaterialTheme.colorScheme.primary.copy(
+                                        alpha = if (item.isHighlighted) 0.15f else 0.1f,
+                                    )
+                                } else {
+                                    androidx.compose.ui.graphics.Color.Transparent
+                                },
+                            ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (item.showBadge) {
+                        BadgedBox(
+                            badge = {
+                                Badge(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                )
+                            },
+                        ) {
+                            if (item.tintIcon) {
+                                Icon(
+                                    painter = icon,
+                                    contentDescription = null,
+                                    tint =
+                                        if (!item.enabled)
+                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                        else if (item.isHighlighted)
+                                            MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            } else {
+                                Image(
+                                    painter = icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(40.dp),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            }
                         }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (item.showBadge) {
-                    BadgedBox(
-                        badge = {
-                            Badge(
-                                containerColor = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    ) {
+                    } else {
                         if (item.tintIcon) {
                             Icon(
                                 painter = icon,
                                 contentDescription = null,
-                                tint = if (!item.enabled)
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                else if (item.isHighlighted)
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                                modifier = Modifier.size(24.dp)
+                                tint =
+                                    if (!item.enabled)
+                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                    else if (item.isHighlighted) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                                modifier = Modifier.size(24.dp),
                             )
                         } else {
                             Image(
                                 painter = icon,
                                 contentDescription = null,
                                 modifier = Modifier.size(40.dp),
-                                contentScale = ContentScale.Crop
+                                contentScale = ContentScale.Crop,
                             )
                         }
                     }
-                } else {
-                    if (item.tintIcon) {
-                        Icon(
-                            painter = icon,
-                            contentDescription = null,
-                            tint = if (!item.enabled)
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            else if (item.isHighlighted)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    } else {
-                        Image(
-                            painter = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(40.dp),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.width(16.dp))
-        }
+                Spacer(modifier = Modifier.width(16.dp))
+            }
 
         // Title and description
         Column(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         ) {
             // Title content
             ProvideTextStyle(
                 MaterialTheme.typography.titleMedium.copy(
-                    color = if (!item.enabled) 
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    else
-                        MaterialTheme.colorScheme.onSurface
-                )
+                    color =
+                        if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        else MaterialTheme.colorScheme.onSurface,
+                ),
             ) {
                 item.title()
             }
@@ -221,11 +213,11 @@ internal fun Material3SettingsItemRow(
                 Spacer(modifier = Modifier.height(2.dp))
                 ProvideTextStyle(
                     MaterialTheme.typography.bodyMedium.copy(
-                        color = if (!item.enabled)
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        color =
+                            if (!item.enabled)
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
                 ) {
                     desc()
                 }
@@ -237,11 +229,10 @@ internal fun Material3SettingsItemRow(
             Spacer(modifier = Modifier.width(8.dp))
             ProvideTextStyle(
                 MaterialTheme.typography.bodyLarge.copy(
-                    color = if (!item.enabled)
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    color =
+                        if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             ) {
                 item.trailingContent.invoke()
             }
@@ -250,77 +241,75 @@ internal fun Material3SettingsItemRow(
             Icon(
                 painter = painterResource(R.drawable.hyper_link),
                 contentDescription = null,
-                tint = if (!item.enabled)
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                else
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                modifier = Modifier.size(20.dp)
+                tint =
+                    if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
 }
 
 /**
- * Individual settings item row styled like ExpressiveSongRow (small icons, direct rendering, clean typography)
+ * Individual settings item row styled like ExpressiveSongRow (small icons, direct rendering, clean
+ * typography)
  */
 @Composable
 internal fun ExpressiveSettingsItemRow(
     item: Material3SettingsItem,
-    minHeight: Dp? = null
+    minHeight: Dp? = null,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                enabled = item.enabled && item.onClick != null,
-                onClick = { item.onClick?.invoke() }
-            )
-            .heightIn(min = minHeight ?: 56.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(
+                    enabled = item.enabled && item.onClick != null,
+                    onClick = { item.onClick?.invoke() },
+                )
+                .heightIn(min = minHeight ?: 56.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         // Icon or leading content
         if (item.leadingContent != null) {
             item.leadingContent.invoke()
             Spacer(modifier = Modifier.width(16.dp))
-        } else item.icon?.let { icon ->
-            if (item.tintIcon) {
-                Icon(
-                    painter = icon,
-                    contentDescription = null,
-                    tint = if (!item.enabled)
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    else if (item.isHighlighted)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                    modifier = Modifier.size(22.dp)
-                )
-            } else {
-                Image(
-                    painter = icon,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(item.iconShape ?: RoundedCornerShape(6.dp)),
-                    contentScale = ContentScale.Crop
-                )
+        } else
+            item.icon?.let { icon ->
+                if (item.tintIcon) {
+                    Icon(
+                        painter = icon,
+                        contentDescription = null,
+                        tint =
+                            if (!item.enabled)
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            else if (item.isHighlighted) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                        modifier = Modifier.size(22.dp),
+                    )
+                } else {
+                    Image(
+                        painter = icon,
+                        contentDescription = null,
+                        modifier =
+                            Modifier.size(24.dp).clip(item.iconShape ?: RoundedCornerShape(6.dp)),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
             }
-            Spacer(modifier = Modifier.width(16.dp))
-        }
 
         // Title and description
         Column(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         ) {
             ProvideTextStyle(
                 MaterialTheme.typography.bodyLarge.copy(
-                    color = if (!item.enabled)
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    else
-                        MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Normal
-                )
+                    color =
+                        if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Normal,
+                ),
             ) {
                 item.title()
             }
@@ -330,11 +319,11 @@ internal fun ExpressiveSettingsItemRow(
                     Spacer(modifier = Modifier.height(2.dp))
                     ProvideTextStyle(
                         MaterialTheme.typography.bodyMedium.copy(
-                            color = if (!item.enabled)
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                            color =
+                                if (!item.enabled)
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                     ) {
                         desc()
                     }
@@ -347,11 +336,11 @@ internal fun ExpressiveSettingsItemRow(
                 Spacer(modifier = Modifier.width(16.dp))
                 ProvideTextStyle(
                     MaterialTheme.typography.bodyMedium.copy(
-                        color = if (!item.enabled)
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        color =
+                            if (!item.enabled)
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
                 ) {
                     desc()
                 }
@@ -363,11 +352,10 @@ internal fun ExpressiveSettingsItemRow(
             Spacer(modifier = Modifier.width(8.dp))
             ProvideTextStyle(
                 MaterialTheme.typography.bodyLarge.copy(
-                    color = if (!item.enabled)
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    color =
+                        if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             ) {
                 item.trailingContent.invoke()
             }
@@ -376,19 +364,16 @@ internal fun ExpressiveSettingsItemRow(
             Icon(
                 painter = painterResource(R.drawable.hyper_link),
                 contentDescription = null,
-                tint = if (!item.enabled)
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                else
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                modifier = Modifier.size(20.dp)
+                tint =
+                    if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
 }
 
-/**
- * Data class for Material 3 settings item
- */
+/** Data class for Material 3 settings item */
 data class Material3SettingsItem(
     val icon: Painter? = null,
     val leadingContent: (@Composable () -> Unit)? = null,
@@ -404,5 +389,5 @@ data class Material3SettingsItem(
     val isExpressive: Boolean = false,
     val descriptionBelow: Boolean = true,
     val isExternalLink: Boolean = false,
-    val searchKey: Int? = null
+    val searchKey: Int? = null,
 )

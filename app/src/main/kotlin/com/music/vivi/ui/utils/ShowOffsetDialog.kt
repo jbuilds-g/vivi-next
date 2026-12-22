@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.utils
 
 import androidx.compose.foundation.layout.Arrangement
@@ -64,8 +61,8 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
             database.query {
                 upsert(
                     song.copy(
-                        lyricsOffset = lyricsOffset
-                    )
+                        lyricsOffset = lyricsOffset,
+                    ),
                 )
             }
         }
@@ -73,15 +70,13 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 20.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
         Icon(
             painter = painterResource(R.drawable.fast_forward),
             contentDescription = null,
             modifier = Modifier.size(40.dp),
-            tint = MaterialTheme.colorScheme.primary
+            tint = MaterialTheme.colorScheme.primary,
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -89,7 +84,7 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
         Text(
             text = stringResource(R.string.lyrics_offset),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -97,7 +92,7 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             TextField(
                 value = textFieldValue,
@@ -106,11 +101,12 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
                         it.isDigit() || (it == '-' && newText.indexOf('-') == 0)
                     }
 
-                    val limited = if (sanitized.startsWith('-')) {
-                        sanitized.take(6)
-                    } else {
-                        sanitized.take(5)
-                    }
+                    val limited =
+                        if (sanitized.startsWith('-')) {
+                            sanitized.take(6)
+                        } else {
+                            sanitized.take(5)
+                        }
 
                     textFieldValue = limited
 
@@ -120,8 +116,7 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
                             textFieldValue = "0"
                         }
 
-                        limited == "-" -> {
-                        }
+                        limited == "-" -> {}
 
                         else -> {
                             limited.toIntOrNull()?.let { parsedValue ->
@@ -140,24 +135,28 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
                     }
                 },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.displaySmall.copy(
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
-                ),
+                textStyle =
+                    MaterialTheme.typography.displaySmall.copy(
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                    ),
                 modifier = Modifier.widthIn(min = 120.dp, max = 160.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    cursorColor = MaterialTheme.colorScheme.primary,
-                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                    unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                    disabledIndicatorColor = Color.Transparent,
-                    errorIndicatorColor = MaterialTheme.colorScheme.error
-                ),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                )
+                colors =
+                    TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        cursorColor = MaterialTheme.colorScheme.primary,
+                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                        unfocusedIndicatorColor =
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                        disabledIndicatorColor = Color.Transparent,
+                        errorIndicatorColor = MaterialTheme.colorScheme.error,
+                    ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -166,7 +165,7 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
                 text = "ms",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
             )
 
             if (lyricsOffset != 0) {
@@ -176,12 +175,12 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
                     onClick = {
                         lyricsOffset = 0
                         textFieldValue = "0"
-                    }
+                    },
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.replay),
                         tint = MaterialTheme.colorScheme.primary,
-                        contentDescription = "Reset"
+                        contentDescription = "Reset",
                     )
                 }
             }
@@ -191,17 +190,17 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             IconButton(
                 onClick = {
                     lyricsOffset = (lyricsOffset - 50).coerceIn(-3000, 3000)
                     textFieldValue = lyricsOffset.toString()
-                }
+                },
             ) {
                 Icon(
                     painter = painterResource(R.drawable.remove),
-                    contentDescription = "Decrease"
+                    contentDescription = "Decrease",
                 )
             }
 
@@ -214,18 +213,18 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
                 },
                 valueRange = -3000f..3000f,
                 steps = 59,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
 
             IconButton(
                 onClick = {
                     lyricsOffset = (lyricsOffset + 50).coerceIn(-3000, 3000)
                     textFieldValue = lyricsOffset.toString()
-                }
+                },
             ) {
                 Icon(
                     painter = painterResource(R.drawable.add),
-                    contentDescription = "Increase"
+                    contentDescription = "Increase",
                 )
             }
         }
@@ -234,19 +233,17 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
 
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 48.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
         ) {
             Text(
                 text = "-3000ms",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = "+3000ms",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

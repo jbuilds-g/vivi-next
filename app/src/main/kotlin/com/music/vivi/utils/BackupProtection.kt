@@ -14,8 +14,11 @@ internal data class BackupSelection(
     val logins: Boolean = false,
     val apiKeys: Boolean = false,
 ) {
-    val sensitive get() = logins || apiKeys
-    val hasContent get() = library || settings || sensitive
+    val sensitive
+        get() = logins || apiKeys
+
+    val hasContent
+        get() = library || settings || sensitive
 }
 
 internal object BackupProtection {
@@ -28,6 +31,7 @@ internal object BackupProtection {
     private val random = SecureRandom()
 
     class PasswordRequired : Exception()
+
     class IncorrectPassword : Exception()
 
     fun encrypt(data: ByteArray, password: CharArray): ByteArray {
@@ -52,11 +56,12 @@ internal object BackupProtection {
 
     private fun cipher(mode: Int, password: CharArray, salt: ByteArray, iv: ByteArray): Cipher {
         val spec = PBEKeySpec(password, salt, ITERATIONS, 256)
-        val key = try {
-            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-        } finally {
-            spec.clearPassword()
-        }
+        val key =
+            try {
+                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+            } finally {
+                spec.clearPassword()
+            }
         return try {
             Cipher.getInstance("AES/GCM/NoPadding").apply {
                 init(mode, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_SIZE * 8, iv))

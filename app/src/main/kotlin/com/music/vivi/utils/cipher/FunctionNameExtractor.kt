@@ -1,18 +1,14 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.utils.cipher
 
-import timber.log.Timber
 import java.security.MessageDigest
+import timber.log.Timber
 
 /**
  * Extracts cipher function names from YouTube's player.js
  *
- * Handles both legacy patterns and modern Q-array obfuscation (2025+).
- * Falls back to hardcoded configs for known player.js hashes when regex fails.
+ * Handles both legacy patterns and modern Q-array obfuscation (2025+). Falls back to hardcoded
+ * configs for known player.js hashes when regex fails.
  */
 object FunctionNameExtractor {
     private const val TAG = "vivimusic_CipherFnExtract"
@@ -22,11 +18,13 @@ object FunctionNameExtractor {
     data class SigFunctionInfo(
         val name: String,
         val constantArg: Int?, // The first numeric argument (e.g., 48 in JI(48, sig)) - legacy
-        val constantArgs: List<Int>? = null, // All constant args e.g., JI(48, 1918, ...) -> [48, 1918]
+        val constantArgs: List<Int>? =
+            null, // All constant args e.g., JI(48, 1918, ...) -> [48, 1918]
         val preprocessFunc: String? = null, // Preprocessing function e.g., f1
-        val preprocessArgs: List<Int>? = null, // Preprocess args e.g., f1(1, 6528, sig) -> [1, 6528]
+        val preprocessArgs: List<Int>? =
+            null, // Preprocess args e.g., f1(1, 6528, sig) -> [1, 6528]
         val jsExpression: String? = null,
-        val isHardcoded: Boolean = false
+        val isHardcoded: Boolean = false,
     )
 
     data class NFunctionInfo(
@@ -34,12 +32,12 @@ object FunctionNameExtractor {
         val arrayIndex: Int?, // e.g. FUNC[0] -> index=0
         val constantArgs: List<Int>? = null, // e.g. GU(6, 6010, n) -> [6, 6010]
         val jsExpression: String? = null,
-        val isHardcoded: Boolean = false
+        val isHardcoded: Boolean = false,
     )
 
     /**
-     * Hardcoded player.js configuration for when regex extraction fails
-     * Due to Q-array obfuscation, patterns like `.get("n")` become `Q[T^6001]`
+     * Hardcoded player.js configuration for when regex extraction fails Due to Q-array obfuscation,
+     * patterns like `.get("n")` become `Q[T^6001]`
      */
     data class HardcodedPlayerConfig(
         val sigFuncName: String,
@@ -52,7 +50,7 @@ object FunctionNameExtractor {
         val nArrayIndex: Int?,
         val nConstantArgs: List<Int>?, // e.g. GU(6, 6010, n) -> [6, 6010]
         val nJsExpression: String? = null,
-        val signatureTimestamp: Int
+        val signatureTimestamp: Int,
     )
 
     // ==================== DETECTION PATTERNS ====================
@@ -61,50 +59,65 @@ object FunctionNameExtractor {
     private val Q_ARRAY_PATTERN = Regex("""var\s+Q\s*=\s*"[^"]+"\s*\.\s*split\s*\(\s*"\}"\s*\)""")
 
     // Extract player hash from common patterns
-    private val PLAYER_HASH_PATTERNS = listOf(
-        Regex("""jsUrl['":\s]+[^"']*?/player/([a-f0-9]{8})/"""),
-        Regex("""player_ias\.vflset/[^/]+/([a-f0-9]{8})/"""),
-        Regex("""/s/player/([a-f0-9]{8})/""")
-    )
+    private val PLAYER_HASH_PATTERNS =
+        listOf(
+            Regex("""jsUrl['":\s]+[^"']*?/player/([a-f0-9]{8})/"""),
+            Regex("""player_ias\.vflset/[^/]+/([a-f0-9]{8})/"""),
+            Regex("""/s/player/([a-f0-9]{8})/"""),
+        )
 
     // Modern 2025+ signature deobfuscation function patterns
-    private val SIG_FUNCTION_PATTERNS = listOf(
-        // Pattern 1 (2025+): &&(VAR=FUNC(NUM,decodeURIComponent(VAR))
-        Regex("""&&\s*\(\s*[a-zA-Z0-9$]+\s*=\s*([a-zA-Z0-9$]+)\s*\(\s*(\d+)\s*,\s*decodeURIComponent\s*\(\s*[a-zA-Z0-9$]+\s*\)"""),
-        // Pattern 1a (April 2026): &&(z=hJ(6,decodeURIComponent(h.s))
-        Regex("""&&\s*\(\s*[a-zA-Z0-9$]+\s*=\s*([a-zA-Z0-9$]+)\s*\(\s*(\d+)\s*,\s*decodeURIComponent\s*\(\s*[a-zA-Z0-9$]+\s*\.\s*[a-z]\s*\)"""),
-        // Generic 2025/2026: &&(VAR=FUNC(...decodeURIComponent...
-        Regex("""&&\s*\(\s*[a-zA-Z0-9$]+\s*=\s*([a-zA-Z0-9$]+)\s*\([^)]*decodeURIComponent"""),
-        // Function definition pattern: FUNC=function(a){a=a.split("")
-        Regex("""\b([a-zA-Z0-9$]+)\s*=\s*function\s*\([a-zA-Z0-9$,\s]*\)\s*\{\s*[a-zA-Z0-9$]+\s*=\s*[a-zA-Z0-9$]+\.split\(""\)"""),
-        // Classic patterns (pre-2025, kept as fallback)
-        Regex("""\b[cs]\s*&&\s*[adf]\.set\([^,]+\s*,\s*encodeURIComponent\(([a-zA-Z0-9$]+)\("""),
-        Regex("""\b[a-zA-Z0-9]+\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*encodeURIComponent\(([a-zA-Z0-9$]+)\("""),
-        Regex("""\bm=([a-zA-Z0-9${'$'}]{2,})\(decodeURIComponent\(h\.s\)\)"""),
-        Regex("""\bc\s*&&\s*d\.set\([^,]+\s*,\s*(?:encodeURIComponent\s*\()([a-zA-Z0-9$]+)\("""),
-        Regex("""\bc\s*&&\s*[a-z]\.set\([^,]+\s*,\s*encodeURIComponent\(([a-zA-Z0-9$]+)\("""),
-        Regex("""\.set\([^,]+\s*,\s*(?:encodeURIComponent\s*\()?\s*([a-zA-Z0-9$]+)\s*\("""),
-    )
+    private val SIG_FUNCTION_PATTERNS =
+        listOf(
+            // Pattern 1 (2025+): &&(VAR=FUNC(NUM,decodeURIComponent(VAR))
+            Regex(
+                """&&\s*\(\s*[a-zA-Z0-9$]+\s*=\s*([a-zA-Z0-9$]+)\s*\(\s*(\d+)\s*,\s*decodeURIComponent\s*\(\s*[a-zA-Z0-9$]+\s*\)""",
+            ),
+            // Pattern 1a (April 2026): &&(z=hJ(6,decodeURIComponent(h.s))
+            Regex(
+                """&&\s*\(\s*[a-zA-Z0-9$]+\s*=\s*([a-zA-Z0-9$]+)\s*\(\s*(\d+)\s*,\s*decodeURIComponent\s*\(\s*[a-zA-Z0-9$]+\s*\.\s*[a-z]\s*\)""",
+            ),
+            // Generic 2025/2026: &&(VAR=FUNC(...decodeURIComponent...
+            Regex("""&&\s*\(\s*[a-zA-Z0-9$]+\s*=\s*([a-zA-Z0-9$]+)\s*\([^)]*decodeURIComponent"""),
+            // Function definition pattern: FUNC=function(a){a=a.split("")
+            Regex(
+                """\b([a-zA-Z0-9$]+)\s*=\s*function\s*\([a-zA-Z0-9$,\s]*\)\s*\{\s*[a-zA-Z0-9$]+\s*=\s*[a-zA-Z0-9$]+\.split\(""\)""",
+            ),
+            // Classic patterns (pre-2025, kept as fallback)
+            Regex(
+                """\b[cs]\s*&&\s*[adf]\.set\([^,]+\s*,\s*encodeURIComponent\(([a-zA-Z0-9$]+)\(""",
+            ),
+            Regex(
+                """\b[a-zA-Z0-9]+\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*encodeURIComponent\(([a-zA-Z0-9$]+)\(""",
+            ),
+            Regex("""\bm=([a-zA-Z0-9${'$'}]{2,})\(decodeURIComponent\(h\.s\)\)"""),
+            Regex(
+                """\bc\s*&&\s*d\.set\([^,]+\s*,\s*(?:encodeURIComponent\s*\()([a-zA-Z0-9$]+)\(""",
+            ),
+            Regex("""\bc\s*&&\s*[a-z]\.set\([^,]+\s*,\s*encodeURIComponent\(([a-zA-Z0-9$]+)\("""),
+            Regex("""\.set\([^,]+\s*,\s*(?:encodeURIComponent\s*\()?\s*([a-zA-Z0-9$]+)\s*\("""),
+        )
 
     // N-parameter (throttle) transform function patterns
-    private val N_FUNCTION_PATTERNS = listOf(
-        // Pattern 1: .get("n"))&&(b=FUNC[IDX](VAR)
-        Regex("""\.get\("n"\)\)&&\(b=([a-zA-Z0-9$]+)(?:\[(\d+)\])?\(([a-zA-Z0-9])\)"""),
-        // Pattern 2: .get("n"))&&(FUNC=VAR[IDX](FUNC) (2025+ variant)
-        Regex("""\.get\("n"\)\)\s*&&\s*\(([a-zA-Z0-9$]+)\s*=\s*([a-zA-Z0-9$]+)(?:\[(\d+)\])?\(\1\)"""),
-        // Pattern 3: .get("n");if(m){var M=n.match... (April 2026 variant)
-        Regex("""\.get\("n"\);if\([a-zA-Z0-9$]+\)\s*\{[^}]*match"""),
-        // Pattern 4: String.fromCharCode(110) variant (110 = 'n')
-        Regex("""\(\s*([a-zA-Z0-9$]+)\s*=\s*String\.fromCharCode\(110\)"""),
-        // Pattern 5: enhanced_except_ function pattern
-        Regex("""([a-zA-Z0-9$]+)\s*=\s*function\([a-zA-Z0-9]\)\s*\{[^}]*?enhanced_except_"""),
-    )
+    private val N_FUNCTION_PATTERNS =
+        listOf(
+            // Pattern 1: .get("n"))&&(b=FUNC[IDX](VAR)
+            Regex("""\.get\("n"\)\)&&\(b=([a-zA-Z0-9$]+)(?:\[(\d+)\])?\(([a-zA-Z0-9])\)"""),
+            // Pattern 2: .get("n"))&&(FUNC=VAR[IDX](FUNC) (2025+ variant)
+            Regex(
+                """\.get\("n"\)\)\s*&&\s*\(([a-zA-Z0-9$]+)\s*=\s*([a-zA-Z0-9$]+)(?:\[(\d+)\])?\(\1\)""",
+            ),
+            // Pattern 3: .get("n");if(m){var M=n.match... (April 2026 variant)
+            Regex("""\.get\("n"\);if\([a-zA-Z0-9$]+\)\s*\{[^}]*match"""),
+            // Pattern 4: String.fromCharCode(110) variant (110 = 'n')
+            Regex("""\(\s*([a-zA-Z0-9$]+)\s*=\s*String\.fromCharCode\(110\)"""),
+            // Pattern 5: enhanced_except_ function pattern
+            Regex("""([a-zA-Z0-9$]+)\s*=\s*function\([a-zA-Z0-9]\)\s*\{[^}]*?enhanced_except_"""),
+        )
 
     // ==================== EXTRACTION FUNCTIONS ====================
 
-    /**
-     * Detect if player.js uses Q-array obfuscation
-     */
+    /** Detect if player.js uses Q-array obfuscation */
     fun hasQArrayObfuscation(playerJs: String): Boolean {
         val hasQArray = Q_ARRAY_PATTERN.containsMatchIn(playerJs)
         Timber.tag(TAG).d("Q-array obfuscation check: hasQArray=$hasQArray")
@@ -125,9 +138,7 @@ object FunctionNameExtractor {
         return hasQArray
     }
 
-    /**
-     * Extract player.js hash from embedded URLs or compute from content
-     */
+    /** Extract player.js hash from embedded URLs or compute from content */
     fun extractPlayerHash(playerJs: String): String? {
         Timber.tag(TAG).d("Extracting player hash from playerJs (${playerJs.length} chars)")
 
@@ -151,9 +162,9 @@ object FunctionNameExtractor {
     }
 
     /**
-     * Get the validated config for a known player.js hash from [PlayerConfigStore] (the
-     * bundled asset overlaid by the remote table). Replaces the former hardcoded map — new
-     * players are now added by pushing to player_configs.json, not by editing this file.
+     * Get the validated config for a known player.js hash from [PlayerConfigStore] (the bundled
+     * asset overlaid by the remote table). Replaces the former hardcoded map — new players are now
+     * added by pushing to player_configs.json, not by editing this file.
      */
     fun getHardcodedConfig(playerHash: String): HardcodedPlayerConfig? {
         val config = PlayerConfigStore.get(playerHash)
@@ -165,7 +176,8 @@ object FunctionNameExtractor {
             Timber.tag(TAG).d("  signatureTimestamp=${config.signatureTimestamp}")
         } else {
             Timber.tag(TAG).w("No config for hash: $playerHash")
-            Timber.tag(TAG).w("Known hashes: ${PlayerConfigStore.knownHashes().sorted().joinToString()}")
+            Timber.tag(TAG)
+                .w("Known hashes: ${PlayerConfigStore.knownHashes().sorted().joinToString()}")
         }
         return config
     }
@@ -173,11 +185,12 @@ object FunctionNameExtractor {
     /**
      * Extract signature function info from player.js.
      *
-     * Validated config FIRST, legacy regex heuristics only as a fallback: config entries are
-     * proven against the live CDN (HTTP 206) before they ship, while the patterns below are
-     * unanchored heuristics that can false-match anywhere in the ~2 MB player JS. A heuristic
-     * must never shadow a validated config — and a false positive here must not block the
-     * unknown-player forced refresh in CipherDeobfuscator.
+     * Validated config FIRST, legacy regex heuristics only as a fallback: config entries are proven
+     * against the live CDN (HTTP 206) before they ship, while the patterns below are unanchored
+     * heuristics that can false-match anywhere in the ~2 MB player JS. A heuristic must never
+     * shadow a validated config — and a false positive here must not block the unknown-player
+     * forced refresh in CipherDeobfuscator.
+     *
      * @param playerJs The player.js content
      * @param knownHash Optional hash for config lookup
      */
@@ -194,8 +207,14 @@ object FunctionNameExtractor {
                 if (config.sigJsExpression != null) {
                     Timber.tag(TAG).d("USING EXPRESSION-BASED SIG: ${config.sigJsExpression}")
                 } else {
-                    Timber.tag(TAG).d("USING HARDCODED SIG FUNCTION: ${config.sigFuncName}(${config.sigConstantArgs}, ...)")
-                    Timber.tag(TAG).d("Sig preprocess: ${config.sigPreprocessFunc}(${config.sigPreprocessArgs}, sig)")
+                    Timber.tag(TAG)
+                        .d(
+                            "USING HARDCODED SIG FUNCTION: ${config.sigFuncName}(${config.sigConstantArgs}, ...)",
+                        )
+                    Timber.tag(TAG)
+                        .d(
+                            "Sig preprocess: ${config.sigPreprocessFunc}(${config.sigPreprocessArgs}, sig)",
+                        )
                 }
                 return SigFunctionInfo(
                     name = config.sigFuncName,
@@ -204,7 +223,7 @@ object FunctionNameExtractor {
                     preprocessFunc = config.sigPreprocessFunc,
                     preprocessArgs = config.sigPreprocessArgs,
                     jsExpression = config.sigJsExpression,
-                    isHardcoded = true
+                    isHardcoded = true,
                 )
             }
         }
@@ -216,10 +235,14 @@ object FunctionNameExtractor {
             val match = pattern.find(playerJs)
             if (match != null) {
                 val name = match.groupValues[1]
-                val constArg = if (match.groupValues.size > 2) match.groupValues[2].toIntOrNull() else null
+                val constArg =
+                    if (match.groupValues.size > 2) match.groupValues[2].toIntOrNull() else null
                 Timber.tag(TAG).d("SIG FUNCTION FOUND via pattern $index:")
                 Timber.tag(TAG).d("  name=$name, constantArg=$constArg")
-                Timber.tag(TAG).d("  match context: ...${playerJs.substring(maxOf(0, match.range.first - 20), minOf(playerJs.length, match.range.last + 20))}...")
+                Timber.tag(TAG)
+                    .d(
+                        "  match context: ...${playerJs.substring(maxOf(0, match.range.first - 20), minOf(playerJs.length, match.range.last + 20))}...",
+                    )
                 return SigFunctionInfo(name, constArg, isHardcoded = false)
             }
         }
@@ -234,6 +257,7 @@ object FunctionNameExtractor {
      *
      * Validated config FIRST, legacy regex heuristics only as a fallback — same precedence
      * rationale as [extractSigFunctionInfo].
+     *
      * @param playerJs The player.js content
      * @param knownHash Optional hash for config lookup
      */
@@ -248,12 +272,20 @@ object FunctionNameExtractor {
             val config = getHardcodedConfig(hashToUse)
             if (config != null) {
                 if (config.nJsExpression != null) {
-                    Timber.tag(TAG).d("USING EXPRESSION-BASED N-FUNCTION: ${config.nJsExpression.take(60)}")
+                    Timber.tag(TAG)
+                        .d("USING EXPRESSION-BASED N-FUNCTION: ${config.nJsExpression.take(60)}")
                 } else {
-                    Timber.tag(TAG).d("USING HARDCODED N-FUNCTION: ${config.nFuncName}[${config.nArrayIndex}]")
+                    Timber.tag(TAG)
+                        .d("USING HARDCODED N-FUNCTION: ${config.nFuncName}[${config.nArrayIndex}]")
                     Timber.tag(TAG).d("N-function constant args: ${config.nConstantArgs}")
                 }
-                return NFunctionInfo(config.nFuncName, config.nArrayIndex, config.nConstantArgs, config.nJsExpression, isHardcoded = true)
+                return NFunctionInfo(
+                    config.nFuncName,
+                    config.nArrayIndex,
+                    config.nConstantArgs,
+                    config.nJsExpression,
+                    isHardcoded = true,
+                )
             }
         }
 
@@ -283,7 +315,8 @@ object FunctionNameExtractor {
                         // E.g. the `.get("n");if(...){var M=n.match...` April 2026 variant has
                         // no capturing groups and reading groupValues[1] would throw.
                         if (pattern.toPattern().matcher("").groupCount() < 1) {
-                            Timber.tag(TAG).d("N-pattern $index matched but has no capture groups; skipping")
+                            Timber.tag(TAG)
+                                .d("N-pattern $index matched but has no capture groups; skipping")
                             continue
                         }
                         val name = match.groupValues[1]
@@ -300,17 +333,16 @@ object FunctionNameExtractor {
         return null
     }
 
-    /**
-     * Extract signatureTimestamp from player.js
-     */
+    /** Extract signatureTimestamp from player.js */
     fun extractSignatureTimestamp(playerJs: String): Int? {
         Timber.tag(TAG).d("Extracting signatureTimestamp...")
 
-        val patterns = listOf(
-            Regex("""signatureTimestamp['":\s]+(\d+)"""),
-            Regex("""sts['":\s]+(\d+)"""),
-            Regex(""""signatureTimestamp"\s*:\s*(\d+)""")
-        )
+        val patterns =
+            listOf(
+                Regex("""signatureTimestamp['":\s]+(\d+)"""),
+                Regex("""sts['":\s]+(\d+)"""),
+                Regex(""""signatureTimestamp"\s*:\s*(\d+)"""),
+            )
 
         for ((index, pattern) in patterns.withIndex()) {
             val match = pattern.find(playerJs)
@@ -328,7 +360,8 @@ object FunctionNameExtractor {
         if (playerHash != null) {
             val config = getHardcodedConfig(playerHash)
             if (config != null) {
-                Timber.tag(TAG).d("Using hardcoded signatureTimestamp: ${config.signatureTimestamp}")
+                Timber.tag(TAG)
+                    .d("Using hardcoded signatureTimestamp: ${config.signatureTimestamp}")
                 return config.signatureTimestamp
             }
         }
@@ -339,6 +372,7 @@ object FunctionNameExtractor {
 
     /**
      * Full analysis of player.js - extracts all cipher info
+     *
      * @param playerJs The player.js content
      * @param knownHash Optional hash from PlayerJsFetcher (preferred over computed)
      */
@@ -346,12 +380,13 @@ object FunctionNameExtractor {
         Timber.tag(TAG).d("=== PLAYER.JS CIPHER ANALYSIS ===")
 
         // Use knownHash from PlayerJsFetcher if provided, otherwise extract/compute
-        val playerHash = if (knownHash != null) {
-            Timber.tag(TAG).d("Using known hash from PlayerJsFetcher: $knownHash")
-            knownHash
-        } else {
-            extractPlayerHash(playerJs)
-        }
+        val playerHash =
+            if (knownHash != null) {
+                Timber.tag(TAG).d("Using known hash from PlayerJsFetcher: $knownHash")
+                knownHash
+            } else {
+                extractPlayerHash(playerJs)
+            }
 
         val hasQArray = hasQArrayObfuscation(playerJs)
         val sigInfo = extractSigFunctionInfo(playerJs, playerHash)
@@ -361,9 +396,15 @@ object FunctionNameExtractor {
         Timber.tag(TAG).d("=== ANALYSIS SUMMARY ===")
         Timber.tag(TAG).d("Player Hash:        ${playerHash ?: "unknown"}")
         Timber.tag(TAG).d("Q-Array Obfuscated: $hasQArray")
-        Timber.tag(TAG).d("Sig Function:       ${sigInfo?.name ?: "NOT FOUND"} (hardcoded=${sigInfo?.isHardcoded})")
+        Timber.tag(TAG)
+            .d(
+                "Sig Function:       ${sigInfo?.name ?: "NOT FOUND"} (hardcoded=${sigInfo?.isHardcoded})",
+            )
         Timber.tag(TAG).d("Sig Constant Arg:   ${sigInfo?.constantArg}")
-        Timber.tag(TAG).d("N-Function:         ${nFuncInfo?.name ?: "NOT FOUND"} (hardcoded=${nFuncInfo?.isHardcoded})")
+        Timber.tag(TAG)
+            .d(
+                "N-Function:         ${nFuncInfo?.name ?: "NOT FOUND"} (hardcoded=${nFuncInfo?.isHardcoded})",
+            )
         Timber.tag(TAG).d("N-Array Index:      ${nFuncInfo?.arrayIndex}")
         Timber.tag(TAG).d("Signature TS:       $signatureTimestamp")
 
@@ -372,7 +413,7 @@ object FunctionNameExtractor {
             hasQArrayObfuscation = hasQArray,
             sigInfo = sigInfo,
             nFuncInfo = nFuncInfo,
-            signatureTimestamp = signatureTimestamp
+            signatureTimestamp = signatureTimestamp,
         )
     }
 
@@ -381,6 +422,6 @@ object FunctionNameExtractor {
         val hasQArrayObfuscation: Boolean,
         val sigInfo: SigFunctionInfo?,
         val nFuncInfo: NFunctionInfo?,
-        val signatureTimestamp: Int?
+        val signatureTimestamp: Int?,
     )
 }

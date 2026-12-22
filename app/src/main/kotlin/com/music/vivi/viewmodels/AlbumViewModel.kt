@@ -1,31 +1,27 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.viewmodels
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.music.innertube.YouTube
+import com.music.innertube.models.AiChannelFilter
 import com.music.innertube.models.AlbumItem
 import com.music.vivi.db.MusicDatabase
+import com.music.vivi.extensions.filterAi
+import com.music.vivi.utils.AppleMusicAboutAlbum
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
-import com.music.vivi.extensions.filterAi
-import com.music.innertube.models.AiChannelFilter
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.Deferred
-import com.music.vivi.utils.AppleMusicAboutAlbum
-import javax.inject.Inject
 
 @HiltViewModel
 class AlbumViewModel
@@ -55,19 +51,23 @@ constructor(
                 description.value = album.description
             }
 
-            // Pre-fetch Apple Music description concurrently if we have basic metadata and no description yet
+            // Pre-fetch Apple Music description concurrently if we have basic metadata and no
+            // description yet
             var appleDescDeferred: Deferred<String?>? = null
             if (album?.description == null && album?.album?.title != null) {
                 val artistName = album.artists.firstOrNull()?.name
                 if (artistName != null) {
-                    appleDescDeferred = async(Dispatchers.IO) {
-                        AppleMusicAboutAlbum.fetchAlbumDescription(album.album.title, artistName)
-                    }
+                    appleDescDeferred =
+                        async(Dispatchers.IO) {
+                            AppleMusicAboutAlbum.fetchAlbumDescription(
+                                album.album.title,
+                                artistName,
+                            )
+                        }
                 }
             }
 
-            YouTube
-                .album(albumId)
+            YouTube.album(albumId)
                 .onSuccess {
                     playlistId.value = it.album.playlistId
                     otherVersions.value = it.otherVersions
@@ -101,23 +101,35 @@ constructor(
                             }
                         }
                     }
-                    
+
                     if (description.value == null && descriptionRuns.value == null) {
                         viewModelScope.launch(Dispatchers.IO) {
-                            val appleDescription = if (appleDescDeferred != null) {
-                                appleDescDeferred?.await()
-                            } else {
-                                val artistName = album?.artists?.firstOrNull()?.name 
-                                    ?: database.albumWithSongs(albumId).first()?.artists?.firstOrNull()?.name
-                                AppleMusicAboutAlbum.fetchAlbumDescription(it.album.title, artistName)
-                            }
-                            
+                            val appleDescription =
+                                if (appleDescDeferred != null) {
+                                    appleDescDeferred?.await()
+                                } else {
+                                    val artistName =
+                                        album?.artists?.firstOrNull()?.name
+                                            ?: database
+                                                .albumWithSongs(albumId)
+                                                .first()
+                                                ?.artists
+                                                ?.firstOrNull()
+                                                ?.name
+                                    AppleMusicAboutAlbum.fetchAlbumDescription(
+                                        it.album.title,
+                                        artistName,
+                                    )
+                                }
+
                             if (appleDescription != null) {
                                 description.value = appleDescription
                                 val currentAlbum = database.album(albumId).first()
                                 if (currentAlbum != null) {
                                     database.query {
-                                        update(currentAlbum.album.copy(description = appleDescription))
+                                        update(
+                                            currentAlbum.album.copy(description = appleDescription),
+                                        )
                                     }
                                 }
                             }
@@ -125,7 +137,8 @@ constructor(
                     } else if (it.description != null && appleDescDeferred != null) {
                         appleDescDeferred?.cancel()
                     }
-                }.onFailure {
+                }
+                .onFailure {
                     reportException(it)
                     if (it.message?.contains("NOT_FOUND") == true) {
                         val albumToDelete = album?.album

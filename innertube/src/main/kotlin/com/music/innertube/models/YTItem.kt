@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models
 
 import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
@@ -40,7 +37,7 @@ data class SongItem(
     val libraryAddToken: String? = null,
     val libraryRemoveToken: String? = null,
     val historyRemoveToken: String? = null,
-    val viewCountText: String? = null
+    val viewCountText: String? = null,
 ) : YTItem() {
     val isVideoSong: Boolean
         get() = musicVideoType != null && musicVideoType != MUSIC_VIDEO_TYPE_ATV
@@ -79,6 +76,7 @@ data class PlaylistItem(
 ) : YTItem() {
     override val explicit: Boolean
         get() = false
+
     override val shareLink: String
         get() = "https://music.youtube.com/playlist?list=$id"
 }
@@ -91,10 +89,11 @@ data class ArtistItem(
     val playEndpoint: WatchEndpoint? = null,
     val shuffleEndpoint: WatchEndpoint?,
     val radioEndpoint: WatchEndpoint?,
-    val subtext: String? = null
+    val subtext: String? = null,
 ) : YTItem() {
     override val explicit: Boolean
         get() = false
+
     override val shareLink: String
         get() = "https://music.youtube.com/channel/$id"
 }

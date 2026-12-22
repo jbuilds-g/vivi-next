@@ -1,15 +1,11 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.lyrics
 
 import android.content.Context
-import com.music.youlyplus.YouLyPlus
 import com.music.vivi.constants.EnableYouLyPlusKey
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
+import com.music.youlyplus.YouLyPlus
 
 object YouLyPlusLyricsProvider : LyricsProvider {
     override val name = "YouLyPlus"
@@ -36,4 +32,3 @@ object YouLyPlusLyricsProvider : LyricsProvider {
         YouLyPlus.getAllLyrics(title, artist, duration, album, id, null, callback)
     }
 }
-

@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.shazamkit
 
 import com.music.shazamkit.models.RecognitionResult
@@ -19,47 +16,47 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.job
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.serialization.json.Json
 
-/**
- * Shazam music recognition with built-in rate limiting and queue management
- */
+/** Shazam music recognition with built-in rate limiting and queue management */
 object Shazam {
 
     // Configuration
     private const val MAX_CONCURRENT_REQUESTS = 2
-    
+
     private const val MIN_REQUEST_INTERVAL_MS = 500L
-    
+
     private const val MAX_RETRIES = 3
-    
+
     private const val INITIAL_RETRY_DELAY_MS = 2000L
-    
+
     private const val CACHE_DURATION_MS = 300000L
-    
+
     private const val MAX_QUEUE_SIZE = 50
 
     // Internal State
     private val activeRequests = AtomicInteger(0)
-    
+
     private var lastRequestTime = 0L
-    
+
     private val rateLimitMutex = Mutex()
     private val permits = Semaphore(MAX_CONCURRENT_REQUESTS)
     private val pending = mutableSetOf<Job>()
+
     private data class SignatureKey(val signature: String, val sampleDurationMs: Long)
+
     private val resultCache = LinkedHashMap<SignatureKey, CachedResult>(64, 0.75f, true)
 
     // HTTP Client Configuration
@@ -75,63 +72,76 @@ object Shazam {
                 )
             }
             expectSuccess = false
-            
+
             engine {
                 requestTimeout = 8000
             }
         }
     }
 
-    private val userAgents = listOf(
-        "Dalvik/2.1.0 (Linux; U; Android 5.0.2; VS980 4G Build/LRX22G)",
-        "Dalvik/1.6.0 (Linux; U; Android 4.4.2; SM-T210 Build/KOT49H)",
-        "Dalvik/2.1.0 (Linux; U; Android 5.1.1; SM-P905V Build/LMY47X)",
-        "Dalvik/2.1.0 (Linux; U; Android 6.0.1; SM-G920F Build/MMB29K)",
-        "Dalvik/2.1.0 (Linux; U; Android 5.0; SM-G900F Build/LRX21T)"
-    )
+    private val userAgents =
+        listOf(
+            "Dalvik/2.1.0 (Linux; U; Android 5.0.2; VS980 4G Build/LRX22G)",
+            "Dalvik/1.6.0 (Linux; U; Android 4.4.2; SM-T210 Build/KOT49H)",
+            "Dalvik/2.1.0 (Linux; U; Android 5.1.1; SM-P905V Build/LMY47X)",
+            "Dalvik/2.1.0 (Linux; U; Android 6.0.1; SM-G920F Build/MMB29K)",
+            "Dalvik/2.1.0 (Linux; U; Android 5.0; SM-G900F Build/LRX21T)",
+        )
 
-    private val timezones = listOf(
-        "Europe/Paris", "Europe/London", "America/New_York",
-        "America/Los_Angeles", "Asia/Tokyo", "Asia/Dubai"
-    )
+    private val timezones =
+        listOf(
+            "Europe/Paris",
+            "Europe/London",
+            "America/New_York",
+            "America/Los_Angeles",
+            "Asia/Tokyo",
+            "Asia/Dubai",
+        )
 
     /**
      * Recognize music from audio signature
-     * 
+     *
      * @param signature Audio signature in Shazam DejaVu format
      * @param sampleDurationMs Sample duration in milliseconds
      * @return Result containing recognition result or error
      */
-    suspend fun recognize(signature: String, sampleDurationMs: Long): Result<RecognitionResult> = coroutineScope {
-        val key = SignatureKey(signature, sampleDurationMs)
-        getCachedResult(key)?.let { return@coroutineScope Result.success(it) }
+    suspend fun recognize(signature: String, sampleDurationMs: Long): Result<RecognitionResult> =
+        coroutineScope {
+            val key = SignatureKey(signature, sampleDurationMs)
+            getCachedResult(key)?.let {
+                return@coroutineScope Result.success(it)
+            }
 
-        val caller = coroutineContext.job
-        synchronized(pending) {
-            if (pending.size >= MAX_QUEUE_SIZE) {
-                return@coroutineScope Result.failure(IllegalStateException("Request queue is full. Please wait."))
-            }
-            pending.add(caller)
-        }
-        try {
-            permits.withPermit {
-                synchronized(pending) { pending.remove(caller) }
-                getCachedResult(key)?.let { return@withPermit Result.success(it) }
-                activeRequests.incrementAndGet()
-                try {
-                    executeRequest(key)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Result.failure(e)
-                } finally {
-                    activeRequests.decrementAndGet()
+            val caller = coroutineContext.job
+            synchronized(pending) {
+                if (pending.size >= MAX_QUEUE_SIZE) {
+                    return@coroutineScope Result.failure(
+                        IllegalStateException("Request queue is full. Please wait."),
+                    )
                 }
+                pending.add(caller)
             }
-        } finally {
-            synchronized(pending) { pending.remove(caller) }
+            try {
+                permits.withPermit {
+                    synchronized(pending) { pending.remove(caller) }
+                    getCachedResult(key)?.let {
+                        return@withPermit Result.success(it)
+                    }
+                    activeRequests.incrementAndGet()
+                    try {
+                        executeRequest(key)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    } finally {
+                        activeRequests.decrementAndGet()
+                    }
+                }
+            } finally {
+                synchronized(pending) { pending.remove(caller) }
+            }
         }
-    }
 
     fun getPendingRequestsCount(): Int = synchronized(pending) { pending.size }
 
@@ -150,9 +160,7 @@ object Shazam {
         client.close()
     }
 
-    /**
-     * Execute recognition request with retry logic
-     */
+    /** Execute recognition request with retry logic */
     private suspend fun executeRequest(
         key: SignatureKey,
     ): Result<RecognitionResult> {
@@ -161,19 +169,20 @@ object Shazam {
         for (attempt in 0 until MAX_RETRIES) {
             try {
                 enforceRateLimit()
-                
+
                 val result = performRecognition(key.signature, key.sampleDurationMs)
-                
+
                 cacheResult(key, result)
-                
+
                 return Result.success(result)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 lastException = e
 
-                if (e.message?.contains("429") == true ||
-                    e.message?.contains("Too many requests", ignoreCase = true) == true
+                if (
+                    e.message?.contains("429") == true ||
+                        e.message?.contains("Too many requests", ignoreCase = true) == true
                 ) {
                     if (attempt < MAX_RETRIES - 1) {
                         val delayTime = calculateBackoffDelay(attempt)
@@ -189,45 +198,47 @@ object Shazam {
         throw lastException ?: Exception("Recognition failed after $MAX_RETRIES attempts")
     }
 
-    /**
-     * Perform actual recognition request
-     */
+    /** Perform actual recognition request */
     private suspend fun performRecognition(
         signature: String,
-        sampleDurationMs: Long
+        sampleDurationMs: Long,
     ): RecognitionResult {
         val timestamp = System.currentTimeMillis() / 1000
         val uuid1 = UUID.randomUUID().toString().uppercase()
         val uuid2 = UUID.randomUUID().toString()
 
-        val request = ShazamRequestJson(
-            geolocation = ShazamRequestJson.Geolocation(
-                altitude = Random.nextDouble() * 400 + 100,
-                latitude = Random.nextDouble() * 180 - 90,
-                longitude = Random.nextDouble() * 360 - 180
-            ),
-            signature = ShazamRequestJson.Signature(
-                samplems = sampleDurationMs,
+        val request =
+            ShazamRequestJson(
+                geolocation =
+                    ShazamRequestJson.Geolocation(
+                        altitude = Random.nextDouble() * 400 + 100,
+                        latitude = Random.nextDouble() * 180 - 90,
+                        longitude = Random.nextDouble() * 360 - 180,
+                    ),
+                signature =
+                    ShazamRequestJson.Signature(
+                        samplems = sampleDurationMs,
+                        timestamp = timestamp,
+                        uri = signature,
+                    ),
                 timestamp = timestamp,
-                uri = signature
-            ),
-            timestamp = timestamp,
-            timezone = timezones.random()
-        )
+                timezone = timezones.random(),
+            )
 
-        val response = client.post("https://amp.shazam.com/discovery/v5/en/US/android/-/tag/$uuid1/$uuid2") {
-            parameter("sync", "true")
-            parameter("webv3", "true")
-            parameter("sampling", "true")
-            parameter("connected", "")
-            parameter("shazamapiversion", "v3")
-            parameter("sharehub", "true")
-            parameter("video", "v3")
-            header("User-Agent", userAgents.random())
-            header("Content-Language", "en_US")
-            contentType(ContentType.Application.Json)
-            setBody(request)
-        }
+        val response =
+            client.post("https://amp.shazam.com/discovery/v5/en/US/android/-/tag/$uuid1/$uuid2") {
+                parameter("sync", "true")
+                parameter("webv3", "true")
+                parameter("sampling", "true")
+                parameter("connected", "")
+                parameter("shazamapiversion", "v3")
+                parameter("sharehub", "true")
+                parameter("video", "v3")
+                header("User-Agent", userAgents.random())
+                header("Content-Language", "en_US")
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
 
         if (!response.status.isSuccess()) {
             val statusCode = response.status.value
@@ -240,13 +251,10 @@ object Shazam {
         }
 
         val shazamResponse = response.body<ShazamResponseJson>()
-        return shazamResponse.toRecognitionResult()
-            ?: throw Exception("No match found")
+        return shazamResponse.toRecognitionResult() ?: throw Exception("No match found")
     }
 
-    /**
-     * Enforce minimum time between requests
-     */
+    /** Enforce minimum time between requests */
     private suspend fun enforceRateLimit() = rateLimitMutex.withLock {
         val currentTime = System.currentTimeMillis()
         val timeSinceLastRequest = currentTime - lastRequestTime
@@ -259,31 +267,31 @@ object Shazam {
         lastRequestTime = System.currentTimeMillis()
     }
 
-    /**
-     * Calculate delay using Exponential Backoff
-     */
+    /** Calculate delay using Exponential Backoff */
     private fun calculateBackoffDelay(attempt: Int): Long {
         return INITIAL_RETRY_DELAY_MS * (1 shl attempt)
     }
 
-    private fun getCachedResult(key: SignatureKey): RecognitionResult? = synchronized(resultCache) {
-        val entry = resultCache[key] ?: return@synchronized null
-        if (System.nanoTime() - entry.timestamp > CACHE_DURATION_MS * 1_000_000) {
-            resultCache.remove(key)
-            null
-        } else entry.result
-    }
+    private fun getCachedResult(key: SignatureKey): RecognitionResult? =
+        synchronized(resultCache) {
+            val entry = resultCache[key] ?: return@synchronized null
+            if (System.nanoTime() - entry.timestamp > CACHE_DURATION_MS * 1_000_000) {
+                resultCache.remove(key)
+                null
+            } else entry.result
+        }
 
-    private fun cacheResult(key: SignatureKey, result: RecognitionResult) = synchronized(resultCache) {
-        val now = System.nanoTime()
-        resultCache.entries.removeAll { now - it.value.timestamp > CACHE_DURATION_MS * 1_000_000 }
-        resultCache[key] = CachedResult(timestamp = now, result = result)
-        if (resultCache.size > 64) resultCache.remove(resultCache.keys.first())
-    }
+    private fun cacheResult(key: SignatureKey, result: RecognitionResult) =
+        synchronized(resultCache) {
+            val now = System.nanoTime()
+            resultCache.entries.removeAll {
+                now - it.value.timestamp > CACHE_DURATION_MS * 1_000_000
+            }
+            resultCache[key] = CachedResult(timestamp = now, result = result)
+            if (resultCache.size > 64) resultCache.remove(resultCache.keys.first())
+        }
 
-    /**
-     * Convert Shazam response to internal model
-     */
+    /** Convert Shazam response to internal model */
     private fun ShazamResponseJson.toRecognitionResult(): RecognitionResult? {
         val track = this.track ?: return null
 
@@ -296,22 +304,34 @@ object Shazam {
         val lyricsSection = track.sections?.find { it?.type == "LYRICS" }
         val lyrics = lyricsSection?.text
 
-        val appleAction = track.hub?.options?.firstOrNull {
-            it?.providername?.contains("apple", ignoreCase = true) == true
-        }?.actions?.firstOrNull()
-        
-        val spotifyProvider = track.hub?.providers?.find {
-            it?.caption?.contains("spotify", ignoreCase = true) == true
-        }
+        val appleAction =
+            track.hub
+                ?.options
+                ?.firstOrNull {
+                    it?.providername?.contains("apple", ignoreCase = true) == true
+                }
+                ?.actions
+                ?.firstOrNull()
 
-        val youtubeAction = track.hub?.options?.find {
-            it?.type?.contains("video", ignoreCase = true) == true
-        }?.actions?.firstOrNull()
-        
-        val youtubeVideoId = youtubeAction?.uri?.let { uri ->
-            uri.substringAfterLast("v=", "").takeIf { it.isNotEmpty() }
-                ?: uri.substringAfterLast("/", "").takeIf { it.isNotEmpty() && it.length == 11 }
-        }
+        val spotifyProvider =
+            track.hub?.providers?.find {
+                it?.caption?.contains("spotify", ignoreCase = true) == true
+            }
+
+        val youtubeAction =
+            track.hub
+                ?.options
+                ?.find {
+                    it?.type?.contains("video", ignoreCase = true) == true
+                }
+                ?.actions
+                ?.firstOrNull()
+
+        val youtubeVideoId =
+            youtubeAction?.uri?.let { uri ->
+                uri.substringAfterLast("v=", "").takeIf { it.isNotEmpty() }
+                    ?: uri.substringAfterLast("/", "").takeIf { it.isNotEmpty() && it.length == 11 }
+            }
 
         return RecognitionResult(
             trackId = track.key ?: tagid ?: "",
@@ -328,15 +348,13 @@ object Shazam {
             appleMusicUrl = appleAction?.uri,
             spotifyUrl = spotifyProvider?.actions?.firstOrNull()?.uri,
             isrc = track.isrc,
-            youtubeVideoId = youtubeVideoId
+            youtubeVideoId = youtubeVideoId,
         )
     }
 
-    /**
-     * Pending request in queue
-     */
+    /** Pending request in queue */
     private data class CachedResult(
         val timestamp: Long,
-        val result: RecognitionResult
+        val result: RecognitionResult,
     )
 }

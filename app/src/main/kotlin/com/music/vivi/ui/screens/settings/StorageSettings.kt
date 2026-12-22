@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -54,21 +50,20 @@ import com.music.vivi.constants.MaxSongCacheSizeKey
 import com.music.vivi.constants.MaxSpotifyCanvasCacheSizeKey
 import com.music.vivi.extensions.tryOrNull
 import com.music.vivi.ui.component.ActionPromptDialog
-import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.player.MotionartworkPlaybackCache
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.ui.utils.formatFileSize
 import com.music.vivi.utils.rememberPreference
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okio.ByteString.Companion.encodeUtf8
-import timber.log.Timber
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalCoilApi::class, ExperimentalMaterial3Api::class, DelicateCoilApi::class)
 @Composable
@@ -85,37 +80,43 @@ fun StorageSettings(
     val coroutineScope = rememberCoroutineScope()
     val songCacheString = stringResource(R.string.song_cache).lowercase()
     val imageCacheString = stringResource(R.string.image_cache).lowercase()
-    val (maxImageCacheSize, onMaxImageCacheSizeChange) = rememberPreference(
-        key = MaxImageCacheSizeKey,
-        defaultValue = 512
-    )
-    val (maxSongCacheSize, onMaxSongCacheSizeChange) = rememberPreference(
-        key = MaxSongCacheSizeKey,
-        defaultValue = 1024
-    )
-    val (maxSpotifyCanvasCacheSize, onMaxSpotifyCanvasCacheSizeChange) = rememberPreference(
-        key = MaxSpotifyCanvasCacheSizeKey,
-        defaultValue = 512
-    )
-    val (maxMotionArtworkCacheSize, onMaxMotionArtworkCacheSizeChange) = rememberPreference(
-        key = MaxMotionArtworkCacheSizeKey,
-        defaultValue = 512
-    )
-    
+    val (maxImageCacheSize, onMaxImageCacheSizeChange) =
+        rememberPreference(
+            key = MaxImageCacheSizeKey,
+            defaultValue = 512,
+        )
+    val (maxSongCacheSize, onMaxSongCacheSizeChange) =
+        rememberPreference(
+            key = MaxSongCacheSizeKey,
+            defaultValue = 1024,
+        )
+    val (maxSpotifyCanvasCacheSize, onMaxSpotifyCanvasCacheSizeChange) =
+        rememberPreference(
+            key = MaxSpotifyCanvasCacheSizeKey,
+            defaultValue = 512,
+        )
+    val (maxMotionArtworkCacheSize, onMaxMotionArtworkCacheSizeChange) =
+        rememberPreference(
+            key = MaxMotionArtworkCacheSizeKey,
+            defaultValue = 512,
+        )
+
     val spotifyCanvasCache = LocalPlayerConnection.current?.service?.spotifyCanvasCache
     val motionArtworkCache = LocalPlayerConnection.current?.service?.motionArtworkCache
 
     var clearDownloads by remember { mutableStateOf(false) }
     var clearCacheDialog by remember { mutableStateOf(false) }
     var clearImageCacheDialog by remember { mutableStateOf(false) }
-    android.util.Log.d("StorageSettings", "Recomposed: clearImageCacheDialog = $clearImageCacheDialog")
+    android.util.Log.d(
+        "StorageSettings",
+        "Recomposed: clearImageCacheDialog = $clearImageCacheDialog",
+    )
 
     // State for the confirmation dialog
     var showCacheWarningDialog by remember { mutableStateOf(false) }
     var cacheType by remember { mutableStateOf("") }
     var cacheUsage by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var onConfirmAction by remember { mutableStateOf<() -> Unit>({}) }
-
 
     var imageCacheSize by remember {
         androidx.compose.runtime.mutableLongStateOf(imageDiskCache.size)
@@ -126,20 +127,24 @@ fun StorageSettings(
     var downloadCacheSize by remember {
         mutableLongStateOf(tryOrNull { downloadCache.cacheSpace } ?: 0)
     }
-    val imageCacheProgress by animateFloatAsState(
-        targetValue = (imageCacheSize.toFloat() / (maxImageCacheSize * 1024 * 1024L)).coerceIn(
-            0f,
-            1f
-        ),
-        label = "imageCacheProgress",
-    )
-    val playerCacheProgress by animateFloatAsState(
-        targetValue = (playerCacheSize.toFloat() / (maxSongCacheSize * 1024 * 1024L)).coerceIn(
-            0f,
-            1f
-        ),
-        label = "playerCacheProgress",
-    )
+    val imageCacheProgress by
+        animateFloatAsState(
+            targetValue =
+                (imageCacheSize.toFloat() / (maxImageCacheSize * 1024 * 1024L)).coerceIn(
+                    0f,
+                    1f,
+                ),
+            label = "imageCacheProgress",
+        )
+    val playerCacheProgress by
+        animateFloatAsState(
+            targetValue =
+                (playerCacheSize.toFloat() / (maxSongCacheSize * 1024 * 1024L)).coerceIn(
+                    0f,
+                    1f,
+                ),
+            label = "playerCacheProgress",
+        )
 
     LaunchedEffect(maxImageCacheSize) {
         SingletonImageLoader.reset()
@@ -221,7 +226,7 @@ fun StorageSettings(
             onCancel = { clearDownloads = false },
             content = {
                 Text(text = stringResource(R.string.clear_downloads_dialog))
-            }
+            },
         )
     }
     var clearSpotifyCanvasCacheDialog by remember { mutableStateOf(false) }
@@ -242,7 +247,7 @@ fun StorageSettings(
             onCancel = { clearCacheDialog = false },
             content = {
                 Text(text = stringResource(R.string.clear_song_cache_dialog))
-            }
+            },
         )
     }
     if (clearSpotifyCanvasCacheDialog) {
@@ -254,7 +259,11 @@ fun StorageSettings(
                     spotifyCanvasCache?.keys?.forEach { key ->
                         spotifyCanvasCache.removeResource(key)
                     }
-                    context.getSharedPreferences("spotify_canvas_url_map", android.content.Context.MODE_PRIVATE)
+                    context
+                        .getSharedPreferences(
+                            "spotify_canvas_url_map",
+                            android.content.Context.MODE_PRIVATE,
+                        )
                         .edit()
                         .clear()
                         .apply()
@@ -264,7 +273,7 @@ fun StorageSettings(
             onCancel = { clearSpotifyCanvasCacheDialog = false },
             content = {
                 Text(text = stringResource(R.string.clear_spotify_canvas_cache_dialog))
-            }
+            },
         )
     }
     if (clearMotionArtworkCacheDialog) {
@@ -283,7 +292,7 @@ fun StorageSettings(
             onCancel = { clearMotionArtworkCacheDialog = false },
             content = {
                 Text(text = stringResource(R.string.clear_motion_artwork_cache_dialog))
-            }
+            },
         )
     }
     if (clearImageCacheDialog) {
@@ -293,20 +302,27 @@ fun StorageSettings(
             onConfirm = {
                 coroutineScope.launch(Dispatchers.IO) {
                     val urlsToPreserve = mutableSetOf<String>()
-                    val downloadedSongs = try {
-                        database.downloadedSongsByNameAsc().first()
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
+                    val downloadedSongs =
+                        try {
+                            database.downloadedSongsByNameAsc().first()
+                        } catch (e: Exception) {
+                            emptyList()
+                        }
                     downloadedSongs.forEach { song ->
-                        song.song.thumbnailUrl?.let { urlsToPreserve.add(it.encodeUtf8().sha256().hex()) }
-                        song.album?.thumbnailUrl?.let { urlsToPreserve.add(it.encodeUtf8().sha256().hex()) }
+                        song.song.thumbnailUrl?.let {
+                            urlsToPreserve.add(it.encodeUtf8().sha256().hex())
+                        }
+                        song.album?.thumbnailUrl?.let {
+                            urlsToPreserve.add(it.encodeUtf8().sha256().hex())
+                        }
                     }
                     val directory = imageDiskCache.directory.toFile()
                     if (directory.exists() && directory.isDirectory) {
                         directory.listFiles()?.forEach { file ->
                             if (file.isFile && !file.name.startsWith("journal")) {
-                                val isPreserved = urlsToPreserve.any { hash -> file.name.startsWith(hash) }
+                                val isPreserved = urlsToPreserve.any { hash ->
+                                    file.name.startsWith(hash)
+                                }
                                 if (!isPreserved) {
                                     file.delete()
                                 }
@@ -320,7 +336,7 @@ fun StorageSettings(
             onCancel = { clearImageCacheDialog = false },
             content = {
                 Text(text = stringResource(R.string.clear_image_cache_dialog))
-            }
+            },
         )
     }
 
@@ -334,8 +350,8 @@ fun StorageSettings(
                     stringResource(
                         R.string.cache_size_warning_message,
                         formatFileSize(cacheUsage),
-                        cacheType
-                    )
+                        cacheType,
+                    ),
                 )
             },
             confirmButton = {
@@ -343,11 +359,11 @@ fun StorageSettings(
                     onClick = {
                         onConfirmAction()
                         showCacheWarningDialog = false
-                    }
+                    },
                 ) {
                     Text(
                         stringResource(R.string.cache_size_warning_confirm),
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
             },
@@ -355,292 +371,335 @@ fun StorageSettings(
                 TextButton(onClick = { showCacheWarningDialog = false }) {
                     Text(stringResource(id = android.R.string.cancel))
                 }
-            }
+            },
         )
     }
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                )
+                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                ),
             )
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
     ) {
         Spacer(
             Modifier.windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Top
-                )
-            )
+                    WindowInsetsSides.Top,
+                ),
+            ),
         )
         ExpressiveSettingGroup(
             title = stringResource(R.string.storage),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.downloaded_music),
-                    title = { Text(stringResource(R.string.downloaded_songs)) },
-                    searchKey = R.string.downloaded_songs,
-                    trailingContent = {
-                        Text(text = formatFileSize(downloadCacheSize))
-                    }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.downloaded_music),
+                        title = { Text(stringResource(R.string.downloaded_songs)) },
+                        searchKey = R.string.downloaded_songs,
+                        trailingContent = {
+                            Text(text = formatFileSize(downloadCacheSize))
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.clear_downloads),
+                        title = { Text(stringResource(R.string.clear_all_downloads)) },
+                        searchKey = R.string.clear_all_downloads,
+                        onClick = {
+                            clearDownloads = true
+                        },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_downloads),
-                    title = { Text(stringResource(R.string.clear_all_downloads)) },
-                    searchKey = R.string.clear_all_downloads,
-                    onClick = {
-                        clearDownloads = true
-                    }
-                )
-            )
         )
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.song_cache),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.audio_cache),
-                    title = { Text(stringResource(R.string.max_song_cache_size)) },
-                    searchKey = R.string.max_song_cache_size,
-                    description = {
-                        val songCacheValues =
-                            remember { listOf(0, 128, 256, 512, 1024, 2048, 4096, 8192, -1) }
-                        Column {
-                            Text(
-                                text = when (maxSongCacheSize) {
-                                    0 -> stringResource(R.string.disable)
-                                    -1 -> stringResource(R.string.unlimited)
-                                    else -> formatFileSize(maxSongCacheSize * 1024 * 1024L)
-                                }
-                            )
-                            Slider(
-                                value = songCacheValues.indexOf(maxSongCacheSize).toFloat(),
-                                onValueChange = {
-                                    val newValue = songCacheValues[it.roundToInt()]
-                                    val newLimitInBytes = if (newValue == -1) {
-                                        Long.MAX_VALUE
-                                    } else {
-                                        newValue * 1024 * 1024L
-                                    }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.audio_cache),
+                        title = { Text(stringResource(R.string.max_song_cache_size)) },
+                        searchKey = R.string.max_song_cache_size,
+                        description = {
+                            val songCacheValues = remember {
+                                listOf(0, 128, 256, 512, 1024, 2048, 4096, 8192, -1)
+                            }
+                            Column {
+                                Text(
+                                    text =
+                                        when (maxSongCacheSize) {
+                                            0 -> stringResource(R.string.disable)
+                                            -1 -> stringResource(R.string.unlimited)
+                                            else -> formatFileSize(maxSongCacheSize * 1024 * 1024L)
+                                        },
+                                )
+                                Slider(
+                                    value = songCacheValues.indexOf(maxSongCacheSize).toFloat(),
+                                    onValueChange = {
+                                        val newValue = songCacheValues[it.roundToInt()]
+                                        val newLimitInBytes =
+                                            if (newValue == -1) {
+                                                Long.MAX_VALUE
+                                            } else {
+                                                newValue * 1024 * 1024L
+                                            }
 
-                                    if (newLimitInBytes < playerCacheSize) {
-                                        cacheUsage = playerCacheSize
-                                        cacheType = songCacheString
-                                        onConfirmAction = { onMaxSongCacheSizeChange(newValue) }
-                                        showCacheWarningDialog = true
-                                    } else {
-                                        onMaxSongCacheSizeChange(newValue)
-                                    }
-                                },
-                                steps = songCacheValues.size - 2,
-                                valueRange = 0f..(songCacheValues.size - 1).toFloat()
-                            )
-                            LinearProgressIndicator(
-                                progress = { playerCacheProgress },
-                                modifier = Modifier.fillMaxWidth(),
-                                strokeCap = StrokeCap.Round
-                            )
-                            Spacer(modifier = Modifier.padding(2.dp))
-                            Text(
-                                text = if (maxSongCacheSize == -1) {
-                                    formatFileSize(playerCacheSize)
-                                } else {
-                                    "${formatFileSize(playerCacheSize)} / ${
+                                        if (newLimitInBytes < playerCacheSize) {
+                                            cacheUsage = playerCacheSize
+                                            cacheType = songCacheString
+                                            onConfirmAction = { onMaxSongCacheSizeChange(newValue) }
+                                            showCacheWarningDialog = true
+                                        } else {
+                                            onMaxSongCacheSizeChange(newValue)
+                                        }
+                                    },
+                                    steps = songCacheValues.size - 2,
+                                    valueRange = 0f..(songCacheValues.size - 1).toFloat(),
+                                )
+                                LinearProgressIndicator(
+                                    progress = { playerCacheProgress },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    strokeCap = StrokeCap.Round,
+                                )
+                                Spacer(modifier = Modifier.padding(2.dp))
+                                Text(
+                                    text =
+                                        if (maxSongCacheSize == -1) {
+                                            formatFileSize(playerCacheSize)
+                                        } else {
+                                            "${formatFileSize(playerCacheSize)} / ${
                                         formatFileSize(
-                                            maxSongCacheSize * 1024 * 1024L
+                                            maxSongCacheSize * 1024 * 1024L,
                                         )
                                     }"
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                             )
-                        }
-                    }
+                                        },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.clear_audio_cache),
+                        title = { Text(stringResource(R.string.clear_song_cache)) },
+                        searchKey = R.string.clear_song_cache,
+                        onClick = {
+                            clearCacheDialog = true
+                        },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_audio_cache),
-                    title = { Text(stringResource(R.string.clear_song_cache)) },
-                    searchKey = R.string.clear_song_cache,
-                    onClick = {
-                        clearCacheDialog = true
-                    }
-                )
-            )
         )
         ExpressiveSettingGroup(
             title = stringResource(R.string.spotify_canvas_cache),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.canvas_cache),
-                    title = { Text(stringResource(R.string.max_spotify_canvas_cache_size)) },
-                    searchKey = R.string.max_spotify_canvas_cache_size,
-                    description = {
-                        val canvasCacheValues = remember { listOf(0, 128, 256, 512, 1024, 2048, -1) }
-                        Column {
-                            Text(
-                                text = when (maxSpotifyCanvasCacheSize) {
-                                    0 -> stringResource(R.string.disable)
-                                    -1 -> stringResource(R.string.unlimited)
-                                    else -> formatFileSize(maxSpotifyCanvasCacheSize * 1024 * 1024L)
-                                }
-                            )
-                            Slider(
-                                value = canvasCacheValues.indexOf(maxSpotifyCanvasCacheSize).toFloat(),
-                                onValueChange = {
-                                    val newValue = canvasCacheValues[it.roundToInt()]
-                                    onMaxSpotifyCanvasCacheSizeChange(newValue)
-                                },
-                                steps = canvasCacheValues.size - 2,
-                                valueRange = 0f..(canvasCacheValues.size - 1).toFloat()
-                            )
-                            val canvasCacheProgress = (spotifyCanvasCacheSize.toFloat() / (maxSpotifyCanvasCacheSize * 1024 * 1024L)).coerceIn(0f, 1f)
-                            LinearProgressIndicator(
-                                progress = { canvasCacheProgress },
-                                modifier = Modifier.fillMaxWidth(),
-                                strokeCap = StrokeCap.Round
-                            )
-                            Spacer(modifier = Modifier.padding(2.dp))
-                            Text(
-                                text = if (maxSpotifyCanvasCacheSize == -1) {
-                                    formatFileSize(spotifyCanvasCacheSize)
-                                } else {
-                                    "${formatFileSize(spotifyCanvasCacheSize)} / ${formatFileSize(maxSpotifyCanvasCacheSize * 1024 * 1024L)}"
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                             )
-                        }
-                    }
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.canvas_cache),
+                        title = { Text(stringResource(R.string.max_spotify_canvas_cache_size)) },
+                        searchKey = R.string.max_spotify_canvas_cache_size,
+                        description = {
+                            val canvasCacheValues = remember {
+                                listOf(0, 128, 256, 512, 1024, 2048, -1)
+                            }
+                            Column {
+                                Text(
+                                    text =
+                                        when (maxSpotifyCanvasCacheSize) {
+                                            0 -> stringResource(R.string.disable)
+                                            -1 -> stringResource(R.string.unlimited)
+                                            else ->
+                                                formatFileSize(
+                                                    maxSpotifyCanvasCacheSize * 1024 * 1024L,
+                                                )
+                                        },
+                                )
+                                Slider(
+                                    value =
+                                        canvasCacheValues
+                                            .indexOf(maxSpotifyCanvasCacheSize)
+                                            .toFloat(),
+                                    onValueChange = {
+                                        val newValue = canvasCacheValues[it.roundToInt()]
+                                        onMaxSpotifyCanvasCacheSizeChange(newValue)
+                                    },
+                                    steps = canvasCacheValues.size - 2,
+                                    valueRange = 0f..(canvasCacheValues.size - 1).toFloat(),
+                                )
+                                val canvasCacheProgress =
+                                    (spotifyCanvasCacheSize.toFloat() /
+                                            (maxSpotifyCanvasCacheSize * 1024 * 1024L))
+                                        .coerceIn(0f, 1f)
+                                LinearProgressIndicator(
+                                    progress = { canvasCacheProgress },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    strokeCap = StrokeCap.Round,
+                                )
+                                Spacer(modifier = Modifier.padding(2.dp))
+                                Text(
+                                    text =
+                                        if (maxSpotifyCanvasCacheSize == -1) {
+                                            formatFileSize(spotifyCanvasCacheSize)
+                                        } else {
+                                            "${formatFileSize(spotifyCanvasCacheSize)} / ${formatFileSize(maxSpotifyCanvasCacheSize * 1024 * 1024L)}"
+                                        },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.clear_canvas_cache),
+                        title = { Text(stringResource(R.string.clear_spotify_canvas_cache)) },
+                        searchKey = R.string.clear_spotify_canvas_cache,
+                        onClick = { clearSpotifyCanvasCacheDialog = true },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_canvas_cache),
-                    title = { Text(stringResource(R.string.clear_spotify_canvas_cache)) },
-                    searchKey = R.string.clear_spotify_canvas_cache,
-                    onClick = { clearSpotifyCanvasCacheDialog = true }
-                )
-            )
         )
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.motion_artwork_cache),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.motion_cache),
-                    title = { Text(stringResource(R.string.max_motion_artwork_cache_size)) },
-                    searchKey = R.string.max_motion_artwork_cache_size,
-                    description = {
-                        val motionCacheValues = remember { listOf(0, 128, 256, 512, 1024, 2048, -1) }
-                        Column {
-                            Text(
-                                text = when (maxMotionArtworkCacheSize) {
-                                    0 -> stringResource(R.string.disable)
-                                    -1 -> stringResource(R.string.unlimited)
-                                    else -> formatFileSize(maxMotionArtworkCacheSize * 1024 * 1024L)
-                                }
-                            )
-                            Slider(
-                                value = motionCacheValues.indexOf(maxMotionArtworkCacheSize).coerceAtLeast(0).toFloat(),
-                                onValueChange = {
-                                    val newValue = motionCacheValues[it.roundToInt()]
-                                    onMaxMotionArtworkCacheSizeChange(newValue)
-                                },
-                                steps = motionCacheValues.size - 2,
-                                valueRange = 0f..(motionCacheValues.size - 1).toFloat()
-                            )
-                            val motionCacheProgress = if (maxMotionArtworkCacheSize > 0) {
-                                (motionArtworkCacheSize.toFloat() / (maxMotionArtworkCacheSize * 1024 * 1024L)).coerceIn(0f, 1f)
-                            } else {
-                                0f
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.motion_cache),
+                        title = { Text(stringResource(R.string.max_motion_artwork_cache_size)) },
+                        searchKey = R.string.max_motion_artwork_cache_size,
+                        description = {
+                            val motionCacheValues = remember {
+                                listOf(0, 128, 256, 512, 1024, 2048, -1)
                             }
-                            LinearProgressIndicator(
-                                progress = { motionCacheProgress },
-                                modifier = Modifier.fillMaxWidth(),
-                                strokeCap = StrokeCap.Round
-                            )
-                            Spacer(modifier = Modifier.padding(2.dp))
-                            Text(
-                                text = if (maxMotionArtworkCacheSize == -1) {
-                                    formatFileSize(motionArtworkCacheSize)
-                                } else {
-                                    "${formatFileSize(motionArtworkCacheSize)} / ${formatFileSize(maxMotionArtworkCacheSize * 1024 * 1024L)}"
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
+                            Column {
+                                Text(
+                                    text =
+                                        when (maxMotionArtworkCacheSize) {
+                                            0 -> stringResource(R.string.disable)
+                                            -1 -> stringResource(R.string.unlimited)
+                                            else ->
+                                                formatFileSize(
+                                                    maxMotionArtworkCacheSize * 1024 * 1024L,
+                                                )
+                                        },
+                                )
+                                Slider(
+                                    value =
+                                        motionCacheValues
+                                            .indexOf(maxMotionArtworkCacheSize)
+                                            .coerceAtLeast(0)
+                                            .toFloat(),
+                                    onValueChange = {
+                                        val newValue = motionCacheValues[it.roundToInt()]
+                                        onMaxMotionArtworkCacheSizeChange(newValue)
+                                    },
+                                    steps = motionCacheValues.size - 2,
+                                    valueRange = 0f..(motionCacheValues.size - 1).toFloat(),
+                                )
+                                val motionCacheProgress =
+                                    if (maxMotionArtworkCacheSize > 0) {
+                                        (motionArtworkCacheSize.toFloat() /
+                                                (maxMotionArtworkCacheSize * 1024 * 1024L))
+                                            .coerceIn(0f, 1f)
+                                    } else {
+                                        0f
+                                    }
+                                LinearProgressIndicator(
+                                    progress = { motionCacheProgress },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    strokeCap = StrokeCap.Round,
+                                )
+                                Spacer(modifier = Modifier.padding(2.dp))
+                                Text(
+                                    text =
+                                        if (maxMotionArtworkCacheSize == -1) {
+                                            formatFileSize(motionArtworkCacheSize)
+                                        } else {
+                                            "${formatFileSize(motionArtworkCacheSize)} / ${formatFileSize(maxMotionArtworkCacheSize * 1024 * 1024L)}"
+                                        },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.clear_motion_cache),
+                        title = { Text(stringResource(R.string.clear_motion_artwork_cache)) },
+                        searchKey = R.string.clear_motion_artwork_cache,
+                        onClick = { clearMotionArtworkCacheDialog = true },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_motion_cache),
-                    title = { Text(stringResource(R.string.clear_motion_artwork_cache)) },
-                    searchKey = R.string.clear_motion_artwork_cache,
-                    onClick = { clearMotionArtworkCacheDialog = true }
-                )
-            )
         )
 
         ExpressiveSettingGroup(
             title = stringResource(R.string.image_cache),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.image_cache),
-                    title = { Text(stringResource(R.string.max_image_cache_size)) },
-                    searchKey = R.string.max_image_cache_size,
-                    description = {
-                        val imageCacheValues =
-                            remember { listOf(0, 128, 256, 512, 1024, 2048, 4096, 8192) }
-                        Column {
-                            Text(
-                                text = when (maxImageCacheSize) {
-                                    0 -> stringResource(R.string.disable)
-                                    else -> formatFileSize(maxImageCacheSize * 1024 * 1024L)
-                                }
-                            )
-                            Slider(
-                                value = imageCacheValues.indexOf(maxImageCacheSize).toFloat(),
-                                onValueChange = {
-                                    val newValue = imageCacheValues[it.roundToInt()]
-                                    val newLimitInBytes = newValue * 1024 * 1024L
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.image_cache),
+                        title = { Text(stringResource(R.string.max_image_cache_size)) },
+                        searchKey = R.string.max_image_cache_size,
+                        description = {
+                            val imageCacheValues = remember {
+                                listOf(0, 128, 256, 512, 1024, 2048, 4096, 8192)
+                            }
+                            Column {
+                                Text(
+                                    text =
+                                        when (maxImageCacheSize) {
+                                            0 -> stringResource(R.string.disable)
+                                            else -> formatFileSize(maxImageCacheSize * 1024 * 1024L)
+                                        },
+                                )
+                                Slider(
+                                    value = imageCacheValues.indexOf(maxImageCacheSize).toFloat(),
+                                    onValueChange = {
+                                        val newValue = imageCacheValues[it.roundToInt()]
+                                        val newLimitInBytes = newValue * 1024 * 1024L
 
-                                    if (newLimitInBytes < imageCacheSize) {
-                                        cacheUsage = imageCacheSize
-                                        cacheType = imageCacheString
-                                        onConfirmAction = { onMaxImageCacheSizeChange(newValue) }
-                                        showCacheWarningDialog = true
-                                    } else {
-                                        onMaxImageCacheSizeChange(newValue)
-                                    }
-                                },
-                                steps = imageCacheValues.size - 2,
-                                valueRange = 0f..(imageCacheValues.size - 1).toFloat()
-                            )
-                            LinearProgressIndicator(
-                                progress = { imageCacheProgress },
-                                modifier = Modifier.fillMaxWidth(),
-                                strokeCap = StrokeCap.Round
-                            )
-                            Spacer(modifier = Modifier.padding(2.dp))
-                            Text(
-                                text = "${formatFileSize(imageCacheSize)} / ${
+                                        if (newLimitInBytes < imageCacheSize) {
+                                            cacheUsage = imageCacheSize
+                                            cacheType = imageCacheString
+                                            onConfirmAction = {
+                                                onMaxImageCacheSizeChange(newValue)
+                                            }
+                                            showCacheWarningDialog = true
+                                        } else {
+                                            onMaxImageCacheSizeChange(newValue)
+                                        }
+                                    },
+                                    steps = imageCacheValues.size - 2,
+                                    valueRange = 0f..(imageCacheValues.size - 1).toFloat(),
+                                )
+                                LinearProgressIndicator(
+                                    progress = { imageCacheProgress },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    strokeCap = StrokeCap.Round,
+                                )
+                                Spacer(modifier = Modifier.padding(2.dp))
+                                Text(
+                                    text =
+                                        "${formatFileSize(imageCacheSize)} / ${
                                     formatFileSize(
-                                        maxImageCacheSize * 1024 * 1024L
+                                        maxImageCacheSize * 1024 * 1024L,
                                     )
                                 }",
-                                style = MaterialTheme.typography.bodyMedium,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.clear_image_cache),
+                        title = { Text(stringResource(R.string.clear_image_cache)) },
+                        searchKey = R.string.clear_image_cache,
+                        onClick = {
+                            android.util.Log.d(
+                                "StorageSettings",
+                                "Clear image cache button clicked!",
                             )
-                        }
-                    }
+                            clearImageCacheDialog = true
+                        },
+                    ),
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.clear_image_cache),
-                    title = { Text(stringResource(R.string.clear_image_cache)) },
-                    searchKey = R.string.clear_image_cache,
-                    onClick = {
-                        android.util.Log.d("StorageSettings", "Clear image cache button clicked!")
-                        clearImageCacheDialog = true
-                    }
-                )
-            )
         )
         Spacer(Modifier.padding(bottom = 30.dp))
     }
@@ -657,6 +716,6 @@ fun StorageSettings(
                     contentDescription = null,
                 )
             }
-        }
+        },
     )
 }

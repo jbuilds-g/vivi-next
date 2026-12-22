@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube.models
 
 import kotlinx.serialization.Serializable
@@ -9,17 +6,17 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class MusicEditablePlaylistDetailHeaderRenderer(
     val header: Header,
-    val editHeader: EditHeader
+    val editHeader: EditHeader,
 ) {
     @Serializable
     data class Header(
         val musicDetailHeaderRenderer: MusicDetailHeaderRenderer?,
-        val musicResponsiveHeaderRenderer: MusicResponsiveHeaderRenderer?
+        val musicResponsiveHeaderRenderer: MusicResponsiveHeaderRenderer?,
     )
 
     @Serializable
     data class EditHeader(
-        val musicPlaylistEditHeaderRenderer: MusicPlaylistEditHeaderRenderer?
+        val musicPlaylistEditHeaderRenderer: MusicPlaylistEditHeaderRenderer?,
     )
 }
 
@@ -35,5 +32,5 @@ data class MusicDetailHeaderRenderer(
 
 @Serializable
 data class MusicPlaylistEditHeaderRenderer(
-    val editTitle: Runs?
+    val editTitle: Runs?,
 )

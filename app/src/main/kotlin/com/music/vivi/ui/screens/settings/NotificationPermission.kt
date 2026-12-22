@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.settings
 
 import android.Manifest
@@ -18,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,8 +47,8 @@ import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.constants.EnableNotificationsKey
-import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.utils.backToMain
@@ -75,9 +70,9 @@ fun NotificationPermission(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ContextCompat.checkSelfPermission(
                     context,
-                    Manifest.permission.POST_NOTIFICATIONS
+                    Manifest.permission.POST_NOTIFICATIONS,
                 ) == PackageManager.PERMISSION_GRANTED
-            } else true
+            } else true,
         )
     }
 
@@ -86,22 +81,24 @@ fun NotificationPermission(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                hasSystemPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.POST_NOTIFICATIONS
-                    ) == PackageManager.PERMISSION_GRANTED
-                } else true
+                hasSystemPermission =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.POST_NOTIFICATIONS,
+                        ) == PackageManager.PERMISSION_GRANTED
+                    } else true
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val (notificationsEnabled, onNotificationsEnabledChange) = rememberPreference(
-        EnableNotificationsKey,
-        defaultValue = true
-    )
+    val (notificationsEnabled, onNotificationsEnabledChange) =
+        rememberPreference(
+            EnableNotificationsKey,
+            defaultValue = true,
+        )
 
     // Combined state for checked switch
     val isNotificationsActive = hasSystemPermission && notificationsEnabled
@@ -111,12 +108,14 @@ fun NotificationPermission(
     }
 
     DisposableEffect(context) {
-        val sharedPrefs = context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "update_notifications") {
-                updateNotificationsEnabled = getUpdateNotificationsSetting(context)
+        val sharedPrefs =
+            context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+        val listener =
+            android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == "update_notifications") {
+                    updateNotificationsEnabled = getUpdateNotificationsSetting(context)
+                }
             }
-        }
         sharedPrefs.registerOnSharedPreferenceChangeListener(listener)
         // Sync initial state
         updateNotificationsEnabled = getUpdateNotificationsSetting(context)
@@ -125,15 +124,16 @@ fun NotificationPermission(
         }
     }
 
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { isGranted ->
-            hasSystemPermission = isGranted
-            if (isGranted) {
-                onNotificationsEnabledChange(true)
-            }
-        }
-    )
+    val launcher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+            onResult = { isGranted ->
+                hasSystemPermission = isGranted
+                if (isGranted) {
+                    onNotificationsEnabledChange(true)
+                }
+            },
+        )
 
     val onToggleChange: (Boolean) -> Unit = { checked ->
         if (checked) {
@@ -149,10 +149,9 @@ fun NotificationPermission(
     }
 
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
+        Modifier.verticalScroll(rememberScrollState())
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
     ) {
 
         // Description text
@@ -160,46 +159,47 @@ fun NotificationPermission(
             text = stringResource(R.string.notification_settings_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 24.dp, top = 16.dp)
+            modifier = Modifier.padding(bottom = 24.dp, top = 16.dp),
         )
 
         // Large capsule banner for main toggle
-        val containerColor by animateColorAsState(
-            targetValue = if (isNotificationsActive) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            },
-            label = "containerColor"
-        )
+        val containerColor by
+            animateColorAsState(
+                targetValue =
+                    if (isNotificationsActive) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    },
+                label = "containerColor",
+            )
 
-        val contentColor = if (isNotificationsActive) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+        val contentColor =
+            if (isNotificationsActive) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
 
         Card(
             onClick = { onToggleChange(!isNotificationsActive) },
             shape = RoundedCornerShape(50),
             colors = CardDefaults.cardColors(containerColor = containerColor),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = stringResource(R.string.enable_notifications),
                     style = MaterialTheme.typography.titleMedium,
-                    color = contentColor
+                    color = contentColor,
                 )
                 ModernSwitch(
                     checked = isNotificationsActive,
-                    onCheckedChange = onToggleChange
+                    onCheckedChange = onToggleChange,
                 )
             }
         }
@@ -208,25 +208,28 @@ fun NotificationPermission(
 
         // Checkbox settings group for updates
         ExpressiveSettingGroup(
-            items = listOf(
-                Material3SettingsItem(
-                    title = { Text(stringResource(R.string.update_notifications)) },
-                    description = { Text(stringResource(R.string.update_notifications_subtitle)) },
-                    trailingContent = {
-                        Checkbox(
-                            checked = updateNotificationsEnabled,
-                            onCheckedChange = null,
-                            enabled = isNotificationsActive
-                        )
-                    },
-                    enabled = isNotificationsActive,
-                    onClick = {
-                        val newValue = !updateNotificationsEnabled
-                        updateNotificationsEnabled = newValue
-                        saveUpdateNotificationsSetting(context, newValue)
-                    }
-                )
-            )
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        title = { Text(stringResource(R.string.update_notifications)) },
+                        description = {
+                            Text(stringResource(R.string.update_notifications_subtitle))
+                        },
+                        trailingContent = {
+                            Checkbox(
+                                checked = updateNotificationsEnabled,
+                                onCheckedChange = null,
+                                enabled = isNotificationsActive,
+                            )
+                        },
+                        enabled = isNotificationsActive,
+                        onClick = {
+                            val newValue = !updateNotificationsEnabled
+                            updateNotificationsEnabled = newValue
+                            saveUpdateNotificationsSetting(context, newValue)
+                        },
+                    ),
+                ),
         )
 
         Spacer(modifier = Modifier.height(36.dp))
@@ -237,13 +240,13 @@ fun NotificationPermission(
         navigationIcon = {
             IconButton(
                 onClick = navController::navigateUp,
-                onLongClick = navController::backToMain
+                onLongClick = navController::backToMain,
             ) {
                 Icon(
                     painterResource(R.drawable.arrow_back),
-                    contentDescription = null
+                    contentDescription = null,
                 )
             }
-        }
+        },
     )
 }

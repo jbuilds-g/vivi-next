@@ -11,7 +11,8 @@ internal fun levenshteinDistance(first: String, second: String): Int {
         current[0] = row + 1
         for (column in shorter.indices) {
             val replacement = if (longer[row] == shorter[column]) 0 else 1
-            current[column + 1] = minOf(previous[column + 1] + 1, current[column] + 1, previous[column] + replacement)
+            current[column + 1] =
+                minOf(previous[column + 1] + 1, current[column] + 1, previous[column] + replacement)
         }
         val swap = previous
         previous = current

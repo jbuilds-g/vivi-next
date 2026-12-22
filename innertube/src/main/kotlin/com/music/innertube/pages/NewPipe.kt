@@ -1,14 +1,19 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.innertube
 
+import com.music.innertube.models.IpVersion
 import com.music.innertube.models.YouTubeClient
 import com.music.innertube.models.response.PlayerResponse
 import io.ktor.http.URLBuilder
 import io.ktor.http.parseQueryString
-import com.music.innertube.models.IpVersion
+import java.io.IOException
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -20,14 +25,6 @@ import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerManager
 import org.schabi.newpipe.extractor.stream.StreamInfo
-import java.io.IOException
-import java.net.Inet4Address
-import java.net.Inet6Address
-import java.net.InetAddress
-import java.net.Proxy
-import java.net.ProxySelector
-import java.net.SocketAddress
-import java.net.URI
 
 class NewPipeDownloaderImpl(
     proxy: Proxy?,
@@ -35,25 +32,31 @@ class NewPipeDownloaderImpl(
 ) : Downloader() {
     private val client =
         OkHttpClient.Builder()
-            .dns(object : Dns {
-                override fun lookup(hostname: String): List<InetAddress> {
-                    val addresses = Dns.SYSTEM.lookup(hostname)
-                    return when (YouTube.ipVersion) {
-                        IpVersion.IPV4 -> addresses.filter { it is Inet4Address }.ifEmpty { addresses }
-                        IpVersion.IPV6 -> addresses.filter { it is Inet6Address }.ifEmpty { addresses }
-                        IpVersion.AUTO -> addresses
+            .dns(
+                object : Dns {
+                    override fun lookup(hostname: String): List<InetAddress> {
+                        val addresses = Dns.SYSTEM.lookup(hostname)
+                        return when (YouTube.ipVersion) {
+                            IpVersion.IPV4 ->
+                                addresses.filter { it is Inet4Address }.ifEmpty { addresses }
+                            IpVersion.IPV6 ->
+                                addresses.filter { it is Inet6Address }.ifEmpty { addresses }
+                            IpVersion.AUTO -> addresses
+                        }
                     }
-                }
-            })
-            .proxySelector(object : ProxySelector() {
-                override fun select(uri: URI?): List<Proxy> = listOfNotNull(YouTube.proxy ?: Proxy.NO_PROXY)
-                override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {}
-            })
+                },
+            )
+            .proxySelector(
+                object : ProxySelector() {
+                    override fun select(uri: URI?): List<Proxy> =
+                        listOfNotNull(YouTube.proxy ?: Proxy.NO_PROXY)
+
+                    override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {}
+                },
+            )
             .proxyAuthenticator { _, response ->
                 YouTube.proxyAuth?.let { auth ->
-                    response.request.newBuilder()
-                        .header("Proxy-Authorization", auth)
-                        .build()
+                    response.request.newBuilder().header("Proxy-Authorization", auth).build()
                 } ?: response.request
             }
             .build()
@@ -66,8 +69,7 @@ class NewPipeDownloaderImpl(
         val dataToSend = request.dataToSend()
 
         val requestBuilder =
-            okhttp3.Request
-                .Builder()
+            okhttp3.Request.Builder()
                 .method(httpMethod, dataToSend?.toRequestBody())
                 .url(url)
                 .addHeader("User-Agent", YouTubeClient.USER_AGENT_WEB)
@@ -92,7 +94,13 @@ class NewPipeDownloaderImpl(
 
         val responseBodyToReturn = response.body.string()
         val latestUrl = response.request.url.toString()
-        return Response(response.code, response.message, response.headers.toMultimap(), responseBodyToReturn, latestUrl)
+        return Response(
+            response.code,
+            response.message,
+            response.headers.toMultimap(),
+            responseBodyToReturn,
+            latestUrl,
+        )
     }
 }
 
@@ -103,10 +111,9 @@ class NewPipeUtils(
         NewPipe.init(downloader)
     }
 
-    fun getSignatureTimestamp(videoId: String): Result<Int> =
-        runCatching {
-            YoutubeJavaScriptPlayerManager.getSignatureTimestamp(videoId)
-        }
+    fun getSignatureTimestamp(videoId: String): Result<Int> = runCatching {
+        YoutubeJavaScriptPlayerManager.getSignatureTimestamp(videoId)
+    }
 
     fun getStreamUrl(
         format: PlayerResponse.StreamingData.Format,
@@ -114,24 +121,28 @@ class NewPipeUtils(
     ): String? =
         try {
             val url =
-                format.url ?: format.signatureCipher?.let { signatureCipher ->
-                    val params = parseQueryString(signatureCipher)
-                    val obfuscatedSignature =
-                        params["s"]
-                            ?: throw ParsingException("Could not parse cipher signature")
-                    val signatureParam =
-                        params["sp"]
-                            ?: throw ParsingException("Could not parse cipher signature parameter")
-                    val url =
-                        params["url"]?.let { URLBuilder(it) }
-                            ?: throw ParsingException("Could not parse cipher url")
-                    url.parameters[signatureParam] =
-                        YoutubeJavaScriptPlayerManager.deobfuscateSignature(
-                            videoId,
-                            obfuscatedSignature,
-                        )
-                    url.toString()
-                } ?: throw ParsingException("Could not find format url")
+                format.url
+                    ?: format.signatureCipher?.let { signatureCipher ->
+                        val params = parseQueryString(signatureCipher)
+                        val obfuscatedSignature =
+                            params["s"]
+                                ?: throw ParsingException("Could not parse cipher signature")
+                        val signatureParam =
+                            params["sp"]
+                                ?: throw ParsingException(
+                                    "Could not parse cipher signature parameter",
+                                )
+                        val url =
+                            params["url"]?.let { URLBuilder(it) }
+                                ?: throw ParsingException("Could not parse cipher url")
+                        url.parameters[signatureParam] =
+                            YoutubeJavaScriptPlayerManager.deobfuscateSignature(
+                                videoId,
+                                obfuscatedSignature,
+                            )
+                        url.toString()
+                    }
+                    ?: throw ParsingException("Could not find format url")
 
             YoutubeJavaScriptPlayerManager.getUrlWithThrottlingParameterDeobfuscated(
                 videoId,
@@ -150,10 +161,11 @@ object NewPipeExtractor {
 
     fun init() {
         if (!isInitialized) {
-            newPipeDownloader = NewPipeDownloaderImpl(
-                proxy = YouTube.proxy,
-                proxyAuth = YouTube.proxyAuth
-            )
+            newPipeDownloader =
+                NewPipeDownloaderImpl(
+                    proxy = YouTube.proxy,
+                    proxyAuth = YouTube.proxyAuth,
+                )
             newPipeUtils = NewPipeUtils(newPipeDownloader!!)
             isInitialized = true
         }
@@ -167,7 +179,7 @@ object NewPipeExtractor {
 
     fun getStreamUrl(
         format: PlayerResponse.StreamingData.Format,
-        videoId: String
+        videoId: String,
     ): String? {
         init()
         return newPipeUtils?.getStreamUrl(format, videoId)
@@ -176,11 +188,13 @@ object NewPipeExtractor {
     fun newPipePlayer(videoId: String): List<Pair<Int, String>> {
         init()
         return try {
-            val streamInfo = StreamInfo.getInfo(
-                NewPipe.getService(0),
-                "https://www.youtube.com/watch?v=$videoId"
-            )
-            val streamsList = streamInfo.audioStreams + streamInfo.videoStreams + streamInfo.videoOnlyStreams
+            val streamInfo =
+                StreamInfo.getInfo(
+                    NewPipe.getService(0),
+                    "https://www.youtube.com/watch?v=$videoId",
+                )
+            val streamsList =
+                streamInfo.audioStreams + streamInfo.videoStreams + streamInfo.videoOnlyStreams
             streamsList.mapNotNull {
                 (it.itagItem?.id ?: return@mapNotNull null) to it.content
             }

@@ -1,8 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
-
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.component.shimmer
 
 import androidx.compose.foundation.background
@@ -32,25 +28,18 @@ fun ListItemPlaceHolder(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
-        modifier
-            .padding(vertical = 2.dp)
-            .height(ListItemHeight)
-            .padding(horizontal = 16.dp),
+            modifier.padding(vertical = 2.dp).height(ListItemHeight).padding(horizontal = 16.dp),
     ) {
         Spacer(
             modifier =
-            Modifier
-                .padding(6.dp)
-                .size(ListThumbnailSize)
-                .clip(thumbnailShape)
-                .background(MaterialTheme.colorScheme.onSurface),
+                Modifier.padding(6.dp)
+                    .size(ListThumbnailSize)
+                    .clip(thumbnailShape)
+                    .background(MaterialTheme.colorScheme.onSurface),
         )
 
         Column(
-            modifier =
-            Modifier
-                .weight(1f)
-                .padding(horizontal = 6.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
         ) {
             TextPlaceholder()
             TextPlaceholder()

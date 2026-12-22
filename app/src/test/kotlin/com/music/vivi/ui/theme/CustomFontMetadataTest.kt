@@ -1,20 +1,21 @@
 package com.music.vivi.ui.theme
 
+import java.io.File
+import java.nio.ByteBuffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.nio.ByteBuffer
 
 class CustomFontMetadataTest {
 
     private fun bundledFont(name: String): File {
-        val candidates = listOf(
-            File("src/main/res/font/$name"),
-            File("app/src/main/res/font/$name"),
-        )
+        val candidates =
+            listOf(
+                File("src/main/res/font/$name"),
+                File("app/src/main/res/font/$name"),
+            )
         return candidates.firstOrNull { it.exists() }
             ?: error("Bundled font not found for test: $name")
     }
@@ -38,16 +39,17 @@ class CustomFontMetadataTest {
         // A one-table SFNT fixture keeps parser coverage independent of app assets.
         val tableOffset = 12 + 16
         val tableLength = 78
-        val fontBytes = ByteBuffer.allocate(tableOffset + tableLength).apply {
-            putInt(0x00010000)
-            putShort(1)
-            putShort(16)
-            position(12)
-            put("OS/2".toByteArray(Charsets.US_ASCII))
-            putInt(0)
-            putInt(tableOffset)
-            putInt(tableLength)
-        }
+        val fontBytes =
+            ByteBuffer.allocate(tableOffset + tableLength).apply {
+                putInt(0x00010000)
+                putShort(1)
+                putShort(16)
+                position(12)
+                put("OS/2".toByteArray(Charsets.US_ASCII))
+                putInt(0)
+                putInt(tableOffset)
+                putInt(tableLength)
+            }
         val file = File.createTempFile("static_font", ".ttf")
         try {
             for (expectedWeight in listOf(300, 400, 500, 600, 700)) {
@@ -69,7 +71,7 @@ class CustomFontMetadataTest {
         val narrow = AxisRange(min = 250f, default = 400f, max = 650f)
         assertEquals(
             listOf(250, 300, 400, 500, 600, 650),
-            resolveVariableWeights(narrow)
+            resolveVariableWeights(narrow),
         )
     }
 

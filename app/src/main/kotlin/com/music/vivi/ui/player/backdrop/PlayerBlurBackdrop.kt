@@ -1,7 +1,4 @@
-/**
- * vivimusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
- */
+/** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.player.backdrop
 
 import android.net.Uri
@@ -19,49 +16,48 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 
 /**
- * High-performance blurred artwork backdrop.
- * Crossfades smoothly on track changes and applies a dark contrast scrim
- * so all player controls, typography, and lyrics maintain sharp legibility.
+ * High-performance blurred artwork backdrop. Crossfades smoothly on track changes and applies a
+ * dark contrast scrim so all player controls, typography, and lyrics maintain sharp legibility.
  */
 @Composable
 fun PlayerBlurBackdrop(
     artworkUri: Uri?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val blurBitmap = rememberArtworkBlurBitmap(artworkUri)
 
     Box(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) {
         Crossfade(
             targetState = blurBitmap,
             animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-            label = "playerBlurBackdropCrossfade"
+            label = "playerBlurBackdropCrossfade",
         ) { bitmap ->
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
 
         // Contrast scrim: dark gradient keeping player controls and lyrics readable
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = 0.50f),
-                            Color.Black.copy(alpha = 0.40f),
-                            Color.Black.copy(alpha = 0.70f)
-                        )
-                    )
-                )
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors =
+                                listOf(
+                                    Color.Black.copy(alpha = 0.50f),
+                                    Color.Black.copy(alpha = 0.40f),
+                                    Color.Black.copy(alpha = 0.70f),
+                                ),
+                        ),
+                    ),
         )
     }
 }
-

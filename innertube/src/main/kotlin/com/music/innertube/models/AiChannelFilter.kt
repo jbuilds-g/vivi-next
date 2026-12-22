@@ -10,7 +10,8 @@ class AiChannelFilter(
     class Channels(lines: Sequence<String>) {
         private val ids = HashSet<String>()
         private val handles = HashSet<String>()
-        val size get() = ids.size + handles.size
+        val size
+            get() = ids.size + handles.size
 
         init {
             var expected: Int? = null
@@ -19,8 +20,10 @@ class AiChannelFilter(
                 val entry = line.trim()
                 if (entry.startsWith("@") || entry.startsWith("UC")) entries++
                 when {
-                    entry.startsWith("! Total Channels:") -> expected = entry.substringAfter(":").trim().toIntOrNull()
-                    entry.startsWith("@") -> normalize(entry).takeIf { it.isNotEmpty() }?.let(handles::add)
+                    entry.startsWith("! Total Channels:") ->
+                        expected = entry.substringAfter(":").trim().toIntOrNull()
+                    entry.startsWith("@") ->
+                        normalize(entry).takeIf { it.isNotEmpty() }?.let(handles::add)
                     entry.startsWith("UC") && entry.length == 24 -> ids.add(entry)
                 }
             }
@@ -38,15 +41,17 @@ class AiChannelFilter(
 
     private fun matches(artist: Artist) = matches(artist.id, artist.name)
 
-    fun matches(item: YTItem): Boolean = when (item) {
-        is SongItem -> item.artists.any(::matches)
-        is AlbumItem -> item.artists.orEmpty().any(::matches)
-        is PlaylistItem -> item.author?.let(::matches) == true
-        is ArtistItem -> matches(item.id, item.title) || matches(item.channelId, "")
-    }
+    fun matches(item: YTItem): Boolean =
+        when (item) {
+            is SongItem -> item.artists.any(::matches)
+            is AlbumItem -> item.artists.orEmpty().any(::matches)
+            is PlaylistItem -> item.author?.let(::matches) == true
+            is ArtistItem -> matches(item.id, item.title) || matches(item.channelId, "")
+        }
 
     companion object {
         val active = MutableStateFlow<AiChannelFilter?>(null)
+
         private fun normalize(value: String) = value.lowercase().filter(Char::isLetterOrDigit)
     }
 }
