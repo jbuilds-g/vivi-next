@@ -615,7 +615,7 @@ class MusicService :
 
     // Enhanced error tracking for strict retry management
     private var currentMediaIdRetryCount = mutableMapOf<String, Int>()
-    private val MAX_RETRY_PER_SONG = 3
+    private val MAX_RETRY_PER_SONG = 5
     private val RETRY_DELAY_MS = 1000L
 
     // Track failed songs to prevent infinite retry loops
@@ -3617,7 +3617,11 @@ class MusicService :
         }
     }
 
-    private fun retryStreamAfterError(mediaId: String?, restart: Boolean = false) {
+    private fun retryStreamAfterError(
+        mediaId: String?,
+        restart: Boolean = false,
+        beforeRetry: (suspend () -> Unit)? = null,
+    ) {
         val current = player
         val item = current.currentMediaItem
         if (mediaId == null || item == null || item.mediaId != mediaId) {
@@ -3629,7 +3633,10 @@ class MusicService :
         incrementRetryCount(mediaId)
         retryJob?.cancel()
         retryJob = scope.launch {
-            withContext(Dispatchers.IO) { performAggressiveCacheClear(mediaId) }
+            withContext(Dispatchers.IO) {
+                performAggressiveCacheClear(mediaId)
+                beforeRetry?.invoke()
+            }
             delay(RETRY_DELAY_MS)
             // The listener can outlive a queue change or a crossfade swap.
             if (!playerInitialized.value || player !== current || current.currentMediaItem != item ||
@@ -3647,13 +3654,21 @@ class MusicService :
         }
 
         failedStreamClient?.let { InnerTubeXPlayer.markStreamClientFailed(mediaId, it) }
-        scope.launch {
-            if (InnerTubeXPlayer.refreshAfterStreamRejection()) {
+        retryStreamAfterError(mediaId) {
+            val refreshed = try {
+                kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                    InnerTubeXPlayer.refreshAfterStreamRejection()
+                } == true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG).w(e, "Failed to refresh player config after stream rejection")
+                false
+            }
+            if (refreshed) {
                 Timber.tag(TAG).d("Player config refreshed after stream rejection")
             }
         }
-
-        retryStreamAfterError(mediaId)
     }
 
     /**
