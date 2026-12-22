@@ -100,12 +100,10 @@ Configuration.Provider {
         // تهيئة إعدادات التطبيق عند الإقلاع
         applicationScope.launch {
             initializeSettings()
+            launch(Dispatchers.IO) {
+                runCatching { InnerTubeXPlayer.prewarm() }
+            }
             observeSettingsChanges()
-        }
-
-        // Prewarm InnerTubeX extraction engine and public player in the background for instant playback
-        applicationScope.launch(Dispatchers.IO) {
-            runCatching { InnerTubeXPlayer.prewarm() }
         }
     }
 

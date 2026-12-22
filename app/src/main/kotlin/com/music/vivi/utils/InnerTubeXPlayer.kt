@@ -44,6 +44,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -133,6 +136,9 @@ object InnerTubeXPlayer {
 
     suspend fun prewarm() {
         val youtube = com.music.innertube.YouTube
+        if (youtube.cookie.isNullOrBlank() && youtube.visitorData.isNullOrBlank()) {
+            BotDetectionMitigator.rotateGuestSession()
+        }
         innerTubeX.cookie = youtube.cookie
         innerTubeX.visitorData = youtube.visitorData
         innerTubeX.locale = com.vivimusic.tubex.models.YouTubeLocale(
@@ -142,7 +148,7 @@ object InnerTubeXPlayer {
         bundle().extractor.prewarm()
         tokenProvider.prewarm(youtube.cookie)
 
-        // Warm up connection, ClientHealthTracker, and Premium status in background before first song click
+        // Warm up connection, ClientHealthTracker, Premium status, and CDN validation before first play
         try {
             val isLoggedIn = !youtube.cookie.isNullOrBlank()
             if (isLoggedIn && isAccountPremiumConfirmed == null) {
@@ -153,17 +159,46 @@ object InnerTubeXPlayer {
                     audioQuality = InnerTubeXAudioQuality.HIGH,
                 )
                 isAccountPremiumConfirmed = candidate != null && (candidate.itag == 141 || (candidate.bitrate ?: 0) >= 250_000)
+                if (isAccountPremiumConfirmed == true && candidate != null) {
+                    probeAndRefreshIfRejected(candidate, disabledStreamClients)
+                }
             }
             if (isAccountPremiumConfirmed != true) {
-                bundle().extractor.extract(
+                val standardExcluded = disabledStreamClients + "WEB_REMIX"
+                val candidate = bundle().extractor.extract(
                     videoId = POTOKEN_WARMUP_VIDEO_ID,
-                    excludedClients = disabledStreamClients + "WEB_REMIX",
+                    excludedClients = standardExcluded,
                     audioQuality = InnerTubeXAudioQuality.AUTO,
                 )
+                if (candidate != null) {
+                    probeAndRefreshIfRejected(candidate, standardExcluded)
+                }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+        }
+    }
+
+    private suspend fun probeAndRefreshIfRejected(
+        stream: ExtractedStream,
+        excludedClients: Set<String>,
+    ) {
+        val status = runCatching {
+            httpClient.get(stream.audioUrl) {
+                stream.headers.forEach { (key, value) -> header(key, value) }
+                header(HttpHeaders.Range, "bytes=0-0")
+            }.status.value
+        }.getOrNull()
+
+        if (status == 403) {
+            Timber.tag(TAG).w("Warm-up stream probe returned 403 (client=${stream.clientName}); refreshing config")
+            refreshAfterStreamRejection()
+            bundle().extractor.extract(
+                videoId = POTOKEN_WARMUP_VIDEO_ID,
+                excludedClients = excludedClients + stream.clientName,
+                audioQuality = InnerTubeXAudioQuality.AUTO,
+            )
         }
     }
 
