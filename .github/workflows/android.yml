@@ -206,7 +206,15 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/vivi-update-check"
           cd "$RUNNER_TEMP/vivi-update-check"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > update.zip
+          # The REST download endpoint can lag behind artifact upload.
+          for attempt in 1 2 3 4 5 6; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > update.zip && break
+            if (( attempt == 6 )); then
+              echo "::error::Artifact download did not become available"
+              exit 1
+            fi
+            sleep "$((2 ** attempt))"
+          done
           printf '%s  update.zip\n' "$ARTIFACT_DIGEST" | sha256sum --check
           unzip -t update.zip "VIVIN-${{ matrix.flavor }}-universal-release.apk"
           unzip -p update.zip "VIVIN-${{ matrix.flavor }}-universal-release.apk" | cmp - "$GITHUB_WORKSPACE/artifacts/VIVIN-${{ matrix.flavor }}-universal-release.apk"
@@ -251,7 +259,15 @@ jobs:
             read -r id digest < <(jq -er --arg name "$name" \
               '.[] | select(.name == $name and (.expired | not)) | [.id, .digest] | @tsv' artifacts.json)
             archive="$RUNNER_TEMP/$name.zip"
-            gh api "$api/actions/artifacts/$id/zip" > "$archive"
+            # The REST download endpoint can lag behind artifact upload.
+            for attempt in 1 2 3 4 5 6; do
+              gh api "$api/actions/artifacts/$id/zip" > "$archive" && break
+              if (( attempt == 6 )); then
+                echo "::error::Artifact download did not become available"
+                exit 1
+              fi
+              sleep "$((2 ** attempt))"
+            done
             printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check
             unzip -p "$archive" "VIVIN-$flavor-universal-release.apk" > "release_assets/$name.apk"
             rm "$archive"
