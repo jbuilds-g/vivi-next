@@ -3,24 +3,6 @@ plugins {
     alias(libs.plugins.kotlin.ksp) apply (false)
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.protobufPlugin) apply false
-    alias(libs.plugins.spotless)
-}
-
-spotless {
-    kotlin {
-        target("**/*.kt")
-        targetExclude("**/build/**/*.kt")
-        ktfmt().kotlinlangStyle()
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-    kotlinGradle {
-        target("**/*.kts")
-        targetExclude("**/build/**/*.kts")
-        ktfmt().kotlinlangStyle()
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
 }
 
 buildscript {
