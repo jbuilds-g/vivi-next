@@ -390,6 +390,8 @@ fun SongMenu(
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp)
             )
         }
+        item { MusicBlockActions(song.toMediaMetadata(), onDismiss) }
+
         item {
             Material3MenuGroup(
                 expressive = true,

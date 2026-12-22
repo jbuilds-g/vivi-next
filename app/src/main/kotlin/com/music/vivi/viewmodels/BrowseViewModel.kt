@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.music.innertube.YouTube
 import com.music.innertube.models.YTItem
 import com.music.vivi.utils.reportException
+import com.music.vivi.utils.filterPersonalRecommendations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -34,7 +35,7 @@ class BrowseViewModel @Inject constructor(
  
                     // Flatten the nested structure to get all YTItems
                     val allItems = result.items.flatMap { it.items }
-                    items.value = allItems
+                    items.value = allItems.filterPersonalRecommendations()
                 }.onFailure {
                     reportException(it)
                 }

@@ -212,6 +212,13 @@ import com.music.vivi.playback.queues.Queue
 import com.music.vivi.playback.queues.YouTubeQueue
 import com.music.vivi.playback.queues.filterExplicit
 import com.music.vivi.playback.queues.isAiBlocked
+import com.music.vivi.playback.queues.isPersonallyBlocked
+import com.music.vivi.playback.queues.ShuffleTrack
+import com.music.vivi.playback.queues.smartShuffle
+import com.music.vivi.playback.queues.SmartShuffleHistory
+import com.music.vivi.constants.SmartShuffleKey
+import com.music.vivi.constants.PersonalMusicBlocksKey
+import com.music.vivi.utils.PersonalMusicBlocks
 import com.music.innertube.models.AiChannelFilter
 import com.music.vivi.playback.queues.filterVideoSongs
 import com.music.vivi.utils.CoilBitmapLoader
@@ -741,6 +748,19 @@ class MusicService :
                     }
                 }
             }
+        }
+        scope.launch {
+            PersonalMusicBlocks.active.collect {
+                removePersonallyBlockedItems()
+                automixItems.value = automixItems.value.filterNot { item -> item.isPersonallyBlocked(it) }
+            }
+        }
+        scope.launch {
+            dataStore.data.map { it[SmartShuffleKey] == true }.distinctUntilChanged()
+                .flatMapLatest { enabled ->
+                    if (enabled) database.recentPlayedSongIds(100)
+                    else kotlinx.coroutines.flow.flowOf(emptyList<String>())
+                }.collect { SmartShuffleHistory.recentIds = it.toSet() }
         }
         _playerFlow.value = player
         Timber.tag(TAG).d("Player successfully initialized")
@@ -1293,6 +1313,7 @@ class MusicService :
                 val previous = playerSettings
                 val first = !playerSettingsReady.isCompleted
                 playerSettings = settings
+                PersonalMusicBlocks.update(settings[PersonalMusicBlocksKey])
 
                 val rebuild =
                     (settings[AudioTrackPlaybackParamsKey] ?: true) != (previous[AudioTrackPlaybackParamsKey] ?: true) ||
@@ -1754,7 +1775,7 @@ class MusicService :
         // coroutine fill in the rest of the queue around it once resolved.
         // Requires the player to actually be playing, since the fade ramp
         // pauses while the primary player is paused.
-        val preloadItem = queue.preloadItem?.takeUnless { it.isAiBlocked() }
+        val preloadItem = queue.preloadItem?.takeUnless { it.isAiBlocked() || PersonalMusicBlocks.active.value.blocks(it) }
         val canAttemptQueueCrossfade =
             crossfadeEnabled &&
                 crossfadeManualSkipEnabled &&
@@ -1823,7 +1844,7 @@ class MusicService :
             if (!isActive || currentQueue != queue) return@launch
             if (preloadItem != null && player.playbackState == STATE_IDLE) return@launch
 
-            val initialStatus = initialStatusResult.getOrNull()
+            val initialStatus = initialStatusResult.getOrNull()?.filterExplicit(dataStore.get(HideExplicitKey, false))
             if (initialStatus == null || initialStatus.items.isEmpty()) {
                 Timber.tag(TAG).w(
                     initialStatusResult.exceptionOrNull(),
@@ -1968,7 +1989,7 @@ class MusicService :
                     player.addMediaItems(currentIndex + 1, radioItems)
                     if (player.shuffleModeEnabled) {
                         val shufflePlaylistFirst = dataStore.get(ShufflePlaylistFirstKey, false)
-                        applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
+                        if (!dataStore.get(SmartShuffleKey, false)) applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
                     }
                 }
 
@@ -1998,7 +2019,7 @@ class MusicService :
                                 player.addMediaItems(currentIndex + 1, radioItems)
                                 if (player.shuffleModeEnabled) {
                                     val shufflePlaylistFirst = dataStore.get(ShufflePlaylistFirstKey, false)
-                                    applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
+                                    if (!dataStore.get(SmartShuffleKey, false)) applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
                                 }
                             }
                         }
@@ -2064,7 +2085,7 @@ class MusicService :
                     player.addMediaItems(currentIndex + 1, radioItems)
                     if (player.shuffleModeEnabled) {
                         val shufflePlaylistFirst = dataStore.get(ShufflePlaylistFirstKey, false)
-                        applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
+                        if (!dataStore.get(SmartShuffleKey, false)) applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
                     }
                 }
 
@@ -2150,14 +2171,14 @@ class MusicService :
                                 .onSuccess { secondResult ->
                                     automixItems.value = secondResult.items.map { song ->
                                         song.toMediaItem()
-                                    }
+                                    }.filterNot { it.isPersonallyBlocked() }
                                 }
                                 .onFailure {
                                     // Fallback: use first result items
                                     if (firstResult.items.isNotEmpty()) {
                                         automixItems.value = firstResult.items.map { song ->
                                             song.toMediaItem()
-                                        }
+                                        }.filterNot { it.isPersonallyBlocked() }
                                     }
                                 }
                         }
@@ -2173,7 +2194,7 @@ class MusicService :
                                         .filter { it.id != currentSong.id }
                                         .map { it.toMediaItem() }
                                     if (filteredItems.isNotEmpty()) {
-                                        automixItems.value = filteredItems
+                                        automixItems.value = filteredItems.filterNot { it.isPersonallyBlocked() }
                                     }
                                 }.onFailure {
                                     // Final fallback: try related endpoint
@@ -2183,7 +2204,7 @@ class MusicService :
                                                 .filter { it.id != currentSong.id }
                                                 .map { it.toMediaItem() }
                                             if (relatedItems.isNotEmpty()) {
-                                                automixItems.value = relatedItems
+                                                automixItems.value = relatedItems.filterNot { it.isPersonallyBlocked() }
 
                                             }
                                         }
@@ -2368,7 +2389,7 @@ class MusicService :
         player.addMediaItems(visibleItems)
         if (player.shuffleModeEnabled) {
             val shufflePlaylistFirst = dataStore.get(ShufflePlaylistFirstKey, false)
-            applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
+            if (!dataStore.get(SmartShuffleKey, false)) applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
         }
         player.prepare()
     }
@@ -2770,7 +2791,7 @@ class MusicService :
                     player.addMediaItems(mediaItems)
                     if (player.shuffleModeEnabled) {
                         val shufflePlaylistFirst = dataStore.get(ShufflePlaylistFirstKey, false)
-                        applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
+                        if (!dataStore.get(SmartShuffleKey, false)) applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
                     }
                 }
             }
@@ -2956,8 +2977,27 @@ class MusicService :
         setupLoudnessEnhancer()
     }
 
+    private fun removePersonallyBlockedItems() {
+        val blocks = PersonalMusicBlocks.active.value
+        if (blocks.songs.isEmpty() && blocks.artists.isEmpty()) return
+        val blocked = (0 until player.mediaItemCount).filter { player.getMediaItemAt(it).isPersonallyBlocked(blocks) }
+        if (blocked.isEmpty()) {
+            if (secondaryPlayer?.currentMediaItem?.isPersonallyBlocked(blocks) == true) cancelCrossfadeIfActive()
+            return
+        }
+        cancelCrossfadeIfActive()
+        if (blocked.size == player.mediaItemCount) player.playWhenReady = false
+        originalQueueSize = (originalQueueSize - blocked.count { it < originalQueueSize }).coerceAtLeast(0)
+        blocked.asReversed().forEach { player.removeMediaItem(it) }
+    }
+
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-        if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) requestQueueSave(queueChanged = true)
+        if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+            requestQueueSave(queueChanged = true)
+            if (PersonalMusicBlocks.active.value.let { it.songs.isNotEmpty() || it.artists.isNotEmpty() }) {
+                scope.launch { kotlinx.coroutines.yield(); removePersonallyBlockedItems() }
+            }
+        }
     }
 
     override fun onEvents(
@@ -3168,7 +3208,26 @@ class MusicService :
         totalCount: Int,
         shufflePlaylistFirst: Boolean
     ) {
-        if (totalCount == 0) return
+        if (totalCount == 0 || currentIndex !in 0 until totalCount) return
+
+        if (dataStore.get(SmartShuffleKey, false)) {
+            fun track(index: Int): ShuffleTrack {
+                val item = player.getMediaItemAt(index)
+                val artist = item.metadata?.artists?.firstOrNull()
+                return ShuffleTrack(index, item.metadata?.id ?: item.mediaId, artist?.id ?: artist?.name?.lowercase())
+            }
+            val current = track(currentIndex)
+            val others = (0 until totalCount).filter { it != currentIndex }.map(::track)
+            val original = if (shufflePlaylistFirst && originalQueueSize in 1 until totalCount) {
+                others.filter { it.index < originalQueueSize }
+            } else others
+            val extra = if (original.size == others.size) emptyList() else others.filter { it.index >= originalQueueSize }
+            val first = smartShuffle(original, current.artist, SmartShuffleHistory.recentIds)
+            val second = smartShuffle(extra, first.lastOrNull()?.artist ?: current.artist, SmartShuffleHistory.recentIds)
+            val order = (listOf(current) + first + second).map { it.index }.toIntArray()
+            player.setShuffleOrder(DefaultShuffleOrder(order, System.currentTimeMillis()))
+            return
+        }
 
         if (shufflePlaylistFirst && originalQueueSize > 0 && originalQueueSize < totalCount) {
             // Shuffle original items and added items separately
@@ -4060,7 +4119,7 @@ class MusicService :
         val hideVideos = dataStore.get(HideVideoSongsKey, false)
         val visible = queue.items.indices.filter { index ->
             val item = queue.items[index]
-            !item.isAiBlocked() && !(hideExplicit && item.explicit) && !(hideVideos && item.isVideoSong)
+            !item.isAiBlocked() && !PersonalMusicBlocks.active.value.blocks(item) && !(hideExplicit && item.explicit) && !(hideVideos && item.isVideoSong)
         }
         if (visible.isEmpty()) return
         val indices = IntArray(queue.items.size) { -1 }
@@ -4089,7 +4148,7 @@ class MusicService :
             }
         }
         saved.legacyVolume?.let { playerVolume.value = it }
-        automixItems.value = saved.snapshot.automix?.items.orEmpty().map { it.toMediaItem() }
+        automixItems.value = saved.snapshot.automix?.items.orEmpty().map { it.toMediaItem() }.filterNot { it.isPersonallyBlocked() }
         player.prepare()
         refreshChipsForCurrentSong()
     }
@@ -4897,6 +4956,10 @@ class MusicService :
 
     private fun performCrossfadeSwap(trigger: CrossfadeTrigger = CrossfadeTrigger.AUTO) {
         val nextPlayer = secondaryPlayer ?: return
+        if (nextPlayer.currentMediaItem?.isPersonallyBlocked() == true) {
+            cancelCrossfadeIfActive()
+            return
+        }
         val currentPlayer = player
 
         if (trigger != CrossfadeTrigger.AUTO) setupSecondaryLoudnessEnhancer(nextPlayer)

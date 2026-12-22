@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.screens.playlist
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -1504,7 +1506,7 @@ fun LocalPlaylistHeader(
                     playerConnection.playQueue(
                         ListQueue(
                             title = playlist.playlist.name,
-                            items = songs.shuffled().map { it.song.toMediaItem() },
+                            items = songs.shuffledForPlayback().map { it.song.toMediaItem() },
                         )
                     )
                 },

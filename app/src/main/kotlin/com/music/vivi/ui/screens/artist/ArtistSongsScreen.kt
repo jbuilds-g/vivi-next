@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.screens.artist
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -208,7 +210,7 @@ fun ArtistSongsScreen(
                 playerConnection.playQueue(
                     ListQueue(
                         title = artist?.artist?.name,
-                        items = songs.shuffled().map { it.toMediaItem() },
+                        items = songs.shuffledForPlayback().map { it.toMediaItem() },
                     ),
                 )
             },

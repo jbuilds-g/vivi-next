@@ -14,6 +14,11 @@ import com.music.innertube.pages.ExplorePage
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.utils.dataStore
+import com.music.vivi.utils.PersonalMusicBlocks
+import com.music.vivi.utils.filterPersonalRecommendations
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 import com.music.vivi.utils.get
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,7 +36,10 @@ constructor(
     @ApplicationContext val context: Context,
     val database: MusicDatabase,
 ) : ViewModel() {
-    val explorePage = MutableStateFlow<ExplorePage?>(null)
+    private val rawExplorePage = MutableStateFlow<ExplorePage?>(null)
+    val explorePage = combine(rawExplorePage, PersonalMusicBlocks.active) { page, blocks ->
+        page?.copy(newReleaseAlbums = page.newReleaseAlbums.filterPersonalRecommendations(blocks))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private suspend fun load() {
         YouTube
@@ -49,7 +57,7 @@ constructor(
                         }
                     }
                 }
-                explorePage.value =
+                rawExplorePage.value =
                     page.copy(
                         newReleaseAlbums =
                         page.newReleaseAlbums

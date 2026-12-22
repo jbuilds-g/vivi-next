@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.screens.playlist
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import android.content.res.Configuration
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -478,7 +480,7 @@ fun OnlinePlaylistScreen(
                                                 YouTubePlaylistQueue(
                                                     playlistId = currentPlaylist.id,
                                                     playlistTitle = currentPlaylist.title,
-                                                    initialSongs = songs.shuffled(),
+                                                    initialSongs = songs.shuffledForPlayback(),
                                                     initialContinuation = viewModel.continuation,
                                                 )
                                             }
@@ -1343,7 +1345,7 @@ private fun OnlinePlaylistHeader(
                                 YouTubePlaylistQueue(
                                     playlistId = playlist.id,
                                     playlistTitle = playlist.title,
-                                    initialSongs = songs.shuffled(),
+                                    initialSongs = songs.shuffledForPlayback(),
                                     initialContinuation = continuation
                                 )
                             }

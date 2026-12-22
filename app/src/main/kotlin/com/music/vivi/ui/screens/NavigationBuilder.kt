@@ -297,6 +297,22 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(
+        route = "smart_playlists?create={create}",
+        arguments = listOf(navArgument("create") { type = NavType.BoolType; defaultValue = false }),
+    ) { entry ->
+        com.music.vivi.ui.screens.playlist.SmartPlaylistsScreen(navController, scrollBehavior,
+            create = entry.arguments?.getBoolean("create") == true)
+    }
+
+    composable(
+        route = "smart_playlist/{playlistId}",
+        arguments = listOf(navArgument("playlistId") { type = NavType.StringType }),
+    ) { entry ->
+        com.music.vivi.ui.screens.playlist.SmartPlaylistsScreen(navController, scrollBehavior,
+            playlistId = entry.arguments?.getString("playlistId"))
+    }
+
+    composable(
         route = "auto_playlist/{playlist}",
         arguments = listOf(
             navArgument("playlist") {
@@ -397,6 +413,10 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable("settings/content") {
         ContentSettings(navController, scrollBehavior)
+    }
+
+    composable("settings/content/blocked_music") {
+        com.music.vivi.ui.screens.settings.BlockedMusicScreen(navController, scrollBehavior)
     }
 
     composable("settings/content/romanization") {

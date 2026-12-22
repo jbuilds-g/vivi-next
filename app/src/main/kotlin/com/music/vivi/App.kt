@@ -126,6 +126,7 @@ Configuration.Provider {
 
     private suspend fun initializeSettings() {
         val settings = dataStore.data.first().also { cachedPreferences = it }
+        com.music.vivi.utils.PersonalMusicBlocks.update(settings[com.music.vivi.constants.PersonalMusicBlocksKey])
         val locale = Locale.getDefault()
         val languageTag = locale.language
 
@@ -198,7 +199,12 @@ Configuration.Provider {
     }
 
     private fun observeSettingsChanges() {
-        applicationScope.launch { dataStore.data.collect { cachedPreferences = it } }
+        applicationScope.launch {
+            dataStore.data.collect {
+                cachedPreferences = it
+                com.music.vivi.utils.PersonalMusicBlocks.update(it[com.music.vivi.constants.PersonalMusicBlocksKey])
+            }
+        }
 
         applicationScope.launch(Dispatchers.IO) {
             dataStore.data

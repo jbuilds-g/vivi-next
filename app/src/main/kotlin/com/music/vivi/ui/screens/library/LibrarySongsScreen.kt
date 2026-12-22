@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.screens.library
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -262,7 +264,7 @@ fun LibrarySongsScreen(
                 playerConnection.playQueue(
                     ListQueue(
                         title = context.getString(R.string.queue_all_songs),
-                        items = filteredSongs.shuffled().map { it.toMediaItem() },
+                        items = filteredSongs.shuffledForPlayback().map { it.toMediaItem() },
                     ),
                 )
             },

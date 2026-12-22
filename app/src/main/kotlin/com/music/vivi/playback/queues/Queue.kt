@@ -9,6 +9,8 @@ import androidx.media3.common.MediaItem
 import com.music.innertube.models.AiChannelFilter
 import com.music.vivi.extensions.metadata
 import com.music.vivi.models.MediaMetadata
+import com.music.vivi.utils.PersonalMusicBlocks
+import com.music.vivi.utils.MusicBlocks
 import com.music.innertube.pages.RadioChip
 import kotlinx.coroutines.flow.StateFlow
 
@@ -51,11 +53,16 @@ interface Queue {
 fun MediaMetadata.isAiBlocked(filter: AiChannelFilter? = AiChannelFilter.active.value) =
     filter != null && artists.any { filter.matches(it.id, it.name) }
 
+fun MediaItem.isPersonallyBlocked(blocks: MusicBlocks = PersonalMusicBlocks.active.value): Boolean =
+    blocks.blocksSong(metadata?.id ?: mediaId, metadata?.artists?.map { it.id }.orEmpty())
+
 fun List<MediaItem>.filterExplicit(enabled: Boolean = true): List<MediaItem> {
     val filter = AiChannelFilter.active.value
-    if (!enabled && filter == null) return this
+    val personal = PersonalMusicBlocks.active.value
+    if (!enabled && filter == null && personal.songs.isEmpty() && personal.artists.isEmpty()) return this
     return filterNot { item ->
-        item.metadata?.let { (enabled && it.explicit) || it.isAiBlocked(filter) } == true
+        item.isPersonallyBlocked(personal) ||
+            item.metadata?.let { (enabled && it.explicit) || it.isAiBlocked(filter) } == true
     }
 }
 

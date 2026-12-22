@@ -16,6 +16,8 @@ import com.music.innertube.pages.ChartsPage
 import com.music.vivi.constants.SYSTEM_DEFAULT
 import com.music.vivi.constants.SuggestionCountryKey
 import com.music.vivi.utils.dataStore
+import com.music.vivi.utils.PersonalMusicBlocks
+import com.music.vivi.utils.filterPersonalRecommendations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -41,9 +43,9 @@ class ChartsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val _chartsPage = MutableStateFlow<ChartsPage?>(null)
-    val chartsPage = _chartsPage.combine(AiChannelFilter.active) { page, ai ->
-        if (ai == null) page else page?.copy(sections = page.sections.map { section ->
-            section.copy(items = section.items.filterNot(ai::matches))
+    val chartsPage = combine(_chartsPage, AiChannelFilter.active, PersonalMusicBlocks.active) { page, ai, blocks ->
+        page?.copy(sections = page.sections.map { section ->
+            section.copy(items = section.items.filterPersonalRecommendations(blocks).filterNot { ai?.matches(it) == true })
         })
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

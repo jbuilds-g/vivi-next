@@ -34,6 +34,8 @@ import com.music.innertube.YouTube
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.filterExplicit
+import com.music.vivi.playback.queues.shuffledForPlayback
+import com.music.vivi.playback.queues.isPersonallyBlocked
 import com.music.innertube.models.filterVideoSongs
 import com.music.vivi.R
 import com.music.vivi.constants.HideExplicitKey
@@ -441,7 +443,7 @@ constructor(
             val path = mediaItems.firstOrNull()?.mediaId?.split("/")
                 ?: return@future defaultResult
 
-            when (path.firstOrNull()) {
+            val resolved = when (path.firstOrNull()) {
                 MusicService.SONG -> {
                     val songId = path.getOrNull(1) ?: return@future defaultResult
                     val allSongs = database.songsByCreateDateAsc().first()
@@ -503,7 +505,7 @@ constructor(
                     // Check if this is a shuffle action
                     if (songId == MusicService.SHUFFLE_ACTION) {
                         MediaItemsWithStartPosition(
-                            songs.shuffled().map { it.toMediaItem() },
+                            songs.shuffledForPlayback().map { it.toMediaItem() },
                             0,
                             C.TIME_UNSET
                         )
@@ -532,7 +534,7 @@ constructor(
                     // Check if this is a shuffle action
                     if (songId == MusicService.SHUFFLE_ACTION) {
                         MediaItemsWithStartPosition(
-                            songs.shuffled(),
+                            songs.shuffledForPlayback(),
                             0,
                             C.TIME_UNSET
                         )
@@ -624,6 +626,14 @@ constructor(
                 }
 
                 else -> defaultResult
+            }
+            val items = resolved.mediaItems
+            val selected = items.getOrNull(resolved.startIndex)
+            val allowed = items.filterNot { it.isPersonallyBlocked() }
+            if (allowed.size == items.size) resolved
+            else {
+                val newIndex = (selected?.let(allowed::indexOf) ?: -1).coerceAtLeast(0)
+                MediaItemsWithStartPosition(allowed, newIndex, if (selected != null && selected in allowed) resolved.startPositionMs else C.TIME_UNSET)
             }
         }
 

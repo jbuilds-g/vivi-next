@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.screens.artist
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -517,7 +519,7 @@ fun ArtistScreen(
                                     ToggleButton(
                                         checked = false,
                                         onCheckedChange = {
-                                            val shuffledSongs = librarySongs.shuffled()
+                                            val shuffledSongs = librarySongs.shuffledForPlayback()
                                             if (shuffledSongs.isNotEmpty()) {
                                                 playerConnection.playQueue(
                                                     ListQueue(
@@ -1178,7 +1180,7 @@ fun ArtistScreen(
                                         ToggleButton(
                                             checked = false,
                                             onCheckedChange = {
-                                                val shuffledSongs = librarySongs.shuffled()
+                                                val shuffledSongs = librarySongs.shuffledForPlayback()
                                                 if (shuffledSongs.isNotEmpty()) {
                                                     playerConnection.playQueue(
                                                         ListQueue(
@@ -1653,6 +1655,10 @@ fun ArtistScreen(
             }
         },
         actions = {
+            val blockArtistName = artistPage?.artist?.title ?: libraryArtist?.artist?.name
+            if (blockArtistName != null) {
+                com.music.vivi.ui.menu.ArtistBlockButton(viewModel.artistId, blockArtistName)
+            }
             IconButton(
                 onClick = {
                     viewModel.artistPage?.artist?.shareLink?.let { link ->

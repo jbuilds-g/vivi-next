@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.screens
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -426,7 +428,7 @@ fun AlbumScreen(
                     Surface(
                         onClick = {
                             playerConnection.service.getAutomix(playlistId)
-                            playerConnection.playQueue(LocalAlbumRadio(currentAlbum.copy(songs = currentAlbum.songs.shuffled())))
+                            playerConnection.playQueue(LocalAlbumRadio(currentAlbum.copy(songs = currentAlbum.songs.shuffledForPlayback())))
                         },
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -1037,7 +1039,7 @@ fun AlbumScreen(
                                     onClick = {
                                         playerConnection.service.getAutomix(playlistId)
                                         playerConnection.playQueue(
-                                            LocalAlbumRadio(albumWithSongs.copy(songs = albumWithSongs.songs.shuffled())),
+                                            LocalAlbumRadio(albumWithSongs.copy(songs = albumWithSongs.songs.shuffledForPlayback())),
                                         )
                                     },
                                     shape = CircleShape,

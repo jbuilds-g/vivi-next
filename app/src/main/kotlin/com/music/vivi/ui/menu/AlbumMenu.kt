@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.menu
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.Configuration
@@ -350,7 +352,7 @@ fun AlbumMenu(
                                     playerConnection.playQueue(
                                         ListQueue(
                                             title = album.album.title,
-                                            items = songs.shuffled().map(Song::toMediaItem)
+                                            items = songs.shuffledForPlayback().map(Song::toMediaItem)
                                         )
                                     )
                                 }

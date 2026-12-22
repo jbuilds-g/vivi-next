@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.menu
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.PaddingValues
@@ -241,7 +243,7 @@ fun SelectionSongMenu(
                             playerConnection.playQueue(
                                 ListQueue(
                                     title = "Selection",
-                                    items = songSelection.shuffled().map { it.toMediaItem() },
+                                    items = songSelection.shuffledForPlayback().map { it.toMediaItem() },
                                 ),
                             )
                             clearAction()
@@ -302,7 +304,7 @@ fun SelectionSongMenu(
                                     playerConnection.playQueue(
                                         ListQueue(
                                             title = "Selection",
-                                            items = songSelection.shuffled().map { it.toMediaItem() },
+                                            items = songSelection.shuffledForPlayback().map { it.toMediaItem() },
                                         ),
                                     )
                                     clearAction()
@@ -700,7 +702,7 @@ fun SelectionMediaMetadataMenu(
                                     playerConnection.playQueue(
                                         ListQueue(
                                             title = "Selection",
-                                            items = songSelection.shuffled().map { it.toMediaItem() },
+                                            items = songSelection.shuffledForPlayback().map { it.toMediaItem() },
                                         ),
                                     )
                                     clearAction()

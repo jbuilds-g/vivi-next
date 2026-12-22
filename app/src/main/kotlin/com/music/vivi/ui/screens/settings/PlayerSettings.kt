@@ -71,6 +71,7 @@ import com.music.vivi.constants.PauseOnMute
 import com.music.vivi.constants.PersistentQueueKey
 import com.music.vivi.constants.PersistentShuffleAcrossQueuesKey
 import com.music.vivi.constants.PreventDuplicateTracksInQueueKey
+import com.music.vivi.constants.SmartShuffleKey
 import com.music.vivi.constants.RememberShuffleAndRepeatKey
 import com.music.vivi.constants.ResumeOnBluetoothConnectKey
 import com.music.vivi.constants.SeekExtraSeconds
@@ -190,6 +191,7 @@ fun PlayerSettings(
         RememberShuffleAndRepeatKey,
         defaultValue = true
     )
+    val (smartShuffle, setSmartShuffle) = rememberPreference(SmartShuffleKey, false)
     val (shufflePlaylistFirst, onShufflePlaylistFirstChange) = rememberPreference(
         ShufflePlaylistFirstKey,
         defaultValue = false
@@ -736,6 +738,14 @@ fun PlayerSettings(
                         )
                     },
                     onClick = { onPersistentShuffleAcrossQueuesChange(!persistentShuffleAcrossQueues) }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.ic_shuffle),
+                    title = { Text(stringResource(R.string.smart_shuffle_title)) },
+                    description = { Text(stringResource(R.string.smart_shuffle_description)) },
+                    searchKey = R.string.smart_shuffle_title,
+                    trailingContent = { ModernSwitch(checked = smartShuffle, onCheckedChange = setSmartShuffle) },
+                    onClick = { setSmartShuffle(!smartShuffle) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.shuffle_repeat),

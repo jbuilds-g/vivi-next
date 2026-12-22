@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.menu
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -238,7 +240,7 @@ fun YouTubeSelectionSongMenu(
                             playerConnection.playQueue(
                                 ListQueue(
                                     title = context.getString(R.string.queue_all_songs),
-                                    items = songSelection.shuffled().map { it.toMediaItem() },
+                                    items = songSelection.shuffledForPlayback().map { it.toMediaItem() },
                                 ),
                             )
                             clearAction()

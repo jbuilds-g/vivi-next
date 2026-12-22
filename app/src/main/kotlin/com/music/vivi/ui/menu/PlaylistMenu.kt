@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.menu
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.PaddingValues
@@ -360,7 +362,7 @@ fun PlaylistMenu(
                                     playerConnection.playQueue(
                                         ListQueue(
                                             title = playlist.playlist.name,
-                                            items = songs.shuffled().map(Song::toMediaItem)
+                                            items = songs.shuffledForPlayback().map(Song::toMediaItem)
                                         )
                                     )
                                 }

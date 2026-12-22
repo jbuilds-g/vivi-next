@@ -286,6 +286,15 @@ fun LibraryPlaylistsScreen(
                         )
                     }
 
+                    item(key = "smart_playlists", contentType = "stat_card") {
+                        StatCard(
+                            title = stringResource(R.string.smart_playlists),
+                            icon = painterResource(R.drawable.auto_play),
+                            thumbnails = emptyList(),
+                            onClick = { navController.navigate("smart_playlists") },
+                            modifier = Modifier.fillMaxWidth().animateItem(),
+                        )
+                    }
                     if (showLiked) {
                         item(
                             key = "likedPlaylist",

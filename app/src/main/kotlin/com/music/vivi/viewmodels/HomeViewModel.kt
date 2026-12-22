@@ -41,6 +41,9 @@ import com.music.vivi.db.entities.Song
 import com.music.vivi.db.entities.SpeedDialItem
 import com.music.vivi.extensions.filterVideoSongs
 import com.music.vivi.extensions.filterAi
+import com.music.vivi.utils.PersonalMusicBlocks
+import com.music.vivi.utils.filterPersonalLocal
+import com.music.vivi.utils.filterPersonalRecommendations
 import com.music.vivi.extensions.toEnum
 import com.music.vivi.models.SimilarRecommendation
 import com.music.vivi.ui.screens.wrapped.WrappedAudioService
@@ -398,7 +401,9 @@ class HomeViewModel @Inject constructor(
 
         val finalizedItems = items.toList().distinctBy { it.recommendation.id }.shuffled()
         android.util.Log.d("DailyDiscover", "Finalized dailyDiscover items size: ${finalizedItems.size}")
-        dailyDiscover.value = finalizedItems
+        dailyDiscover.value = finalizedItems.filterNot {
+            PersonalMusicBlocks.active.value.blocks(it.seed) || PersonalMusicBlocks.active.value.blocks(it.recommendation)
+        }
     }
 
     /**
@@ -462,7 +467,7 @@ class HomeViewModel @Inject constructor(
 
                 android.util.Log.d("QP_TIMING", "[Phase1] final source for combined: ${combined.size} songs")
 
-                quickPicks.value = combined.ifEmpty { relatedSongs.shuffled().take(20) }.filterAi()
+                quickPicks.value = combined.ifEmpty { relatedSongs.shuffled().take(20) }.filterAi().filterPersonalLocal()
                 android.util.Log.d("QP_TIMING", "[Phase1] quickPicks.value SET with ${quickPicks.value?.size} items — total elapsed ${System.currentTimeMillis() - t0}ms")
             }
             QuickPicks.LAST_LISTEN -> {
@@ -472,7 +477,7 @@ class HomeViewModel @Inject constructor(
 
                 if (songId != null && database.hasRelatedSongs(songId)) {
                     val tRelated = System.currentTimeMillis()
-                    quickPicks.value = database.getRelatedSongs(songId).first().filterVideoSongs(hideVideoSongs).shuffled().take(20).filterAi()
+                    quickPicks.value = database.getRelatedSongs(songId).first().filterVideoSongs(hideVideoSongs).shuffled().take(20).filterAi().filterPersonalLocal()
                     android.util.Log.d("QP_TIMING", "[Phase1][LAST_LISTEN] relatedSongs query: ${System.currentTimeMillis() - tRelated}ms | count=${quickPicks.value?.size}")
                 } else {
                     android.util.Log.w("QP_TIMING", "[Phase1][LAST_LISTEN] no related songs found for song=${songId} — quickPicks stays null")
@@ -538,7 +543,7 @@ class HomeViewModel @Inject constructor(
         if (ytSimilarSongs.isNotEmpty()) {
             // Merge enriched network songs into the already-visible local list
             val existing = quickPicks.value.orEmpty()
-            quickPicks.value = (existing + ytSimilarSongs).filterAi()
+            quickPicks.value = (existing + ytSimilarSongs).filterAi().filterPersonalLocal()
                 .distinctBy { it.id }
                 .shuffled()
                 .take(20)
@@ -640,7 +645,7 @@ class HomeViewModel @Inject constructor(
             }
         }
 
-        communityPlaylists.value = candidatePlaylists.distinctBy { it.id }.shuffled().take(25)
+        communityPlaylists.value = candidatePlaylists.distinctBy { it.id }.filterPersonalRecommendations().shuffled().take(25)
     }
 
     /**
@@ -658,7 +663,7 @@ class HomeViewModel @Inject constructor(
         android.util.Log.d("QP_TIMING", "[Phase1] getQuickPicksLocal() returned at ${System.currentTimeMillis() - t0}ms — quickPicks=${quickPicks.value?.size} items")
 
         val tForgotten = System.currentTimeMillis()
-        forgottenFavorites.value = database.forgottenFavorites().first().filterAi()
+        forgottenFavorites.value = database.forgottenFavorites().first().filterAi().filterPersonalLocal()
             .filterVideoSongs(hideVideoSongs).shuffled().take(20)
         android.util.Log.d("QP_TIMING", "[Phase1] forgottenFavorites loaded in ${System.currentTimeMillis() - tForgotten}ms")
 
@@ -670,7 +675,7 @@ class HomeViewModel @Inject constructor(
             .filter { it.album.thumbnailUrl != null }.shuffled().take(5)
         val keepListeningArtists = database.mostPlayedArtists(fromTimeStamp).first()
             .filter { it.artist.isYouTubeArtist && it.artist.thumbnailUrl != null }.shuffled().take(5)
-        keepListening.value = (keepListeningSongs + keepListeningAlbums + keepListeningArtists).shuffled().filterAi()
+        keepListening.value = (keepListeningSongs + keepListeningAlbums + keepListeningArtists).shuffled().filterAi().filterPersonalLocal()
         android.util.Log.d("QP_TIMING", "[Phase1] keepListening loaded in ${System.currentTimeMillis() - tKeep}ms")
 
         allLocalItems.value = (quickPicks.value.orEmpty() + forgottenFavorites.value.orEmpty() + keepListening.value.orEmpty())
@@ -702,7 +707,7 @@ class HomeViewModel @Inject constructor(
                             title = artist,
                             items = items
                                 .distinctBy { item -> item.id }
-                                .filterExplicit(hideExplicit)
+                                .filterExplicit(hideExplicit).filterPersonalRecommendations()
                                 .filterVideoSongs(hideVideoSongs)
                                 .shuffled()
                                 .take(12)
@@ -726,7 +731,7 @@ class HomeViewModel @Inject constructor(
                                     page.artists.shuffled().take(3) +
                                     page.playlists.shuffled().take(3))
                                 .distinctBy { it.id }
-                                .filterExplicit(hideExplicit)
+                                .filterExplicit(hideExplicit).filterPersonalRecommendations()
                                 .filterVideoSongs(hideVideoSongs)
                                 .shuffled()
                                 .ifEmpty { return@async null }
@@ -752,7 +757,7 @@ class HomeViewModel @Inject constructor(
                             title = album,
                             items = items
                                 .distinctBy { it.id }
-                                .filterExplicit(hideExplicit)
+                                .filterExplicit(hideExplicit).filterPersonalRecommendations()
                                 .filterVideoSongs(hideVideoSongs)
                                 .shuffled()
                                 .take(10)
@@ -762,7 +767,8 @@ class HomeViewModel @Inject constructor(
                 }
 
             val results = (artistDeferreds + songDeferreds + albumDeferreds).awaitAll()
-            similarRecommendations.value = results.filterNotNull().shuffled()
+            similarRecommendations.value = results.filterNotNull().filterNot { PersonalMusicBlocks.active.value.blocks(it.title) }
+                .map { it.copy(items = it.items.filterPersonalRecommendations()) }.filter { it.items.isNotEmpty() }.shuffled()
         }
     }
 
@@ -794,7 +800,7 @@ class HomeViewModel @Inject constructor(
                     val initialCnrSection = initialPage.sections.find { it.title.contains("cover", true) && it.title.contains("remix", true) }
                     if (initialCnrSection != null) {
                         val filteredItems = initialCnrSection.items
-                            .filterExplicit(hideExplicit)
+                            .filterExplicit(hideExplicit).filterPersonalRecommendations()
                             .filterYoutubeShorts(hideYoutubeShorts)
                         if (filteredItems.isNotEmpty()) {
                             coversAndRemixes.value = initialCnrSection.copy(items = filteredItems)
@@ -809,7 +815,7 @@ class HomeViewModel @Inject constructor(
                         sections = initialPage.sections.mapNotNull { section ->
                             if (section == initialCnrSection) return@mapNotNull null
                             val filteredItems = section.items
-                                .filterExplicit(hideExplicit)
+                                .filterExplicit(hideExplicit).filterPersonalRecommendations()
                                 .filterVideoSongs(hideVideoSongs)
                                 .filterYoutubeShorts(hideYoutubeShorts)
                             if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
@@ -834,7 +840,7 @@ class HomeViewModel @Inject constructor(
                             
                             val nextCnrSection = nextSectionsResponse.sections.find { it.title.contains("cover", true) && it.title.contains("remix", true) }
                             if (nextCnrSection != null && coversAndRemixes.value == null) {
-                                val filteredItems = nextCnrSection.items.filterExplicit(hideExplicit).filterYoutubeShorts(hideYoutubeShorts)
+                                val filteredItems = nextCnrSection.items.filterExplicit(hideExplicit).filterPersonalRecommendations().filterYoutubeShorts(hideYoutubeShorts)
                                 if (filteredItems.isNotEmpty()) coversAndRemixes.value = nextCnrSection.copy(items = filteredItems)
                             }
 
@@ -842,7 +848,7 @@ class HomeViewModel @Inject constructor(
                                 chips = homePage.value?.chips,
                                 sections = (homePage.value?.sections.orEmpty() + nextSectionsResponse.sections).mapNotNull { section ->
                                     if (section == nextCnrSection) return@mapNotNull null
-                                    val filteredItems = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts)
+                                    val filteredItems = section.items.filterExplicit(hideExplicit).filterPersonalRecommendations().filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts)
                                     if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                                 }
                             )
@@ -862,7 +868,7 @@ class HomeViewModel @Inject constructor(
             launch(Dispatchers.IO) {
                 YouTube.explore().onSuccess { page ->
                     explorePage.value = page.copy(
-                        newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit)
+                        newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit).filterPersonalRecommendations()
                     )
                 }.onFailure { reportException(it) }
             }
@@ -902,7 +908,7 @@ class HomeViewModel @Inject constructor(
             val videos = result.summaries.find { it.title == "Videos" }?.items?.filterIsInstance<SongItem>().orEmpty()
             
             // Aggressively strip out Podcasts which YT Search often incorrectly mixes in
-            val combined = (songs + videos).filterExplicit(false)
+            val combined = (songs + videos).filterExplicit(false).filterPersonalRecommendations()
                 .filter { !it.musicVideoType.toString().contains("PODCAST", ignoreCase = true) }
                 .filter { (it.duration ?: 0) < 600 } // Exclude anything longer than 10 minutes
                 .distinctBy { it.id }
@@ -936,7 +942,7 @@ class HomeViewModel @Inject constructor(
             val cnrSection = nextSections.sections.find { it.title.contains("cover", true) && it.title.contains("remix", true) }
             if (cnrSection != null && coversAndRemixes.value == null) {
                 val filteredItems = cnrSection.items
-                    .filterExplicit(hideExplicit)
+                    .filterExplicit(hideExplicit).filterPersonalRecommendations()
                     .filterYoutubeShorts(hideYoutubeShorts)
                 if (filteredItems.isNotEmpty()) {
                     coversAndRemixes.value = cnrSection.copy(items = filteredItems)
@@ -947,7 +953,7 @@ class HomeViewModel @Inject constructor(
                 chips = homePage.value?.chips,
                 sections = (homePage.value?.sections.orEmpty() + nextSections.sections).mapNotNull { section ->
                     if (section == cnrSection) return@mapNotNull null
-                    val filteredItems = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts)
+                    val filteredItems = section.items.filterExplicit(hideExplicit).filterPersonalRecommendations().filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts)
                     if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                 }
             )
@@ -976,7 +982,7 @@ class HomeViewModel @Inject constructor(
             homePage.value = nextSections.copy(
                 chips = homePage.value?.chips,
                 sections = nextSections.sections.map { section ->
-                    section.copy(items = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts))
+                    section.copy(items = section.items.filterExplicit(hideExplicit).filterPersonalRecommendations().filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts))
                 }
             )
             selectedChip.value = chip
@@ -1022,6 +1028,20 @@ class HomeViewModel @Inject constructor(
     init {
         viewModelScope.launch(Dispatchers.IO) {
             com.music.innertube.models.AiChannelFilter.active.drop(1).collect { load() }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            PersonalMusicBlocks.active.drop(1).collect { blocks ->
+                quickPicks.value = quickPicks.value?.filterPersonalLocal(blocks)
+                forgottenFavorites.value = forgottenFavorites.value?.filterPersonalLocal(blocks)
+                keepListening.value = keepListening.value?.filterPersonalLocal(blocks)
+                dailyDiscover.value = dailyDiscover.value?.filterNot { blocks.blocks(it.seed) || blocks.blocks(it.recommendation) }
+                similarRecommendations.value = similarRecommendations.value?.filterNot { blocks.blocks(it.title) }
+                    ?.map { it.copy(items = it.items.filterPersonalRecommendations(blocks)) }?.filter { it.items.isNotEmpty() }
+                homePage.value = homePage.value?.let { page -> page.copy(sections = page.sections.map { section ->
+                    section.copy(items = section.items.filterPersonalRecommendations(blocks))
+                }.filter { it.items.isNotEmpty() }) }
+                load()
+            }
         }
         viewModelScope.launch(Dispatchers.IO) {
             announcementRepository.refreshAnnouncement(context)

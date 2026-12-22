@@ -1488,4 +1488,56 @@
 
     <string name="hide_old_player_volume_slider">Hide volume slider</string>
     <string name="hide_old_player_volume_slider_desc">Hide the volume slider in the Apple Music player</string>
+
+    <!-- Personal music controls and smart playlists -->
+    <string name="smart_shuffle_title">Smart Shuffle</string>
+    <string name="smart_shuffle_description">Spread out songs by the same artist and prioritize tracks you have not played recently.</string>
+    <string name="blocked_music">Blocked music</string>
+    <string name="music_blocked_feedback">Blocked %1$s</string>
+    <string name="music_unblocked_feedback">Unblocked %1$s</string>
+    <string name="music_block_undo">Undo</string>
+    <string name="unblock_artist_action">Unblock artist</string>
+    <string name="block_artist_action">Block artist</string>
+    <string name="choose_artist_to_block">Choose artist</string>
+    <string name="unblock_song_action">Unblock song</string>
+    <string name="block_song_action">Block song</string>
+    <string name="manage_blocked_music">Manage blocked music</string>
+    <string name="blocked_music_description">Blocked songs and artists are skipped in playback and hidden from recommendations. Your library and playlists are unchanged.</string>
+    <string name="no_blocked_music">No blocked songs or artists</string>
+    <string name="music_navigate_back">Back</string>
+    <string name="smart_playlist_delete">Delete smart playlist</string>
+    <string name="smart_playlist_delete_description">Delete these rules? Your songs will stay in your library.</string>
+    <string name="create_smart_playlist">Create smart playlist</string>
+    <string name="smart_playlist_empty_list">Create a smart playlist to automatically collect music that matches your rules.</string>
+    <string name="smart_playlist_auto_updates">Automatically updates as your library and listening history change.</string>
+    <string name="smart_playlist_not_found">Smart playlist not found</string>
+    <string name="smart_playlists">Smart playlists</string>
+    <string name="smart_playlist_edit">Edit rules</string>
+    <string name="smart_playlist_play">Play all</string>
+    <string name="smart_playlist_shuffle">Shuffle</string>
+    <string name="smart_playlist_no_matches">No songs match these rules yet.</string>
+    <string name="smart_playlist_song_options">Song options</string>
+    <string name="smart_playlist_name">Name</string>
+    <string name="smart_playlist_rules">Match all of these rules</string>
+    <string name="smart_playlist_liked_only">Liked songs only</string>
+    <string name="smart_playlist_downloaded_only">Downloaded songs only</string>
+    <string name="smart_playlist_added_days">Added in the last N days (0 = any)</string>
+    <string name="smart_playlist_listening">Listening history</string>
+    <string name="smart_playlist_any_history">Any history</string>
+    <string name="smart_playlist_recent_history">Played recently</string>
+    <string name="smart_playlist_not_recent_history">Not played recently</string>
+    <string name="smart_playlist_history_days">Listening history period (days)</string>
+    <string name="smart_playlist_min_plays">Minimum number of plays</string>
+    <string name="smart_playlist_artist_filter">Artist name (optional)</string>
+    <string name="smart_playlist_order">Sort by</string>
+    <string name="smart_playlist_order_added">Recently added</string>
+    <string name="smart_playlist_order_recent">Recently played</string>
+    <string name="smart_playlist_order_plays">Most played</string>
+    <string name="smart_playlist_order_title">Title</string>
+    <string name="smart_playlist_limit">Maximum songs (1–1000)</string>
+    <string name="smart_playlist_save">Save</string>
+    <string name="smart_playlist_save_error">Could not save your smart playlist. Please try again.</string>
+    <string name="smart_playlist_delete_error">Could not delete your smart playlist. Please try again.</string>
+    <string name="blocked_music_songs">Songs</string>
+    <string name="blocked_music_artists">Artists</string>
 </resources>

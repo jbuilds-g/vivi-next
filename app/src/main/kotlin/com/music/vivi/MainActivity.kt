@@ -699,6 +699,7 @@ class MainActivity : ComponentActivity() {
                         route.startsWith("online_playlist/") ||
                         route.startsWith("local_playlist/") ||
                         route.startsWith("auto_playlist/") ||
+                        route.startsWith("smart_playlist") ||
                         route.startsWith("cache_playlist/") ||
                         route.startsWith("top_playlist/")
                 } == true

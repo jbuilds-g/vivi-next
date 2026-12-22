@@ -154,7 +154,6 @@ import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.LibraryMixViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -1026,6 +1025,19 @@ fun LibraryMixScreen(
                             }
                         }
 
+                    if ((activeFilter == LibraryFilterType.ALL || activeFilter == LibraryFilterType.PLAYLIST) && searchQuery.isBlank()) {
+                        item(key = "smart_playlists", span = { GridItemSpan(maxLineSpan) }) {
+                            androidx.compose.material3.FilledTonalButton(
+                                onClick = { navController.navigate("smart_playlists") },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Icon(painterResource(R.drawable.auto_play), contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.smart_playlists))
+                            }
+                        }
+                    }
+
                     if (activeFilter == LibraryFilterType.ALL && visibleStaticItems.isNotEmpty()) {
                         item(
                             key = "quick_access_group",
@@ -1607,6 +1619,14 @@ fun LibraryMixScreen(
                     )
                 },
                 text = { Text(text = stringResource(R.string.create_playlist)) }
+            )
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    fabMenuExpanded = false
+                    navController.navigate("smart_playlists?create=true")
+                },
+                icon = { Icon(painterResource(R.drawable.auto_play), contentDescription = null) },
+                text = { Text(stringResource(R.string.create_smart_playlist)) }
             )
             FloatingActionButtonMenuItem(
                 onClick = {

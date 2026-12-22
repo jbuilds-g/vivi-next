@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.screens.playlist
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -766,7 +768,7 @@ private fun TopPlaylistHeader(
                         playerConnection.playQueue(
                             ListQueue(
                                 title = name,
-                                items = songs.shuffled().map { it.toMediaItem() },
+                                items = songs.shuffledForPlayback().map { it.toMediaItem() },
                             )
                         )
                     },

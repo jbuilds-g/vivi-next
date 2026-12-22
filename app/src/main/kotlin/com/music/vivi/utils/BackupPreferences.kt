@@ -137,7 +137,7 @@ internal object BackupPreferences {
             SponsorBlockSkipInteractionKey, SponsorBlockSkipIntroOutroKey, SponsorBlockSkipPreviewFillerKey,
             SponsorBlockShowToastKey, EnableAutoCipherFetchKey, EnableNotificationsKey, AutoBackupEnabledKey,
             AutoBackupWeeklyKey, AutoBackupBeforeUpdateKey, PersistentQueueKey,
-            PersistentShuffleAcrossQueuesKey, RememberShuffleAndRepeatKey, ShuffleModeKey, SkipSilenceKey,
+            PersistentShuffleAcrossQueuesKey, RememberShuffleAndRepeatKey, ShuffleModeKey, SmartShuffleKey, SkipSilenceKey,
             SkipSilenceInstantKey, AudioNormalizationKey, AdaptiveNetworkStreamingKey, AutoLoadMoreKey,
             DisableLoadMoreWhenRepeatAllKey, AutoDownloadOnLikeKey, SimilarContent, AutoSkipNextOnErrorKey,
             StopMusicOnTaskClearKey, ShufflePlaylistFirstKey, PreventDuplicateTracksInQueueKey,
@@ -191,6 +191,7 @@ internal object BackupPreferences {
             PlayerBackgroundStyleKey, MiniPlayerBackgroundStyleKey, LyricsTextPositionKey, AiProviderKey,
             OpenRouterModelKey, TranslateModeKey, TranslateLanguageKey, DeeplFormalityKey,
             LyricsAnimationStyleKey, SearchSourceKey, MotionartworkSourceKey, AppIconKey,
+            PersonalMusicBlocksKey, SmartPlaylistsKey,
         )
         copyKeys(values, target, resetMissing,
             PinnedLibraryItemsKey,

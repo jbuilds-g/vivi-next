@@ -337,6 +337,8 @@ fun PlayerMenu(
             )
         }
 
+        item { MusicBlockActions(mediaMetadata, onDismiss) }
+
         item {
             Material3MenuGroup(
                 expressive = true,

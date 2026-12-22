@@ -15,6 +15,11 @@ import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.constants.HideYoutubeShortsKey
 import com.music.vivi.utils.dataStore
+import com.music.vivi.utils.PersonalMusicBlocks
+import com.music.vivi.utils.filterPersonalRecommendations
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 import com.music.vivi.utils.get
 import com.music.vivi.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,7 +38,11 @@ constructor(
     private val browseId = savedStateHandle.get<String>("browseId")!!
     private val params = savedStateHandle.get<String>("params")
 
-    val result = MutableStateFlow<BrowseResult?>(null)
+    private val rawResult = MutableStateFlow<BrowseResult?>(null)
+    val result = combine(rawResult, PersonalMusicBlocks.active) { page, blocks ->
+        page?.copy(items = page.items.map { section -> section.copy(items = section.items.filterPersonalRecommendations(blocks)) }
+            .filter { it.items.isNotEmpty() })
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
         viewModelScope.launch {
@@ -43,7 +52,7 @@ constructor(
             YouTube
                 .browse(browseId, params)
                 .onSuccess {
-                    result.value = it
+                    rawResult.value = it
                         .filterExplicit(hideExplicit)
                         .filterVideoSongs(hideVideoSongs)
                         .filterYoutubeShorts(hideYoutubeShorts)

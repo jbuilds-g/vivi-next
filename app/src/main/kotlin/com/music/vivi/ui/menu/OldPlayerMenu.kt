@@ -295,6 +295,8 @@ fun OldPlayerMenu(
         item { Spacer(modifier = Modifier.height(8.dp)) }
 
         // Core Old Player Items
+        item { MusicBlockActions(mediaMetadata, onDismiss) }
+
         item {
             Material3MenuGroup(
                 expressive = true,

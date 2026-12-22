@@ -320,6 +320,8 @@ fun YouTubeSongMenu(
             )
         }
 
+        item { MusicBlockActions(song.toMediaMetadata(), onDismiss) }
+
         item {
             Material3MenuGroup(
                 expressive = true,

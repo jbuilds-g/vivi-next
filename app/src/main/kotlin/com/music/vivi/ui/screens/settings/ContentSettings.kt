@@ -962,6 +962,21 @@ fun ContentSettings(
 
         Spacer(modifier = Modifier.height(27.dp))
 
+        ExpressiveSettingGroup(
+            title = stringResource(R.string.blocked_music),
+            items = listOf(
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.block),
+                    title = { Text(stringResource(R.string.manage_blocked_music)) },
+                    description = { Text(stringResource(R.string.blocked_music_description)) },
+                    searchKey = R.string.blocked_music,
+                    onClick = { navController.navigate("settings/content/blocked_music") }
+                )
+            )
+        )
+
+        Spacer(modifier = Modifier.height(27.dp))
+
         AiListSettings()
 
         Spacer(modifier = Modifier.height(27.dp))

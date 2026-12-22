@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.menu
 
+import com.music.vivi.playback.queues.shuffledForPlayback
+
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.PaddingValues
@@ -144,7 +146,7 @@ fun ArtistMenu(
                                                     .artistSongs(artist.id, ArtistSongSortType.CREATE_DATE, true)
                                                     .first()
                                                     .map { it.toMediaItem() }
-                                                    .shuffled()
+                                                    .shuffledForPlayback()
                                             }
                                             playerConnection.playQueue(
                                                 ListQueue(

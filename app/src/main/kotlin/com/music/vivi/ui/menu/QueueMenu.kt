@@ -294,6 +294,8 @@ fun QueueMenu(
         }
 
         // Play next / Add to queue
+        item { MusicBlockActions(mediaMetadata, onDismiss) }
+
         item {
             Material3MenuGroup(
                 expressive = true,

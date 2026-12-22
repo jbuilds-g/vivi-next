@@ -1230,6 +1230,17 @@ interface DatabaseDao {
     @Query("SELECT * FROM event ORDER BY rowId DESC LIMIT 1")
     fun latestEvent(): Flow<Event?>
 
+    @Query("SELECT songId FROM event GROUP BY songId ORDER BY MAX(timestamp) DESC LIMIT :limit")
+    fun recentPlayedSongIds(limit: Int): Flow<List<String>>
+
+    @Query("""
+        SELECT song.id AS songId,
+               (SELECT MAX(timestamp) FROM event WHERE songId = song.id) AS lastPlayed,
+               COALESCE((SELECT SUM(count) FROM playCount WHERE playCount.song = song.id), 0) AS playCount
+        FROM song
+    """)
+    fun smartPlaylistStats(): Flow<List<com.music.vivi.models.SmartPlaylistStat>>
+
     @Query("SELECT songId FROM event GROUP BY songId ORDER BY MIN(RANDOM()) LIMIT :limit")
     suspend fun randomListeningSeeds(limit: Int): List<String>
 
