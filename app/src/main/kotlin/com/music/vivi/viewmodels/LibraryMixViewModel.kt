@@ -25,6 +25,10 @@ import com.music.vivi.db.entities.Artist
 import com.music.vivi.db.entities.Playlist
 import com.music.vivi.extensions.toEnum
 import com.music.vivi.constants.PinnedLibraryItemsKey
+import com.music.vivi.constants.SmartPlaylistsKey
+import com.music.vivi.models.SmartPlaylistDefinition
+import com.music.vivi.models.smartTimestamp
+import com.music.vivi.utils.SmartPlaylistStore
 import com.music.vivi.utils.SyncUtils
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
@@ -193,8 +197,16 @@ constructor(
             }
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+    private val libraryPlaylists = combine(
+        playlists,
+        context.dataStore.data.map { it[SmartPlaylistsKey] }.distinctUntilChanged().map(SmartPlaylistStore::decode),
+    ) { regular, smart ->
+        val items: List<Any> = regular
+        items + smart
+    }
+
     val filteredUiItems = combine(
-        artists, albums, playlists, debouncedSearchQuery, sortSettings
+        artists, albums, libraryPlaylists, debouncedSearchQuery, sortSettings
     ) { arts, albs, plists, query, sortSet ->
         val (sortType, descending) = sortSet
         
@@ -206,10 +218,11 @@ constructor(
             MixSortType.CREATE_DATE ->
                 mergedList.sortedBy { item ->
                     when (item) {
-                        is Album -> item.album.bookmarkedAt
-                        is Artist -> item.artist.bookmarkedAt
-                        is Playlist -> item.playlist.createdAt
-                        else -> LocalDateTime.now()
+                        is Album -> item.album.bookmarkedAt.smartTimestamp()
+                        is Artist -> item.artist.bookmarkedAt.smartTimestamp()
+                        is Playlist -> item.playlist.createdAt.smartTimestamp()
+                        is SmartPlaylistDefinition -> item.createdAt
+                        else -> null
                     }
                 }
 
@@ -220,6 +233,7 @@ constructor(
                             is Album -> item.album.title
                             is Artist -> item.artist.name
                             is Playlist -> item.playlist.name
+                            is SmartPlaylistDefinition -> item.name
                             else -> ""
                         }
                     },
@@ -228,10 +242,11 @@ constructor(
             MixSortType.LAST_UPDATED ->
                 mergedList.sortedBy { item ->
                     when (item) {
-                        is Album -> item.album.lastUpdateTime
-                        is Artist -> item.artist.lastUpdateTime
-                        is Playlist -> item.playlist.lastUpdateTime
-                        else -> LocalDateTime.now()
+                        is Album -> item.album.lastUpdateTime.smartTimestamp()
+                        is Artist -> item.artist.lastUpdateTime.smartTimestamp()
+                        is Playlist -> item.playlist.lastUpdateTime.smartTimestamp()
+                        is SmartPlaylistDefinition -> item.updatedAt
+                        else -> null
                     }
                 }
         }
@@ -245,6 +260,7 @@ constructor(
             sortedList.filter { item ->
                 when (item) {
                     is Playlist -> item.playlist.name.contains(finalQuery, ignoreCase = true)
+                    is SmartPlaylistDefinition -> item.name.contains(finalQuery, ignoreCase = true)
                     is Artist -> item.artist.name.contains(finalQuery, ignoreCase = true)
                     is Album -> item.album.title.contains(finalQuery, ignoreCase = true)
                     else -> false
@@ -257,6 +273,7 @@ constructor(
         for (item in filteredList) {
             val id = when (item) {
                 is Playlist -> item.id
+                is SmartPlaylistDefinition -> "smart:${item.id}"
                 is Artist -> item.id
                 is Album -> item.id
                 else -> item.hashCode().toString()

@@ -2,11 +2,28 @@ package com.music.vivi.models
 
 import org.junit.Assert.*
 import org.junit.Test
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 class SmartPlaylistTest {
     private val now = 1_800_000_000_000L
     private val day = 86400000L
     private val track = SmartPlaylistTrack("Song", listOf("Artist"), true, true, now - day, now - day, 5, true)
+
+    @Test fun existingPlaylistsLoadWithoutLibraryDates() {
+        val definition = Json.decodeFromString<SmartPlaylistDefinition>(
+            """{"id":"existing","name":"Favorites","likedOnly":true}"""
+        )
+        assertTrue(definition.valid())
+        assertTrue(definition.likedOnly)
+        assertNull(definition.createdAt)
+        assertNull(definition.updatedAt)
+    }
+
+    @Test fun playlistLibraryDatesSurviveStorage() {
+        val definition = SmartPlaylistDefinition("id", "Favorites", createdAt = now - day, updatedAt = now)
+        assertEquals(definition, Json.decodeFromString<SmartPlaylistDefinition>(Json.encodeToString(definition)))
+    }
 
     @Test fun combinesAllRules() {
         val rules = SmartPlaylistDefinition("id", "Favorites", likedOnly = true, downloadedOnly = true,

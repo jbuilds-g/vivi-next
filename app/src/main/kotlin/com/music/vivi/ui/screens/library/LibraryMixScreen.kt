@@ -139,6 +139,8 @@ import com.music.vivi.extensions.reversed
 import com.music.vivi.ui.component.CreatePlaylistDialog
 import com.music.vivi.ui.component.LibraryAlbumGridItem
 import com.music.vivi.ui.component.LibraryArtistGridItem
+import com.music.vivi.models.SmartPlaylistDefinition
+import com.music.vivi.ui.component.SmartPlaylistLibraryItem
 import com.music.vivi.ui.component.LibraryPlaylistGridItem
 import com.music.vivi.ui.component.LibraryAlbumListItem
 import com.music.vivi.ui.component.LibraryArtistListItem
@@ -250,7 +252,7 @@ fun LibraryMixScreen(
             LibraryFilterType.ALL -> filteredItems
             LibraryFilterType.ARTIST -> filteredItems.filterIsInstance<Artist>()
             LibraryFilterType.ALBUM -> filteredItems.filterIsInstance<Album>()
-            LibraryFilterType.PLAYLIST -> filteredItems.filterIsInstance<Playlist>()
+            LibraryFilterType.PLAYLIST -> filteredItems.filter { it is Playlist || it is SmartPlaylistDefinition }
         }
     }
 
@@ -1333,7 +1335,7 @@ fun LibraryMixScreen(
                         listOf(
                             Triple(LibraryFilterType.ARTIST, R.string.artists, finalFilteredItems.filterIsInstance<Artist>()),
                             Triple(LibraryFilterType.ALBUM, R.string.albums, finalFilteredItems.filterIsInstance<Album>()),
-                            Triple(LibraryFilterType.PLAYLIST, R.string.playlists, finalFilteredItems.filterIsInstance<Playlist>())
+                            Triple(LibraryFilterType.PLAYLIST, R.string.playlists, finalFilteredItems.filter { it is Playlist || it is SmartPlaylistDefinition })
                         ).forEach { (targetFilter, titleRes, sectionItems) ->
                             if (sectionItems.isNotEmpty()) {
                                 item(
@@ -1416,6 +1418,7 @@ fun LibraryMixScreen(
                                                 is Artist -> it.id
                                                 is Album -> it.id
                                                 is Playlist -> it.id
+                                                is SmartPlaylistDefinition -> "smart:${it.id}"
                                                 else -> it.hashCode()
                                             }
                                         }
@@ -1439,6 +1442,7 @@ fun LibraryMixScreen(
                                                         is Artist -> item.id
                                                         is Album -> item.id
                                                         is Playlist -> item.id
+                                                        is SmartPlaylistDefinition -> "smart:${item.id}"
                                                         else -> item.hashCode()
                                                     }
                                                 }
@@ -1458,6 +1462,11 @@ fun LibraryMixScreen(
                                                         album = item,
                                                         isActive = item.id == mediaMetadata?.album?.id,
                                                         isPlaying = isPlaying,
+                                                        modifier = Modifier.width(rowItemWidth)
+                                                    )
+                                                    is SmartPlaylistDefinition -> SmartPlaylistLibraryItem(
+                                                        playlist = item,
+                                                        navController = navController,
                                                         modifier = Modifier.width(rowItemWidth)
                                                     )
                                                     is Playlist -> LibraryPlaylistGridItem(
@@ -1508,6 +1517,7 @@ fun LibraryMixScreen(
                             key = { _, item ->
                                 when (item) {
                                     is Playlist -> item.id
+                                    is SmartPlaylistDefinition -> "smart:${item.id}"
                                     is Album -> item.id
                                     is Artist -> item.id
                                     else -> item.hashCode()
@@ -1517,6 +1527,13 @@ fun LibraryMixScreen(
                             val modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth()
                             val dynamicShape = getShapeForIndex(index)
                             when (item) {
+                                is SmartPlaylistDefinition -> SmartPlaylistLibraryItem(
+                                    playlist = item,
+                                    navController = navController,
+                                    modifier = modifier,
+                                    grid = isGridView.value,
+                                    shape = dynamicShape,
+                                )
                                 is Playlist -> {
                                     if (isGridView.value) {
                                         LibraryPlaylistGridItem(

@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import com.music.vivi.constants.SmartPlaylistsKey
 import com.music.vivi.models.SmartPlaylistDefinition
+import com.music.vivi.models.smartTimestamp
+import java.time.LocalDateTime
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -19,8 +21,11 @@ object SmartPlaylistStore {
         require(playlist.valid())
         context.dataStore.edit { settings ->
             val old = decode(settings[SmartPlaylistsKey])
-            val current = if (old.any { it.id == playlist.id }) old.map { if (it.id == playlist.id) playlist else it }
-                          else old + playlist
+            val existing = old.firstOrNull { it.id == playlist.id }
+            val now = LocalDateTime.now().smartTimestamp()
+            val saved = playlist.copy(createdAt = existing?.createdAt ?: now, updatedAt = now)
+            val current = if (existing != null) old.map { if (it.id == playlist.id) saved else it }
+                          else old + saved
             settings[SmartPlaylistsKey] = json.encodeToString(current)
         }
     }

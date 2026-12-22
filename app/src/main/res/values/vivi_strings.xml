@@ -1512,6 +1512,7 @@
     <string name="smart_playlist_auto_updates">Automatically updates as your library and listening history change.</string>
     <string name="smart_playlist_not_found">Smart playlist not found</string>
     <string name="smart_playlists">Smart playlists</string>
+    <string name="smart_playlist_label">Smart playlist</string>
     <string name="smart_playlist_edit">Edit rules</string>
     <string name="smart_playlist_play">Play all</string>
     <string name="smart_playlist_shuffle">Shuffle</string>

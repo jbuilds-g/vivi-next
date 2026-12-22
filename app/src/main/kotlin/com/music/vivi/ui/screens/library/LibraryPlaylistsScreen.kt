@@ -70,6 +70,12 @@ import com.music.vivi.constants.InnerTubeCookieKey
 import com.music.vivi.constants.PlaylistSortDescendingKey
 import com.music.vivi.constants.PlaylistSortType
 import com.music.vivi.constants.PlaylistSortTypeKey
+import com.music.vivi.constants.SmartPlaylistsKey
+import com.music.vivi.models.SmartPlaylistDefinition
+import com.music.vivi.models.smartTimestamp
+import com.music.vivi.utils.SmartPlaylistStore
+import com.music.vivi.ui.component.SmartPlaylistLibraryItem
+import java.text.Collator
 import com.music.vivi.constants.ShowCachedPlaylistKey
 import com.music.vivi.constants.ShowDownloadedPlaylistKey
 import com.music.vivi.constants.ShowLikedPlaylistKey
@@ -125,12 +131,41 @@ fun LibraryPlaylistsScreen(
 
     val playlists by viewModel.allPlaylists.collectAsState()
 
-    val filteredPlaylists = remember(playlists, searchQuery) {
-        if (searchQuery.isBlank()) {
-            playlists
+    val storedSmartPlaylists by rememberPreference(SmartPlaylistsKey, "")
+    val smartPlaylists = remember(storedSmartPlaylists) { SmartPlaylistStore.decode(storedSmartPlaylists) }
+    val filteredPlaylists = remember(playlists, smartPlaylists, searchQuery, sortType, sortDescending) {
+        val query = searchQuery.trim()
+        val regular = playlists.filter { it.playlist.name.contains(query, ignoreCase = true) }
+        val smart = smartPlaylists.filter { it.name.contains(query, ignoreCase = true) }
+        val merged: List<Any> = regular + smart
+        if (smart.isEmpty() || sortType == PlaylistSortType.SONG_COUNT) {
+            merged
         } else {
-            val query = searchQuery.trim()
-            playlists.filter { it.playlist.name.contains(query, ignoreCase = true) }
+            val sorted = when (sortType) {
+                PlaylistSortType.CREATE_DATE -> merged.sortedBy {
+                    when (it) {
+                        is Playlist -> it.playlist.createdAt.smartTimestamp()
+                        is SmartPlaylistDefinition -> it.createdAt
+                        else -> null
+                    }
+                }
+                PlaylistSortType.LAST_UPDATED -> merged.sortedBy {
+                    when (it) {
+                        is Playlist -> it.playlist.lastUpdateTime.smartTimestamp()
+                        is SmartPlaylistDefinition -> it.updatedAt
+                        else -> null
+                    }
+                }
+                PlaylistSortType.NAME -> merged.sortedWith(compareBy(Collator.getInstance()) {
+                    when (it) {
+                        is Playlist -> it.playlist.name
+                        is SmartPlaylistDefinition -> it.name
+                        else -> ""
+                    }
+                })
+                PlaylistSortType.SONG_COUNT -> merged
+            }
+            if (sortDescending) sorted.reversed() else sorted
         }
     }
 
@@ -403,17 +438,36 @@ fun LibraryPlaylistsScreen(
                         }
 
                         items(
-                            items = playlists.distinctBy { it.id },
-                            key = { it.id },
+                            items = playlists.distinctBy {
+                                when (it) {
+                                    is Playlist -> it.id
+                                    is SmartPlaylistDefinition -> "smart:${it.id}"
+                                    else -> it.hashCode().toString()
+                                }
+                            },
+                            key = {
+                                when (it) {
+                                    is Playlist -> it.id
+                                    is SmartPlaylistDefinition -> "smart:${it.id}"
+                                    else -> it.hashCode().toString()
+                                }
+                            },
                             contentType = { CONTENT_TYPE_PLAYLIST },
                         ) { playlist ->
-                            LibraryPlaylistGridItem(
-                                navController = navController,
-                                menuState = menuState,
-                                coroutineScope = coroutineScope,
-                                playlist = playlist,
-                                modifier = Modifier.animateItem()
-                            )
+                            when (playlist) {
+                                is Playlist -> LibraryPlaylistGridItem(
+                                    navController = navController,
+                                    menuState = menuState,
+                                    coroutineScope = coroutineScope,
+                                    playlist = playlist,
+                                    modifier = Modifier.animateItem()
+                                )
+                                is SmartPlaylistDefinition -> SmartPlaylistLibraryItem(
+                                    playlist = playlist,
+                                    navController = navController,
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
                         }
                     }
                 }

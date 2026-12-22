@@ -20,6 +20,8 @@ data class SmartPlaylistDefinition(
     val artist: String = "",
     val order: SmartPlaylistOrder = SmartPlaylistOrder.RECENTLY_ADDED,
     val limit: Int = 100,
+    val createdAt: Long? = null,
+    val updatedAt: Long? = null,
 ) {
     fun valid() = id.isNotBlank() && name.isNotBlank() && name.length <= 120 &&
         addedWithinDays in 0..3650 && listeningDays in 1..3650 && minPlays in 0..100000 &&
