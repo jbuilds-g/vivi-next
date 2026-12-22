@@ -31,14 +31,14 @@ fun SmartPlaylistLibraryItem(
     shape: Shape = RectangleShape,
 ) {
     val clickableModifier = modifier.clickable { navController.navigate("smart_playlist/${playlist.id}") }
-    val subtitle = stringResource(R.string.smart_playlist_label)
+    val subtitle = stringResource(if (playlist.aiPrompt != null) R.string.ai_playlist_label else R.string.smart_playlist_label)
     if (grid) {
         GridItem(
             title = playlist.name,
             subtitle = subtitle,
             modifier = clickableModifier,
             fillMaxWidth = true,
-            thumbnailContent = { SmartPlaylistThumbnail(maxWidth) },
+            thumbnailContent = { SmartPlaylistThumbnail(maxWidth, playlist.aiPrompt != null) },
         )
     } else {
         ListItem(
@@ -46,7 +46,7 @@ fun SmartPlaylistLibraryItem(
             subtitle = subtitle,
             modifier = clickableModifier,
             shape = shape,
-            thumbnailContent = { SmartPlaylistThumbnail(ListThumbnailSize) },
+            thumbnailContent = { SmartPlaylistThumbnail(ListThumbnailSize, playlist.aiPrompt != null) },
             trailingContent = {
                 Icon(painterResource(R.drawable.arrow_forward), contentDescription = null)
             },
@@ -55,7 +55,7 @@ fun SmartPlaylistLibraryItem(
 }
 
 @Composable
-private fun SmartPlaylistThumbnail(size: Dp) {
+private fun SmartPlaylistThumbnail(size: Dp, ai: Boolean) {
     Box(
         modifier = Modifier.size(size)
             .clip(RoundedCornerShape(ThumbnailCornerRadius))
@@ -63,7 +63,7 @@ private fun SmartPlaylistThumbnail(size: Dp) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(R.drawable.auto_play),
+            painter = painterResource(if (ai) R.drawable.sparks else R.drawable.auto_play),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.size(size / 2),

@@ -201,7 +201,8 @@ constructor(
         playlists,
         context.dataStore.data.map { it[SmartPlaylistsKey] }.distinctUntilChanged().map(SmartPlaylistStore::decode),
     ) { regular, smart ->
-        val items: List<Any> = regular
+        val linked = smart.mapNotNull { it.remotePlaylistId?.removePrefix("VL") }.toSet()
+        val items: List<Any> = regular.filterNot { it.playlist.browseId?.removePrefix("VL") in linked }
         items + smart
     }
 

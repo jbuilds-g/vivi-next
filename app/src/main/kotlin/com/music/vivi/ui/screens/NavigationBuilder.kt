@@ -305,6 +305,14 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(
+        route = "smart_ai_playlist?playlistId={playlistId}",
+        arguments = listOf(navArgument("playlistId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+    ) { entry ->
+        com.music.vivi.ui.screens.playlist.AiSmartPlaylistScreen(navController, scrollBehavior,
+            playlistId = entry.arguments?.getString("playlistId"))
+    }
+
+    composable(
         route = "smart_playlist/{playlistId}",
         arguments = listOf(navArgument("playlistId") { type = NavType.StringType }),
     ) { entry ->

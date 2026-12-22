@@ -700,6 +700,7 @@ class MainActivity : ComponentActivity() {
                         route.startsWith("local_playlist/") ||
                         route.startsWith("auto_playlist/") ||
                         route.startsWith("smart_playlist") ||
+                        route.startsWith("smart_ai_playlist") ||
                         route.startsWith("cache_playlist/") ||
                         route.startsWith("top_playlist/")
                 } == true

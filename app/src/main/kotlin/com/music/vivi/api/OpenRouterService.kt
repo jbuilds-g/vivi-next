@@ -9,6 +9,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Response
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.IOException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
@@ -23,6 +31,67 @@ object OpenRouterService {
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
     private val JSON = "application/json; charset=utf-8".toMediaType()
+
+    private val playlistClient = client.newBuilder().followRedirects(false).followSslRedirects(false).build()
+
+    internal suspend fun completePlaylistJson(
+        system: String,
+        prompt: String,
+        provider: String,
+        apiKey: String,
+        baseUrl: String,
+        model: String,
+    ): String {
+        val url = baseUrl.toHttpUrlOrNull()
+        require(url != null && url.isHttps && apiKey.isNotBlank() && model.isNotBlank() && provider != "DeepL")
+        val claude = provider == "Claude"
+        val messages = JSONArray().apply {
+            if (!claude) put(JSONObject().put("role", "system").put("content", system))
+            put(JSONObject().put("role", "user").put("content", prompt))
+        }
+        val body = JSONObject().put("model", model).put("messages", messages).put("max_tokens", 4096)
+        if (claude) body.put("system", system)
+        val request = Request.Builder().url(url)
+            .apply {
+                if (claude) {
+                    header("x-api-key", apiKey.trim())
+                    header("anthropic-version", "2023-06-01")
+                } else {
+                    header("Authorization", "Bearer ${apiKey.trim()}")
+                }
+            }
+            .post(body.toString().toRequestBody(JSON)).build()
+        return suspendCancellableCoroutine { continuation ->
+            val call = playlistClient.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (continuation.isActive) continuation.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    try {
+                        val result = response.use {
+                            check(it.isSuccessful) { "HTTP ${it.code}" }
+                            val json = JSONObject(requireNotNull(it.body).string())
+                            if (claude) {
+                                val content = json.getJSONArray("content")
+                                (0 until content.length()).mapNotNull { index ->
+                                    content.getJSONObject(index).takeIf { block -> block.optString("type") == "text" }
+                                        ?.optString("text")
+                                }.joinToString("\n")
+                            } else json.getJSONArray("choices").getJSONObject(0)
+                                .getJSONObject("message").getString("content")
+                        }
+                        require(result.isNotBlank() && result.length <= 65536)
+                        if (continuation.isActive) continuation.resume(result)
+                    } catch (error: Exception) {
+                        if (continuation.isActive) continuation.resumeWithException(error)
+                    }
+                }
+            })
+        }
+    }
 
     suspend fun translate(
         text: String,

@@ -23,10 +23,24 @@ object SmartPlaylistStore {
             val old = decode(settings[SmartPlaylistsKey])
             val existing = old.firstOrNull { it.id == playlist.id }
             val now = LocalDateTime.now().smartTimestamp()
-            val saved = playlist.copy(createdAt = existing?.createdAt ?: now, updatedAt = now)
+            val saved = playlist.copy(
+                createdAt = existing?.createdAt ?: now, updatedAt = now,
+                remotePlaylistId = existing?.remotePlaylistId ?: playlist.remotePlaylistId,
+                remoteManagedEntries = existing?.remoteManagedEntries ?: playlist.remoteManagedEntries,
+            )
             val current = if (existing != null) old.map { if (it.id == playlist.id) saved else it }
                           else old + saved
             settings[SmartPlaylistsKey] = json.encodeToString(current)
+        }
+    }
+
+    suspend fun updateRemote(context: Context, id: String, remoteId: String, entries: Map<String, String>) {
+        context.dataStore.edit { settings ->
+            val old = decode(settings[SmartPlaylistsKey])
+            require(old.any { it.id == id })
+            settings[SmartPlaylistsKey] = json.encodeToString(old.map {
+                if (it.id == id) it.copy(remotePlaylistId = remoteId, remoteManagedEntries = entries.toMap()) else it
+            })
         }
     }
 

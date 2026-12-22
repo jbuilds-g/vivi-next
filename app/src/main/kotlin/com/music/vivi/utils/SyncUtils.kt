@@ -24,6 +24,7 @@ import com.music.vivi.constants.LastFullSyncKey
 import com.music.vivi.constants.ListenBrainzTokenKey
 import com.music.vivi.constants.ListenBrainzUseSendLikesKey
 import com.music.vivi.constants.SYNC_COOLDOWN
+import com.music.vivi.constants.SmartPlaylistsKey
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.ArtistEntity
 import com.music.vivi.db.entities.PlaylistEntity
@@ -818,7 +819,10 @@ class SyncUtils @Inject constructor(
                             }
                         }
 
+                    val linkedSmartIds = SmartPlaylistStore.decode(context.dataStore.getAsync(SmartPlaylistsKey))
+                        .mapNotNull { it.remotePlaylistId?.removePrefix("VL") }.toSet()
                     for (playlist in remotePlaylists) {
+                        if (playlist.id.removePrefix("VL") in linkedSmartIds) continue
                         try {
                             var playlistEntity = localPlaylists.find { it.playlist.browseId == playlist.id }?.playlist
 

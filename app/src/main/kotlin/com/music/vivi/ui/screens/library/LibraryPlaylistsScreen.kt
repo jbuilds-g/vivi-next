@@ -135,7 +135,8 @@ fun LibraryPlaylistsScreen(
     val smartPlaylists = remember(storedSmartPlaylists) { SmartPlaylistStore.decode(storedSmartPlaylists) }
     val filteredPlaylists = remember(playlists, smartPlaylists, searchQuery, sortType, sortDescending) {
         val query = searchQuery.trim()
-        val regular = playlists.filter { it.playlist.name.contains(query, ignoreCase = true) }
+        val linked = smartPlaylists.mapNotNull { it.remotePlaylistId?.removePrefix("VL") }.toSet()
+        val regular = playlists.filter { it.playlist.browseId?.removePrefix("VL") !in linked && it.playlist.name.contains(query, ignoreCase = true) }
         val smart = smartPlaylists.filter { it.name.contains(query, ignoreCase = true) }
         val merged: List<Any> = regular + smart
         if (smart.isEmpty() || sortType == PlaylistSortType.SONG_COUNT) {
