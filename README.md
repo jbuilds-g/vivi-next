@@ -10,6 +10,8 @@ An independent fork of [VIVI Music](https://github.com/vivizzz007/vivi-music), m
 [![Downloads](https://img.shields.io/github/downloads/jbuilds-g/vivi-next/total?logo=github&label=Downloads)](https://github.com/jbuilds-g/vivi-next/releases)
 [![Stars](https://img.shields.io/github/stars/jbuilds-g/vivi-next?logo=github&label=Stars)](https://github.com/jbuilds-g/vivi-next/stargazers)
 
+> **AI disclosure:** This fork uses AI to assist with code development.
+
 ## Downloads
 
 Requires **Android 8.0 or newer**.
@@ -197,8 +199,6 @@ Menu locations may vary by Android Auto version.
 - [Development roadmap](future_implementation_plan.md): see what we're working on and what's planned.
 - [Report bugs](https://github.com/jbuilds-g/vivi-next/issues) and [share ideas](https://github.com/jbuilds-g/vivi-next/discussions).
 - Contributions are welcome. Please read the [project guidelines](rules.md) and [contributor instructions](AGENTS.md) before opening a pull request.
-
-This fork uses AI to assist with code development.
 
 ## Privacy & disclaimer
 
