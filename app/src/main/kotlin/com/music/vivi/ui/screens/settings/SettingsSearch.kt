@@ -651,20 +651,6 @@ internal val settingsSearchItems: List<SettingSearchItem> =
             R.drawable.music_note,
         ),
         SettingSearchItem(
-            R.string.video_quality_settings,
-            R.string.player_and_audio,
-            "settings/player/video",
-            R.drawable.slow_motion_video,
-            "video streaming quality resolution",
-        ),
-        SettingSearchItem(
-            R.string.enable_video_streaming,
-            R.string.video_quality_settings,
-            "settings/player/video",
-            R.drawable.slow_motion_video,
-            "video streaming mode",
-        ),
-        SettingSearchItem(
             R.string.sponsorblock,
             R.string.player_and_audio,
             "settings/player/sponsorblock",

@@ -53,7 +53,6 @@ import com.music.vivi.ui.screens.settings.JioSettings
 import com.music.vivi.ui.screens.settings.MotionartworkSelection
 import com.music.vivi.ui.screens.settings.NotificationPermission
 import com.music.vivi.ui.screens.settings.PlayerSettings
-import com.music.vivi.ui.screens.settings.VideoSettings
 import com.music.vivi.ui.screens.settings.PrivacySettings
 import com.music.vivi.ui.screens.settings.RepairScreen
 import com.music.vivi.ui.screens.settings.RomanizationSettings
@@ -473,10 +472,6 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable("settings/player/jio") {
         JioSettings(navController, scrollBehavior)
-    }
-
-    composable("settings/player/video") {
-        VideoSettings(navController, scrollBehavior)
     }
 
     composable("settings/player/sponsorblock") {
