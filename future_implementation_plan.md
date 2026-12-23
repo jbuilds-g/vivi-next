@@ -8,9 +8,6 @@ Priorities may change based on community feedback, feasibility and stability. Fe
 
 Our current priorities, to be tackled in stages:
 
-- [ ] **Smart playlists:** Automatically create and update playlists using customizable rules, listening history and favorites.
-- [ ] **Smart Shuffle:** Reduce repetition, avoid recently played tracks and spread out songs from the same artist.
-- [ ] **Blocked artists and songs:** Exclude unwanted music from recommendations and automatic playback.
 - [ ] **Audio device profiles:** Automatically apply the selected equalizer preset when switching between headphones, speakers or car audio.
 - [ ] **Saved queues:** Save multiple listening sessions and resume them later.
 
@@ -49,4 +46,6 @@ These are longer-term ideas that need additional research and testing before imp
 
 ## Completed ✅
 
-Features will move here with a checked box once they are implemented and verified. Nothing has been marked complete yet.
+- [ √] **Smart playlists:** Automatically create and update playlists using customizable rules, listening history and favorites.
+- [√ ] **Smart Shuffle:** Reduce repetition, avoid recently played tracks and spread out songs from the same artist.
+- [ √] **Blocked artists and songs:** Exclude unwanted music from recommendations and automatic playback.
