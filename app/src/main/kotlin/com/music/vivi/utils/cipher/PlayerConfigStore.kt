@@ -4,6 +4,7 @@ package com.music.vivi.utils.cipher
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import com.music.innertube.YouTube
+import com.music.vivi.BuildConfig
 import com.music.vivi.constants.CipherLastUpdatedKey
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
@@ -22,8 +23,12 @@ import timber.log.Timber
  */
 object PlayerConfigStore {
     private const val TAG = "vivimusic_CipherConfig"
-    private const val remoteUrl =
-        "https://raw.githubusercontent.com/jbuilds-g/vivi-next-configs/main/player_configs.json"
+    private val remoteUrl =
+        if (BuildConfig.DEBUG) {
+            "https://vivi-next-configs-development.jbuilds.workers.dev/player_configs.json"
+        } else {
+            "https://vivi-next-configs.jbuilds.workers.dev/player_configs.json"
+        }
 
     private val httpClient by lazy {
         OkHttpClient.Builder().apply { YouTube.proxy?.let { proxy(it) } }.build()
