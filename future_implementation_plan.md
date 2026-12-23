@@ -46,6 +46,6 @@ These are longer-term ideas that need additional research and testing before imp
 
 ## Completed ✅
 
-- [ √] **Smart playlists:** Automatically create and update playlists using customizable rules, listening history and favorites.
-- [√ ] **Smart Shuffle:** Reduce repetition, avoid recently played tracks and spread out songs from the same artist.
-- [ √] **Blocked artists and songs:** Exclude unwanted music from recommendations and automatic playback.
+- [x] **Smart playlists:** Automatically create and update playlists using customizable rules, listening history and favorites.
+- [x] **Smart Shuffle:** Reduce repetition, avoid recently played tracks and spread out songs from the same artist.
+- [x] **Blocked artists and songs:** Exclude unwanted music from recommendations and automatic playback.
