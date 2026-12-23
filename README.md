@@ -16,9 +16,9 @@ An independent fork of [VIVI Music](https://github.com/vivizzz007/vivi-music), m
 
 Requires **Android 8.0 or newer**.
 
-| Channel | Download |
-| --- | --- |
-| Stable | [Latest stable release](https://github.com/jbuilds-g/vivi-next/releases/latest) |
+| Channel     | Download                                                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| Stable      | [Latest stable release](https://github.com/jbuilds-g/vivi-next/releases/latest)                 |
 | Development | [Development prerelease](https://github.com/jbuilds-g/vivi-next/releases/tag/development-build) |
 
 Choose the signed **GMS** APK for Google Play Services integration, including Google Cast, or the **FOSS** APK for a build without Google Play Services. Development builds may contain unfinished features.
@@ -35,133 +35,133 @@ Export a backup from **Backup and restore** in the original app, then restore th
 <details>
 <summary><img src=".github/readme/icons/playback.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Playback &amp; audio</strong></summary>
 
-| Feature | Description |
-| --- | --- |
-| **Music streaming** | Ad-free audio playback from YouTube Music and YouTube. |
-| **Audio quality** | Automatic, high and low streaming quality options, plus adaptive network streaming. |
-| **JioSaavn (beta)** | Optional alternative source with 96, 160 or 320 kbps audio and automatic YouTube Music fallback. Matched tracks may differ from the original version. |
-| **Crossfade (beta)** | Configurable transition duration and curve, optional fades when skipping tracks, and a gapless album exclusion. |
-| **Smart Crossfade (beta)** | Adapts transitions using audio analysis, silence detection and compatible tempos. |
-| **ViviEqualizer** | Simple and advanced equalizers, built-in and custom presets, imported EQ profiles and system equalizer support on compatible devices. |
-| **Audio processing** | Volume normalization, silence skipping, instant silence skipping, optional audio offload and hardware playback processing. |
-| **Playback controls** | Adjustable speed and pitch, progressive seeking, shuffle, repeat and a sleep timer that can stop at the end of a track. |
-| **SponsorBlock** | Automatically skip selected sponsored or non-music segments on supported tracks. |
-| **Background playback** | Media notifications, lock screen controls, Bluetooth resume, pause on mute and optional stop on task removal. |
+| Feature                            | Description                                                                                                                                                                                                                                                                |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Music streaming**                | Ad-free audio playback from YouTube Music and YouTube.                                                                                                                                                                                                                     |
+| **Audio quality**                  | Automatic, high and low streaming quality options, plus adaptive network streaming.                                                                                                                                                                                        |
+| **JioSaavn (via vivimusic, beta)** | Optional alternative source (audio streaming, search, and decryption logic obtained from [Vivi Music](https://github.com/vivizzz007/vivi-music)) with 96, 160 or 320 kbps audio and automatic YouTube Music fallback. Matched tracks may differ from the original version. |
+| **Crossfade (beta)**               | Configurable transition duration and curve, optional fades when skipping tracks, and a gapless album exclusion.                                                                                                                                                            |
+| **Smart Crossfade (beta)**         | Adapts transitions using audio analysis, silence detection and compatible tempos.                                                                                                                                                                                          |
+| **ViviEqualizer**                  | Simple and advanced equalizers, built-in and custom presets, imported EQ profiles and system equalizer support on compatible devices.                                                                                                                                      |
+| **Audio processing**               | Volume normalization, silence skipping, instant silence skipping, optional audio offload and hardware playback processing.                                                                                                                                                 |
+| **Playback controls**              | Adjustable speed and pitch, progressive seeking, shuffle, repeat and a sleep timer that can stop at the end of a track.                                                                                                                                                    |
+| **SponsorBlock**                   | Automatically skip selected sponsored or non-music segments on supported tracks.                                                                                                                                                                                           |
+| **Background playback**            | Media notifications, lock screen controls, Bluetooth resume, pause on mute and optional stop on task removal.                                                                                                                                                              |
 
 </details>
 
 <details>
 <summary><img src=".github/readme/icons/library.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Discovery, library &amp; queue</strong></summary>
 
-| Feature | Description |
-| --- | --- |
+| Feature                    | Description                                                                                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Home & recommendations** | Quick Picks, Daily Discover, community playlists, similar recommendations, forgotten favorites and recently played music, with configurable home ordering. |
-| **Explore** | Discover charts, trending music, new releases, moods and genres, and music videos. |
-| **Search & radio** | Search the online catalog and saved library; create radio queues and mixes from music you enjoy. |
-| **Personal library** | Save songs, albums, artists and playlists, with sorting, filtering and list or grid views. |
-| **Playlist management** | Create and edit playlists, set custom covers, rearrange songs and select multiple tracks. |
-| **Speed dial** | Pin favorite music for quick access. |
-| **Persistent queue** | Play next, add to queue, reorder and remove tracks, prevent duplicates and resume playback after reopening the app. |
-| **Queue automation** | Automatic queue continuation, optional repeat-all exclusion, skip playback errors and persistent shuffle or repeat settings. |
-| **Automatic playlists** | Quickly access liked, downloaded, cached and most-played songs. |
+| **Explore**                | Discover charts, trending music, new releases, moods and genres, and music videos.                                                                         |
+| **Search & radio**         | Search the online catalog and saved library; create radio queues and mixes from music you enjoy.                                                           |
+| **Personal library**       | Save songs, albums, artists and playlists, with sorting, filtering and list or grid views.                                                                 |
+| **Playlist management**    | Create and edit playlists, set custom covers, rearrange songs and select multiple tracks.                                                                  |
+| **Speed dial**             | Pin favorite music for quick access.                                                                                                                       |
+| **Persistent queue**       | Play next, add to queue, reorder and remove tracks, prevent duplicates and resume playback after reopening the app.                                        |
+| **Queue automation**       | Automatic queue continuation, optional repeat-all exclusion, skip playback errors and persistent shuffle or repeat settings.                               |
+| **Automatic playlists**    | Quickly access liked, downloaded, cached and most-played songs.                                                                                            |
 
 </details>
 
 <details>
 <summary><img src=".github/readme/icons/lyrics.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Lyrics</strong></summary>
 
-| Feature | Description |
-| --- | --- |
-| **Synced lyrics** | Word-by-word karaoke-style, line-synced and plain lyrics, depending on availability. |
-| **Interactive lyrics** | Automatic scrolling, lyric tap-to-seek, swipe to change track, animations, positioning and timing adjustment. |
-| **Lyrics management** | Search, edit and refetch lyrics, with configurable provider priority and synchronization preferences. |
-| **Lyrics providers** | LRCLIB, LrcRed, LrcCx, Better Lyrics, Better Lyrics Portato, KuGou, Unison, Bini Lyrics, Lyricsify, Spotify, PaxSenix, YouTube subtitles, YouTube Music, Genius and YouLyPlus. |
+| Feature                         | Description                                                                                                                                                                                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Synced lyrics**               | Word-by-word karaoke-style, line-synced and plain lyrics, depending on availability.                                                                                                                                       |
+| **Interactive lyrics**          | Automatic scrolling, lyric tap-to-seek, swipe to change track, animations, positioning and timing adjustment.                                                                                                              |
+| **Lyrics management**           | Search, edit and refetch lyrics, with configurable provider priority and synchronization preferences.                                                                                                                      |
+| **Lyrics providers**            | LRCLIB, LrcRed, LrcCx, Better Lyrics, Better Lyrics Portato, KuGou, Unison, Bini Lyrics, Lyricsify, Spotify, PaxSenix, YouTube subtitles, YouTube Music, Genius and YouLyPlus.                                             |
 | **Translation & transcription** | Optional translation and transcription with configurable API providers, including OpenRouter, AIMLAPI, OpenAI, Perplexity, Claude, Gemini, xAI, Mistral, DeepL and custom endpoints. Provider credentials may be required. |
-| **Romanization** | Convert supported non-Latin scripts into Latin characters, with configurable languages. |
+| **Romanization**                | Convert supported non-Latin scripts into Latin characters, with configurable languages.                                                                                                                                    |
 
 </details>
 
 <details>
 <summary><img src=".github/readme/icons/appearance.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Appearance &amp; player customization</strong></summary>
 
-| Feature | Description |
-| --- | --- |
-| **Material 3 Expressive** | Expressive components, tactile controls, animations, refined cards and a customizable Android interface. |
-| **Material You** | System dynamic colors, album-art-based colors and selectable color palettes. |
-| **Themes** | Light, dark, system and AMOLED black options, including a pure-black mini player. |
-| **Player layouts** | Switch between traditional and Apple Music-inspired layouts for the full player and mini player. |
-| **Player backgrounds** | Default, gradient, blur, glow and animated background styles. |
-| **Artwork & controls** | Customize artwork size, corners, crop, shadows, rotating artwork, button and slider styles, and playback gestures. |
+| Feature                         | Description                                                                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Material 3 Expressive**       | Expressive components, tactile controls, animations, refined cards and a customizable Android interface.                         |
+| **Material You**                | System dynamic colors, album-art-based colors and selectable color palettes.                                                     |
+| **Themes**                      | Light, dark, system and AMOLED black options, including a pure-black mini player.                                                |
+| **Player layouts**              | Switch between traditional and Apple Music-inspired layouts for the full player and mini player.                                 |
+| **Player backgrounds**          | Default, gradient, blur, glow and animated background styles.                                                                    |
+| **Artwork & controls**          | Customize artwork size, corners, crop, shadows, rotating artwork, button and slider styles, and playback gestures.               |
 | **Navigation & library layout** | Slim or floating navigation, frosted surfaces, default tab, grid sizes, density, album layouts and swipe gestures in song lists. |
-| **Typography & app icons** | Google Sans Flex, system fonts, imported TTF or OTF fonts, font weights and selectable launcher icons. |
-| **Display options** | High refresh rate, landscape scaling, keep-screen-on while the player is expanded and configurable interface visibility. |
+| **Typography & app icons**      | Google Sans Flex, system fonts, imported TTF or OTF fonts, font weights and selectable launcher icons.                           |
+| **Display options**             | High refresh rate, landscape scaling, keep-screen-on while the player is expanded and configurable interface visibility.         |
 
 </details>
 
 <details>
 <summary><img src=".github/readme/icons/motion.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Motion artwork &amp; visual effects</strong></summary>
 
-| Feature | Description |
-| --- | --- |
-| **Motion artwork** | Animated cover art from Apple Music, Tidal or the Vivi Music artwork library, selected automatically or manually. |
-| **Spotify Canvas** | Looping videos for supported tracks when connected to Spotify. |
-| **Artist visuals** | Artist background videos, descriptions, subscriber counts and monthly listener counts where available. |
-| **Bandwidth controls** | Load motion artwork over Wi-Fi only and manage its cache separately. |
+| Feature                | Description                                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Motion artwork**     | Animated cover art from Apple Music, Tidal or the Vivi Music artwork library, selected automatically or manually. |
+| **Spotify Canvas**     | Looping videos for supported tracks when connected to Spotify.                                                    |
+| **Artist visuals**     | Artist background videos, descriptions, subscriber counts and monthly listener counts where available.            |
+| **Bandwidth controls** | Load motion artwork over Wi-Fi only and manage its cache separately.                                              |
 
 </details>
 
 <details>
 <summary><img src=".github/readme/icons/integrations.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Accounts &amp; integrations</strong></summary>
 
-| Feature | Description |
-| --- | --- |
-| **YouTube Music account** | Optional sign-in and individual synchronization of songs, albums, artists and playlists. |
-| **Spotify imports** | Connect Spotify and import playlists or liked songs by matching them to the YouTube Music catalog. |
-| **Playlist import** | Import playlists from CSV and online M3U files. |
-| **Listen Together** | Create or join listening rooms, synchronize playback and optionally volume, suggest tracks and manage participants. |
-| **Discord Rich Presence** | Display the music you're playing on your Discord profile. |
-| **Last.fm & ListenBrainz** | Optional scrobbling, now-playing updates and like synchronization. |
-| **Android Auto** | Browse your music and control playback from compatible car displays. |
-| **Google Cast** | Cast music to supported devices with the GMS edition. |
+| Feature                    | Description                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **YouTube Music account**  | Optional sign-in and individual synchronization of songs, albums, artists and playlists.                            |
+| **Spotify imports**        | Connect Spotify and import playlists or liked songs by matching them to the YouTube Music catalog.                  |
+| **Playlist import**        | Import playlists from CSV and online M3U files.                                                                     |
+| **Listen Together**        | Create or join listening rooms, synchronize playback and optionally volume, suggest tracks and manage participants. |
+| **Discord Rich Presence**  | Display the music you're playing on your Discord profile.                                                           |
+| **Last.fm & ListenBrainz** | Optional scrobbling, now-playing updates and like synchronization.                                                  |
+| **Android Auto**           | Browse your music and control playback from compatible car displays.                                                |
+| **Google Cast**            | Cast music to supported devices with the GMS edition.                                                               |
 
 </details>
 
 <details>
 <summary><img src=".github/readme/icons/statistics.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Recognition, statistics &amp; widgets</strong></summary>
 
-| Feature | Description |
-| --- | --- |
-| **Music recognition** | Identify music playing nearby using Shazam-powered matching, with recognition history and access to matching tracks. |
-| **Listening history** | Browse your previous listening activity. |
-| **Listening statistics** | See top songs, artists and albums across different time periods. |
-| **Wrapped** | Review your yearly listening highlights. |
-| **Home screen widgets** | Music player and turntable widgets with adaptive layouts and playback controls. |
+| Feature                  | Description                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| **Music recognition**    | Identify music playing nearby using Shazam-powered matching, with recognition history and access to matching tracks. |
+| **Listening history**    | Browse your previous listening activity.                                                                             |
+| **Listening statistics** | See top songs, artists and albums across different time periods.                                                     |
+| **Wrapped**              | Review your yearly listening highlights.                                                                             |
+| **Home screen widgets**  | Music player and turntable widgets with adaptive layouts and playback controls.                                      |
 
 </details>
 
 <details>
 <summary><img src=".github/readme/icons/offline.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Offline, backup &amp; updates</strong></summary>
 
-| Feature | Description |
-| --- | --- |
-| **Offline listening** | Download songs and playlists for offline playback, with optional automatic downloads when liking tracks. |
-| **Storage management** | Separate limits and clearing controls for music, images, motion artwork and Spotify Canvas caches. |
+| Feature                        | Description                                                                                                                                                                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Offline listening**          | Download songs and playlists for offline playback, with optional automatic downloads when liking tracks.                                                                                                                                   |
+| **Storage management**         | Separate limits and clearing controls for music, images, motion artwork and Spotify Canvas caches.                                                                                                                                         |
 | **Selective backup & restore** | Choose which categories to back up, including your library, listening history and preferences. Login credentials and API keys are excluded by default, but can be included with optional password protection for the sensitive data entry. |
-| **Automatic backups** | Optional weekly and pre-update backups that exclude sensitive credentials. |
-| **In-app updater** | Choose stable or development updates, automatic or manual checks, notifications, verified APK downloads and version history. |
-| **Repair mode** | Refresh stale playback links and temporary caches to troubleshoot playback and display problems without deleting your library. |
+| **Automatic backups**          | Optional weekly and pre-update backups that exclude sensitive credentials.                                                                                                                                                                 |
+| **In-app updater**             | Choose stable or development updates, automatic or manual checks, notifications, verified APK downloads and version history.                                                                                                               |
+| **Repair mode**                | Refresh stale playback links and temporary caches to troubleshoot playback and display problems without deleting your library.                                                                                                             |
 
 </details>
 
 <details>
 <summary><img src=".github/readme/icons/privacy.svg" width="24" height="24" align="absmiddle" alt=""> <strong>Content controls &amp; privacy</strong></summary>
 
-| Feature | Description |
-| --- | --- |
-| **Content preferences** | Filter explicit content, videos and Shorts, and configure your content language and region. |
-| **AI channel filtering** | Hide or skip music associated with channels on [Override92's AiSList](https://aisloplist.com/) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Matching runs locally using channel IDs and names, not audio analysis; name matches can produce false positives. |
-| **Private history controls** | Pause or clear playback and search history, and optionally block screenshots. |
-| **Network controls** | Data saver, IP version selection and configurable proxy options. |
+| Feature                      | Description                                                                                                                                                                                                                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Content preferences**      | Filter explicit content, videos and Shorts, and configure your content language and region.                                                                                                                                                                                        |
+| **AI channel filtering**     | Hide or skip music associated with channels on [Override92's AiSList](https://aisloplist.com/) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Matching runs locally using channel IDs and names, not audio analysis; name matches can produce false positives. |
+| **Private history controls** | Pause or clear playback and search history, and optionally block screenshots.                                                                                                                                                                                                      |
+| **Network controls**         | Data saver, IP version selection and configurable proxy options.                                                                                                                                                                                                                   |
 
 </details>
 
