@@ -22,59 +22,8 @@ import timber.log.Timber
  */
 object PlayerConfigStore {
     private const val TAG = "vivimusic_CipherConfig"
-    private val remoteUrl by lazy {
-        val shifted =
-            intArrayOf(
-                111,
-                123,
-                123,
-                119,
-                122,
-                65,
-                54,
-                54,
-                125,
-                112,
-                125,
-                112,
-                116,
-                124,
-                122,
-                112,
-                106,
-                52,
-                106,
-                112,
-                119,
-                111,
-                108,
-                121,
-                53,
-                116,
-                114,
-                116,
-                107,
-                108,
-                125,
-                112,
-                115,
-                116,
-                112,
-                53,
-                126,
-                118,
-                121,
-                114,
-                108,
-                121,
-                122,
-                53,
-                107,
-                108,
-                125,
-            )
-        shifted.map { (it - 7).toChar() }.joinToString("") + "/player_configs.json"
-    }
+    private const val remoteUrl =
+        "https://raw.githubusercontent.com/jbuilds-g/vivi-next-configs/main/player_configs.json"
 
     private val httpClient by lazy {
         OkHttpClient.Builder().apply { YouTube.proxy?.let { proxy(it) } }.build()
