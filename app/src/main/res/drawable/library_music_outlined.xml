@@ -10,7 +10,8 @@
     <path
         android:fillColor="@android:color/white"
         android:pathData="M18,20H4V6H3v15h15V20zM21,3H6v15h15V3zM7,4h13v13H7V4z"
-        android:strokeWidth="1.0"
+        android:strokeWidth="1.4"
         android:strokeColor="@android:color/white"
-        android:strokeLineCap="butt" />
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

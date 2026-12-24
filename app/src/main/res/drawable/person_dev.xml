@@ -7,7 +7,9 @@
     <!-- Outer circle ring -->
     <path
         android:strokeColor="@android:color/white"
-        android:strokeWidth="1.2"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:fillColor="#00000000"
         android:pathData="M12,2 A10,10 0,1 1,11.999 2 Z"/>
 

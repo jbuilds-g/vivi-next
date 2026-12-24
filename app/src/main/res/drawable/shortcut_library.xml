@@ -6,9 +6,10 @@
     <path
         android:fillColor="#000000"
         android:pathData="M18,21H3V6h1v14h14V21z"
-        android:strokeWidth="1.0"
+        android:strokeWidth="1.4"
         android:strokeColor="#000000"
-        android:strokeLineCap="butt" />
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
     <path
         android:fillColor="#000000"
         android:pathData="M21,3v15H6V3H21zM16,6h-3v5.28C12.7,11.11 12.37,11 12,11c-1.1,0 -2,0.9 -2,2s0.9,2 2,2s2,-0.9 2,-2V8h2V6z" />

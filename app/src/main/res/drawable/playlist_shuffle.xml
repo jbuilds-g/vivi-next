@@ -6,7 +6,7 @@
     <path
         android:pathData="M3 5H11 M3 10H9 M3 15H7 M10 8H12L17 17H21 M18 14L21 17L18 20 M10 18H12L17 9H21 M18 6L21 9L18 12"
         android:strokeColor="@android:color/white"
-        android:strokeWidth="1.8"
+        android:strokeWidth="2.0"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>
