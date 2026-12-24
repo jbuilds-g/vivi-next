@@ -39,7 +39,7 @@ fun Material3MenuGroup(
         items.forEachIndexed { index, item ->
             val shape =
                 if (expressive) {
-                    listItemShape(index, items.size)
+                    settingsItemShape(index, items.size)
                 } else {
                     when {
                         items.size == 1 -> RoundedCornerShape(24.dp)
