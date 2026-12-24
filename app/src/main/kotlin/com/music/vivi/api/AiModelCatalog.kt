@@ -37,7 +37,8 @@ object AiModelCatalog {
             "Gemini" -> "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
             "OpenAI",
             "XAi",
-            "Mistral" ->
+            "Mistral",
+            "WorldRouter" ->
                 baseUrl.takeIf { it.isNotBlank() }?.replace(Regex("/chat/completions$"), "/models")
             else -> null
         }

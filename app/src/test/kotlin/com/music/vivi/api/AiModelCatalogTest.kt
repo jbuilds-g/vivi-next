@@ -1,6 +1,7 @@
 package com.music.vivi.api
 
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.WorldRouterPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -42,6 +43,21 @@ class AiModelCatalogTest {
         )
         assertNull(AiModelCatalog.modelsEndpoint("DeepL", ""))
         assertNull(AiModelCatalog.modelsEndpoint("Custom", ""))
+    }
+
+    @Test
+    fun worldRouterDiscoveryPreservesRoutingSuffixes() {
+        assertEquals(
+            "https://inference-api.worldrouter.ai/v1/models",
+            AiModelCatalog.modelsEndpoint(WorldRouterPreset.NAME, WorldRouterPreset.BASE_URL),
+        )
+        assertEquals(
+            listOf("sonnet-4-6:value-lite"),
+            AiModelCatalog.parseModels(
+                WorldRouterPreset.NAME,
+                """{"data":[{"id":"sonnet-4-6:value-lite"}]}""",
+            ),
+        )
     }
 
     @Test

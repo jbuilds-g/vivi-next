@@ -199,6 +199,16 @@ val AutoBackupEnabledKey = booleanPreferencesKey("autoBackupEnabled")
 val AutoBackupWeeklyKey = booleanPreferencesKey("autoBackupWeekly")
 val AutoBackupBeforeUpdateKey = booleanPreferencesKey("autoBackupBeforeUpdate")
 
+enum class VideoQuality(val maxHeight: Int, val label: String) {
+    AUTO(720, "Auto"),
+    Q_1080P(1080, "1080p"),
+    Q_720P(720, "720p"),
+    Q_480P(480, "480p"),
+    Q_360P(360, "360p"),
+    Q_240P(240, "240p"),
+    Q_144P(144, "144p"),
+}
+
 enum class SaavnAudioQuality {
     QUALITY_320,
     QUALITY_160,

@@ -57,6 +57,7 @@ import com.music.vivi.constants.OpenRouterModelKey
 import com.music.vivi.constants.TranslateLanguageKey
 import com.music.vivi.constants.TranslateLyricsKey
 import com.music.vivi.constants.TranslateModeKey
+import com.music.vivi.constants.WorldRouterPreset
 import com.music.vivi.ui.component.EnumDialog
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
@@ -94,6 +95,7 @@ fun AiSettings(
         mapOf(
             "OpenRouter" to "https://openrouter.ai/api/v1/chat/completions",
             AimlApiPreset.NAME to AimlApiPreset.BASE_URL,
+            WorldRouterPreset.NAME to WorldRouterPreset.BASE_URL,
             "OpenAI" to "https://api.openai.com/v1/chat/completions",
             "Perplexity" to "https://api.perplexity.ai/chat/completions",
             "Claude" to "https://api.anthropic.com/v1/messages",
@@ -108,6 +110,7 @@ fun AiSettings(
         mapOf(
             "OpenRouter" to stringResource(R.string.ai_provider_openrouter_help),
             AimlApiPreset.NAME to stringResource(R.string.ai_provider_aimlapi_help),
+            WorldRouterPreset.NAME to stringResource(R.string.ai_provider_worldrouter_help),
             "OpenAI" to stringResource(R.string.ai_provider_openai_help),
             "Perplexity" to stringResource(R.string.ai_provider_perplexity_help),
             "Claude" to stringResource(R.string.ai_provider_claude_help),
@@ -131,6 +134,7 @@ fun AiSettings(
                     "deepseek/deepseek-v3.1-terminus:exacto",
                 ),
             AimlApiPreset.NAME to AimlApiPreset.MODELS,
+            WorldRouterPreset.NAME to WorldRouterPreset.MODELS,
             "OpenAI" to
                 listOf(
                     "gpt-6-luna",

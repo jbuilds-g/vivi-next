@@ -3,6 +3,8 @@
 
 package com.music.vivi.playback
 
+// Video mode: single-player MergingMediaSource support
+// End video mode
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
@@ -74,6 +76,7 @@ import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.mkv.MatroskaExtractor
@@ -4308,7 +4311,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                         setupLoudnessEnhancer()
                     }
                 }
-                scope.launch(Dispatchers.IO) { recoverSong(mediaId, nonNullPlayback) }
 
                 Timber.tag("MusicService")
                     .i(
@@ -4338,7 +4340,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         }
     }
 
-    private fun createMediaSourceFactory() =
+    private fun createAudioMediaSourceFactory() =
         DefaultMediaSourceFactory(
             createDataSourceFactory(),
             ExtractorsFactory {
@@ -4349,6 +4351,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 )
             },
         )
+
+    private fun createMediaSourceFactory(): MediaSource.Factory = createAudioMediaSourceFactory()
 
     private fun createRenderersFactory(
         eqProcessor: CustomEqualizerAudioProcessor,
