@@ -8,6 +8,7 @@ import com.music.innertube.YouTube
 import com.music.innertube.models.IpVersion
 import com.music.innertube.models.Thumbnail
 import com.music.innertube.models.response.PlayerResponse
+import com.music.vivi.BuildConfig
 import com.music.vivi.constants.AdaptiveNetworkStreamingKey
 import com.music.vivi.constants.AudioQuality
 import com.music.vivi.utils.potoken.PoTokenGenerator
@@ -34,6 +35,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import java.io.IOException
@@ -58,6 +60,21 @@ object InnerTubeXPlayer {
     private const val STREAM_CLIENT_FAILURE_TTL_MS = 5 * 60 * 1000L
     private const val DEFAULT_STREAM_TTL_SECONDS = 5 * 60
     private const val POTOKEN_WARMUP_VIDEO_ID = "jNQXAC9IVRw"
+    private const val CLIENT_CONFIG_TTL_MS = 10 * 60 * 1000L
+    private val BASE_DISABLED_STREAM_CLIENTS = setOf("WEB_CREATOR")
+    private val CLIENT_CONFIG_URL =
+        if (BuildConfig.DEBUG) {
+            "https://vivi-next-configs-development.jbuilds.workers.dev/client_config.json"
+        } else {
+            "https://vivi-next-configs.jbuilds.workers.dev/client_config.json"
+        }
+    private val clientConfigJson = Json { ignoreUnknownKeys = true }
+
+    @Serializable
+    private data class RemoteClientConfig(
+        val schemaVersion: Int = 0,
+        val disabledClients: List<String> = emptyList(),
+    )
 
     @Volatile private var applicationContext: Context? = null
 
@@ -71,7 +88,8 @@ object InnerTubeXPlayer {
         val failedAtMs: Long,
     )
 
-    @Volatile var disabledStreamClients: Set<String> = setOf("WEB_CREATOR")
+    @Volatile private var lastClientConfigFetchMs: Long = 0L
+    @Volatile var disabledStreamClients: Set<String> = BASE_DISABLED_STREAM_CLIENTS
 
     @Volatile private var lastKnownCookie: String? = null
 
@@ -145,7 +163,29 @@ object InnerTubeXPlayer {
         if (applicationContext == null) applicationContext = context.applicationContext
     }
 
+    private suspend fun refreshRemoteClientConfig(force: Boolean = false) {
+        val nowMs = System.currentTimeMillis()
+        if (!force && (nowMs - lastClientConfigFetchMs) in 0 until CLIENT_CONFIG_TTL_MS) return
+        try {
+            val response = httpClient.get(CLIENT_CONFIG_URL)
+            if (response.status.value !in 200..299) return
+            val payload =
+                clientConfigJson.decodeFromString<RemoteClientConfig>(response.bodyAsText())
+            if (payload.schemaVersion != 1) return
+            val remoteDisabled =
+                payload.disabledClients.map(String::trim).filter(String::isNotEmpty).toSet()
+            disabledStreamClients = BASE_DISABLED_STREAM_CLIENTS + remoteDisabled
+            lastClientConfigFetchMs = nowMs
+            Timber.tag(TAG).d("Loaded remote client_config.json: disabled=$disabledStreamClients")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "Failed to fetch remote client_config.json; keeping current list")
+        }
+    }
+
     suspend fun prewarm() {
+        refreshRemoteClientConfig()
         val youtube = com.music.innertube.YouTube
         if (youtube.cookie.isNullOrBlank() && youtube.visitorData.isNullOrBlank()) {
             BotDetectionMitigator.rotateGuestSession()
@@ -365,10 +405,15 @@ object InnerTubeXPlayer {
                         }
                     } catch (error: StreamResolveException) {
                         val isReload =
-                            error.message?.contains("page needs to be reloaded", ignoreCase = true) == true
+                            error.message?.contains(
+                                "page needs to be reloaded",
+                                ignoreCase = true,
+                            ) == true
                         if (!isReload) throw error
                         Timber.tag(TAG)
-                            .w("Reload error during extraction for $videoId; refreshing config and retrying")
+                            .w(
+                                "Reload error during extraction for $videoId; refreshing config and retrying",
+                            )
                         refreshAfterStreamRejection()
                         requireNotNull(
                             bundle()
@@ -421,8 +466,10 @@ object InnerTubeXPlayer {
         streamClientFailures.remove(videoId)
     }
 
-    suspend fun refreshAfterStreamRejection(): Boolean =
-        bundle().cipherService.refreshAfterStreamRejection()
+    suspend fun refreshAfterStreamRejection(): Boolean {
+        refreshRemoteClientConfig(force = true)
+        return bundle().cipherService.refreshAfterStreamRejection()
+    }
 
     fun failedStreamClients(
         videoId: String,
