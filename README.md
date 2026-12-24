@@ -7,7 +7,7 @@ An independent fork of [VIVI Music](https://github.com/vivizzz007/vivi-music), m
 [![License](https://img.shields.io/github/license/jbuilds-g/vivi-next)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/jbuilds-g/vivi-next?logo=github&label=Release)](https://github.com/jbuilds-g/vivi-next/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android-brightgreen?logo=android)](https://www.android.com/)
-[![Downloads](https://img.shields.io/github/downloads/jbuilds-g/vivi-next/total?logo=github&label=Downloads)](https://github.com/jbuilds-g/vivi-next/releases)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjbuilds-g%2Fvivi-next%2Fmain%2F.github%2Fbadges%2Ffork-downloads.json&logo=github)](https://github.com/jbuilds-g/vivi-next/releases)
 [![Stars](https://img.shields.io/github/stars/jbuilds-g/vivi-next?logo=github&label=Stars)](https://github.com/jbuilds-g/vivi-next/stargazers)
 
 > **AI disclosure:** This fork uses AI to assist with code development.
