@@ -1043,6 +1043,13 @@
     <string name="song_info_views_count">%s views</string>
     <string name="song_info_likes_count">%s likes</string>
     <string name="song_info_no_description">No description available</string>
+    <string name="song_info_overview">Overview</string>
+    <string name="song_info_audio">Audio</string>
+    <string name="song_info_cached_format">Last known audio format</string>
+    <string name="song_info_audio_unavailable">Audio format information is not available yet.</string>
+    <string name="song_info_online_unavailable">Could not load online song information.</string>
+    <string name="song_info_upload_date">Upload date</string>
+    <string name="song_info_perceptual_loudness">Perceptual loudness</string>
 
 <!--    changelog-->
     <string name="error_loading_changelog">Error loading changelog</string>
