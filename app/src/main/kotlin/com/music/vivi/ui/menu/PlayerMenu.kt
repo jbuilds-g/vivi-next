@@ -682,7 +682,6 @@ fun PlayerMenu(
 @Composable
 private fun ExpressiveActionTooltip(
     label: String,
-    modifier: Modifier = Modifier,
     discoveryState: TooltipState? = null,
     discoveryLabel: String? = null,
     onDismissDiscovery: () -> Unit = {},
@@ -713,7 +712,6 @@ private fun ExpressiveActionTooltip(
             }
         },
         state = discoveryState ?: normalState,
-        modifier = modifier,
         onDismissRequest = if (discoveryState != null) onDismissDiscovery else null,
         focusable = false,
         enableUserInput = discoveryState == null,
@@ -781,35 +779,36 @@ internal fun ExpressiveActionButton(
                 if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "player_action_corner",
         )
-    ExpressiveActionTooltip(
-        label = label,
-        modifier = modifier,
-        discoveryState = discoveryState,
-        discoveryLabel = discoveryLabel,
-        onDismissDiscovery = onDismissDiscovery,
-    ) {
-        Surface(
-            onClick = onClick,
-            shape = shape ?: RoundedCornerShape(radius),
-            color = color,
-            contentColor = contentColor,
-            interactionSource = interactionSource,
-            modifier = Modifier.fillMaxWidth().height(height),
+    Box(modifier = modifier) {
+        ExpressiveActionTooltip(
+            label = label,
+            discoveryState = discoveryState,
+            discoveryLabel = discoveryLabel,
+            onDismissDiscovery = onDismissDiscovery,
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                if (loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp).semantics { contentDescription = label },
-                        strokeWidth = 2.dp,
-                        color = contentColor,
-                        trackColor = Color.Transparent,
-                    )
-                } else {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = label,
-                        modifier = Modifier.size(22.dp),
-                    )
+            Surface(
+                onClick = onClick,
+                shape = shape ?: RoundedCornerShape(radius),
+                color = color,
+                contentColor = contentColor,
+                interactionSource = interactionSource,
+                modifier = Modifier.fillMaxWidth().height(height),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp).semantics { contentDescription = label },
+                            strokeWidth = 2.dp,
+                            color = contentColor,
+                            trackColor = Color.Transparent,
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(icon),
+                            contentDescription = label,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
             }
         }
