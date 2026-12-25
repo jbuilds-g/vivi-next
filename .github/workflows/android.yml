@@ -4,7 +4,7 @@ run-name: ${{ inputs.signed_release && 'Signed Android release' || github.event.
 on:
   push:
     branches: [development, main]
-    paths-ignore: ['.github/badges/**']
+    paths-ignore: [".github/badges/**"]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: Check requested commit
         if: inputs.expected_sha != ''
@@ -62,13 +62,27 @@ jobs:
 
   build:
     if: github.event_name != 'pull_request' && github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g'
-    name: Build ${{ matrix.flavor }} ${{ (github.event_name == 'push' || inputs.signed_release) && 'release' || 'debug' }}
+    name: Build ${{ matrix.flavor }} ${{ matrix.abi }} ${{ (github.event_name == 'push' || inputs.signed_release) && 'release' || 'debug' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         # Opt in only for migration builds that update the pre-rename fork.
         flavor: &flavors ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/development' && contains(github.event.head_commit.message, '[migration-apk]') && '["Foss","Gms","MigrationGms","MigrationFoss"]' || '["Foss","Gms"]') }}
+        abi: &abis ["universal", "arm64", "armeabi", "x86_64"]
+        exclude: &abi_exclude
+          - flavor: MigrationGms
+            abi: arm64
+          - flavor: MigrationGms
+            abi: armeabi
+          - flavor: MigrationGms
+            abi: x86_64
+          - flavor: MigrationFoss
+            abi: arm64
+          - flavor: MigrationFoss
+            abi: armeabi
+          - flavor: MigrationFoss
+            abi: x86_64
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,48 +91,54 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK on manual runs
         if: env.SIGNED_RELEASE != 'true'
+        env:
+          ABI: ${{ matrix.abi }}
+          FLAVOR: ${{ matrix.flavor }}
         run: |
-          bash gradlew :app:assembleUniversal${{ matrix.flavor }}Debug --no-configuration-cache --console=plain
+          ABI_CAP="${ABI^}"
+          bash gradlew ":app:assemble${ABI_CAP}${FLAVOR}Debug" --no-configuration-cache --console=plain
           mkdir artifacts
-          cp app/build/outputs/apk/universal${{ matrix.flavor }}/debug/*.apk artifacts/VIVIN-${{ matrix.flavor }}-universal-debug.apk
+          cp "app/build/outputs/apk/${ABI}${FLAVOR}/debug/"*.apk "artifacts/VIVIN-${FLAVOR}-${ABI}-debug.apk"
       - name: Set shared update version code
         if: env.SIGNED_RELEASE == 'true'
         run: echo "FORK_UPDATE_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-      - name: Build unsigned universal APK
+      - name: Build unsigned APK
         if: env.SIGNED_RELEASE == 'true'
         env:
+          ABI: ${{ matrix.abi }}
           FLAVOR: ${{ matrix.flavor }}
         run: |
           set -euo pipefail
+          ABI_CAP="${ABI^}"
           if [[ "$FLAVOR" == Migration* ]]; then
             FLAVOR="${FLAVOR#Migration}"
             sed -i 's/applicationId = "com\.vivin\.vivinext"/applicationId = "com.vivi.vivimusic"/' app/build.gradle.kts
             sed -i 's/com\.vivin\.vivinext/com.vivi.vivimusic/g' app/src/main/res/xml/shortcuts.xml
             sed -i 's/>VIVIN</>Vivi Migration</' app/src/main/res/values/app_name.xml
           fi
-          bash gradlew ":app:assembleUniversal${FLAVOR}Release" \
+          bash gradlew ":app:assemble${ABI_CAP}${FLAVOR}Release" \
             -PforkUnsignedRelease=true -PforkUpdateVersionCode="$FORK_UPDATE_VERSION_CODE" \
             --no-configuration-cache --console=plain --max-workers=4 -x lint
-          dir="app/build/outputs/apk/universal${FLAVOR}/release"
+          dir="app/build/outputs/apk/${ABI}${FLAVOR}/release"
           mkdir unsigned
-          file=$(jq -er '.elements | if length == 1 then .[0].outputFile else error("Expected one universal APK") end' "$dir/output-metadata.json")
-          cp "$dir/$file" unsigned/universal.apk
+          file=$(jq -er --arg abi "$ABI" '.elements | if length == 1 then .[0].outputFile else error("Expected one " + $abi + " APK") end' "$dir/output-metadata.json")
+          cp "$dir/$file" "unsigned/${ABI}.apk"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: env.SIGNED_RELEASE == 'true'
         with:
-          name: unsigned-release-${{ matrix.flavor }}
-          path: unsigned/universal.apk
+          name: unsigned-release-${{ matrix.flavor }}-${{ matrix.abi }}
+          path: unsigned/${{ matrix.abi }}.apk
           retention-days: 1
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: env.SIGNED_RELEASE != 'true'
         with:
-          name: VIVIN-${{ matrix.flavor }}-universal-debug
-          path: artifacts/VIVIN-${{ matrix.flavor }}-universal-debug.apk
+          name: VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-debug
+          path: artifacts/VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-debug.apk
           if-no-files-found: error
 
   sign:
@@ -127,28 +147,31 @@ jobs:
       contents: read
     needs: [test, build]
     if: (github.event_name == 'push' || inputs.signed_release) && github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development')
-    name: Sign ${{ matrix.flavor }} release
+    name: Sign ${{ matrix.flavor }} ${{ matrix.abi }} release
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         flavor: *flavors
+        abi: *abis
+        exclude: *abi_exclude
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: unsigned-release-${{ matrix.flavor }}
+          name: unsigned-release-${{ matrix.flavor }}-${{ matrix.abi }}
           path: unsigned
       - name: Set shared update version code
         run: echo "FORK_UPDATE_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
       - name: Check APK and align before signing
         env:
+          ABI: ${{ matrix.abi }}
           FLAVOR: ${{ matrix.flavor }}
         run: |
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           mkdir aligned
-          apk="unsigned/universal.apk"
+          apk="unsigned/${ABI}.apk"
           package=com.vivin.vivinext
           if [[ "$FLAVOR" == Migration* ]]; then
             package=com.vivi.vivimusic
@@ -164,9 +187,10 @@ jobs:
             echo "::error::Signing expects an unsigned APK"
             exit 1
           fi
-          "$tools/zipalign" -P 16 -f 4 "$apk" aligned/universal.apk
+          "$tools/zipalign" -P 16 -f 4 "$apk" "aligned/${ABI}.apk"
       - name: Sign APK and verify the certificate
         env:
+          ABI: ${{ matrix.abi }}
           FLAVOR: ${{ matrix.flavor }}
           KEYSTORE: ${{ secrets.KEYSTORE }}
           STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -184,18 +208,18 @@ jobs:
             -alias "$KEY_ALIAS" | sha256sum | cut -d' ' -f1)
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           mkdir artifacts
-          apk="artifacts/VIVIN-$FLAVOR-universal-release.apk"
+          apk="artifacts/VIVIN-${FLAVOR}-${ABI}-release.apk"
           "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
-            --v4-signing-enabled false --out "$apk" aligned/universal.apk
+            --v4-signing-enabled false --out "$apk" "aligned/${ABI}.apk"
           actual=$("$signer" verify --print-certs "$apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
           [[ "$actual" == "$expected" ]] || { echo "::error::Unexpected signer"; exit 1; }
-          echo "Verified $FLAVOR release with certificate SHA-256 $actual"
+          echo "Verified $FLAVOR $ABI release with certificate SHA-256 $actual"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: updater-artifact
         with:
-          name: VIVIN-${{ matrix.flavor }}-universal-release-vc${{ env.FORK_UPDATE_VERSION_CODE }}
-          path: artifacts/VIVIN-${{ matrix.flavor }}-universal-release.apk
+          name: VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-release-vc${{ env.FORK_UPDATE_VERSION_CODE }}
+          path: artifacts/VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-release.apk
           if-no-files-found: error
       - name: Verify signed GitHub archive
         env:
@@ -216,8 +240,8 @@ jobs:
             sleep "$((2 ** attempt))"
           done
           printf '%s  update.zip\n' "$ARTIFACT_DIGEST" | sha256sum --check
-          unzip -t update.zip "VIVIN-${{ matrix.flavor }}-universal-release.apk"
-          unzip -p update.zip "VIVIN-${{ matrix.flavor }}-universal-release.apk" | cmp - "$GITHUB_WORKSPACE/artifacts/VIVIN-${{ matrix.flavor }}-universal-release.apk"
+          unzip -t update.zip "VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-release.apk"
+          unzip -p update.zip "VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-release.apk" | cmp - "$GITHUB_WORKSPACE/artifacts/VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-release.apk"
 
   publish-development:
     name: Publish rolling Development prerelease
@@ -255,27 +279,29 @@ jobs:
           mkdir release_assets
           gh api "$api/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate | jq -s '[.[].artifacts[]]' > artifacts.json
           for flavor in Gms Foss; do
-            name="VIVIN-$flavor-universal-release-vc$version"
-            read -r id digest < <(jq -er --arg name "$name" \
-              '.[] | select(.name == $name and (.expired | not)) | [.id, .digest] | @tsv' artifacts.json)
-            archive="$RUNNER_TEMP/$name.zip"
-            # The REST download endpoint can lag behind artifact upload.
-            for attempt in 1 2 3 4 5 6; do
-              gh api "$api/actions/artifacts/$id/zip" > "$archive" && break
-              if (( attempt == 6 )); then
-                echo "::error::Artifact download did not become available"
-                exit 1
-              fi
-              sleep "$((2 ** attempt))"
+            for abi in universal arm64 armeabi x86_64; do
+              name="VIVIN-$flavor-$abi-release-vc$version"
+              read -r id digest < <(jq -er --arg name "$name" \
+                '.[] | select(.name == $name and (.expired | not)) | [.id, .digest] | @tsv' artifacts.json)
+              archive="$RUNNER_TEMP/$name.zip"
+              # The REST download endpoint can lag behind artifact upload.
+              for attempt in 1 2 3 4 5 6; do
+                gh api "$api/actions/artifacts/$id/zip" > "$archive" && break
+                if (( attempt == 6 )); then
+                  echo "::error::Artifact download did not become available"
+                  exit 1
+                fi
+                sleep "$((2 ** attempt))"
+              done
+              printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check
+              unzip -p "$archive" "VIVIN-$flavor-$abi-release.apk" > "release_assets/$name.apk"
+              rm "$archive"
             done
-            printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check
-            unzip -p "$archive" "VIVIN-$flavor-universal-release.apk" > "release_assets/$name.apk"
-            rm "$archive"
           done
           gh api "$api/commits/$GITHUB_SHA" --jq '.commit.message' > notes.md
 
           if [[ -z "$release" ]]; then
-            # The draft is not discoverable by the updater until both APKs are ready.
+            # The draft is not discoverable by the updater until all APKs are ready.
             release_id=$(gh api --method POST "$api/releases" -f tag_name="$tag" \
               -f target_commitish="$GITHUB_SHA" -f name="$title" -F draft=true -F prerelease=true --jq '.id')
           else
@@ -307,4 +333,4 @@ jobs:
           while IFS= read -r asset_id; do
             gh api --method DELETE "$api/releases/assets/$asset_id"
           done < <(jq -r --arg suffix "-vc$version.apk" \
-            '.assets[] | select(.name | test("^VIVIN-(Gms|Foss)-universal-release-vc[0-9]+\\.apk$") and (endswith($suffix) | not)) | .id' <<< "$uploaded")
+            '.assets[] | select(.name | test("^VIVIN-(Gms|Foss)-(universal|arm64|armeabi|x86_64)-release-vc[0-9]+\\.apk$") and (endswith($suffix) | not)) | .id' <<< "$uploaded")
