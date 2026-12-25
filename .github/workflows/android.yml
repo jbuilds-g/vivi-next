@@ -243,6 +243,27 @@ jobs:
           unzip -t update.zip "VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-release.apk"
           unzip -p update.zip "VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-release.apk" | cmp - "$GITHUB_WORKSPACE/artifacts/VIVIN-${{ matrix.flavor }}-${{ matrix.abi }}-release.apk"
 
+  cleanup-unsigned:
+    name: Remove temporary unsigned APKs
+    needs: sign
+    if: needs.sign.result == 'success' && github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Delete unsigned artifacts from this run
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          ids=$(gh api "$api/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate \
+            --jq '.artifacts[] | select(.expired == false and (.name | test("^unsigned-release-(Foss|Gms|MigrationFoss|MigrationGms)-(universal|arm64|armeabi|x86_64)$"))) | .id')
+          while IFS= read -r id; do
+            [[ -n "$id" ]] || continue
+            gh api --method DELETE "$api/actions/artifacts/$id"
+          done <<< "$ids"
+
   publish-development:
     name: Publish rolling Development prerelease
     needs: sign

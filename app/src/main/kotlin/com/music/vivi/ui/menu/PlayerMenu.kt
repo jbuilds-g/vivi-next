@@ -94,16 +94,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.net.toUri
 import androidx.datastore.preferences.core.edit
 import androidx.media3.common.PlaybackParameters
-import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.offline.DownloadRequest
-import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
 import com.music.innertube.YouTube
 import com.music.vivi.LocalDatabase
-import com.music.vivi.LocalDownloadUtil
 import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
@@ -115,7 +110,6 @@ import com.music.vivi.constants.PlayerMenuTooltipHintShownKey
 import com.music.vivi.listentogether.ConnectionState
 import com.music.vivi.listentogether.ListenTogetherEvent
 import com.music.vivi.models.MediaMetadata
-import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.ui.component.BottomSheetState
 import com.music.vivi.ui.component.ListDialog
 import com.music.vivi.ui.theme.rememberReducedMotion
@@ -180,9 +174,6 @@ fun PlayerMenu(
     val shareUrl = "https://music.youtube.com/watch?v=${mediaMetadata.id}"
     val startingRadioText = stringResource(R.string.starting_radio)
     val linkCopiedText = stringResource(R.string.link_copied)
-
-    val download by
-        LocalDownloadUtil.current.getDownload(mediaMetadata.id).collectAsState(initial = null)
 
     val artists =
         remember(mediaMetadata.artists) {
@@ -398,52 +389,6 @@ fun PlayerMenu(
                     )
                 }
             }
-
-            val isDownloaded = download?.state == Download.STATE_COMPLETED
-            val isDownloading =
-                download?.state == Download.STATE_QUEUED ||
-                    download?.state == Download.STATE_DOWNLOADING
-            ExpressiveActionButton(
-                icon = if (isDownloaded) R.drawable.offline else R.drawable.download,
-                label =
-                    stringResource(
-                        if (isDownloaded || isDownloading) R.string.remove_download
-                        else R.string.action_download,
-                    ),
-                modifier = Modifier.weight(1f),
-                height = 56.dp,
-                selected = isDownloaded,
-                loading = isDownloading,
-                color =
-                    if (isDownloaded) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.primaryContainer,
-                contentColor =
-                    if (isDownloaded) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onPrimaryContainer,
-                onClick = {
-                    if (isDownloaded || isDownloading) {
-                        DownloadService.sendRemoveDownload(
-                            context,
-                            ExoDownloadService::class.java,
-                            mediaMetadata.id,
-                            false,
-                        )
-                    } else {
-                        database.transaction { insert(mediaMetadata) }
-                        val downloadRequest =
-                            DownloadRequest.Builder(mediaMetadata.id, mediaMetadata.id.toUri())
-                                .setCustomCacheKey(mediaMetadata.id)
-                                .setData(mediaMetadata.title.toByteArray())
-                                .build()
-                        DownloadService.sendAddDownload(
-                            context,
-                            ExoDownloadService::class.java,
-                            downloadRequest,
-                            false,
-                        )
-                    }
-                },
-            )
 
             Row(
                 modifier = Modifier.weight(2f),
@@ -769,7 +714,6 @@ internal fun ExpressiveActionButton(
     modifier: Modifier = Modifier,
     height: Dp = 48.dp,
     selected: Boolean = false,
-    loading: Boolean = false,
     color: Color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
     shape: Shape? = null,
@@ -803,20 +747,11 @@ internal fun ExpressiveActionButton(
                 modifier = Modifier.fillMaxWidth().height(height),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    if (loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp).semantics { contentDescription = label },
-                            strokeWidth = 2.dp,
-                            color = contentColor,
-                            trackColor = Color.Transparent,
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(icon),
-                            contentDescription = label,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = label,
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
         }

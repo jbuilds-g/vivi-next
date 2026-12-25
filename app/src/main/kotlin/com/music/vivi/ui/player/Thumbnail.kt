@@ -62,7 +62,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -488,13 +487,7 @@ internal fun Thumbnail(
     var showSeekEffect by remember { mutableStateOf(false) }
     var seekDirection by remember { mutableStateOf("") }
 
-    Box(
-        modifier =
-            modifier.graphicsLayer {
-                // Use hardware layer for entire Thumbnail to ensure smooth 120Hz animations
-                compositingStrategy = CompositingStrategy.Offscreen
-            },
-    ) {
+    Box(modifier = modifier) {
         // Error view
         AnimatedVisibility(
             visible = error != null,
@@ -704,11 +697,16 @@ private fun ThumbnailHeader(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            CastButton(
+                modifier = Modifier.size(40.dp),
+                tintColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                showBackground = false,
+            )
             mediaMetadata?.let { metadata ->
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = textColor.copy(alpha = 0.14f),
-                    contentColor = textColor,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = { bottomSheetPageState.show { ShowMediaInfo(metadata.id) } },
                     modifier = Modifier.size(40.dp),
                 ) {
@@ -716,15 +714,11 @@ private fun ThumbnailHeader(
                         Icon(
                             painter = painterResource(R.drawable.info),
                             contentDescription = stringResource(R.string.details),
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
             }
-            CastButton(
-                modifier = Modifier.size(40.dp),
-                tintColor = textColor,
-            )
         }
     }
 }
