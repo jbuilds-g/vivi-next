@@ -51,6 +51,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -117,7 +118,6 @@ import com.music.vivi.models.MediaMetadata
 import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.ui.component.BottomSheetState
 import com.music.vivi.ui.component.ListDialog
-import com.music.vivi.ui.component.VolumeSlider
 import com.music.vivi.ui.theme.rememberReducedMotion
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.getAsync
@@ -333,8 +333,8 @@ fun PlayerMenu(
                     label = stringResource(R.string.start_radio),
                     modifier = Modifier.weight(1f),
                     height = 56.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     discoveryState = discoveryState.takeIf { discoveryHint == true },
                     discoveryLabel = discoveryLabel,
                     onDismissDiscovery = { discoveryHint = false },
@@ -358,10 +358,10 @@ fun PlayerMenu(
                     onDismissDiscovery = { discoveryHint = false },
                     color =
                         if (isInLibrary) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.secondaryContainer,
+                        else MaterialTheme.colorScheme.primaryContainer,
                     contentColor =
                         if (isInLibrary) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                        else MaterialTheme.colorScheme.onPrimaryContainer,
                     onClick = { showAddMenu = true },
                 )
                 ExpressiveActionPopup(
@@ -415,11 +415,11 @@ fun PlayerMenu(
                 selected = isDownloaded,
                 loading = isDownloading,
                 color =
-                    if (isDownloaded) MaterialTheme.colorScheme.secondary
-                    else MaterialTheme.colorScheme.secondaryContainer,
+                    if (isDownloaded) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.primaryContainer,
                 contentColor =
-                    if (isDownloaded) MaterialTheme.colorScheme.onSecondary
-                    else MaterialTheme.colorScheme.onSecondaryContainer,
+                    if (isDownloaded) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onPrimaryContainer,
                 onClick = {
                     if (isDownloaded || isDownloading) {
                         DownloadService.sendRemoveDownload(
@@ -455,6 +455,8 @@ fun PlayerMenu(
                     label = stringResource(R.string.player_menu_share_link),
                     modifier = Modifier.weight(1f),
                     height = 56.dp,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     shape =
                         RoundedCornerShape(
                             topStart = 28.dp,
@@ -478,6 +480,8 @@ fun PlayerMenu(
                     label = stringResource(R.string.copy_link),
                     modifier = Modifier.weight(1f),
                     height = 56.dp,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     shape =
                         RoundedCornerShape(
                             topStart = 4.dp,
@@ -511,10 +515,10 @@ fun PlayerMenu(
                     modifier = Modifier.weight(1f),
                     selected = isTempoPitchModified,
                     color =
-                        if (isTempoPitchModified) MaterialTheme.colorScheme.primary
+                        if (isTempoPitchModified) MaterialTheme.colorScheme.secondary
                         else MaterialTheme.colorScheme.secondaryContainer,
                     contentColor =
-                        if (isTempoPitchModified) MaterialTheme.colorScheme.onPrimary
+                        if (isTempoPitchModified) MaterialTheme.colorScheme.onSecondary
                         else MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = { showPitchTempoDialog = true },
                 )
@@ -596,6 +600,7 @@ fun PlayerMenu(
         // Bottom volume pill
         if (isQueueTrigger != true) {
             val currentVol = if (isCasting) castVolume else playerVolume.value
+            val volumeLabel = stringResource(R.string.volume)
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -603,7 +608,7 @@ fun PlayerMenu(
             ) {
                 Column(
                     modifier =
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     if (isCasting && castDeviceName != null) {
                         Row(
@@ -641,7 +646,7 @@ fun PlayerMenu(
                                 if (isCasting) castHandler?.setVolume(next)
                                 else playerConnection.service.playerVolume.value = next
                             },
-                            modifier = Modifier.size(40.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 painter =
@@ -649,25 +654,28 @@ fun PlayerMenu(
                                         if (currentVol <= 0f) R.drawable.volume_off
                                         else R.drawable.volume_up,
                                     ),
-                                contentDescription = null,
+                                contentDescription =
+                                    stringResource(
+                                        if (currentVol <= 0f) R.string.unmute else R.string.mute,
+                                    ),
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        VolumeSlider(
-                            value = currentVol,
+                        Slider(
+                            value = currentVol.coerceIn(0f, 1f),
                             onValueChange = { volume ->
                                 if (isCasting) castHandler?.setVolume(volume)
                                 else playerConnection.service.playerVolume.value = volume
                             },
-                            modifier = Modifier.weight(1f),
-                            accentColor = MaterialTheme.colorScheme.primary,
+                            modifier =
+                                Modifier.weight(1f).semantics { contentDescription = volumeLabel },
                         )
                         Text(
                             text = "${(currentVol * 100).toInt()}%",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(38.dp),
+                            modifier = Modifier.widthIn(min = 38.dp),
                             textAlign = TextAlign.End,
                         )
                     }
