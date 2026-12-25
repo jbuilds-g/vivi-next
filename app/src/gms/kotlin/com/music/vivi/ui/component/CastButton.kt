@@ -2,12 +2,18 @@
 package com.music.vivi.ui.component
 
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -33,6 +40,7 @@ import com.google.android.gms.cast.framework.CastContext
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.constants.EnableGoogleCastKey
+import com.music.vivi.ui.theme.rememberReducedMotion
 import com.music.vivi.utils.rememberPreference
 import timber.log.Timber
 
@@ -40,6 +48,7 @@ import timber.log.Timber
  * A Composable Cast button that shows available Cast devices. Uses the app's MenuState to show a
  * styled bottom sheet.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CastButton(
     modifier: Modifier = Modifier,
@@ -165,17 +174,37 @@ fun CastButton(
             }
 
             // Cast button
+            val reducedMotion = rememberReducedMotion()
+            val interactionSource = remember { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+            val pressScale by
+                animateFloatAsState(
+                    targetValue = if (isPressed) 0.92f else 1f,
+                    animationSpec =
+                        if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "cast_press_scale",
+                )
+            val containerColor by
+                animateColorAsState(
+                    targetValue =
+                        if (isCasting) activeTintColor.copy(alpha = 0.24f)
+                        else tintColor.copy(alpha = 0.16f),
+                    animationSpec =
+                        if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "cast_container_color",
+                )
             Box(
                 contentAlignment = Alignment.Center,
                 modifier =
                     Modifier.size(40.dp)
                         .align(Alignment.Center)
+                        .scale(pressScale)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            if (isCasting) activeTintColor.copy(alpha = 0.24f)
-                            else tintColor.copy(alpha = 0.14f),
-                        )
-                        .clickable {
+                        .background(containerColor)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                        ) {
                             if (currentMetadata == null && !isCasting) {
                                 Toast.makeText(
                                         context,
