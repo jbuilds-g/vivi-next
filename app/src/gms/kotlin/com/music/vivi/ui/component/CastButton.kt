@@ -3,7 +3,7 @@ package com.music.vivi.ui.component
 
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -177,29 +176,42 @@ fun CastButton(
             val reducedMotion = rememberReducedMotion()
             val interactionSource = remember { MutableInteractionSource() }
             val isPressed by interactionSource.collectIsPressedAsState()
-            val pressScale by
-                animateFloatAsState(
-                    targetValue = if (isPressed) 0.92f else 1f,
+            val cornerRadius by
+                animateDpAsState(
+                    targetValue =
+                        when {
+                            isPressed -> 8.dp
+                            isCasting -> 12.dp
+                            else -> 20.dp
+                        },
                     animationSpec =
                         if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
-                    label = "cast_press_scale",
+                    label = "cast_corner_radius",
                 )
             val containerColor by
                 animateColorAsState(
                     targetValue =
-                        if (isCasting) activeTintColor.copy(alpha = 0.24f)
-                        else tintColor.copy(alpha = 0.16f),
+                        if (isCasting) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.secondaryContainer,
                     animationSpec =
                         if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
                     label = "cast_container_color",
+                )
+            val iconColor by
+                animateColorAsState(
+                    targetValue =
+                        if (isCasting) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                    animationSpec =
+                        if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "cast_icon_color",
                 )
             Box(
                 contentAlignment = Alignment.Center,
                 modifier =
                     Modifier.size(40.dp)
                         .align(Alignment.Center)
-                        .scale(pressScale)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(cornerRadius))
                         .background(containerColor)
                         .clickable(
                             interactionSource = interactionSource,
@@ -250,10 +262,7 @@ fun CastButton(
                                 ?: if (isCasting) R.drawable.cast_connected else R.drawable.cast,
                         ),
                     contentDescription = if (isCasting) "Stop casting" else "Cast",
-                    colorFilter =
-                        ColorFilter.tint(
-                            if (isCasting) activeTintColor else tintColor,
-                        ),
+                    colorFilter = ColorFilter.tint(iconColor),
                     modifier = Modifier.size(if (showBackground) 20.dp else 22.dp),
                 )
             }

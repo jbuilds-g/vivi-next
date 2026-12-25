@@ -1,15 +1,23 @@
 /** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.menu
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
-import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,14 +31,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,7 +62,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,6 +80,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalDownloadUtil
@@ -80,23 +91,22 @@ import com.music.vivi.constants.EnableSaavnStreamingKey
 import com.music.vivi.constants.ListItemHeight
 import com.music.vivi.constants.PlaybackPitchKey
 import com.music.vivi.constants.PlaybackTempoKey
+import com.music.vivi.constants.SmartShuffleKey
 import com.music.vivi.listentogether.ConnectionState
 import com.music.vivi.listentogether.ListenTogetherEvent
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.ui.component.BottomSheetState
 import com.music.vivi.ui.component.ListDialog
-import com.music.vivi.ui.component.Material3MenuGroup
-import com.music.vivi.ui.component.Material3MenuItemData
-import com.music.vivi.ui.component.NewAction
-import com.music.vivi.ui.component.NewActionGrid
 import com.music.vivi.ui.component.VolumeSlider
+import com.music.vivi.ui.theme.rememberReducedMotion
 import com.music.vivi.utils.rememberPreference
 import kotlin.math.pow
 import kotlin.math.round
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlayerMenu(
     mediaMetadata: MediaMetadata?,
@@ -130,6 +140,17 @@ fun PlayerMenu(
     val librarySong by database.song(mediaMetadata.id).collectAsState(initial = null)
     val coroutineScope = rememberCoroutineScope()
     val (saavnEnabled) = rememberPreference(EnableSaavnStreamingKey, defaultValue = false)
+    val (smartShuffle, setSmartShuffle) = rememberPreference(SmartShuffleKey, defaultValue = false)
+    val (playbackTempo) = rememberPreference(PlaybackTempoKey, defaultValue = 1.0f)
+    val (playbackPitch) = rememberPreference(PlaybackPitchKey, defaultValue = 0)
+    val isLiked = librarySong?.song?.liked == true
+    val isInLibrary = librarySong?.song?.inLibrary != null
+    val isTempoPitchModified = playbackTempo != 1.0f || playbackPitch != 0
+    val reducedMotion = rememberReducedMotion()
+    var lastVolumeBeforeMute by rememberSaveable { mutableFloatStateOf(1f) }
+    val shareUrl = "https://music.youtube.com/watch?v=${mediaMetadata.id}"
+    val startingRadioText = stringResource(R.string.starting_radio)
+    val linkCopiedText = stringResource(R.string.link_copied)
 
     val download by
         LocalDownloadUtil.current.getDownload(mediaMetadata.id).collectAsState(initial = null)
@@ -211,416 +232,618 @@ fun PlayerMenu(
         )
     }
 
-    if (isQueueTrigger != true) {
-        Column(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 12.dp, bottom = 4.dp),
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(
+                    top = 8.dp,
+                    bottom =
+                        12.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+                ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // 1. Compact Header + Like / Library M3 Expressive Toggle Icon Buttons
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            // Show Cast indicator when casting
-            if (isCasting && castDeviceName != null) {
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            AsyncImage(
+                model = mediaMetadata.thumbnailUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = mediaMetadata.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = mediaMetadata.artists.joinToString { it.name },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            ExpressiveMenuToggleIcon(
+                selected = isLiked,
+                iconRes = if (isLiked) R.drawable.favorite else R.drawable.favorite_border,
+                selectedContainer = MaterialTheme.colorScheme.errorContainer,
+                selectedContent = MaterialTheme.colorScheme.error,
+                reducedMotion = reducedMotion,
+                onClick = { playerConnection.toggleLike() },
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            ExpressiveMenuToggleIcon(
+                selected = isInLibrary,
+                iconRes = if (isInLibrary) R.drawable.library_add_check else R.drawable.library_add,
+                selectedContainer = MaterialTheme.colorScheme.primary,
+                selectedContent = MaterialTheme.colorScheme.onPrimary,
+                reducedMotion = reducedMotion,
+                onClick = { playerConnection.toggleLibrary() },
+            )
+        }
+
+        // 2. Primary Action Row (56dp Medium height: 1 Filled hero + Tonal Split & Icon buttons)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!isListenTogetherGuest) {
+                Button(
+                    onClick = {
+                        Toast.makeText(context, startingRadioText, Toast.LENGTH_SHORT).show()
+                        playerConnection.startRadioSeamlessly()
+                        onDismiss()
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1.3f).height(56.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.cast),
+                        painter = painterResource(R.drawable.radio),
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.casting_to, castDeviceName ?: ""),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        text = stringResource(R.string.start_an_radio),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
 
-            VolumeSlider(
-                value = if (isCasting) castVolume else playerVolume.value,
-                onValueChange = { volume ->
-                    if (isCasting) {
-                        castHandler?.setVolume(volume)
+            // Share Split Button (2dp gap: main tap shares, trailing button copies link)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.height(56.dp),
+            ) {
+                Surface(
+                    shape =
+                        RoundedCornerShape(
+                            topStart = 28.dp,
+                            bottomStart = 28.dp,
+                            topEnd = 4.dp,
+                            bottomEnd = 4.dp,
+                        ),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = {
+                        val intent =
+                            android.content.Intent().apply {
+                                action = android.content.Intent.ACTION_SEND
+                                type = "text/plain"
+                                putExtra(android.content.Intent.EXTRA_TEXT, shareUrl)
+                            }
+                        context.startActivity(android.content.Intent.createChooser(intent, null))
+                        onDismiss()
+                    },
+                    modifier = Modifier.height(56.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.share),
+                            contentDescription = stringResource(R.string.share),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Surface(
+                    shape =
+                        RoundedCornerShape(
+                            topStart = 4.dp,
+                            bottomStart = 4.dp,
+                            topEnd = 28.dp,
+                            bottomEnd = 28.dp,
+                        ),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = {
+                        val clipboard =
+                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(
+                            ClipData.newPlainText(mediaMetadata.title, shareUrl),
+                        )
+                        Toast.makeText(context, linkCopiedText, Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    },
+                    modifier = Modifier.height(56.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.content_copy),
+                            contentDescription = stringResource(R.string.copy_link),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+
+            // Download Toggle Icon Button (M3: flat indicator, matching color, no track)
+            val isDownloaded = download?.state == Download.STATE_COMPLETED
+            val isDownloading =
+                download?.state == Download.STATE_QUEUED ||
+                    download?.state == Download.STATE_DOWNLOADING
+            Surface(
+                shape = RoundedCornerShape(if (isDownloaded) 16.dp else 28.dp),
+                color =
+                    if (isDownloaded) MaterialTheme.colorScheme.secondary
+                    else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor =
+                    if (isDownloaded) MaterialTheme.colorScheme.onSecondary
+                    else MaterialTheme.colorScheme.onSecondaryContainer,
+                onClick = {
+                    if (isDownloaded || isDownloading) {
+                        DownloadService.sendRemoveDownload(
+                            context,
+                            ExoDownloadService::class.java,
+                            mediaMetadata.id,
+                            false,
+                        )
                     } else {
-                        playerConnection.service.playerVolume.value = volume
+                        database.transaction { insert(mediaMetadata) }
+                        val downloadRequest =
+                            DownloadRequest.Builder(mediaMetadata.id, mediaMetadata.id.toUri())
+                                .setCustomCacheKey(mediaMetadata.id)
+                                .setData(mediaMetadata.title.toByteArray())
+                                .build()
+                        DownloadService.sendAddDownload(
+                            context,
+                            ExoDownloadService::class.java,
+                            downloadRequest,
+                            false,
+                        )
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
-                accentColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(56.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (isDownloading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            trackColor = Color.Transparent,
+                        )
+                    } else {
+                        Icon(
+                            painter =
+                                painterResource(
+                                    if (isDownloaded) R.drawable.offline else R.drawable.download,
+                                ),
+                            contentDescription = stringResource(R.string.action_download),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+
+            // Add to Playlist Tonal Icon Button
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                onClick = { showChoosePlaylistDialog = true },
+                modifier = Modifier.size(56.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.playlist_add),
+                        contentDescription = stringResource(R.string.add_to_an_playlist),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
+
+        // 3. Connected Toggle Group (2dp gap, full outer / 8dp inner) + Standalone Equalizer
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!isListenTogetherGuest) {
+                    ExpressiveConnectedToggle(
+                        selected = smartShuffle,
+                        iconRes = R.drawable.shuffle,
+                        label = stringResource(R.string.smart_shuffle_title),
+                        shape =
+                            RoundedCornerShape(
+                                topStart = 24.dp,
+                                bottomStart = 24.dp,
+                                topEnd = 8.dp,
+                                bottomEnd = 8.dp,
+                            ),
+                        reducedMotion = reducedMotion,
+                        onClick = { setSmartShuffle(!smartShuffle) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (isQueueTrigger != true) {
+                    val pitchText = if (playbackPitch > 0) "+$playbackPitch" else "$playbackPitch"
+                    val tempoLabel =
+                        if (isTempoPitchModified) "%.2fx • %s".format(playbackTempo, pitchText)
+                        else stringResource(R.string.advanced)
+                    ExpressiveConnectedToggle(
+                        selected = isTempoPitchModified,
+                        iconRes = R.drawable.tune,
+                        label = tempoLabel,
+                        shape =
+                            if (!isListenTogetherGuest) {
+                                RoundedCornerShape(
+                                    topStart = 8.dp,
+                                    bottomStart = 8.dp,
+                                    topEnd = 24.dp,
+                                    bottomEnd = 24.dp,
+                                )
+                            } else {
+                                RoundedCornerShape(24.dp)
+                            },
+                        reducedMotion = reducedMotion,
+                        onClick = { showPitchTempoDialog = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (isQueueTrigger != true) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = {
+                        navController.navigate("equalizer")
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.equalizer),
+                            contentDescription = stringResource(R.string.equalizer),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // 4. Compact Navigation & Troubleshooting Chips (no full-width list rows)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (artists.isNotEmpty()) {
+                AssistChip(
+                    onClick = {
+                        if (mediaMetadata.artists.size == 1) {
+                            navController.navigate("artist/${mediaMetadata.artists[0].id}")
+                            playerBottomSheetState.collapseSoft()
+                            onDismiss()
+                        } else {
+                            showSelectArtistDialog = true
+                        }
+                    },
+                    label = { Text(stringResource(R.string.view_artist)) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.artist),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                )
+            }
+            if (mediaMetadata.album != null) {
+                AssistChip(
+                    onClick = {
+                        navController.navigate("album/${mediaMetadata.album.id}")
+                        playerBottomSheetState.collapseSoft()
+                        onDismiss()
+                    },
+                    label = { Text(stringResource(R.string.view_album)) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.album),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                )
+            }
+            AssistChip(
+                onClick = {
+                    onShowDetailsDialog()
+                    onDismiss()
+                },
+                label = { Text(stringResource(R.string.details)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.info),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
             )
+            AssistChip(
+                onClick = {
+                    playerConnection.service.retryCurrentStream()
+                    onDismiss()
+                },
+                label = { Text(stringResource(R.string.retry_stream)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.replay),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+            )
+        }
+
+        // Block actions cleanly separated
+        MusicBlockActions(mediaMetadata, onDismiss)
+
+        // 5. Bottom Volume Pill (Thumb Zone)
+        if (isQueueTrigger != true) {
+            val currentVol = if (isCasting) castVolume else playerVolume.value
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier =
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    if (isCasting && castDeviceName != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.cast),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.casting_to, castDeviceName ?: ""),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        IconButton(
+                            onClick = {
+                                val next =
+                                    if (currentVol > 0f) {
+                                        lastVolumeBeforeMute = currentVol
+                                        0f
+                                    } else {
+                                        lastVolumeBeforeMute.coerceAtLeast(0.2f)
+                                    }
+                                if (isCasting) castHandler?.setVolume(next)
+                                else playerConnection.service.playerVolume.value = next
+                            },
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Icon(
+                                painter =
+                                    painterResource(
+                                        if (currentVol <= 0f) R.drawable.volume_off
+                                        else R.drawable.volume_up,
+                                    ),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        VolumeSlider(
+                            value = currentVol,
+                            onValueChange = { volume ->
+                                if (isCasting) castHandler?.setVolume(volume)
+                                else playerConnection.service.playerVolume.value = volume
+                            },
+                            modifier = Modifier.weight(1f),
+                            accentColor = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "${(currentVol * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(38.dp),
+                            textAlign = TextAlign.End,
+                        )
+                    }
+                }
+            }
         }
     }
+}
 
-    Spacer(modifier = Modifier.height(12.dp))
-
-    HorizontalDivider()
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    val configuration = LocalConfiguration.current
-    val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-
-    LazyColumn(
-        contentPadding =
-            PaddingValues(
-                start = 0.dp,
-                top = 0.dp,
-                end = 0.dp,
-                bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-            ),
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ExpressiveMenuToggleIcon(
+    selected: Boolean,
+    @DrawableRes iconRes: Int,
+    selectedContainer: Color,
+    selectedContent: Color,
+    reducedMotion: Boolean,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cornerRadius by
+        animateDpAsState(
+            targetValue =
+                when {
+                    isPressed -> 8.dp
+                    selected -> 12.dp
+                    else -> 20.dp
+                },
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "menu_toggle_corner",
+        )
+    val bg by
+        animateColorAsState(
+            targetValue =
+                if (selected) selectedContainer
+                else MaterialTheme.colorScheme.surfaceContainerHighest,
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "menu_toggle_bg",
+        )
+    val fg by
+        animateColorAsState(
+            targetValue =
+                if (selected) selectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "menu_toggle_fg",
+        )
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier.size(40.dp)
+                .clip(RoundedCornerShape(cornerRadius))
+                .background(bg)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                ),
     ) {
-        item {
-            val startingRadioText = stringResource(R.string.starting_radio)
-            NewActionGrid(
-                actions =
-                    listOfNotNull(
-                        if (!isListenTogetherGuest) {
-                            NewAction(
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.radio),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(32.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                },
-                                text = stringResource(R.string.start_an_radio),
-                                onClick = {
-                                    Toast.makeText(context, startingRadioText, Toast.LENGTH_SHORT)
-                                        .show()
-                                    playerConnection.startRadioSeamlessly()
-                                    onDismiss()
-                                },
-                            )
-                        } else null,
-                        NewAction(
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.playlist_add),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(32.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            text = stringResource(R.string.add_to_an_playlist),
-                            onClick = { showChoosePlaylistDialog = true },
-                        ),
-                        NewAction(
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.share),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(32.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            text = stringResource(R.string.share),
-                            onClick = {
-                                val intent =
-                                    android.content.Intent().apply {
-                                        action = android.content.Intent.ACTION_SEND
-                                        type = "text/plain"
-                                        putExtra(
-                                            android.content.Intent.EXTRA_TEXT,
-                                            "https://music.youtube.com/watch?v=${mediaMetadata.id}",
-                                        )
-                                    }
-                                context.startActivity(
-                                    android.content.Intent.createChooser(intent, null),
-                                )
-                                onDismiss()
-                            },
-                        ),
-                    ),
-                columns = if (isListenTogetherGuest) 2 else 3,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
-            )
-        }
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = fg,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
 
-        item {
-            Material3MenuGroup(
-                expressive = true,
-                items =
-                    buildList {
-                        if (artists.isNotEmpty()) {
-                            add(
-                                Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.view_artist)) },
-                                    description = {
-                                        Text(
-                                            text = mediaMetadata.artists.joinToString { it.name },
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.artist),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    },
-                                    onClick = {
-                                        if (mediaMetadata.artists.size == 1) {
-                                            navController.navigate(
-                                                "artist/${mediaMetadata.artists[0].id}",
-                                            )
-                                            playerBottomSheetState.collapseSoft()
-                                            onDismiss()
-                                        } else {
-                                            showSelectArtistDialog = true
-                                        }
-                                    },
-                                ),
-                            )
-                        }
-                        if (mediaMetadata.album != null) {
-                            add(
-                                Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.view_album)) },
-                                    description = {
-                                        Text(
-                                            text = mediaMetadata.album.title,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.album),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    },
-                                    onClick = {
-                                        navController.navigate("album/${mediaMetadata.album.id}")
-                                        playerBottomSheetState.collapseSoft()
-                                        onDismiss()
-                                    },
-                                ),
-                            )
-                        }
-                        // Add to Library option
-                        val isInLibrary = librarySong?.song?.inLibrary != null
-                        add(
-                            Material3MenuItemData(
-                                title = {
-                                    Text(
-                                        text =
-                                            stringResource(
-                                                if (isInLibrary) R.string.remove_from_library
-                                                else R.string.add_to_library,
-                                            ),
-                                    )
-                                },
-                                icon = {
-                                    Icon(
-                                        painter =
-                                            painterResource(
-                                                if (isInLibrary) R.drawable.library_add_check
-                                                else R.drawable.library_add,
-                                            ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                                onClick = {
-                                    playerConnection.toggleLibrary()
-                                    onDismiss()
-                                },
-                            ),
-                        )
-                        add(
-                            when (download?.state) {
-                                Download.STATE_COMPLETED -> {
-                                    Material3MenuItemData(
-                                        title = {
-                                            Text(
-                                                text = stringResource(R.string.remove_download),
-                                            )
-                                        },
-                                        icon = {
-                                            Icon(
-                                                painter = painterResource(R.drawable.offline),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                        },
-                                        onClick = {
-                                            DownloadService.sendRemoveDownload(
-                                                context,
-                                                ExoDownloadService::class.java,
-                                                mediaMetadata.id,
-                                                false,
-                                            )
-                                        },
-                                    )
-                                }
-
-                                Download.STATE_QUEUED,
-                                Download.STATE_DOWNLOADING -> {
-                                    Material3MenuItemData(
-                                        title = {
-                                            Text(text = stringResource(R.string.downloading))
-                                        },
-                                        icon = {
-                                            CircularWavyProgressIndicator(
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                        },
-                                        onClick = {
-                                            DownloadService.sendRemoveDownload(
-                                                context,
-                                                ExoDownloadService::class.java,
-                                                mediaMetadata.id,
-                                                false,
-                                            )
-                                        },
-                                    )
-                                }
-
-                                else -> {
-                                    Material3MenuItemData(
-                                        title = {
-                                            Text(text = stringResource(R.string.action_download))
-                                        },
-                                        icon = {
-                                            Icon(
-                                                painter = painterResource(R.drawable.download),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                        },
-                                        onClick = {
-                                            database.transaction {
-                                                insert(mediaMetadata)
-                                            }
-                                            val downloadRequest =
-                                                DownloadRequest.Builder(
-                                                        mediaMetadata.id,
-                                                        mediaMetadata.id.toUri(),
-                                                    )
-                                                    .setCustomCacheKey(mediaMetadata.id)
-                                                    .setData(mediaMetadata.title.toByteArray())
-                                                    .build()
-                                            DownloadService.sendAddDownload(
-                                                context,
-                                                ExoDownloadService::class.java,
-                                                downloadRequest,
-                                                false,
-                                            )
-                                        },
-                                    )
-                                }
-                            },
-                        )
-                    },
-            )
-        }
-
-        item { Spacer(modifier = Modifier.height(12.dp)) }
-
-        item { MusicBlockActions(mediaMetadata, onDismiss) }
-
-        item { Spacer(modifier = Modifier.height(12.dp)) }
-
-        item {
-            Material3MenuGroup(
-                expressive = true,
-                items =
-                    buildList {
-                        // ── Single smart Retry button ────────────────────────────
-                        // Always visible. Re-triggers the full resolution chain.
-                        add(
-                            Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.retry_stream)) },
-                                description = {
-                                    Text(
-                                        text =
-                                            if (saavnEnabled)
-                                                stringResource(R.string.retry_stream_desc_saavn)
-                                            else stringResource(R.string.retry_stream_desc_yt),
-                                    )
-                                },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.replay),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                                onClick = {
-                                    playerConnection.service.retryCurrentStream()
-                                    onDismiss()
-                                },
-                            ),
-                        )
-                        add(
-                            Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.details)) },
-                                description = {
-                                    Text(text = stringResource(R.string.details_desc))
-                                },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.info),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                                onClick = {
-                                    onShowDetailsDialog()
-                                    onDismiss()
-                                },
-                            ),
-                        )
-
-                        if (isQueueTrigger != true) {
-                            add(
-                                Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.equalizer)) },
-                                    description = {
-                                        Text(text = stringResource(R.string.equalizer_desc))
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.equalizer),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    },
-                                    onClick = {
-                                        navController.navigate("equalizer")
-                                        onDismiss()
-                                    },
-                                ),
-                            )
-                            add(
-                                Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.advanced)) },
-                                    description = {
-                                        Text(text = stringResource(R.string.advanced_desc))
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.tune),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    },
-                                    onClick = {
-                                        showPitchTempoDialog = true
-                                    },
-                                ),
-                            )
-                        }
-                    },
-            )
-        }
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ExpressiveConnectedToggle(
+    selected: Boolean,
+    @DrawableRes iconRes: Int,
+    label: String,
+    shape: RoundedCornerShape,
+    reducedMotion: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cornerRadius by
+        animateDpAsState(
+            targetValue =
+                when {
+                    isPressed -> 8.dp
+                    selected -> 12.dp
+                    else -> 0.dp
+                },
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "connected_toggle_corner",
+        )
+    val bg by
+        animateColorAsState(
+            targetValue =
+                if (selected) MaterialTheme.colorScheme.secondary
+                else MaterialTheme.colorScheme.secondaryContainer,
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "connected_toggle_bg",
+        )
+    val fg by
+        animateColorAsState(
+            targetValue =
+                if (selected) MaterialTheme.colorScheme.onSecondary
+                else MaterialTheme.colorScheme.onSecondaryContainer,
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "connected_toggle_fg",
+        )
+    val effectiveShape = if (selected || isPressed) RoundedCornerShape(cornerRadius) else shape
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier =
+            modifier
+                .height(48.dp)
+                .clip(effectiveShape)
+                .background(bg)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                )
+                .padding(horizontal = 10.dp),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = fg,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

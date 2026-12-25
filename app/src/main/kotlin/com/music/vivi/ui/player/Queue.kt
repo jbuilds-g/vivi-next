@@ -16,7 +16,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -107,7 +107,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
@@ -381,7 +380,7 @@ fun Queue(
             if (useNewPlayerDesign) {
                 // New design
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier =
                         Modifier.fillMaxWidth()
@@ -1494,26 +1493,14 @@ private fun PlayerQueueButton(
     val reducedMotion = com.music.vivi.ui.theme.rememberReducedMotion()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val pressScale by
-        animateFloatAsState(
-            targetValue = if (isPressed && enabled) 0.92f else 1f,
-            animationSpec =
-                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "queue_btn_press_scale",
-        )
 
+    val isDefaultBg = playerBackground == PlayerBackgroundStyle.DEFAULT
     val inactiveContainer =
-        when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.secondaryContainer
-            else ->
-                if (textButtonColor == Color.White) Color.White.copy(alpha = 0.18f)
-                else textButtonColor.copy(alpha = 0.24f)
-        }
+        if (isDefaultBg) MaterialTheme.colorScheme.secondaryContainer
+        else if (textButtonColor == Color.White) Color.White.copy(alpha = 0.22f)
+        else textButtonColor.copy(alpha = 0.28f)
     val inactiveContent =
-        when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onSecondaryContainer
-            else -> Color.White
-        }
+        if (isDefaultBg) MaterialTheme.colorScheme.onSecondaryContainer else Color.White
 
     val containerColor by
         animateColorAsState(
@@ -1530,16 +1517,27 @@ private fun PlayerQueueButton(
             label = "queue_btn_content",
         )
 
-    val alphaFactor = if (enabled) 1f else 0.35f
+    // M3 Expressive: spatial spring corner morph on press (8dp) and selection (12dp square)
+    val cornerRadius by
+        animateDpAsState(
+            targetValue =
+                when {
+                    isPressed && enabled -> 8.dp
+                    isActive -> 12.dp
+                    else -> 0.dp
+                },
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "queue_btn_corner",
+        )
+    val effectiveShape = if (isActive || isPressed) RoundedCornerShape(cornerRadius) else shape
+
+    val alphaFactor = if (enabled) 1f else 0.38f
 
     Box(
         modifier =
             modifier
-                .graphicsLayer {
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }
-                .clip(shape)
+                .clip(effectiveShape)
                 .background(containerColor)
                 .alpha(alphaFactor)
                 .clickable(
@@ -1553,7 +1551,7 @@ private fun PlayerQueueButton(
         if (text != null) {
             Text(
                 text = text,
-                color = contentColor.copy(alpha = if (enabled) 1f else 0.6f),
+                color = contentColor,
                 fontSize = 10.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1565,7 +1563,7 @@ private fun PlayerQueueButton(
                 painter = painterResource(id = icon),
                 contentDescription = null,
                 modifier = Modifier.size(iconSize),
-                tint = if (enabled) contentColor else contentColor.copy(alpha = 0.5f),
+                tint = contentColor,
             )
         }
     }
