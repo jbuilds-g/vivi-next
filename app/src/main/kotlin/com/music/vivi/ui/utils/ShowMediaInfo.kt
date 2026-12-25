@@ -12,8 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,20 +30,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,9 +49,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -70,9 +67,9 @@ import com.music.vivi.db.entities.Song
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
 
-private data class MediaInfoField(val label: String, val value: String)
+private data class MediaInfoField(val label: String, val value: String, val icon: Int, val rotation: Float = 0f)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ShowMediaInfo(videoId: String) {
     if (videoId.isBlank()) return
@@ -85,7 +82,6 @@ fun ShowMediaInfo(videoId: String) {
     var info by remember(videoId) { mutableStateOf<MediaInfo?>(null) }
     var song by remember(videoId) { mutableStateOf<Song?>(null) }
     var currentFormat by remember(videoId) { mutableStateOf<FormatEntity?>(null) }
-    var selectedTab by remember(videoId) { mutableIntStateOf(0) }
     var selectedField by remember(videoId) { mutableStateOf<MediaInfoField?>(null) }
     var request by remember(videoId) { mutableIntStateOf(0) }
     var loading by remember(videoId) { mutableStateOf(true) }
@@ -130,244 +126,200 @@ fun ShowMediaInfo(videoId: String) {
         Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
     }
 
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize()
             .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = stringResource(R.string.song_info),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-
-        val tabs = listOf(R.string.song_info_overview, R.string.song_info_audio, R.string.details)
-        SecondaryTabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = Color.Transparent,
-        ) {
-            tabs.forEachIndexed { index, label ->
-                Tab(
-                    selected = selectedTab == index,
-                    onClick = { selectedTab = index },
-                    text = { Text(stringResource(label)) },
+        item {
+            Text(
+                text = stringResource(R.string.song_info),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        model = song?.thumbnailUrl ?: playbackMetadata?.thumbnailUrl
+                            ?: "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg",
+                        contentDescription = null,
+                        modifier = Modifier.size(96.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentScale = ContentScale.Crop,
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        val titleLabel = stringResource(R.string.song_info_title_label)
+                        val artistLabel = stringResource(R.string.artist)
+                        Row(
+                            modifier = if (title != null) {
+                                Modifier.clickable { onFieldClick(MediaInfoField(titleLabel, title, R.drawable.music_note)) }
+                            } else Modifier,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.music_note),
+                                contentDescription = null,
+                                modifier = Modifier.padding(top = 3.dp).size(18.dp),
+                            )
+                            Text(
+                                text = title ?: stringResource(R.string.unknown),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        artist?.let {
+                            Row(
+                                modifier = Modifier.clickable {
+                                    onFieldClick(MediaInfoField(artistLabel, it, R.drawable.artist))
+                                },
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(painterResource(R.drawable.artist), contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!album.isNullOrBlank() || duration != null) {
+            item {
+                MediaInfoGrid(
+                    fields = listOfNotNull(
+                        album?.takeIf { it.isNotBlank() }?.let {
+                            MediaInfoField(stringResource(R.string.album), it, R.drawable.album)
+                        },
+                        duration?.let {
+                            MediaInfoField(
+                                stringResource(R.string.song_info_duration_label),
+                                DateUtils.formatElapsedTime(it.toLong()),
+                                R.drawable.timer,
+                            )
+                        },
+                    ),
+                    onClick = onFieldClick,
                 )
             }
         }
-
-        key(selectedTab) {
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                when (selectedTab) {
-                    0 -> {
-                        item {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.extraLarge,
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        AsyncImage(
-                                            model = song?.thumbnailUrl ?: playbackMetadata?.thumbnailUrl
-                                                ?: "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg",
-                                            contentDescription = null,
-                                            modifier = Modifier.size(96.dp)
-                                                .clip(MaterialTheme.shapes.medium)
-                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                                            contentScale = ContentScale.Crop,
-                                        )
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                                        ) {
-                                            val titleLabel = stringResource(R.string.song_info_title_label)
-                                            val artistLabel = stringResource(R.string.artist)
-                                            Text(
-                                                text = title ?: stringResource(R.string.unknown),
-                                                style = MaterialTheme.typography.titleLarge,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = if (title != null) {
-                                                    Modifier.clickable { onFieldClick(MediaInfoField(titleLabel, title)) }
-                                                } else Modifier,
-                                            )
-                                            artist?.let {
-                                                Text(
-                                                    text = it,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    modifier = Modifier.clickable {
-                                                        onFieldClick(MediaInfoField(artistLabel, it))
-                                                    },
-                                                )
-                                            }
-                                        }
-                                    }
-                                    val badges = listOfNotNull(
-                                        codec?.let { MediaInfoField(stringResource(R.string.codecs), it) },
-                                        bitrate?.let { MediaInfoField(stringResource(R.string.bitrate), it) },
-                                        sampleRate?.let { MediaInfoField(stringResource(R.string.sample_rate), it) },
-                                    )
-                                    if (badges.isNotEmpty()) {
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            badges.forEach { badge ->
-                                                Surface(
-                                                    onClick = { onFieldClick(badge) },
-                                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                                    contentColor = MaterialTheme.colorScheme.onSurface,
-                                                    shape = RoundedCornerShape(50),
-                                                ) {
-                                                    Text(
-                                                        text = badge.value,
-                                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                                        style = MaterialTheme.typography.labelLarge,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if (!album.isNullOrBlank() || duration != null) item {
-                            MediaInfoGrid(
-                                fields = listOfNotNull(
-                                    album?.takeIf { it.isNotBlank() }?.let {
-                                        MediaInfoField(stringResource(R.string.album), it)
-                                    },
-                                    duration?.let {
-                                        MediaInfoField(
-                                            stringResource(R.string.song_info_duration_label),
-                                            DateUtils.formatElapsedTime(it.toLong()),
-                                        )
-                                    },
-                                ),
-                                onClick = onFieldClick,
-                            )
-                        }
-                        if (title == null) {
-                            item {
-                                MediaInfoStatus(loading = loading, onRetry = { request++ })
-                            }
-                        }
-                    }
-                    1 -> {
-                        item {
-                            if (format != null) {
-                                Text(
-                                    text = stringResource(R.string.song_info_cached_format),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.song_info_audio),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (format != null) {
+                    Text(
+                        text = stringResource(R.string.song_info_cached_format),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    MediaInfoGrid(
+                        fields = listOfNotNull(
+                            codec?.let { MediaInfoField(stringResource(R.string.codecs), it, R.drawable.audio_chip) },
+                            bitrate?.let { MediaInfoField(stringResource(R.string.bitrate), it, R.drawable.speed) },
+                            sampleRate?.let { MediaInfoField(stringResource(R.string.sample_rate), it, R.drawable.graphic_eq) },
+                            mimeType?.let { MediaInfoField(stringResource(R.string.mime_type), it, R.drawable.label) },
+                            format.contentLength.takeIf { it > 0 }?.let {
+                                MediaInfoField(
+                                    stringResource(R.string.file_size),
+                                    Formatter.formatShortFileSize(context, it),
+                                    R.drawable.storage,
                                 )
-                            } else {
-                                MediaInfoNote(stringResource(R.string.song_info_audio_unavailable))
-                            }
-                        }
-                        if (format != null) item {
-                            MediaInfoGrid(
-                                fields = listOfNotNull(
-                                    codec?.let { MediaInfoField(stringResource(R.string.codecs), it) },
-                                    bitrate?.let { MediaInfoField(stringResource(R.string.bitrate), it) },
-                                    sampleRate?.let { MediaInfoField(stringResource(R.string.sample_rate), it) },
-                                    mimeType?.let { MediaInfoField(stringResource(R.string.mime_type), it) },
-                                    format?.contentLength?.takeIf { it > 0 }?.let {
-                                        MediaInfoField(
-                                            stringResource(R.string.file_size),
-                                            Formatter.formatShortFileSize(context, it),
-                                        )
-                                    },
-                                    format?.itag?.takeIf { it > 0 }?.let {
-                                        MediaInfoField(stringResource(R.string.song_info_itag_label), it.toString())
-                                    },
-                                    format?.loudnessDb?.let {
-                                        MediaInfoField(stringResource(R.string.loudness), "$it dB")
-                                    },
-                                    format?.perceptualLoudnessDb?.let {
-                                        MediaInfoField(stringResource(R.string.song_info_perceptual_loudness), "$it dB")
-                                    },
-                                ),
-                                onClick = onFieldClick,
-                            )
-                        }
-                        if (playbackMetadata != null && playerConnection != null) {
-                            item {
-                                MediaInfoGrid(
-                                    fields = listOf(
-                                        MediaInfoField(
-                                            stringResource(R.string.volume),
-                                            "${(playerConnection.player.volume * 100).toInt()}%",
-                                        ),
-                                    ),
-                                    onClick = onFieldClick,
+                            },
+                            format.itag.takeIf { it > 0 }?.let {
+                                MediaInfoField(stringResource(R.string.song_info_itag_label), it.toString(), R.drawable.token)
+                            },
+                            format.loudnessDb?.let {
+                                MediaInfoField(stringResource(R.string.loudness), "$it dB", R.drawable.equalizer)
+                            },
+                            format.perceptualLoudnessDb?.let {
+                                MediaInfoField(stringResource(R.string.song_info_perceptual_loudness), "$it dB", R.drawable.hearing)
+                            },
+                            if (playbackMetadata != null && playerConnection != null) {
+                                MediaInfoField(
+                                    stringResource(R.string.volume),
+                                    "${(playerConnection.player.volume * 100).toInt()}%",
+                                    R.drawable.volume_up,
                                 )
-                            }
-                        }
+                            } else null,
+                        ),
+                        onClick = onFieldClick,
+                    )
+                } else {
+                    MediaInfoNote(stringResource(R.string.song_info_audio_unavailable))
+                    if (playbackMetadata != null && playerConnection != null) {
+                        MediaInfoGrid(
+                            fields = listOf(MediaInfoField(
+                                stringResource(R.string.volume),
+                                "${(playerConnection.player.volume * 100).toInt()}%",
+                                R.drawable.volume_up,
+                            )),
+                            onClick = onFieldClick,
+                        )
                     }
-                    2 -> {
-                        item {
-                            val numbers = NumberFormat.getIntegerInstance()
-                            MediaInfoGrid(
-                                fields = listOfNotNull(
-                                    info?.viewCount?.let {
-                                        MediaInfoField(stringResource(R.string.views), numbers.format(it))
-                                    },
-                                    info?.like?.let {
-                                        MediaInfoField(stringResource(R.string.likes), numbers.format(it))
-                                    },
-                                    info?.dislike?.let {
-                                        MediaInfoField(stringResource(R.string.dislikes), numbers.format(it))
-                                    },
-                                    info?.subscribers?.takeIf { it.isNotBlank() }?.let {
-                                        MediaInfoField(stringResource(R.string.subscribers), it)
-                                    },
-                                    info?.uploadDate?.takeIf { it.isNotBlank() }?.let {
-                                        MediaInfoField(stringResource(R.string.song_info_upload_date), it)
-                                    },
-                                    MediaInfoField(stringResource(R.string.media_id), videoId),
-                                ),
-                                onClick = onFieldClick,
-                            )
-                        }
-                        if (info == null) {
-                            item {
-                                MediaInfoStatus(loading = loading, onRetry = { request++ })
-                            }
-                        } else {
-                            info?.description?.takeIf { it.isNotBlank() }?.let { description ->
-                                item {
-                                    val label = stringResource(R.string.description)
-                                    Surface(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = MaterialTheme.shapes.large,
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            Text(label, style = MaterialTheme.typography.titleMedium)
-                                            Text(description, style = MaterialTheme.typography.bodyMedium)
-                                            TextButton(onClick = { copyField(MediaInfoField(label, description)) }) {
-                                                Text(stringResource(R.string.copy))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                }
+            }
+        }
+        item {
+            val numbers = NumberFormat.getIntegerInstance()
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.details),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                MediaInfoGrid(
+                    fields = listOfNotNull(
+                        info?.viewCount?.let {
+                            MediaInfoField(stringResource(R.string.views), numbers.format(it), R.drawable.stats)
+                        },
+                        info?.like?.let {
+                            MediaInfoField(stringResource(R.string.likes), numbers.format(it), R.drawable.thumb_up_like)
+                        },
+                        info?.dislike?.let {
+                            MediaInfoField(stringResource(R.string.dislikes), numbers.format(it), R.drawable.thumb_up_like, 180f)
+                        },
+                        info?.subscribers?.takeIf { it.isNotBlank() }?.let {
+                            MediaInfoField(stringResource(R.string.subscribers), it, R.drawable.group)
+                        },
+                        info?.uploadDate?.takeIf { it.isNotBlank() }?.let {
+                            MediaInfoField(stringResource(R.string.song_info_upload_date), it, R.drawable.calendar_today)
+                        },
+                        MediaInfoField(stringResource(R.string.media_id), videoId, R.drawable.key),
+                    ),
+                    onClick = onFieldClick,
+                )
+            }
+        }
+        if (info == null) {
+            item { MediaInfoStatus(loading = loading, onRetry = { request++ }) }
+        } else {
+            info?.description?.takeIf { it.isNotBlank() }?.let { description ->
+                item {
+                    val label = stringResource(R.string.description)
+                    SongDescriptionCard(description = description, onCopy = {
+                        copyField(MediaInfoField(label, description, R.drawable.artist_description))
+                    })
                 }
             }
         }
@@ -436,11 +388,23 @@ private fun MediaInfoGrid(
                             modifier = Modifier.heightIn(min = 72.dp).padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                         ) {
-                            Text(
-                                text = field.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    painter = painterResource(field.icon),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp).rotate(field.rotation),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = field.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                             Text(
                                 text = field.value,
                                 style = MaterialTheme.typography.titleMedium,
@@ -451,6 +415,110 @@ private fun MediaInfoGrid(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SongDescriptionCard(description: String, onCopy: () -> Unit) {
+    val parsed = remember(description) { parseAutoSongDescription(description) }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painterResource(R.drawable.artist_description),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = stringResource(R.string.description),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onCopy) {
+                    Icon(painterResource(R.drawable.content_copy), contentDescription = stringResource(R.string.copy))
+                }
+            }
+            if (parsed == null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Normal,
+                )
+            } else {
+                parsed.info.forEach { (label, value) ->
+                    DescriptionEntry(label, value)
+                }
+                if (parsed.credits.isNotEmpty()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.person),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = stringResource(R.string.song_info_credits),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        parsed.credits.forEachIndexed { index, (role, name) ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                shape = RoundedCornerShape(
+                                    topStart = if (index == 0) 12.dp else 4.dp,
+                                    topEnd = if (index == 0) 12.dp else 4.dp,
+                                    bottomStart = if (index == parsed.credits.lastIndex) 12.dp else 4.dp,
+                                    bottomEnd = if (index == parsed.credits.lastIndex) 12.dp else 4.dp,
+                                ),
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                    DescriptionEntry(role, name)
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = parsed.footer,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DescriptionEntry(label: String?, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (label != null) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Normal,
+        )
     }
 }
 
