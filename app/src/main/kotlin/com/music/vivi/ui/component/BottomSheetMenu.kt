@@ -120,30 +120,33 @@ fun BottomSheetMenu(
     val focusManager = LocalFocusManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    AnimatedBottomSheet(
-        isVisible = state.isVisible,
-        onDismissRequest = {
-            focusManager.clearFocus()
-            state.isVisible = false
-        },
-        sheetState = sheetState,
-        containerColor = background,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        dragHandle = {
-            Box(
-                modifier =
-                    Modifier.padding(vertical = 12.dp)
-                        .size(width = 40.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
-            )
-        },
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+    if (state.isVisible) {
+        ModalBottomSheet(
+            onDismissRequest = {
+                focusManager.clearFocus()
+                state.isVisible = false
+            },
+            sheetState = sheetState,
+            containerColor = background,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            dragHandle = {
+                Box(
+                    modifier =
+                        Modifier.padding(vertical = 12.dp)
+                            .size(width = 40.dp, height = 4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            ),
+                )
+            },
+            modifier = modifier,
         ) {
-            state.content(this)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            ) {
+                state.content(this)
+            }
         }
     }
 }
