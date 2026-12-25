@@ -1584,4 +1584,10 @@
     <string name="vivi_playlist_created_locally_sync_failed">Playlist saved locally. YouTube Music linking did not finish; check your online playlists before trying again.</string>
     <string name="ai_playlist_regenerate_edit">Edit prompt or regenerate</string>
     <string name="ai_playlist_syncing">Syncing playlist to YouTube Music…</string>
+    <string name="player_menu_library_playlists">Library &amp; playlists</string>
+    <string name="player_menu_share_link">Share link</string>
+    <string name="player_menu_speed_pitch">Speed &amp; pitch</string>
+    <string name="player_menu_retry_stream">Retry stream</string>
+    <string name="player_menu_block_song_artist">Block song or artist</string>
+    <string name="player_menu_tooltip_hint">Long-press any icon for details</string>
 </resources>

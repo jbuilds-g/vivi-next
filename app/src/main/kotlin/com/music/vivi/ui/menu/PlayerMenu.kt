@@ -9,6 +9,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,18 +17,20 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +41,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -51,6 +54,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipState
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,20 +68,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
+import androidx.datastore.preferences.core.edit
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
@@ -90,6 +110,7 @@ import com.music.vivi.constants.EnableSaavnStreamingKey
 import com.music.vivi.constants.ListItemHeight
 import com.music.vivi.constants.PlaybackPitchKey
 import com.music.vivi.constants.PlaybackTempoKey
+import com.music.vivi.constants.PlayerMenuTooltipHintShownKey
 import com.music.vivi.listentogether.ConnectionState
 import com.music.vivi.listentogether.ListenTogetherEvent
 import com.music.vivi.models.MediaMetadata
@@ -98,13 +119,26 @@ import com.music.vivi.ui.component.BottomSheetState
 import com.music.vivi.ui.component.ListDialog
 import com.music.vivi.ui.component.VolumeSlider
 import com.music.vivi.ui.theme.rememberReducedMotion
+import com.music.vivi.utils.dataStore
+import com.music.vivi.utils.getAsync
 import com.music.vivi.utils.rememberPreference
+import java.io.IOException
 import kotlin.math.pow
 import kotlin.math.round
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(
+    ExperimentalLayoutApi::class,
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 fun PlayerMenu(
     mediaMetadata: MediaMetadata?,
@@ -142,7 +176,6 @@ fun PlayerMenu(
     val (playbackPitch) = rememberPreference(PlaybackPitchKey, defaultValue = 0)
     val isInLibrary = librarySong?.song?.inLibrary != null
     val isTempoPitchModified = playbackTempo != 1.0f || playbackPitch != 0
-    val reducedMotion = rememberReducedMotion()
     var lastVolumeBeforeMute by rememberSaveable { mutableFloatStateOf(1f) }
     val shareUrl = "https://music.youtube.com/watch?v=${mediaMetadata.id}"
     val startingRadioText = stringResource(R.string.starting_radio)
@@ -170,6 +203,43 @@ fun PlayerMenu(
             ?.collectAsState(initial = com.music.vivi.listentogether.RoomRole.NONE)
     val isListenTogetherGuest =
         listenTogetherRoleState?.value == com.music.vivi.listentogether.RoomRole.GUEST
+
+    var discoveryHint by remember { mutableStateOf<Boolean?>(null) }
+    val discoveryState = rememberTooltipState(isPersistent = true)
+    val discoveryLabel = stringResource(R.string.player_menu_tooltip_hint)
+
+    LaunchedEffect(Unit) {
+        val alreadyShown =
+            try {
+                context.dataStore.getAsync(PlayerMenuTooltipHintShownKey, defaultValue = false)
+            } catch (_: IOException) {
+                true
+            }
+        if (discoveryHint == null) discoveryHint = !alreadyShown
+    }
+
+    LaunchedEffect(discoveryHint) {
+        if (discoveryHint != true) return@LaunchedEffect
+        coroutineScope {
+            val showJob = launch(start = CoroutineStart.UNDISPATCHED) { discoveryState.show() }
+            try {
+                snapshotFlow { discoveryState.isVisible }.first { it }
+                // Finish saving even if the user immediately taps or closes the sheet.
+                withContext(NonCancellable) {
+                    try {
+                        context.dataStore.edit { it[PlayerMenuTooltipHintShownKey] = true }
+                    } catch (_: IOException) {
+                        // A failed write can retry the hint on a later open.
+                    }
+                }
+                delay(3500)
+            } finally {
+                discoveryState.dismiss()
+                showJob.cancel()
+                discoveryHint = false
+            }
+        }
+    }
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
@@ -234,47 +304,58 @@ fun PlayerMenu(
     Column(
         modifier =
             Modifier.fillMaxWidth()
+                .pointerInput(discoveryHint) {
+                    if (discoveryHint == false) return@pointerInput
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.any { it.pressed && !it.previousPressed }) {
+                                discoveryHint = false
+                                break
+                            }
+                        }
+                    }
+                }
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 8.dp)
                 .padding(top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 1. Track Actions Row (56dp Medium height: 1 Filled hero + Add menu + Download +
-        // Share|Copy)
+        // Track actions
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!isListenTogetherGuest) {
-                Button(
+                ExpressiveActionButton(
+                    icon = R.drawable.radio,
+                    label = stringResource(R.string.start_radio),
+                    modifier = Modifier.weight(1f),
+                    height = 56.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    discoveryState = discoveryState.takeIf { discoveryHint == true },
+                    discoveryLabel = discoveryLabel,
+                    onDismissDiscovery = { discoveryHint = false },
                     onClick = {
                         Toast.makeText(context, startingRadioText, Toast.LENGTH_SHORT).show()
                         playerConnection.startRadioSeamlessly()
                         onDismiss()
                     },
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.weight(1f).height(56.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.radio),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.start_an_radio),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                )
             }
 
-            // Combined Add button (Library + Playlist popup)
-            Box {
-                Surface(
-                    shape = RoundedCornerShape(if (isInLibrary) 16.dp else 28.dp),
+            Box(Modifier.weight(1f)) {
+                ExpressiveActionButton(
+                    icon = R.drawable.add,
+                    label = stringResource(R.string.player_menu_library_playlists),
+                    height = 56.dp,
+                    selected = isInLibrary,
+                    discoveryState =
+                        discoveryState.takeIf { discoveryHint == true && isListenTogetherGuest },
+                    discoveryLabel = discoveryLabel,
+                    onDismissDiscovery = { discoveryHint = false },
                     color =
                         if (isInLibrary) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.secondaryContainer,
@@ -282,52 +363,34 @@ fun PlayerMenu(
                         if (isInLibrary) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = { showAddMenu = true },
-                    modifier = Modifier.size(56.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.add),
-                            contentDescription = stringResource(R.string.add_to_playlist),
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-                DropdownMenu(
+                )
+                ExpressiveActionPopup(
                     expanded = showAddMenu,
-                    onDismissRequest = { showAddMenu = false },
+                    onDismiss = { showAddMenu = false },
                 ) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(
-                                    if (isInLibrary) R.string.remove_from_library
-                                    else R.string.add_to_library,
-                                ),
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        if (isInLibrary) R.drawable.library_add_check
-                                        else R.drawable.library_add,
-                                    ),
-                                contentDescription = null,
-                            )
-                        },
+                    ExpressivePopupItem(
+                        icon =
+                            if (isInLibrary) R.drawable.library_add_check
+                            else R.drawable.library_add,
+                        label =
+                            stringResource(
+                                if (isInLibrary) R.string.remove_from_library
+                                else R.string.add_to_library,
+                            ),
+                        color =
+                            if (isInLibrary) MaterialTheme.colorScheme.primaryContainer
+                            else Color.Transparent,
+                        contentColor =
+                            if (isInLibrary) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurface,
                         onClick = {
-                            playerConnection.toggleLibrary()
                             showAddMenu = false
+                            playerConnection.toggleLibrary()
                         },
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.add_to_playlist)) },
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.playlist_add),
-                                contentDescription = null,
-                            )
-                        },
+                    ExpressivePopupItem(
+                        icon = R.drawable.playlist_add,
+                        label = stringResource(R.string.add_to_playlist),
                         onClick = {
                             showAddMenu = false
                             showChoosePlaylistDialog = true
@@ -336,13 +399,21 @@ fun PlayerMenu(
                 }
             }
 
-            // Download Toggle Icon Button (M3: flat indicator, matching color, no track)
             val isDownloaded = download?.state == Download.STATE_COMPLETED
             val isDownloading =
                 download?.state == Download.STATE_QUEUED ||
                     download?.state == Download.STATE_DOWNLOADING
-            Surface(
-                shape = RoundedCornerShape(if (isDownloaded) 16.dp else 28.dp),
+            ExpressiveActionButton(
+                icon = if (isDownloaded) R.drawable.offline else R.drawable.download,
+                label =
+                    stringResource(
+                        if (isDownloaded || isDownloading) R.string.remove_download
+                        else R.string.action_download,
+                    ),
+                modifier = Modifier.weight(1f),
+                height = 56.dp,
+                selected = isDownloaded,
+                loading = isDownloading,
                 color =
                     if (isDownloaded) MaterialTheme.colorScheme.secondary
                     else MaterialTheme.colorScheme.secondaryContainer,
@@ -372,36 +443,18 @@ fun PlayerMenu(
                         )
                     }
                 },
-                modifier = Modifier.size(56.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (isDownloading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            trackColor = Color.Transparent,
-                        )
-                    } else {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    if (isDownloaded) R.drawable.offline else R.drawable.download,
-                                ),
-                            contentDescription = stringResource(R.string.action_download),
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-            }
+            )
 
-            // Share | Copy Split Button (2dp gap)
             Row(
+                modifier = Modifier.weight(2f),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.height(56.dp),
             ) {
-                Surface(
+                ExpressiveActionButton(
+                    icon = R.drawable.share,
+                    label = stringResource(R.string.player_menu_share_link),
+                    modifier = Modifier.weight(1f),
+                    height = 56.dp,
                     shape =
                         RoundedCornerShape(
                             topStart = 28.dp,
@@ -409,8 +462,6 @@ fun PlayerMenu(
                             topEnd = 4.dp,
                             bottomEnd = 4.dp,
                         ),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = {
                         val intent =
                             android.content.Intent().apply {
@@ -421,20 +472,12 @@ fun PlayerMenu(
                         context.startActivity(android.content.Intent.createChooser(intent, null))
                         onDismiss()
                     },
-                    modifier = Modifier.height(56.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.share),
-                            contentDescription = stringResource(R.string.share),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-                Surface(
+                )
+                ExpressiveActionButton(
+                    icon = R.drawable.content_copy,
+                    label = stringResource(R.string.copy_link),
+                    modifier = Modifier.weight(1f),
+                    height = 56.dp,
                     shape =
                         RoundedCornerShape(
                             topStart = 4.dp,
@@ -442,8 +485,6 @@ fun PlayerMenu(
                             topEnd = 28.dp,
                             bottomEnd = 28.dp,
                         ),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = {
                         val clipboard =
                             context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -453,31 +494,22 @@ fun PlayerMenu(
                         Toast.makeText(context, linkCopiedText, Toast.LENGTH_SHORT).show()
                         onDismiss()
                     },
-                    modifier = Modifier.height(56.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.content_copy),
-                            contentDescription = stringResource(R.string.copy_link),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
+                )
             }
         }
 
-        // 2. Playback & Stream Action Row (48dp, icon-only)
+        // Playback and stream actions
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isQueueTrigger != true) {
-                Surface(
-                    shape = RoundedCornerShape(if (isTempoPitchModified) 16.dp else 24.dp),
+                ExpressiveActionButton(
+                    icon = R.drawable.tune,
+                    label = stringResource(R.string.player_menu_speed_pitch),
+                    modifier = Modifier.weight(1f),
+                    selected = isTempoPitchModified,
                     color =
                         if (isTempoPitchModified) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.secondaryContainer,
@@ -485,53 +517,32 @@ fun PlayerMenu(
                         if (isTempoPitchModified) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = { showPitchTempoDialog = true },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.tune),
-                            contentDescription = stringResource(R.string.advanced),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                ExpressiveActionButton(
+                    icon = R.drawable.equalizer,
+                    label = stringResource(R.string.equalizer),
+                    modifier = Modifier.weight(1f),
                     onClick = {
                         navController.navigate("equalizer")
                         onDismiss()
                     },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.equalizer),
-                            contentDescription = stringResource(R.string.equalizer),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
+                )
             }
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ExpressiveActionButton(
+                icon = R.drawable.replay,
+                label = stringResource(R.string.player_menu_retry_stream),
+                modifier = Modifier.weight(1f),
                 onClick = {
                     playerConnection.service.retryCurrentStream()
                     onDismiss()
                 },
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.replay),
-                        contentDescription = stringResource(R.string.retry_stream),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            )
+            MusicBlockActions(
+                metadata = mediaMetadata,
+                onDismiss = onDismiss,
+                popup = true,
+                modifier = Modifier.weight(1f),
+            )
         }
 
         // 3. Navigation Chips (strictly links)
@@ -582,10 +593,7 @@ fun PlayerMenu(
             }
         }
 
-        // 4. Compact side-by-side Block Actions
-        MusicBlockActions(mediaMetadata, onDismiss, compact = true)
-
-        // 5. Bottom Volume Pill (Thumb Zone)
+        // Bottom volume pill
         if (isQueueTrigger != true) {
             val currentVol = if (isCasting) castVolume else playerVolume.value
             Surface(
@@ -665,6 +673,201 @@ fun PlayerMenu(
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION")
+@Composable
+private fun ExpressiveActionTooltip(
+    label: String,
+    modifier: Modifier = Modifier,
+    discoveryState: TooltipState? = null,
+    discoveryLabel: String? = null,
+    onDismissDiscovery: () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val normalState = rememberTooltipState()
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = {
+            Surface(
+                modifier =
+                    if (discoveryState != null) Modifier.clickable(onClick = onDismissDiscovery)
+                    else Modifier,
+                shape = ActionTooltipShape,
+                color =
+                    if (colors.surface == Color.Black) Color.Black else colors.surfaceContainerHigh,
+                contentColor = colors.onSurface,
+                border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.75f)),
+                shadowElevation = 8.dp,
+            ) {
+                Text(
+                    text = if (discoveryState != null) discoveryLabel ?: label else label,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier =
+                        Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 14.dp),
+                )
+            }
+        },
+        state = discoveryState ?: normalState,
+        modifier = modifier,
+        onDismissRequest = if (discoveryState != null) onDismissDiscovery else null,
+        focusable = false,
+        enableUserInput = discoveryState == null,
+        content = content,
+    )
+}
+
+private object ActionTooltipShape : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline =
+        with(density) {
+            val width = size.width
+            val height = size.height
+            val bodyHeight = (height - 6.dp.toPx()).coerceAtLeast(0f)
+            val radius = minOf(bodyHeight / 2f, width / 2f)
+            val center = width / 2f
+            val pointerHalfWidth = minOf(6.dp.toPx(), (center - radius).coerceAtLeast(0f))
+            Outline.Generic(
+                Path().apply {
+                    moveTo(radius, 0f)
+                    lineTo(width - radius, 0f)
+                    quadraticTo(width, 0f, width, radius)
+                    lineTo(width, bodyHeight - radius)
+                    quadraticTo(width, bodyHeight, width - radius, bodyHeight)
+                    lineTo(center + pointerHalfWidth, bodyHeight)
+                    lineTo(center, height)
+                    lineTo(center - pointerHalfWidth, bodyHeight)
+                    lineTo(radius, bodyHeight)
+                    quadraticTo(0f, bodyHeight, 0f, bodyHeight - radius)
+                    lineTo(0f, radius)
+                    quadraticTo(0f, 0f, radius, 0f)
+                    close()
+                },
+            )
+        }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ExpressiveActionButton(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 48.dp,
+    selected: Boolean = false,
+    loading: Boolean = false,
+    color: Color = MaterialTheme.colorScheme.secondaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    shape: Shape? = null,
+    discoveryState: TooltipState? = null,
+    discoveryLabel: String? = null,
+    onDismissDiscovery: () -> Unit = {},
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reducedMotion = rememberReducedMotion()
+    val radius by
+        animateDpAsState(
+            targetValue = if (pressed) 12.dp else if (selected) 16.dp else height / 2,
+            animationSpec =
+                if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "player_action_corner",
+        )
+    ExpressiveActionTooltip(
+        label = label,
+        modifier = modifier,
+        discoveryState = discoveryState,
+        discoveryLabel = discoveryLabel,
+        onDismissDiscovery = onDismissDiscovery,
+    ) {
+        Surface(
+            onClick = onClick,
+            shape = shape ?: RoundedCornerShape(radius),
+            color = color,
+            contentColor = contentColor,
+            interactionSource = interactionSource,
+            modifier = Modifier.fillMaxWidth().height(height),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp).semantics { contentDescription = label },
+                        strokeWidth = 2.dp,
+                        color = contentColor,
+                        trackColor = Color.Transparent,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = label,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ExpressiveActionPopup(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val pureBlack = colors.surface == Color.Black
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = if (pureBlack) Color.Black else colors.surfaceContainerHigh,
+        tonalElevation = 0.dp,
+        shadowElevation = 8.dp,
+        border =
+            BorderStroke(
+                1.dp,
+                if (pureBlack) colors.primary.copy(alpha = 0.35f)
+                else colors.outlineVariant.copy(alpha = 0.4f),
+            ),
+    ) {
+        Column(
+            modifier = Modifier.widthIn(min = 196.dp).padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun ExpressivePopupItem(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    color: Color = Color.Transparent,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = color,
+        contentColor = contentColor,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(text = label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

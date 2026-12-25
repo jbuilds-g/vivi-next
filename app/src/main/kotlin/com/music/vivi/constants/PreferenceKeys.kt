@@ -92,6 +92,7 @@ val SwipeToSongKey = booleanPreferencesKey("SwipeToSong")
 val SwipeToRemoveSongKey = booleanPreferencesKey("SwipeToRemoveSong")
 const val DefaultUseNewPlayerDesign = true
 val UseNewPlayerDesignKey = booleanPreferencesKey("useNewPlayerDesign")
+val PlayerMenuTooltipHintShownKey = booleanPreferencesKey("playerMenuTooltipHintShown")
 val UseExpressiveAlbumDesignKey = booleanPreferencesKey("useExpressiveAlbumDesign")
 val ExpressiveSongAlbumImageKey = booleanPreferencesKey("expressiveSongAlbumImage")
 val UseNewMiniPlayerDesignKey = booleanPreferencesKey("useNewMiniPlayerDesign")
