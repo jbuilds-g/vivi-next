@@ -171,6 +171,10 @@ fun CastButton(
                     Modifier.size(40.dp)
                         .align(Alignment.Center)
                         .clip(RoundedCornerShape(20.dp))
+                        .background(
+                            if (isCasting) activeTintColor.copy(alpha = 0.24f)
+                            else tintColor.copy(alpha = 0.14f),
+                        )
                         .clickable {
                             if (currentMetadata == null && !isCasting) {
                                 Toast.makeText(
@@ -221,7 +225,7 @@ fun CastButton(
                         ColorFilter.tint(
                             if (isCasting) activeTintColor else tintColor,
                         ),
-                    modifier = Modifier.size(if (showBackground) 24.dp else 28.dp),
+                    modifier = Modifier.size(if (showBackground) 20.dp else 22.dp),
                 )
             }
         }

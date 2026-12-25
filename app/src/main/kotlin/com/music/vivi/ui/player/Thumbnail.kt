@@ -692,7 +692,7 @@ private fun ThumbnailHeader(
         }
 
         CastButton(
-            modifier = Modifier.align(Alignment.CenterEnd).size(24.dp),
+            modifier = Modifier.align(Alignment.CenterEnd).size(40.dp),
             tintColor = textColor,
         )
     }

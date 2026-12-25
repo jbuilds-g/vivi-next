@@ -1496,11 +1496,13 @@ private fun PlayerQueueButton(
         } else {
             modifier
                 .then(
-                    buttonModifier.border(
-                        width = 1.dp,
-                        color = textButtonColor.copy(alpha = 0.3f),
-                        shape = shape,
-                    ),
+                    buttonModifier
+                        .background(textButtonColor.copy(alpha = 0.16f))
+                        .border(
+                            width = 1.dp,
+                            color = textButtonColor.copy(alpha = 0.24f),
+                            shape = shape,
+                        ),
                 )
                 .alpha(alphaFactor)
         }

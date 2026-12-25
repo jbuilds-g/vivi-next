@@ -216,7 +216,7 @@ fun PlayerMenu(
             modifier =
                 Modifier.fillMaxWidth()
                     .padding(horizontal = 24.dp)
-                    .padding(top = 24.dp, bottom = 6.dp),
+                    .padding(top = 12.dp, bottom = 4.dp),
         ) {
             // Show Cast indicator when casting
             if (isCasting && castDeviceName != null) {
@@ -255,7 +255,7 @@ fun PlayerMenu(
         }
     }
 
-    Spacer(modifier = Modifier.height(20.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 
     HorizontalDivider()
 
@@ -341,42 +341,11 @@ fun PlayerMenu(
             )
         }
 
-        item { MusicBlockActions(mediaMetadata, onDismiss) }
-
-        item { Spacer(modifier = Modifier.height(12.dp)) }
-
         item {
             Material3MenuGroup(
                 expressive = true,
                 items =
                     buildList {
-                        // ── Single smart Retry button ────────────────────────────
-                        // Always visible. Re-triggers the full resolution chain.
-                        add(
-                            Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.retry_stream)) },
-                                description = {
-                                    Text(
-                                        text =
-                                            if (saavnEnabled)
-                                                stringResource(R.string.retry_stream_desc_saavn)
-                                            else stringResource(R.string.retry_stream_desc_yt),
-                                    )
-                                },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.replay),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                                onClick = {
-                                    playerConnection.service.retryCurrentStream()
-                                    onDismiss()
-                                },
-                            ),
-                        )
-
                         if (artists.isNotEmpty()) {
                             add(
                                 Material3MenuItemData(
@@ -465,100 +434,97 @@ fun PlayerMenu(
                                 },
                             ),
                         )
+                        add(
+                            when (download?.state) {
+                                Download.STATE_COMPLETED -> {
+                                    Material3MenuItemData(
+                                        title = {
+                                            Text(
+                                                text = stringResource(R.string.remove_download),
+                                            )
+                                        },
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.offline),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        },
+                                        onClick = {
+                                            DownloadService.sendRemoveDownload(
+                                                context,
+                                                ExoDownloadService::class.java,
+                                                mediaMetadata.id,
+                                                false,
+                                            )
+                                        },
+                                    )
+                                }
+
+                                Download.STATE_QUEUED,
+                                Download.STATE_DOWNLOADING -> {
+                                    Material3MenuItemData(
+                                        title = {
+                                            Text(text = stringResource(R.string.downloading))
+                                        },
+                                        icon = {
+                                            CircularWavyProgressIndicator(
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        },
+                                        onClick = {
+                                            DownloadService.sendRemoveDownload(
+                                                context,
+                                                ExoDownloadService::class.java,
+                                                mediaMetadata.id,
+                                                false,
+                                            )
+                                        },
+                                    )
+                                }
+
+                                else -> {
+                                    Material3MenuItemData(
+                                        title = {
+                                            Text(text = stringResource(R.string.action_download))
+                                        },
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.download),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        },
+                                        onClick = {
+                                            database.transaction {
+                                                insert(mediaMetadata)
+                                            }
+                                            val downloadRequest =
+                                                DownloadRequest.Builder(
+                                                        mediaMetadata.id,
+                                                        mediaMetadata.id.toUri(),
+                                                    )
+                                                    .setCustomCacheKey(mediaMetadata.id)
+                                                    .setData(mediaMetadata.title.toByteArray())
+                                                    .build()
+                                            DownloadService.sendAddDownload(
+                                                context,
+                                                ExoDownloadService::class.java,
+                                                downloadRequest,
+                                                false,
+                                            )
+                                        },
+                                    )
+                                }
+                            },
+                        )
                     },
             )
         }
 
         item { Spacer(modifier = Modifier.height(12.dp)) }
 
-        item {
-            Material3MenuGroup(
-                expressive = true,
-                items =
-                    listOf(
-                        when (download?.state) {
-                            Download.STATE_COMPLETED -> {
-                                Material3MenuItemData(
-                                    title = {
-                                        Text(
-                                            text = stringResource(R.string.remove_download),
-                                        )
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.offline),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    },
-                                    onClick = {
-                                        DownloadService.sendRemoveDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            mediaMetadata.id,
-                                            false,
-                                        )
-                                    },
-                                )
-                            }
-
-                            Download.STATE_QUEUED,
-                            Download.STATE_DOWNLOADING -> {
-                                Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.downloading)) },
-                                    icon = {
-                                        CircularWavyProgressIndicator(
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    },
-                                    onClick = {
-                                        DownloadService.sendRemoveDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            mediaMetadata.id,
-                                            false,
-                                        )
-                                    },
-                                )
-                            }
-
-                            else -> {
-                                Material3MenuItemData(
-                                    title = {
-                                        Text(text = stringResource(R.string.action_download))
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.download),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    },
-                                    onClick = {
-                                        database.transaction {
-                                            insert(mediaMetadata)
-                                        }
-                                        val downloadRequest =
-                                            DownloadRequest.Builder(
-                                                    mediaMetadata.id,
-                                                    mediaMetadata.id.toUri(),
-                                                )
-                                                .setCustomCacheKey(mediaMetadata.id)
-                                                .setData(mediaMetadata.title.toByteArray())
-                                                .build()
-                                        DownloadService.sendAddDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            downloadRequest,
-                                            false,
-                                        )
-                                    },
-                                )
-                            }
-                        },
-                    ),
-            )
-        }
+        item { MusicBlockActions(mediaMetadata, onDismiss) }
 
         item { Spacer(modifier = Modifier.height(12.dp)) }
 
@@ -567,6 +533,32 @@ fun PlayerMenu(
                 expressive = true,
                 items =
                     buildList {
+                        // ── Single smart Retry button ────────────────────────────
+                        // Always visible. Re-triggers the full resolution chain.
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(text = stringResource(R.string.retry_stream)) },
+                                description = {
+                                    Text(
+                                        text =
+                                            if (saavnEnabled)
+                                                stringResource(R.string.retry_stream_desc_saavn)
+                                            else stringResource(R.string.retry_stream_desc_yt),
+                                    )
+                                },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.replay),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    playerConnection.service.retryCurrentStream()
+                                    onDismiss()
+                                },
+                            ),
+                        )
                         add(
                             Material3MenuItemData(
                                 title = { Text(text = stringResource(R.string.details)) },
