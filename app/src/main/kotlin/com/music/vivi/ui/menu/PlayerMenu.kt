@@ -38,6 +38,8 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -64,7 +66,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,7 +81,6 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalDownloadUtil
@@ -91,7 +91,6 @@ import com.music.vivi.constants.EnableSaavnStreamingKey
 import com.music.vivi.constants.ListItemHeight
 import com.music.vivi.constants.PlaybackPitchKey
 import com.music.vivi.constants.PlaybackTempoKey
-import com.music.vivi.constants.SmartShuffleKey
 import com.music.vivi.listentogether.ConnectionState
 import com.music.vivi.listentogether.ListenTogetherEvent
 import com.music.vivi.models.MediaMetadata
@@ -140,10 +139,8 @@ fun PlayerMenu(
     val librarySong by database.song(mediaMetadata.id).collectAsState(initial = null)
     val coroutineScope = rememberCoroutineScope()
     val (saavnEnabled) = rememberPreference(EnableSaavnStreamingKey, defaultValue = false)
-    val (smartShuffle, setSmartShuffle) = rememberPreference(SmartShuffleKey, defaultValue = false)
     val (playbackTempo) = rememberPreference(PlaybackTempoKey, defaultValue = 1.0f)
     val (playbackPitch) = rememberPreference(PlaybackPitchKey, defaultValue = 0)
-    val isLiked = librarySong?.song?.liked == true
     val isInLibrary = librarySong?.song?.inLibrary != null
     val isTempoPitchModified = playbackTempo != 1.0f || playbackPitch != 0
     val reducedMotion = rememberReducedMotion()
@@ -161,6 +158,9 @@ fun PlayerMenu(
         }
 
     var showChoosePlaylistDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var showAddMenu by remember {
         mutableStateOf(false)
     }
 
@@ -243,55 +243,8 @@ fun PlayerMenu(
                 ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 1. Compact Header + Like / Library M3 Expressive Toggle Icon Buttons
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            AsyncImage(
-                model = mediaMetadata.thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = mediaMetadata.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = mediaMetadata.artists.joinToString { it.name },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            ExpressiveMenuToggleIcon(
-                selected = isLiked,
-                iconRes = if (isLiked) R.drawable.favorite else R.drawable.favorite_border,
-                selectedContainer = MaterialTheme.colorScheme.errorContainer,
-                selectedContent = MaterialTheme.colorScheme.error,
-                reducedMotion = reducedMotion,
-                onClick = { playerConnection.toggleLike() },
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            ExpressiveMenuToggleIcon(
-                selected = isInLibrary,
-                iconRes = if (isInLibrary) R.drawable.library_add_check else R.drawable.library_add,
-                selectedContainer = MaterialTheme.colorScheme.primary,
-                selectedContent = MaterialTheme.colorScheme.onPrimary,
-                reducedMotion = reducedMotion,
-                onClick = { playerConnection.toggleLibrary() },
-            )
-        }
-
-        // 2. Primary Action Row (56dp Medium height: 1 Filled hero + Tonal Split & Icon buttons)
+        // 1. Track Actions Row (56dp Medium height: 1 Filled hero + Add menu + Download +
+        // Share|Copy)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -305,7 +258,7 @@ fun PlayerMenu(
                         onDismiss()
                     },
                     shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.weight(1.3f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(56.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
                     Icon(
@@ -322,7 +275,131 @@ fun PlayerMenu(
                 }
             }
 
-            // Share Split Button (2dp gap: main tap shares, trailing button copies link)
+            // Combined Add button (Library + Playlist popup)
+            Box {
+                Surface(
+                    shape = RoundedCornerShape(if (isInLibrary) 16.dp else 28.dp),
+                    color =
+                        if (isInLibrary) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor =
+                        if (isInLibrary) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = { showAddMenu = true },
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.add),
+                            contentDescription = stringResource(R.string.add_to_playlist),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                DropdownMenu(
+                    expanded = showAddMenu,
+                    onDismissRequest = { showAddMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (isInLibrary) R.string.remove_from_library
+                                    else R.string.add_to_library,
+                                ),
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                painter =
+                                    painterResource(
+                                        if (isInLibrary) R.drawable.library_add_check
+                                        else R.drawable.library_add,
+                                    ),
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            playerConnection.toggleLibrary()
+                            showAddMenu = false
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.add_to_playlist)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.playlist_add),
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            showAddMenu = false
+                            showChoosePlaylistDialog = true
+                        },
+                    )
+                }
+            }
+
+            // Download Toggle Icon Button (M3: flat indicator, matching color, no track)
+            val isDownloaded = download?.state == Download.STATE_COMPLETED
+            val isDownloading =
+                download?.state == Download.STATE_QUEUED ||
+                    download?.state == Download.STATE_DOWNLOADING
+            Surface(
+                shape = RoundedCornerShape(if (isDownloaded) 16.dp else 28.dp),
+                color =
+                    if (isDownloaded) MaterialTheme.colorScheme.secondary
+                    else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor =
+                    if (isDownloaded) MaterialTheme.colorScheme.onSecondary
+                    else MaterialTheme.colorScheme.onSecondaryContainer,
+                onClick = {
+                    if (isDownloaded || isDownloading) {
+                        DownloadService.sendRemoveDownload(
+                            context,
+                            ExoDownloadService::class.java,
+                            mediaMetadata.id,
+                            false,
+                        )
+                    } else {
+                        database.transaction { insert(mediaMetadata) }
+                        val downloadRequest =
+                            DownloadRequest.Builder(mediaMetadata.id, mediaMetadata.id.toUri())
+                                .setCustomCacheKey(mediaMetadata.id)
+                                .setData(mediaMetadata.title.toByteArray())
+                                .build()
+                        DownloadService.sendAddDownload(
+                            context,
+                            ExoDownloadService::class.java,
+                            downloadRequest,
+                            false,
+                        )
+                    }
+                },
+                modifier = Modifier.size(56.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (isDownloading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            trackColor = Color.Transparent,
+                        )
+                    } else {
+                        Icon(
+                            painter =
+                                painterResource(
+                                    if (isDownloaded) R.drawable.offline else R.drawable.download,
+                                ),
+                            contentDescription = stringResource(R.string.action_download),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+
+            // Share | Copy Split Button (2dp gap)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -394,139 +471,34 @@ fun PlayerMenu(
                     }
                 }
             }
-
-            // Download Toggle Icon Button (M3: flat indicator, matching color, no track)
-            val isDownloaded = download?.state == Download.STATE_COMPLETED
-            val isDownloading =
-                download?.state == Download.STATE_QUEUED ||
-                    download?.state == Download.STATE_DOWNLOADING
-            Surface(
-                shape = RoundedCornerShape(if (isDownloaded) 16.dp else 28.dp),
-                color =
-                    if (isDownloaded) MaterialTheme.colorScheme.secondary
-                    else MaterialTheme.colorScheme.secondaryContainer,
-                contentColor =
-                    if (isDownloaded) MaterialTheme.colorScheme.onSecondary
-                    else MaterialTheme.colorScheme.onSecondaryContainer,
-                onClick = {
-                    if (isDownloaded || isDownloading) {
-                        DownloadService.sendRemoveDownload(
-                            context,
-                            ExoDownloadService::class.java,
-                            mediaMetadata.id,
-                            false,
-                        )
-                    } else {
-                        database.transaction { insert(mediaMetadata) }
-                        val downloadRequest =
-                            DownloadRequest.Builder(mediaMetadata.id, mediaMetadata.id.toUri())
-                                .setCustomCacheKey(mediaMetadata.id)
-                                .setData(mediaMetadata.title.toByteArray())
-                                .build()
-                        DownloadService.sendAddDownload(
-                            context,
-                            ExoDownloadService::class.java,
-                            downloadRequest,
-                            false,
-                        )
-                    }
-                },
-                modifier = Modifier.size(56.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (isDownloading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            trackColor = Color.Transparent,
-                        )
-                    } else {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    if (isDownloaded) R.drawable.offline else R.drawable.download,
-                                ),
-                            contentDescription = stringResource(R.string.action_download),
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-            }
-
-            // Add to Playlist Tonal Icon Button
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                onClick = { showChoosePlaylistDialog = true },
-                modifier = Modifier.size(56.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.playlist_add),
-                        contentDescription = stringResource(R.string.add_to_an_playlist),
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
         }
 
-        // 3. Connected Toggle Group (2dp gap, full outer / 8dp inner) + Standalone Equalizer
+        // 2. Playback & Stream Action Row (48dp, icon-only)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!isListenTogetherGuest) {
-                    ExpressiveConnectedToggle(
-                        selected = smartShuffle,
-                        iconRes = R.drawable.shuffle,
-                        label = stringResource(R.string.smart_shuffle_title),
-                        shape =
-                            RoundedCornerShape(
-                                topStart = 24.dp,
-                                bottomStart = 24.dp,
-                                topEnd = 8.dp,
-                                bottomEnd = 8.dp,
-                            ),
-                        reducedMotion = reducedMotion,
-                        onClick = { setSmartShuffle(!smartShuffle) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (isQueueTrigger != true) {
-                    val pitchText = if (playbackPitch > 0) "+$playbackPitch" else "$playbackPitch"
-                    val tempoLabel =
-                        if (isTempoPitchModified) "%.2fx • %s".format(playbackTempo, pitchText)
-                        else stringResource(R.string.advanced)
-                    ExpressiveConnectedToggle(
-                        selected = isTempoPitchModified,
-                        iconRes = R.drawable.tune,
-                        label = tempoLabel,
-                        shape =
-                            if (!isListenTogetherGuest) {
-                                RoundedCornerShape(
-                                    topStart = 8.dp,
-                                    bottomStart = 8.dp,
-                                    topEnd = 24.dp,
-                                    bottomEnd = 24.dp,
-                                )
-                            } else {
-                                RoundedCornerShape(24.dp)
-                            },
-                        reducedMotion = reducedMotion,
-                        onClick = { showPitchTempoDialog = true },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
             if (isQueueTrigger != true) {
+                Surface(
+                    shape = RoundedCornerShape(if (isTempoPitchModified) 16.dp else 24.dp),
+                    color =
+                        if (isTempoPitchModified) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor =
+                        if (isTempoPitchModified) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = { showPitchTempoDialog = true },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.tune),
+                            contentDescription = stringResource(R.string.advanced),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer,
@@ -535,7 +507,7 @@ fun PlayerMenu(
                         navController.navigate("equalizer")
                         onDismiss()
                     },
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -546,84 +518,76 @@ fun PlayerMenu(
                     }
                 }
             }
-        }
-
-        // 4. Compact Navigation & Troubleshooting Chips (no full-width list rows)
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (artists.isNotEmpty()) {
-                AssistChip(
-                    onClick = {
-                        if (mediaMetadata.artists.size == 1) {
-                            navController.navigate("artist/${mediaMetadata.artists[0].id}")
-                            playerBottomSheetState.collapseSoft()
-                            onDismiss()
-                        } else {
-                            showSelectArtistDialog = true
-                        }
-                    },
-                    label = { Text(stringResource(R.string.view_artist)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.artist),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                )
-            }
-            if (mediaMetadata.album != null) {
-                AssistChip(
-                    onClick = {
-                        navController.navigate("album/${mediaMetadata.album.id}")
-                        playerBottomSheetState.collapseSoft()
-                        onDismiss()
-                    },
-                    label = { Text(stringResource(R.string.view_album)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.album),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                )
-            }
-            AssistChip(
-                onClick = {
-                    onShowDetailsDialog()
-                    onDismiss()
-                },
-                label = { Text(stringResource(R.string.details)) },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.info),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-            )
-            AssistChip(
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 onClick = {
                     playerConnection.service.retryCurrentStream()
                     onDismiss()
                 },
-                label = { Text(stringResource(R.string.retry_stream)) },
-                leadingIcon = {
+                modifier = Modifier.weight(1f).height(48.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(R.drawable.replay),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        contentDescription = stringResource(R.string.retry_stream),
+                        modifier = Modifier.size(20.dp),
                     )
-                },
-            )
+                }
+            }
         }
 
-        // Block actions cleanly separated
-        MusicBlockActions(mediaMetadata, onDismiss)
+        // 3. Navigation Chips (strictly links)
+        if (artists.isNotEmpty() || mediaMetadata.album != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (artists.isNotEmpty()) {
+                    AssistChip(
+                        onClick = {
+                            if (mediaMetadata.artists.size == 1) {
+                                navController.navigate("artist/${mediaMetadata.artists[0].id}")
+                                playerBottomSheetState.collapseSoft()
+                                onDismiss()
+                            } else {
+                                showSelectArtistDialog = true
+                            }
+                        },
+                        label = { Text(stringResource(R.string.view_artist)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.artist),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    )
+                }
+                if (mediaMetadata.album != null) {
+                    AssistChip(
+                        onClick = {
+                            navController.navigate("album/${mediaMetadata.album.id}")
+                            playerBottomSheetState.collapseSoft()
+                            onDismiss()
+                        },
+                        label = { Text(stringResource(R.string.view_album)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.album),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+
+        // 4. Compact side-by-side Block Actions
+        MusicBlockActions(mediaMetadata, onDismiss, compact = true)
 
         // 5. Bottom Volume Pill (Thumb Zone)
         if (isQueueTrigger != true) {

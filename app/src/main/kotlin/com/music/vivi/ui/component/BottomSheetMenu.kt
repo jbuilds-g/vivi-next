@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -119,7 +118,7 @@ fun BottomSheetMenu(
     background: Color = MaterialTheme.colorScheme.surfaceContainerLow,
 ) {
     val focusManager = LocalFocusManager.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     AnimatedBottomSheet(
         isVisible = state.isVisible,
@@ -139,7 +138,7 @@ fun BottomSheetMenu(
                         .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
             )
         },
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),

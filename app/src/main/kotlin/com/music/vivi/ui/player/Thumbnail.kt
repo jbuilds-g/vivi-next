@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -117,7 +119,9 @@ import com.music.vivi.extensions.metadata
 import com.music.vivi.listentogether.RoomRole
 import com.music.vivi.playback.PlayerConnection
 import com.music.vivi.ui.component.CastButton
+import com.music.vivi.ui.component.LocalBottomSheetPageState
 import com.music.vivi.ui.theme.rememberReducedMotion
+import com.music.vivi.ui.utils.ShowMediaInfo
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
 import com.music.vivi.ui.utils.resize
 import com.music.vivi.utils.isWifiConnected
@@ -645,12 +649,16 @@ private fun ThumbnailHeader(
     val listenTogetherRoleState =
         listenTogetherManager?.role?.collectAsState(initial = RoomRole.NONE)
     val isListenTogetherGuest = listenTogetherRoleState?.value == RoomRole.GUEST
+    val playerConnection = LocalPlayerConnection.current
+    val mediaMetadata by
+        playerConnection?.mediaMetadata?.collectAsState() ?: remember { mutableStateOf(null) }
+    val bottomSheetPageState = LocalBottomSheetPageState.current
     Box(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 48.dp),
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 92.dp),
         ) {
             // Listen Together indicator
             if (listenTogetherRoleState?.value != RoomRole.NONE) {
@@ -691,10 +699,33 @@ private fun ThumbnailHeader(
             }
         }
 
-        CastButton(
-            modifier = Modifier.align(Alignment.CenterEnd).size(40.dp),
-            tintColor = textColor,
-        )
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            mediaMetadata?.let { metadata ->
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = textColor.copy(alpha = 0.14f),
+                    contentColor = textColor,
+                    onClick = { bottomSheetPageState.show { ShowMediaInfo(metadata.id) } },
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.info),
+                            contentDescription = stringResource(R.string.details),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+            CastButton(
+                modifier = Modifier.size(40.dp),
+                tintColor = textColor,
+            )
+        }
     }
 }
 
