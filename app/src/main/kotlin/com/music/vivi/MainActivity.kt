@@ -1716,10 +1716,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        BottomSheetMenu(
-                            state = LocalMenuState.current,
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                        )
+                        BottomSheetMenu(state = LocalMenuState.current)
 
                         BottomSheetPage(
                             state = LocalBottomSheetPageState.current,

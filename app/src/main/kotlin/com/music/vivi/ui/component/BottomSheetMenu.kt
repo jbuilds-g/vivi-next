@@ -113,14 +113,13 @@ fun AnimatedBottomSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomSheetMenu(
-    modifier: Modifier = Modifier,
     state: MenuState,
     background: Color = MaterialTheme.colorScheme.surfaceContainerLow,
 ) {
     val focusManager = LocalFocusManager.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
     if (state.isVisible) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
         ModalBottomSheet(
             onDismissRequest = {
                 focusManager.clearFocus()
@@ -140,7 +139,6 @@ fun BottomSheetMenu(
                             ),
                 )
             },
-            modifier = modifier,
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
