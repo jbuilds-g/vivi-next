@@ -62,8 +62,6 @@ fun SmartPlaylistsScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(create && playlistId == null) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
-
     if (choosing) {
         AlertDialog(
             onDismissRequest = { choosing = false },
@@ -92,26 +90,12 @@ fun SmartPlaylistsScreen(
     }
 
     if (editing) {
-        SmartPlaylistEditor(
+        SmartPlaylistEditorDialog(
             initial = selected,
-            saving = saving,
-            onDismiss = { if (!saving) editing = false },
-            onSave = { definition ->
-                saving = true
-                scope.launch {
-                    try {
-                        SmartPlaylistStore.save(context, definition)
-                        editing = false
-                        if (selected == null)
-                            navController.navigate("smart_playlist/${definition.id}")
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (_: Exception) {
-                        SnackbarManager.show(R.string.smart_playlist_save_error)
-                    } finally {
-                        saving = false
-                    }
-                }
+            onDismiss = { editing = false },
+            onSaved = { playlistId ->
+                editing = false
+                if (selected == null) navController.navigate("smart_playlist/$playlistId")
             },
         )
     }
@@ -342,6 +326,39 @@ private fun SmartPlaylistSongs(
 }
 
 @Composable
+internal fun SmartPlaylistEditorDialog(
+    initial: SmartPlaylistDefinition?,
+    onDismiss: () -> Unit,
+    onSaved: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    SmartPlaylistEditor(
+        initial = initial,
+        saving = saving,
+        onDismiss = { if (!saving) onDismiss() },
+        onSave = { definition ->
+            if (!saving) {
+                saving = true
+                scope.launch {
+                    try {
+                        SmartPlaylistStore.save(context, definition)
+                        onSaved(definition.id)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        SnackbarManager.show(R.string.smart_playlist_save_error)
+                    } finally {
+                        saving = false
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
 private fun SmartPlaylistEditor(
     initial: SmartPlaylistDefinition?,
     saving: Boolean,
@@ -505,7 +522,7 @@ private fun SmartNumberField(value: String, change: (String) -> Unit, label: Int
 }
 
 @Composable
-private fun SmartPlaylistCreationChoices(manual: () -> Unit, ai: () -> Unit) {
+internal fun SmartPlaylistCreationChoices(manual: () -> Unit, ai: () -> Unit) {
     FilledTonalButton(onClick = manual, modifier = Modifier.fillMaxWidth()) {
         Icon(painterResource(R.drawable.playlist_add), contentDescription = null)
         Spacer(Modifier.width(8.dp))
