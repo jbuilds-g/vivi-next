@@ -112,6 +112,8 @@ import com.music.vivi.listentogether.ListenTogetherEvent
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.ui.component.BottomSheetState
 import com.music.vivi.ui.component.ListDialog
+import com.music.vivi.ui.component.LocalMenuState
+import com.music.vivi.ui.screens.equalizer.axion.AxionEqSheetContent
 import com.music.vivi.ui.theme.rememberReducedMotion
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.getAsync
@@ -145,6 +147,7 @@ fun PlayerMenu(
     mediaMetadata ?: return
     val context = LocalContext.current
     val database = LocalDatabase.current
+    val menuState = LocalMenuState.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val playerVolume = playerConnection.service.playerVolume.collectAsState()
 
@@ -472,8 +475,7 @@ fun PlayerMenu(
                     label = stringResource(R.string.equalizer),
                     modifier = Modifier.weight(1f),
                     onClick = {
-                        navController.navigate("equalizer")
-                        onDismiss()
+                        menuState.show { AxionEqSheetContent() }
                     },
                 )
             }

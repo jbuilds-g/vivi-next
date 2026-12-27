@@ -1,6 +1,10 @@
 /** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.music.vivi.ui.screens.equalizer.axion
 
+import android.content.Intent
+import android.media.audiofx.AudioEffect
+import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -8,8 +12,10 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,9 +32,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -38,8 +46,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModelStoreOwner
+import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.eq.data.SavedEQProfile
+import com.music.vivi.ui.theme.rememberReducedMotion
 import kotlin.math.abs
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
@@ -47,7 +58,7 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 @Composable
 fun AxionEqScreen(
     onBackClick: () -> Unit,
-    viewModel: AxionEqViewModel = hiltViewModel(),
+    viewModel: AxionEqViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
 ) {
     val enabled by viewModel.enabled.collectAsState()
     val bandGains by viewModel.bandGains.collectAsState()
@@ -69,7 +80,7 @@ fun AxionEqScreen(
                     }
                 },
             )
-        },
+        }
     ) { innerPadding ->
         Column(
             modifier =
@@ -117,7 +128,7 @@ fun AxionEqScreen(
                         Icon(
                             painter =
                                 painterResource(
-                                    id = if (enabled) R.drawable.check else R.drawable.close,
+                                    id = if (enabled) R.drawable.check else R.drawable.close
                                 ),
                             contentDescription = null,
                             modifier = Modifier.size(SwitchDefaults.IconSize),
@@ -139,29 +150,7 @@ fun AxionEqScreen(
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
 
-            // Segmented mode switcher
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement =
-                    Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                ToggleButton(
-                    checked = mode == 0,
-                    onCheckedChange = { viewModel.setMode(0) },
-                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                ) {
-                    Text(stringResource(R.string.eq_simple))
-                }
-                ToggleButton(
-                    checked = mode == 1,
-                    onCheckedChange = { viewModel.setMode(1) },
-                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                ) {
-                    Text(stringResource(R.string.eq_advanced))
-                }
-            }
+            EqModeSelector(mode, viewModel::setMode, Modifier.padding(horizontal = 8.dp))
 
             // Animated content body
             AnimatedContent(
@@ -218,14 +207,15 @@ fun AxionEqScreen(
 @Composable
 private fun SimpleBandControl(
     label: String,
-    description: String,
+    description: String?,
     value: Float,
     enabled: Boolean,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth().padding(vertical = if (description == null) 0.dp else 8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -241,11 +231,13 @@ private fun SimpleBandControl(
                         if (enabled) MaterialTheme.colorScheme.onSurface
                         else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                 )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (description != null) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             Text(
@@ -284,6 +276,7 @@ private fun SimpleEqMode(
     viewModel: AxionEqViewModel,
     isDirty: Boolean,
     onSaveClick: () -> Unit,
+    compact: Boolean = false,
 ) {
     var bass by remember { mutableFloatStateOf(0f) }
     var mid by remember { mutableFloatStateOf(0f) }
@@ -320,53 +313,6 @@ private fun SimpleEqMode(
         syncFromBands()
     }
 
-    val viviPresets =
-        listOf(
-            R.string.eq_preset_flat to floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f),
-            R.string.eq_preset_vivi_signature to
-                floatArrayOf(250f, 200f, 80f, -120f, -50f, 120f, 180f, 100f, 280f, 450f),
-            R.string.eq_preset_acoustic to
-                floatArrayOf(-50f, 50f, 120f, 50f, -50f, 100f, 150f, 220f, 180f, 100f),
-            R.string.eq_preset_spatial to
-                floatArrayOf(200f, 100f, 0f, -150f, -200f, -100f, 50f, 150f, 300f, 400f),
-            R.string.eq_preset_bass_boost to
-                floatArrayOf(500f, 400f, 250f, 100f, 0f, -50f, 0f, 100f, 200f, 300f),
-            R.string.eq_preset_pure_clarity to
-                floatArrayOf(100f, 50f, -80f, -150f, -50f, 150f, 250f, 200f, 150f, 100f),
-            R.string.eq_preset_soft_bass to
-                floatArrayOf(200f, 180f, 140f, 80f, 30f, 20f, 60f, 90f, 110f, 130f),
-            R.string.eq_preset_electronic to
-                floatArrayOf(350f, 280f, 120f, -50f, -150f, 50f, 180f, 300f, 400f, 500f),
-            R.string.eq_preset_rock to
-                floatArrayOf(300f, 220f, 150f, 50f, -100f, 120f, 200f, 250f, 320f, 380f),
-            R.string.eq_preset_pop to
-                floatArrayOf(-150f, 0f, 100f, 180f, 250f, 220f, 150f, 80f, -50f, -120f),
-            R.string.eq_preset_jazz to
-                floatArrayOf(150f, 100f, 60f, 140f, 200f, 180f, 120f, 180f, 220f, 200f),
-            R.string.eq_preset_voice to
-                floatArrayOf(-250f, -150f, 0f, 200f, 400f, 380f, 200f, 120f, 0f, -120f),
-        )
-
-    val dolbyPresets =
-        listOf(
-            R.string.eq_preset_dolby_open to
-                floatArrayOf(150f, 180f, 220f, 180f, 160f, 210f, 250f, 280f, 180f, 80f),
-            R.string.eq_preset_dolby_rich to
-                floatArrayOf(100f, 160f, 200f, 220f, 280f, 260f, 240f, 200f, 150f, 50f),
-            R.string.eq_preset_dolby_focused to
-                floatArrayOf(-300f, -50f, 130f, 180f, 220f, 120f, 140f, 100f, -50f, -300f),
-        )
-
-    val diracPresets =
-        listOf(
-            R.string.eq_preset_dirac_music to
-                floatArrayOf(200f, 140f, 80f, 0f, 30f, 80f, 140f, 200f, 280f, 350f),
-            R.string.eq_preset_dirac_movie to
-                floatArrayOf(300f, 250f, 150f, 0f, 70f, 120f, 180f, 250f, 320f, 400f),
-            R.string.eq_preset_dirac_game to
-                floatArrayOf(150f, 250f, 200f, 0f, 80f, 150f, 300f, 450f, 400f, 280f),
-        )
-
     val customProfiles by viewModel.customProfiles.collectAsState()
     var showManageDialog by remember { mutableStateOf(false) }
 
@@ -383,11 +329,11 @@ private fun SimpleEqMode(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
     ) {
         SimpleBandControl(
             label = stringResource(R.string.eq_label_bass),
-            description = "Adjust low frequencies for punch and rumble",
+            description = if (compact) null else "Adjust low frequencies for punch and rumble",
             value = bass,
             enabled = enabled,
             onValueChange = {
@@ -399,7 +345,7 @@ private fun SimpleEqMode(
 
         SimpleBandControl(
             label = stringResource(R.string.eq_label_mid),
-            description = "Adjust vocal range, presence, and speech clarity",
+            description = if (compact) null else "Adjust vocal range, presence, and speech clarity",
             value = mid,
             enabled = enabled,
             onValueChange = {
@@ -411,7 +357,7 @@ private fun SimpleEqMode(
 
         SimpleBandControl(
             label = stringResource(R.string.eq_label_treble),
-            description = "Adjust highs, crispness, and instrument sparkle",
+            description = if (compact) null else "Adjust highs, crispness, and instrument sparkle",
             value = treble,
             enabled = enabled,
             onValueChange = {
@@ -420,6 +366,8 @@ private fun SimpleEqMode(
             },
             onValueChangeFinished = { viewModel.commitCurrentGains() },
         )
+
+        if (compact) return@Column
 
         AnimatedVisibility(
             visible = isDirty && enabled,
@@ -534,9 +482,7 @@ private fun EqFrequencyResponseCurve(
         return centerY - (normalizedGain * centerY * 0.8f).toFloat()
     }
 
-    Box(
-        modifier = modifier.fillMaxWidth().height(160.dp),
-    ) {
+    Box(modifier = modifier.fillMaxWidth().height(160.dp)) {
         Canvas(
             modifier =
                 Modifier.fillMaxSize()
@@ -594,7 +540,7 @@ private fun EqFrequencyResponseCurve(
                             },
                         )
                     }
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
         ) {
             val width = size.width
             val height = size.height
@@ -878,7 +824,7 @@ private fun EqBandSlider(
                                     constraints.copy(
                                         minWidth = constraints.minHeight,
                                         maxWidth = constraints.maxHeight,
-                                    ),
+                                    )
                                 )
                             layout(placeable.height, placeable.width) {
                                 placeable.place(
@@ -1169,7 +1115,7 @@ private fun ManagePresetsDialog(
                             shape = actionShape,
                             colors =
                                 ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.error
                                 ),
                         ) {
                             Text(text = stringResource(R.string.eq_delete_selected))
@@ -1178,5 +1124,248 @@ private fun ManagePresetsDialog(
                 }
             }
         }
+    }
+}
+
+private val viviPresets =
+    listOf(
+        R.string.eq_preset_flat to floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f),
+        R.string.eq_preset_vivi_signature to
+            floatArrayOf(250f, 200f, 80f, -120f, -50f, 120f, 180f, 100f, 280f, 450f),
+        R.string.eq_preset_acoustic to
+            floatArrayOf(-50f, 50f, 120f, 50f, -50f, 100f, 150f, 220f, 180f, 100f),
+        R.string.eq_preset_spatial to
+            floatArrayOf(200f, 100f, 0f, -150f, -200f, -100f, 50f, 150f, 300f, 400f),
+        R.string.eq_preset_bass_boost to
+            floatArrayOf(500f, 400f, 250f, 100f, 0f, -50f, 0f, 100f, 200f, 300f),
+        R.string.eq_preset_pure_clarity to
+            floatArrayOf(100f, 50f, -80f, -150f, -50f, 150f, 250f, 200f, 150f, 100f),
+        R.string.eq_preset_soft_bass to
+            floatArrayOf(200f, 180f, 140f, 80f, 30f, 20f, 60f, 90f, 110f, 130f),
+        R.string.eq_preset_electronic to
+            floatArrayOf(350f, 280f, 120f, -50f, -150f, 50f, 180f, 300f, 400f, 500f),
+        R.string.eq_preset_rock to
+            floatArrayOf(300f, 220f, 150f, 50f, -100f, 120f, 200f, 250f, 320f, 380f),
+        R.string.eq_preset_pop to
+            floatArrayOf(-150f, 0f, 100f, 180f, 250f, 220f, 150f, 80f, -50f, -120f),
+        R.string.eq_preset_jazz to
+            floatArrayOf(150f, 100f, 60f, 140f, 200f, 180f, 120f, 180f, 220f, 200f),
+        R.string.eq_preset_voice to
+            floatArrayOf(-250f, -150f, 0f, 200f, 400f, 380f, 200f, 120f, 0f, -120f),
+    )
+
+private val dolbyPresets =
+    listOf(
+        R.string.eq_preset_dolby_open to
+            floatArrayOf(150f, 180f, 220f, 180f, 160f, 210f, 250f, 280f, 180f, 80f),
+        R.string.eq_preset_dolby_rich to
+            floatArrayOf(100f, 160f, 200f, 220f, 280f, 260f, 240f, 200f, 150f, 50f),
+        R.string.eq_preset_dolby_focused to
+            floatArrayOf(-300f, -50f, 130f, 180f, 220f, 120f, 140f, 100f, -50f, -300f),
+    )
+
+private val diracPresets =
+    listOf(
+        R.string.eq_preset_dirac_music to
+            floatArrayOf(200f, 140f, 80f, 0f, 30f, 80f, 140f, 200f, 280f, 350f),
+        R.string.eq_preset_dirac_movie to
+            floatArrayOf(300f, 250f, 150f, 0f, 70f, 120f, 180f, 250f, 320f, 400f),
+        R.string.eq_preset_dirac_game to
+            floatArrayOf(150f, 250f, 200f, 0f, 80f, 150f, 300f, 450f, 400f, 280f),
+    )
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EqModeSelector(mode: Int, onModeChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        ToggleButton(
+            checked = mode == 0,
+            onCheckedChange = { onModeChange(0) },
+            modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+        ) {
+            Text(stringResource(R.string.eq_simple))
+        }
+        ToggleButton(
+            checked = mode == 1,
+            onCheckedChange = { onModeChange(1) },
+            modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+        ) {
+            Text(stringResource(R.string.eq_advanced))
+        }
+    }
+}
+
+private val quickPresets = viviPresets + dolbyPresets + diracPresets
+
+// Both player menus replace their content in the existing BottomSheetMenu host.
+@Composable
+internal fun AxionEqSheetContent(
+    viewModel: AxionEqViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
+) {
+    val enabled by viewModel.enabled.collectAsState()
+    val gains by viewModel.bandGains.collectAsState()
+    val profiles by viewModel.customProfiles.collectAsState()
+    var mode by remember { mutableIntStateOf(0) }
+    var saving by remember { mutableStateOf(false) }
+    var managing by remember { mutableStateOf(false) }
+    val reducedMotion = rememberReducedMotion()
+    val colors = MaterialTheme.colorScheme
+    val enableLabel = stringResource(R.string.eq_enable_title)
+
+    if (saving) {
+        SavePresetDialog(
+            onDismiss = { saving = false },
+            onSave = {
+                viewModel.saveCustomProfile(it)
+                saving = false
+            },
+        )
+    }
+    if (managing) {
+        ManagePresetsDialog(
+            customProfiles = profiles,
+            onDismiss = { managing = false },
+            onDeleteSelected = {
+                viewModel.deleteProfiles(it)
+                managing = false
+            },
+        )
+    }
+
+    Column(
+        modifier =
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.eq_sheet_title),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Switch(
+                checked = enabled,
+                onCheckedChange = viewModel::setEnabled,
+                modifier = Modifier.semantics { contentDescription = enableLabel },
+            )
+            IconButton(onClick = { saving = true }, enabled = enabled) {
+                Icon(
+                    painterResource(R.drawable.library_add),
+                    stringResource(R.string.eq_save_dialog_title),
+                )
+            }
+            if (profiles.isNotEmpty()) {
+                IconButton(onClick = { managing = true }) {
+                    Icon(
+                        painterResource(R.drawable.edit),
+                        stringResource(R.string.eq_manage_presets),
+                    )
+                }
+            }
+            SystemEqButton()
+        }
+
+        val custom =
+            remember(profiles) {
+                profiles.map { it.bands.map { band -> band.gain.toFloat() * 50f }.toFloatArray() }
+            }
+        // An imported profile may have a different band count. Never feed it to the ten sliders.
+        val presets = remember(custom) { custom + quickPresets.map { it.second } }
+        var lastSelection by remember(profiles) { mutableIntStateOf(-1) }
+        val selected =
+            lastSelection.takeIf { presets.getOrNull(it)?.contentEquals(gains) == true }
+                ?: presets.indexOfFirst { it.contentEquals(gains) }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(presets.size) { index ->
+                val bands = presets[index]
+                val active = selected == index
+                val name =
+                    profiles.getOrNull(index)?.name
+                        ?: stringResource(quickPresets[index - profiles.size].first)
+                Surface(
+                    selected = active,
+                    onClick = {
+                        lastSelection = index
+                        viewModel.setBandsGains(bands)
+                    },
+                    enabled = enabled && bands.size == gains.size,
+                    shape = RoundedCornerShape(16.dp),
+                    color =
+                        when {
+                            active -> colors.primaryContainer
+                            colors.surface == Color.Black -> colors.surfaceContainer
+                            else -> colors.surfaceContainerHigh
+                        },
+                    contentColor = if (active) colors.onPrimaryContainer else colors.onSurface,
+                ) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            }
+        }
+
+        EqModeSelector(mode, { mode = it })
+        val controls: @Composable (Int) -> Unit = { current ->
+            if (current == 0) {
+                SimpleEqMode(
+                    bandGains = gains,
+                    enabled = enabled,
+                    viewModel = viewModel,
+                    isDirty = false,
+                    onSaveClick = { saving = true },
+                    compact = true,
+                )
+            } else {
+                AdvancedEqMode(
+                    bandGains = gains,
+                    enabled = enabled,
+                    onBandChange = { band, value ->
+                        viewModel.setBandGain(band, value, applyOnly = true)
+                    },
+                    onBandChangeFinished = viewModel::commitCurrentGains,
+                    onReset = viewModel::reset,
+                )
+            }
+        }
+        if (reducedMotion) controls(mode)
+        else Crossfade(targetState = mode, label = "sheetEqMode") { controls(it) }
+    }
+}
+
+@Composable
+private fun SystemEqButton() {
+    val context = LocalContext.current
+    val connection = LocalPlayerConnection.current ?: return
+    val intent =
+        remember(context) {
+            Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
+                .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+                .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+                .takeIf { it.resolveActivity(context.packageManager) != null }
+        } ?: return
+
+    IconButton(
+        onClick = {
+            runCatching {
+                val session = connection.service.player.audioSessionId
+                check(session > 0)
+                context.startActivity(intent.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, session))
+            }
+                .onFailure {
+                    Toast.makeText(context, R.string.eq_system_unavailable, Toast.LENGTH_SHORT)
+                        .show()
+                }
+        }
+    ) {
+        Icon(painterResource(R.drawable.equalizer), stringResource(R.string.system_equalizer))
     }
 }

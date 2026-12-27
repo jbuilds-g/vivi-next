@@ -19,7 +19,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.dialog
 import androidx.navigation.navArgument
 import com.music.vivi.constants.DarkModeKey
 import com.music.vivi.constants.PureBlackKey
@@ -27,7 +26,6 @@ import com.music.vivi.ui.screens.artist.ArtistAlbumsScreen
 import com.music.vivi.ui.screens.artist.ArtistItemsScreen
 import com.music.vivi.ui.screens.artist.ArtistScreen
 import com.music.vivi.ui.screens.artist.ArtistSongsScreen
-import com.music.vivi.ui.screens.equalizer.EqScreen
 import com.music.vivi.ui.screens.equalizer.axion.AxionEqScreen
 import com.music.vivi.ui.screens.library.LibraryScreen
 import com.music.vivi.ui.screens.playlist.AutoPlaylistScreen
@@ -574,10 +572,6 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable("wrapped") {
         WrappedScreen(navController)
-    }
-
-    dialog("equalizer") {
-        EqScreen(navController = navController)
     }
 
     composable("recognition") {

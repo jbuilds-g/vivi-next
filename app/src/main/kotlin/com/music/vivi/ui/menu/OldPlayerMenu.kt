@@ -61,12 +61,14 @@ import com.music.vivi.models.MediaMetadata
 import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.ui.component.BottomSheetState
 import com.music.vivi.ui.component.ListDialog
+import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.Material3MenuGroup
 import com.music.vivi.ui.component.Material3MenuItemData
 import com.music.vivi.ui.component.NewAction
 import com.music.vivi.ui.component.NewActionGrid
 import com.music.vivi.ui.component.VolumeSlider
 import com.music.vivi.ui.screens.CommentSheet
+import com.music.vivi.ui.screens.equalizer.axion.AxionEqSheetContent
 import com.music.vivi.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -82,6 +84,7 @@ fun OldPlayerMenu(
     mediaMetadata ?: return
     val context = LocalContext.current
     val database = LocalDatabase.current
+    val menuState = LocalMenuState.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val coroutineScope = rememberCoroutineScope()
     val playerVolume = playerConnection.service.playerVolume.collectAsState()
@@ -582,10 +585,9 @@ fun OldPlayerMenu(
                                     )
                                 },
                                 onClick = {
-                                    navController.navigate("equalizer")
-                                    onDismiss()
+                                    menuState.show { AxionEqSheetContent() }
                                 },
-                            ),
+                            )
                         )
 
                         add(
