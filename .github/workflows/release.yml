@@ -52,19 +52,21 @@ jobs:
         run: |
           set -euo pipefail
           mkdir release_assets
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" > artifacts.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --paginate | jq -s '[.[].artifacts[]]' > artifacts.json
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           for flavor in Gms Foss; do
-            name="VIVIN-$flavor-universal-release-vc$VERSION_CODE"
-            read -r id digest < <(jq -er --arg name "$name" \
-              '.artifacts[] | select(.name == $name and (.expired | not)) | [.id, .digest] | @tsv' artifacts.json)
-            archive="$RUNNER_TEMP/$name.zip"
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$archive"
-            printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check
-            apk="$name.apk"
-            unzip -p "$archive" "VIVIN-$flavor-universal-release.apk" > "release_assets/$apk"
-            [[ "$("$analyzer" manifest version-code "release_assets/$apk")" == "$VERSION_CODE" ]]
-            rm "$archive"
+            for abi in universal arm64 armeabi x86_64; do
+              name="VIVIN-$flavor-$abi-release-vc$VERSION_CODE"
+              read -r id digest < <(jq -er --arg name "$name" \
+                '.[] | select(.name == $name and (.expired | not)) | [.id, .digest] | @tsv' artifacts.json)
+              archive="$RUNNER_TEMP/$name.zip"
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$archive"
+              printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check
+              apk="$name.apk"
+              unzip -p "$archive" "VIVIN-$flavor-$abi-release.apk" > "release_assets/$apk"
+              [[ "$("$analyzer" manifest version-code "release_assets/$apk")" == "$VERSION_CODE" ]]
+              rm "$archive"
+            done
           done
 
       - name: Create editable draft release
@@ -75,7 +77,9 @@ jobs:
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           version_name=$("$analyzer" manifest version-name "release_assets/VIVIN-Gms-universal-release-vc$VERSION_CODE.apk")
           [[ "$version_name" =~ ^[0-9]+(\.[0-9]+)*$ ]]
-          [[ "$("$analyzer" manifest version-name "release_assets/VIVIN-Foss-universal-release-vc$VERSION_CODE.apk")" == "$version_name" ]]
+          for apk in release_assets/*.apk; do
+            [[ "$("$analyzer" manifest version-name "$apk")" == "$version_name" ]]
+          done
           tag="v$version_name"
           refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag")
           if jq -e --arg ref "refs/tags/$tag" 'any(.[]; .ref == $ref)' <<< "$refs" >/dev/null; then
