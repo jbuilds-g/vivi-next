@@ -11,10 +11,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,9 +52,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
@@ -420,52 +426,129 @@ private fun MediaInfoCards(
     onClick: (MediaInfoField) -> Unit,
 ) {
     if (fields.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        fields.forEachIndexed { index, field ->
-            Surface(
-                onClick = { onClick(field) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(
-                    topStart = if (index == 0) 20.dp else 4.dp,
-                    topEnd = if (index == 0) 20.dp else 4.dp,
-                    bottomStart = if (index == fields.lastIndex) 20.dp else 4.dp,
-                    bottomEnd = if (index == fields.lastIndex) 20.dp else 4.dp,
-                ),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ) {
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+    val valueStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
+    val gap = 4.dp
+
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val textWidth = (maxWidth - gap) / 2 - infoPadding * 2 - infoIconSize - infoIconGap
+        val widthPx = with(LocalDensity.current) { textWidth.roundToPx() }
+        fun fits(field: MediaInfoField): Boolean {
+            if (widthPx < 1 || field.icon == R.drawable.artist_description) return false
+            val bounds = Constraints(maxWidth = widthPx)
+            return !measurer
+                .measure(field.label, labelStyle, maxLines = 2, constraints = bounds)
+                .hasVisualOverflow &&
+                !measurer
+                    .measure(field.value, valueStyle, maxLines = 2, constraints = bounds)
+                    .hasVisualOverflow
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            var index = 0
+            while (index < fields.size) {
+                val count =
+                    if (index < fields.lastIndex && fits(fields[index]) && fits(fields[index + 1]))
+                        2
+                    else 1
+                val first = index == 0
+                val last = index + count == fields.size
+                val row = fields.subList(index, index + count)
                 Row(
-                    modifier = Modifier.heightIn(min = 64.dp).padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    Icon(
-                        painter = painterResource(field.icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp).rotate(field.rotation),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = field.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = field.value,
-                            style = if (field.icon == R.drawable.artist_description) MaterialTheme.typography.bodyMedium
-                            else MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (field.icon == R.drawable.artist_description) FontWeight.Normal
-                            else FontWeight.SemiBold,
+                    row.forEachIndexed { column, field ->
+                        val start = column == 0
+                        val end = column == row.lastIndex
+                        MediaInfoCard(
+                            field = field,
+                            onClick = onClick,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            shape =
+                                RoundedCornerShape(
+                                    topStart = if (first && start) 24.dp else 6.dp,
+                                    topEnd = if (first && end) 24.dp else 6.dp,
+                                    bottomStart = if (last && start) 24.dp else 6.dp,
+                                    bottomEnd = if (last && end) 24.dp else 6.dp,
+                                ),
                         )
                     }
-                    Icon(
-                        painterResource(R.drawable.content_copy),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
+                index += count
+            }
+        }
+    }
+}
+
+private val infoPadding = 12.dp
+private val infoIconSize = 36.dp
+private val infoIconGap = 10.dp
+
+@Composable
+private fun MediaInfoCard(
+    field: MediaInfoField,
+    onClick: (MediaInfoField) -> Unit,
+    modifier: Modifier,
+    shape: RoundedCornerShape,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = { onClick(field) },
+        modifier = modifier,
+        shape = shape,
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 68.dp).padding(infoPadding),
+            horizontalArrangement = Arrangement.spacedBy(infoIconGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val accent =
+                when (field.icon) {
+                    R.drawable.timer,
+                    R.drawable.calendar_today,
+                    R.drawable.ic_calendar_month -> colors.secondary
+                    R.drawable.speed,
+                    R.drawable.graphic_eq,
+                    R.drawable.equalizer -> colors.tertiary
+                    else -> colors.primary
+                }
+            Box(
+                modifier =
+                    Modifier.size(infoIconSize)
+                        .background(
+                            accent.copy(alpha = 0.12f),
+                            MaterialTheme.shapes.medium,
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(field.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp).rotate(field.rotation),
+                    tint = accent,
+                )
+            }
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    field.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = accent,
+                )
+                Text(
+                    field.value,
+                    style =
+                        if (field.icon == R.drawable.artist_description)
+                            MaterialTheme.typography.bodyMedium
+                        else MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                )
             }
         }
     }
