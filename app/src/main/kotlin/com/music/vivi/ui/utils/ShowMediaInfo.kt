@@ -12,11 +12,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -105,11 +102,25 @@ fun ShowMediaInfo(videoId: String) {
         database.format(videoId).collect { currentFormat = it }
     }
 
-    val title = song?.title ?: playbackMetadata?.title ?: info?.title
-    val artist = song?.artists?.joinToString { it.name }?.takeIf { it.isNotBlank() }
-        ?: playbackMetadata?.artists?.joinToString { it.name }?.takeIf { it.isNotBlank() }
-        ?: info?.author?.takeIf { it.isNotBlank() }
-    val album = song?.album?.title ?: song?.song?.albumName ?: playbackMetadata?.album?.title
+    val description = info?.description?.takeIf { it.isNotBlank() }
+    val parsed = remember(description) { description?.let(::parseAutoSongDescription) }
+    val title = song?.title?.takeIf { it.isNotBlank() }
+        ?: playbackMetadata?.title?.takeIf { it.isNotBlank() }
+        ?: info?.title?.takeIf { it.isNotBlank() }
+        ?: parsed?.title
+    val knownArtists = song?.artists?.map { it.name }?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
+        ?: playbackMetadata?.artists?.map { it.name }?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
+        ?: if (parsed?.artists.isNullOrEmpty()) listOfNotNull(info?.author) else emptyList()
+    val artists = mergeMetadataNames(knownArtists, parsed?.artists.orEmpty())
+    val release = parsed?.release.orEmpty().filter { (kind, value) ->
+        kind != ReleaseInfoKind.UploadDate || !sameMetadataDate(value, info?.uploadDate)
+    }
+    val album = song?.album?.title?.takeIf { it.isNotBlank() }
+        ?: song?.song?.albumName?.takeIf { it.isNotBlank() }
+        ?: playbackMetadata?.album?.title?.takeIf { it.isNotBlank() }
+        ?: parsed?.album
+    val listedTitle = parsed?.title?.takeUnless { title != null && metadataKey(it) == metadataKey(title) }
+    val listedAlbum = parsed?.album?.takeUnless { album != null && metadataKey(it) == metadataKey(album) }
     val duration = song?.song?.duration?.takeIf { it > 0 }
         ?: playbackMetadata?.duration?.takeIf { it > 0 }
     val format = currentFormat
@@ -165,7 +176,6 @@ fun ShowMediaInfo(videoId: String) {
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         val titleLabel = stringResource(R.string.song_info_title_label)
-                        val artistLabel = stringResource(R.string.artist)
                         Row(
                             modifier = if (title != null) {
                                 Modifier.clickable { onFieldClick(MediaInfoField(titleLabel, title, R.drawable.music_note)) }
@@ -185,28 +195,24 @@ fun ShowMediaInfo(videoId: String) {
                                 modifier = Modifier.weight(1f),
                             )
                         }
-                        artist?.let {
-                            Row(
-                                modifier = Modifier.clickable {
-                                    onFieldClick(MediaInfoField(artistLabel, it, R.drawable.artist))
-                                },
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(painterResource(R.drawable.artist), contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            }
-                        }
                     }
                 }
             }
         }
-        if (!album.isNullOrBlank() || duration != null) {
+        if (artists.isNotEmpty() || !album.isNullOrBlank() || duration != null || listedTitle != null || listedAlbum != null) {
             item {
-                MediaInfoGrid(
-                    fields = listOfNotNull(
+                MediaInfoCards(
+                    fields = artists.map {
+                        MediaInfoField(stringResource(R.string.artist).trim(), it, R.drawable.artist)
+                    } + listOfNotNull(
+                        listedTitle?.let {
+                            MediaInfoField(stringResource(R.string.song_info_listed_title), it, R.drawable.library_music)
+                        },
                         album?.takeIf { it.isNotBlank() }?.let {
                             MediaInfoField(stringResource(R.string.album), it, R.drawable.album)
+                        },
+                        listedAlbum?.let {
+                            MediaInfoField(stringResource(R.string.song_info_listed_album), it, R.drawable.list_artwork)
                         },
                         duration?.let {
                             MediaInfoField(
@@ -218,6 +224,48 @@ fun ShowMediaInfo(videoId: String) {
                     ),
                     onClick = onFieldClick,
                 )
+            }
+        }
+        if (parsed != null) {
+            if (release.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.song_info_release),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        MediaInfoCards(
+                            fields = release.map { (kind, value) ->
+                                if (kind == ReleaseInfoKind.UploadDate && !info?.uploadDate.isNullOrBlank()) {
+                                    MediaInfoField(
+                                        stringResource(R.string.song_info_listed_upload_date),
+                                        value,
+                                        R.drawable.upload,
+                                    )
+                                } else {
+                                    releaseField(kind, value)
+                                }
+                            },
+                            onClick = onFieldClick,
+                        )
+                    }
+                }
+            }
+            if (parsed.credits.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.song_info_credits),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        MediaInfoCards(
+                            fields = parsed.credits.map { (role, name) ->
+                                MediaInfoField(role, name, creditIcon(role))
+                            },
+                            onClick = onFieldClick,
+                        )
+                    }
+                }
             }
         }
         item {
@@ -233,7 +281,7 @@ fun ShowMediaInfo(videoId: String) {
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    MediaInfoGrid(
+                    MediaInfoCards(
                         fields = listOfNotNull(
                             codec?.let { MediaInfoField(stringResource(R.string.codecs), it, R.drawable.audio_chip) },
                             bitrate?.let { MediaInfoField(stringResource(R.string.bitrate), it, R.drawable.speed) },
@@ -268,7 +316,7 @@ fun ShowMediaInfo(videoId: String) {
                 } else {
                     MediaInfoNote(stringResource(R.string.song_info_audio_unavailable))
                     if (playbackMetadata != null && playerConnection != null) {
-                        MediaInfoGrid(
+                        MediaInfoCards(
                             fields = listOf(MediaInfoField(
                                 stringResource(R.string.volume),
                                 "${(playerConnection.player.volume * 100).toInt()}%",
@@ -288,7 +336,7 @@ fun ShowMediaInfo(videoId: String) {
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                MediaInfoGrid(
+                MediaInfoCards(
                     fields = listOfNotNull(
                         info?.viewCount?.let {
                             MediaInfoField(stringResource(R.string.views), numbers.format(it), R.drawable.stats)
@@ -313,13 +361,25 @@ fun ShowMediaInfo(videoId: String) {
         }
         if (info == null) {
             item { MediaInfoStatus(loading = loading, onRetry = { request++ }) }
-        } else {
-            info?.description?.takeIf { it.isNotBlank() }?.let { description ->
-                item {
-                    val label = stringResource(R.string.description)
-                    SongDescriptionCard(description = description, onCopy = {
-                        copyField(MediaInfoField(label, description, R.drawable.artist_description))
-                    })
+        } else if (description != null) {
+            item {
+                val label = stringResource(R.string.description)
+                val remaining = parsed?.remaining ?: description
+                val originalLabel = stringResource(R.string.song_info_original_description)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (remaining.isNotBlank()) {
+                        MediaInfoCards(
+                            fields = listOf(MediaInfoField(label, remaining, R.drawable.artist_description)),
+                            onClick = onFieldClick,
+                        )
+                    }
+                    if (parsed != null) {
+                        TextButton(onClick = {
+                            onFieldClick(MediaInfoField(originalLabel, description, R.drawable.artist_description))
+                        }) {
+                            Text(originalLabel)
+                        }
+                    }
                 }
             }
         }
@@ -355,170 +415,90 @@ fun ShowMediaInfo(videoId: String) {
 }
 
 @Composable
-private fun MediaInfoGrid(
+private fun MediaInfoCards(
     fields: List<MediaInfoField>,
     onClick: (MediaInfoField) -> Unit,
 ) {
     if (fields.isEmpty()) return
-    val rows = fields.chunked(2)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        rows.forEachIndexed { rowIndex, row ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+        fields.forEachIndexed { index, field ->
+            Surface(
+                onClick = { onClick(field) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(
+                    topStart = if (index == 0) 20.dp else 4.dp,
+                    topEnd = if (index == 0) 20.dp else 4.dp,
+                    bottomStart = if (index == fields.lastIndex) 20.dp else 4.dp,
+                    bottomEnd = if (index == fields.lastIndex) 20.dp else 4.dp,
+                ),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
-                row.forEachIndexed { columnIndex, field ->
-                    val firstRow = rowIndex == 0
-                    val lastRow = rowIndex == rows.lastIndex
-                    val firstColumn = columnIndex == 0
-                    val lastColumn = columnIndex == row.lastIndex
-                    Surface(
-                        onClick = { onClick(field) },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        shape = RoundedCornerShape(
-                            topStart = if (firstRow && firstColumn) 20.dp else 4.dp,
-                            topEnd = if (firstRow && lastColumn) 20.dp else 4.dp,
-                            bottomStart = if (lastRow && firstColumn) 20.dp else 4.dp,
-                            bottomEnd = if (lastRow && lastColumn) 20.dp else 4.dp,
-                        ),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ) {
-                        Column(
-                            modifier = Modifier.heightIn(min = 72.dp).padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    painter = painterResource(field.icon),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp).rotate(field.rotation),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = field.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            Text(
-                                text = field.value,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SongDescriptionCard(description: String, onCopy: () -> Unit) {
-    val parsed = remember(description) { parseAutoSongDescription(description) }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painterResource(R.drawable.artist_description),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(R.string.description),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onCopy) {
-                    Icon(painterResource(R.drawable.content_copy), contentDescription = stringResource(R.string.copy))
-                }
-            }
-            if (parsed == null) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Normal,
-                )
-            } else {
-                parsed.info.forEach { (label, value) ->
-                    DescriptionEntry(label, value)
-                }
-                if (parsed.credits.isNotEmpty()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.person),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.primary,
+                Row(
+                    modifier = Modifier.heightIn(min = 64.dp).padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(field.icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp).rotate(field.rotation),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = field.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = stringResource(R.string.song_info_credits),
-                            style = MaterialTheme.typography.titleMedium,
+                            text = field.value,
+                            style = if (field.icon == R.drawable.artist_description) MaterialTheme.typography.bodyMedium
+                            else MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (field.icon == R.drawable.artist_description) FontWeight.Normal
+                            else FontWeight.SemiBold,
                         )
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        parsed.credits.forEachIndexed { index, (role, name) ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                shape = RoundedCornerShape(
-                                    topStart = if (index == 0) 12.dp else 4.dp,
-                                    topEnd = if (index == 0) 12.dp else 4.dp,
-                                    bottomStart = if (index == parsed.credits.lastIndex) 12.dp else 4.dp,
-                                    bottomEnd = if (index == parsed.credits.lastIndex) 12.dp else 4.dp,
-                                ),
-                            ) {
-                                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                    DescriptionEntry(role, name)
-                                }
-                            }
-                        }
-                    }
+                    Icon(
+                        painterResource(R.drawable.content_copy),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(
-                    text = parsed.footer,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
 }
 
 @Composable
-private fun DescriptionEntry(label: String?, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (label != null) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Normal,
-        )
+private fun releaseField(kind: ReleaseInfoKind, value: String): MediaInfoField {
+    val (label, icon) = when (kind) {
+        ReleaseInfoKind.Distributor -> R.string.song_info_distributor to R.drawable.cloud
+        ReleaseInfoKind.ReleaseDate -> R.string.song_info_release_date to R.drawable.ic_calendar_month
+        ReleaseInfoKind.UploadDate -> R.string.song_info_upload_date to R.drawable.calendar_today
+        ReleaseInfoKind.RecordingCopyright -> R.string.song_info_recording_copyright to R.drawable.font_license
+        ReleaseInfoKind.Copyright -> R.string.song_info_copyright to R.drawable.gavel
+        ReleaseInfoKind.RecordLabel -> R.string.song_info_record_label to R.drawable.new_releases
+        ReleaseInfoKind.Isrc -> R.string.song_info_isrc to R.drawable.link
+    }
+    return MediaInfoField(stringResource(label), value, icon)
+}
+
+private fun creditIcon(role: String): Int {
+    val key = role.lowercase()
+    return when {
+        "producer" in key -> R.drawable.tune
+        "composer" in key -> R.drawable.queue_music
+        "lyricist" in key || "writer" in key -> R.drawable.edit
+        "engineer" in key -> R.drawable.handyman
+        "vocal" in key -> R.drawable.mic
+        "arranger" in key || "conductor" in key -> R.drawable.linear_scale
+        "performer" in key || "musician" in key || "instrumentalist" in key -> R.drawable.play_audio
+        "programmer" in key || "programming" in key -> R.drawable.integration
+        "remixer" in key -> R.drawable.audio_speed
+        "publisher" in key -> R.drawable.changelog_paper
+        else -> R.drawable.person
     }
 }
 

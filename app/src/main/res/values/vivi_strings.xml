@@ -1045,6 +1045,17 @@
     <string name="song_info_no_description">No description available</string>
     <string name="song_info_audio">Audio</string>
     <string name="song_info_credits">Credits</string>
+    <string name="song_info_release">Release</string>
+    <string name="song_info_distributor">Distributor</string>
+    <string name="song_info_release_date">Release date</string>
+    <string name="song_info_recording_copyright">Recording copyright</string>
+    <string name="song_info_copyright">Copyright</string>
+    <string name="song_info_record_label">Record label</string>
+    <string name="song_info_isrc">ISRC</string>
+    <string name="song_info_listed_title">Title in description</string>
+    <string name="song_info_listed_album">Album in description</string>
+    <string name="song_info_listed_upload_date">Upload date in description</string>
+    <string name="song_info_original_description">View original description</string>
     <string name="song_info_cached_format">Last known audio format</string>
     <string name="song_info_audio_unavailable">Audio format information is not available yet.</string>
     <string name="song_info_online_unavailable">Could not load online song information.</string>
