@@ -554,8 +554,7 @@ fun PlayerMenu(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier =
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     if (isCasting && castDeviceName != null) {
                         Row(

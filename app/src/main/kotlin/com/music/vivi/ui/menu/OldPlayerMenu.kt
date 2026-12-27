@@ -587,7 +587,7 @@ fun OldPlayerMenu(
                                 onClick = {
                                     menuState.show { AxionEqSheetContent() }
                                 },
-                            )
+                            ),
                         )
 
                         add(

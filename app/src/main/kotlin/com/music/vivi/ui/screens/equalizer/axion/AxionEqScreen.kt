@@ -80,7 +80,7 @@ fun AxionEqScreen(
                     }
                 },
             )
-        }
+        },
     ) { innerPadding ->
         Column(
             modifier =
@@ -128,7 +128,7 @@ fun AxionEqScreen(
                         Icon(
                             painter =
                                 painterResource(
-                                    id = if (enabled) R.drawable.check else R.drawable.close
+                                    id = if (enabled) R.drawable.check else R.drawable.close,
                                 ),
                             contentDescription = null,
                             modifier = Modifier.size(SwitchDefaults.IconSize),
@@ -215,7 +215,7 @@ private fun SimpleBandControl(
 ) {
     Column(
         modifier =
-            Modifier.fillMaxWidth().padding(vertical = if (description == null) 0.dp else 8.dp)
+            Modifier.fillMaxWidth().padding(vertical = if (description == null) 0.dp else 8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -540,7 +540,7 @@ private fun EqFrequencyResponseCurve(
                             },
                         )
                     }
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         ) {
             val width = size.width
             val height = size.height
@@ -824,7 +824,7 @@ private fun EqBandSlider(
                                     constraints.copy(
                                         minWidth = constraints.minHeight,
                                         maxWidth = constraints.maxHeight,
-                                    )
+                                    ),
                                 )
                             layout(placeable.height, placeable.width) {
                                 placeable.place(
@@ -1115,7 +1115,7 @@ private fun ManagePresetsDialog(
                             shape = actionShape,
                             colors =
                                 ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
+                                    contentColor = MaterialTheme.colorScheme.error,
                                 ),
                         ) {
                             Text(text = stringResource(R.string.eq_delete_selected))
@@ -1205,7 +1205,7 @@ private val quickPresets = viviPresets + dolbyPresets + diracPresets
 // Both player menus replace their content in the existing BottomSheetMenu host.
 @Composable
 internal fun AxionEqSheetContent(
-    viewModel: AxionEqViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
+    viewModel: AxionEqViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
 ) {
     val enabled by viewModel.enabled.collectAsState()
     val gains by viewModel.bandGains.collectAsState()
@@ -1364,7 +1364,7 @@ private fun SystemEqButton() {
                     Toast.makeText(context, R.string.eq_system_unavailable, Toast.LENGTH_SHORT)
                         .show()
                 }
-        }
+        },
     ) {
         Icon(painterResource(R.drawable.equalizer), stringResource(R.string.system_equalizer))
     }
