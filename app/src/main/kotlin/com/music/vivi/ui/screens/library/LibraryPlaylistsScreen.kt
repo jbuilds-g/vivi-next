@@ -17,9 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +61,7 @@ import com.music.vivi.db.entities.Playlist
 import com.music.vivi.db.entities.PlaylistEntity
 import com.music.vivi.models.SmartPlaylistDefinition
 import com.music.vivi.models.smartTimestamp
+import com.music.vivi.ui.component.ConnectedSelectionRow
 import com.music.vivi.ui.component.CreatePlaylistDialog
 import com.music.vivi.ui.component.HideOnScrollFAB
 import com.music.vivi.ui.component.LibraryPlaylistGridItem
@@ -250,6 +248,7 @@ fun LibraryPlaylistsScreen(
 
     var showCreatePlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var showSmartPlaylistEditor by rememberSaveable { mutableStateOf(false) }
+    var syncSmartOnCreate by rememberSaveable { mutableStateOf(false) }
 
     if (showCreatePlaylistDialog) {
         CreatePlaylistDialog(
@@ -261,14 +260,18 @@ fun LibraryPlaylistsScreen(
                 navController.navigate("local_playlist/$playlistId")
             },
             showSmartTab = true,
-            onCreateSmartManual = { showSmartPlaylistEditor = true },
-            onCreateSmartAi = { navController.navigate("smart_ai_playlist") },
+            onCreateSmartManual = { sync ->
+                syncSmartOnCreate = sync
+                showSmartPlaylistEditor = true
+            },
+            onCreateSmartAi = { sync -> navController.navigate("smart_ai_playlist?sync=$sync") },
         )
     }
 
     if (showSmartPlaylistEditor) {
         SmartPlaylistEditorDialog(
             initial = null,
+            syncOnCreate = syncSmartOnCreate,
             onDismiss = { showSmartPlaylistEditor = false },
             onSaved = { playlistId ->
                 showSmartPlaylistEditor = false
@@ -307,6 +310,23 @@ fun LibraryPlaylistsScreen(
             }*/
 
             item(
+                key = "smart_playlist_filter",
+                span = { GridItemSpan(maxLineSpan) },
+                contentType = "filter_tabs",
+            ) {
+                ConnectedSelectionRow(
+                    labels =
+                        listOf(
+                            stringResource(R.string.all),
+                            stringResource(R.string.smart_playlist_short_label),
+                        ),
+                    selectedIndex = if (showSmartOnly) 1 else 0,
+                    onSelected = { showSmartOnly = it == 1 },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
+
+            item(
                 key = "search_bar",
                 span = { GridItemSpan(maxLineSpan) },
                 contentType = "search_bar",
@@ -336,25 +356,6 @@ fun LibraryPlaylistsScreen(
                 )
             }
 
-            item(
-                key = "smart_playlist_filter",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "filter_chip",
-            ) {
-                FilterChip(
-                    selected = showSmartOnly,
-                    onClick = { showSmartOnly = !showSmartOnly },
-                    label = { Text(stringResource(R.string.smart_playlist_short_label)) },
-                    leadingIcon = {
-                        Icon(
-                            painterResource(if (showSmartOnly) R.drawable.check else R.drawable.auto_play),
-                            contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize),
-                        )
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
-            }
             if (!showSmartOnly) {
                 if (showLiked) {
                     item(

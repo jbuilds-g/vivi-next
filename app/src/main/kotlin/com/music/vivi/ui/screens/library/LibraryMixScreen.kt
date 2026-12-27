@@ -47,8 +47,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
@@ -122,6 +120,7 @@ import com.music.vivi.db.entities.Artist
 import com.music.vivi.db.entities.Playlist
 import com.music.vivi.db.entities.PlaylistEntity
 import com.music.vivi.models.SmartPlaylistDefinition
+import com.music.vivi.ui.component.ConnectedSelectionRow
 import com.music.vivi.ui.component.CreatePlaylistDialog
 import com.music.vivi.ui.component.LibraryAlbumGridItem
 import com.music.vivi.ui.component.LibraryAlbumListItem
@@ -149,6 +148,7 @@ enum class LibraryFilterType {
     ARTIST,
     ALBUM,
     PLAYLIST,
+    SMART,
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -237,23 +237,15 @@ fun LibraryMixScreen(
     val filteredItems by viewModel.filteredUiItems.collectAsState()
 
     var activeFilter by rememberSaveable { mutableStateOf(LibraryFilterType.ALL) }
-    var showSmartOnly by rememberSaveable { mutableStateOf(false) }
-    val canFilterSmart =
-        activeFilter == LibraryFilterType.ALL || activeFilter == LibraryFilterType.PLAYLIST
-    val smartFilterActive = canFilterSmart && showSmartOnly
-
     val finalFilteredItems =
-        remember(filteredItems, activeFilter, smartFilterActive) {
-            if (smartFilterActive) {
-                filteredItems.filterIsInstance<SmartPlaylistDefinition>()
-            } else {
-                when (activeFilter) {
-                    LibraryFilterType.ALL -> filteredItems
-                    LibraryFilterType.ARTIST -> filteredItems.filterIsInstance<Artist>()
-                    LibraryFilterType.ALBUM -> filteredItems.filterIsInstance<Album>()
-                    LibraryFilterType.PLAYLIST ->
-                        filteredItems.filter { it is Playlist || it is SmartPlaylistDefinition }
-                }
+        remember(filteredItems, activeFilter) {
+            when (activeFilter) {
+                LibraryFilterType.ALL -> filteredItems
+                LibraryFilterType.ARTIST -> filteredItems.filterIsInstance<Artist>()
+                LibraryFilterType.ALBUM -> filteredItems.filterIsInstance<Album>()
+                LibraryFilterType.PLAYLIST ->
+                    filteredItems.filter { it is Playlist || it is SmartPlaylistDefinition }
+                LibraryFilterType.SMART -> filteredItems.filterIsInstance<SmartPlaylistDefinition>()
             }
         }
 
@@ -263,6 +255,7 @@ fun LibraryMixScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     var showCreatePlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var showSmartPlaylistEditor by rememberSaveable { mutableStateOf(false) }
+    var syncSmartOnCreate by rememberSaveable { mutableStateOf(false) }
     var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var showImportDialog by rememberSaveable { mutableStateOf(false) }
     var isImportProgressStarted by remember { mutableStateOf(false) }
@@ -327,14 +320,18 @@ fun LibraryMixScreen(
                 navController.navigate("local_playlist/$playlistId")
             },
             showSmartTab = true,
-            onCreateSmartManual = { showSmartPlaylistEditor = true },
-            onCreateSmartAi = { navController.navigate("smart_ai_playlist") },
+            onCreateSmartManual = { sync ->
+                syncSmartOnCreate = sync
+                showSmartPlaylistEditor = true
+            },
+            onCreateSmartAi = { sync -> navController.navigate("smart_ai_playlist?sync=$sync") },
         )
     }
 
     if (showSmartPlaylistEditor) {
         SmartPlaylistEditorDialog(
             initial = null,
+            syncOnCreate = syncSmartOnCreate,
             onDismiss = { showSmartPlaylistEditor = false },
             onSaved = { playlistId ->
                 showSmartPlaylistEditor = false
@@ -737,9 +734,9 @@ fun LibraryMixScreen(
     }
 
     val visibleStaticItems =
-        remember(showLiked, showDownloaded, showTop, showCached, activeFilter, smartFilterActive) {
+        remember(showLiked, showDownloaded, showTop, showCached, activeFilter) {
             buildList {
-                if (activeFilter == LibraryFilterType.ALL && !smartFilterActive) {
+                if (activeFilter == LibraryFilterType.ALL) {
                     if (showLiked) add("liked")
                     if (showDownloaded && activeFilter == LibraryFilterType.ALL) add("downloaded")
                     if (showTop) add("top")
@@ -853,69 +850,19 @@ fun LibraryMixScreen(
                 span = { GridItemSpan(maxLineSpan) },
                 contentType = CONTENT_TYPE_HEADER,
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                ) {
-                    val entries = LibraryFilterType.entries
-                    entries.forEachIndexed { index, filterType ->
-                        val selected = activeFilter == filterType
-                        val chipShape =
-                            when {
-                                selected -> CircleShape
-                                index == 0 ->
-                                    RoundedCornerShape(
-                                        topStart = 24.dp,
-                                        bottomStart = 24.dp,
-                                        topEnd = 6.dp,
-                                        bottomEnd = 6.dp,
-                                    )
-                                index == entries.lastIndex ->
-                                    RoundedCornerShape(
-                                        topStart = 6.dp,
-                                        bottomStart = 6.dp,
-                                        topEnd = 24.dp,
-                                        bottomEnd = 24.dp,
-                                    )
-                                else -> RoundedCornerShape(6.dp)
-                            }
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier =
-                                Modifier.weight(1f)
-                                    .height(48.dp)
-                                    .clip(chipShape)
-                                    .background(
-                                        if (selected) MaterialTheme.colorScheme.secondaryContainer
-                                        else MaterialTheme.colorScheme.surfaceContainer,
-                                    )
-                                    .clickable {
-                                        activeFilter = filterType
-                                        showSmartOnly = false
-                                    }
-                                    .padding(horizontal = 8.dp),
-                        ) {
-                            Text(
-                                text =
-                                    when (filterType) {
-                                        LibraryFilterType.ALL -> stringResource(R.string.all)
-                                        LibraryFilterType.ARTIST -> stringResource(R.string.artists)
-                                        LibraryFilterType.ALBUM -> stringResource(R.string.albums)
-                                        LibraryFilterType.PLAYLIST ->
-                                            stringResource(R.string.playlists)
-                                    },
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight =
-                                    if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                color =
-                                    if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+                ConnectedSelectionRow(
+                    labels =
+                        listOf(
+                            stringResource(R.string.all),
+                            stringResource(R.string.artists),
+                            stringResource(R.string.albums),
+                            stringResource(R.string.playlists),
+                            stringResource(R.string.smart_playlist_short_label),
+                        ),
+                    selectedIndex = activeFilter.ordinal,
+                    onSelected = { activeFilter = LibraryFilterType.entries[it] },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
             }
 
             item(
@@ -1015,7 +962,6 @@ fun LibraryMixScreen(
                             onSortTypeChange = {
                                 if (
                                     activeFilter == LibraryFilterType.ALL &&
-                                        !smartFilterActive &&
                                         searchQuery.isEmpty() &&
                                         isGridView.value
                                 ) {
@@ -1026,7 +972,6 @@ fun LibraryMixScreen(
                             onSortDescendingChange = {
                                 if (
                                     activeFilter == LibraryFilterType.ALL &&
-                                        !smartFilterActive &&
                                         searchQuery.isEmpty() &&
                                         isGridView.value
                                 ) {
@@ -1111,32 +1056,6 @@ fun LibraryMixScreen(
                                 modifier = Modifier.weight(1f).height(4.dp),
                             )
                         }
-                    }
-                }
-            }
-
-            if (canFilterSmart) {
-                item(
-                    key = "smart_playlist_filter",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = CONTENT_TYPE_HEADER,
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                        FilterChip(
-                            selected = smartFilterActive,
-                            onClick = { showSmartOnly = !showSmartOnly },
-                            label = { Text(stringResource(R.string.smart_playlist_short_label)) },
-                            leadingIcon = {
-                                Icon(
-                                    painterResource(
-                                        if (smartFilterActive) R.drawable.check
-                                        else R.drawable.auto_play,
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                )
-                            },
-                        )
                     }
                 }
             }
@@ -1542,7 +1461,7 @@ fun LibraryMixScreen(
 
             if (
                 activeFilter == LibraryFilterType.ALL &&
-                    !smartFilterActive && searchQuery.isEmpty() && isGridView.value
+                    searchQuery.isEmpty() && isGridView.value
             ) {
                 val rowItemWidth =
                     if (gridItemSize == GridItemSize.BIG) GridThumbnailHeight + 24.dp

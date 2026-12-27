@@ -35,6 +35,7 @@ fun AiSmartPlaylistScreen(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
     playlistId: String?,
+    syncOnCreate: Boolean = false,
 ) {
     val context = LocalContext.current
     val database = LocalDatabase.current
@@ -63,7 +64,9 @@ fun AiSmartPlaylistScreen(
 
     var prompt by rememberSaveable(playlistId) { mutableStateOf(initial?.aiPrompt.orEmpty()) }
     var allowMetadata by rememberSaveable { mutableStateOf(false) }
-    var syncSelected by rememberSaveable { mutableStateOf(false) }
+    var syncSelected by rememberSaveable(playlistId) {
+        mutableStateOf(syncOnCreate && playlistId == null)
+    }
     var name by rememberSaveable { mutableStateOf("") }
     var preview by remember { mutableStateOf<AiPlaylistPreview?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }
@@ -325,7 +328,7 @@ fun AiSmartPlaylistScreen(
                                             return@launch
                                         }
                                         SmartPlaylistStore.save(context, definition)
-                                        if (syncSelected && canSync) {
+                                        if (syncSelected) {
                                             try {
                                                 val count =
                                                     SmartPlaylistSync.sync(

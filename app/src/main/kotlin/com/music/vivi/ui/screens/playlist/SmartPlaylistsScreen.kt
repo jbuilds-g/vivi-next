@@ -44,6 +44,7 @@ import com.music.vivi.utils.smartPlaylistSongs
 import com.music.vivi.viewmodels.sortPlaylistSongs
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -329,10 +330,15 @@ private fun SmartPlaylistSongs(
 internal fun SmartPlaylistEditorDialog(
     initial: SmartPlaylistDefinition?,
     onDismiss: () -> Unit,
+    syncOnCreate: Boolean = false,
     onSaved: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val database = LocalDatabase.current
+    val downloads = LocalDownloadUtil.current.downloads
+    val hideExplicit by rememberPreference(HideExplicitKey, false)
+    val hideVideo by rememberPreference(HideVideoSongsKey, false)
     var saving by remember { mutableStateOf(false) }
     SmartPlaylistEditor(
         initial = initial,
@@ -344,6 +350,29 @@ internal fun SmartPlaylistEditorDialog(
                 scope.launch {
                     try {
                         SmartPlaylistStore.save(context, definition)
+                        if (syncOnCreate && initial == null) {
+                            SnackbarManager.show(R.string.ai_playlist_syncing)
+                            try {
+                                val matches =
+                                    smartPlaylistSongs(
+                                            database,
+                                            downloads,
+                                            definition,
+                                            hideExplicit,
+                                            hideVideo,
+                                        )
+                                        .first()
+                                val count = SmartPlaylistSync.sync(context, definition.id, matches)
+                                SnackbarManager.show(
+                                    R.string.ai_playlist_sync_success,
+                                    messageArgs = count,
+                                )
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (_: Exception) {
+                                SnackbarManager.show(R.string.ai_playlist_sync_failed)
+                            }
+                        }
                         onSaved(definition.id)
                     } catch (error: CancellationException) {
                         throw error

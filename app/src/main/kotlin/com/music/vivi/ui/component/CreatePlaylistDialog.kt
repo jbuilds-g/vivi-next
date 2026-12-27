@@ -3,23 +3,16 @@ package com.music.vivi.ui.component
 
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,7 +34,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -56,7 +48,6 @@ import com.music.vivi.db.entities.PlaylistEntity
 import com.music.vivi.db.entities.PlaylistSongMap
 import com.music.vivi.extensions.isSyncEnabled
 import com.music.vivi.ui.screens.playlist.SmartPlaylistCreationChoices
-import com.music.vivi.ui.theme.rememberReducedMotion
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.rememberPreference
 import io.ktor.client.call.body
@@ -91,12 +82,12 @@ fun CreatePlaylistDialog(
     allowSyncing: Boolean = true,
     onPlaylistCreated: ((String) -> Unit)? = null,
     showSmartTab: Boolean,
-    onCreateSmartManual: (() -> Unit)? = null,
-    onCreateSmartAi: (() -> Unit)? = null,
+    onCreateSmartManual: ((Boolean) -> Unit)? = null,
+    onCreateSmartAi: ((Boolean) -> Unit)? = null,
 ) {
     val database = LocalDatabase.current
     val coroutineScope = rememberCoroutineScope()
-    var syncedPlaylist by remember { mutableStateOf(false) }
+    var syncedPlaylist by rememberSaveable { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -159,48 +150,41 @@ fun CreatePlaylistDialog(
     val syncContent: @Composable () -> Unit = {
         if (allowSyncing) {
             Row(
-                modifier = Modifier.padding(vertical = 16.dp, horizontal = 40.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.sync_playlist),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
                         text = stringResource(R.string.allows_for_sync_witch_youtube),
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth(0.7f),
                     )
                 }
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Switch(
-                        checked = syncedPlaylist,
-                        enabled = !creating,
-                        onCheckedChange = {
-                            val isYtmSyncEnabled = context.isSyncEnabled()
-                            if (!isSignedIn && !syncedPlaylist) {
-                                Toast.makeText(
-                                        context,
-                                        context.getString(R.string.not_logged_in_youtube),
-                                        Toast.LENGTH_SHORT,
-                                    )
-                                    .show()
-                            } else if (!isYtmSyncEnabled) {
-                                Toast.makeText(
-                                        context,
-                                        context.getString(R.string.sync_disabled),
-                                        Toast.LENGTH_SHORT,
-                                    )
-                                    .show()
-                            } else {
-                                syncedPlaylist = !syncedPlaylist
-                            }
-                        },
-                    )
-                }
+                Switch(
+                    checked = syncedPlaylist,
+                    enabled = !creating,
+                    onCheckedChange = { checked ->
+                        if (!checked) {
+                            syncedPlaylist = false
+                        } else if (!isSignedIn) {
+                            Toast.makeText(
+                                    context,
+                                    R.string.not_logged_in_youtube,
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                        } else if (!context.isSyncEnabled()) {
+                            Toast.makeText(context, R.string.sync_disabled, Toast.LENGTH_SHORT)
+                                .show()
+                        } else {
+                            syncedPlaylist = true
+                        }
+                    },
+                )
             }
         }
     }
@@ -234,10 +218,16 @@ fun CreatePlaylistDialog(
                 modifier = Modifier.weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                PlaylistCreationModeToggle(
-                    smartSelected = smartSelected,
+                ConnectedSelectionRow(
+                    labels =
+                        listOf(
+                            stringResource(R.string.playlist_create_regular_tab),
+                            stringResource(R.string.smart_playlist_short_label),
+                        ),
+                    selectedIndex = if (smartSelected) 1 else 0,
                     enabled = !creating,
-                    onSelected = { smart ->
+                    onSelected = { index ->
+                        val smart = index == 1
                         if (smart) {
                             focusManager.clearFocus()
                             keyboard?.hide()
@@ -249,11 +239,11 @@ fun CreatePlaylistDialog(
                     SmartPlaylistCreationChoices(
                         manual = {
                             onDismiss()
-                            onCreateSmartManual()
+                            onCreateSmartManual(allowSyncing && syncedPlaylist)
                         },
                         ai = {
                             onDismiss()
-                            onCreateSmartAi()
+                            onCreateSmartAi(allowSyncing && syncedPlaylist)
                         },
                     )
                 } else {
@@ -271,8 +261,8 @@ fun CreatePlaylistDialog(
                         keyboardActions = KeyboardActions(onDone = { createPlaylist(name.text) }),
                         modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                     )
-                    syncContent()
                 }
+                syncContent()
             }
         }
     } else {
@@ -286,61 +276,6 @@ fun CreatePlaylistDialog(
             onDone = createPlaylist,
             extraContent = syncContent,
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun PlaylistCreationModeToggle(
-    smartSelected: Boolean,
-    enabled: Boolean,
-    onSelected: (Boolean) -> Unit,
-) {
-    val reducedMotion = rememberReducedMotion()
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        listOf(false, true).forEachIndexed { index, smart ->
-            val selected = smartSelected == smart
-            val container by animateColorAsState(
-                targetValue =
-                    if (selected) colors.secondaryContainer else colors.surfaceContainerHighest,
-                animationSpec =
-                    if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
-                label = "playlist mode container",
-            )
-            val content by animateColorAsState(
-                targetValue = if (selected) colors.onSecondaryContainer else colors.onSurface,
-                animationSpec =
-                    if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
-                label = "playlist mode content",
-            )
-            Surface(
-                selected = selected,
-                onClick = { onSelected(smart) },
-                enabled = enabled,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                shape = connectedButtonShape(index, 2, outerRadius = 24.dp, innerRadius = 8.dp),
-                color = container,
-                contentColor = content,
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (smart) R.string.smart_playlist_short_label
-                            else R.string.playlist_create_regular_tab,
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    )
-                }
-            }
-        }
     }
 }
 

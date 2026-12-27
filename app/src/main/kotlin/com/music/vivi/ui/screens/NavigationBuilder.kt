@@ -318,7 +318,7 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(
-        route = "smart_ai_playlist?playlistId={playlistId}",
+        route = "smart_ai_playlist?playlistId={playlistId}&sync={sync}",
         arguments =
             listOf(
                 navArgument("playlistId") {
@@ -326,12 +326,17 @@ fun NavGraphBuilder.navigationBuilder(
                     nullable = true
                     defaultValue = null
                 },
+                navArgument("sync") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
             ),
     ) { entry ->
         com.music.vivi.ui.screens.playlist.AiSmartPlaylistScreen(
             navController,
             scrollBehavior,
             playlistId = entry.arguments?.getString("playlistId"),
+            syncOnCreate = entry.arguments?.getBoolean("sync") == true,
         )
     }
 
