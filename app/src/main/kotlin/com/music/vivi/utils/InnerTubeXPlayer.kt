@@ -3,15 +3,6 @@ package com.music.vivi.utils
 
 import android.content.Context
 import android.net.ConnectivityManager
-import com.music.innertube.SmartDns
-import com.music.innertube.YouTube
-import com.music.innertube.models.IpVersion
-import com.music.innertube.models.Thumbnail
-import com.music.innertube.models.response.PlayerResponse
-import com.music.vivi.BuildConfig
-import com.music.vivi.constants.AdaptiveNetworkStreamingKey
-import com.music.vivi.constants.AudioQuality
-import com.music.vivi.utils.potoken.PoTokenGenerator
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.InnerTubeLogLevel
 import com.metrolist.innertubex.InnerTubeLogger
@@ -29,6 +20,15 @@ import com.metrolist.innertubex.extraction.TokenProviderCapabilities
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.extraction.strategy.PoTokenProviderKind
+import com.music.innertube.SmartDns
+import com.music.innertube.YouTube
+import com.music.innertube.models.IpVersion
+import com.music.innertube.models.Thumbnail
+import com.music.innertube.models.response.PlayerResponse
+import com.music.vivi.BuildConfig
+import com.music.vivi.constants.AdaptiveNetworkStreamingKey
+import com.music.vivi.constants.AudioQuality
+import com.music.vivi.utils.potoken.PoTokenGenerator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -628,7 +628,7 @@ object InnerTubeXPlayer {
         override var cachedEtag: String = ""
     }
 
-    private fun AudioQuality.toInnerTubeX(
+    private suspend fun AudioQuality.toInnerTubeX(
         connectivityManager: ConnectivityManager,
     ): InnerTubeXAudioQuality =
         when (this) {
@@ -636,13 +636,22 @@ object InnerTubeXPlayer {
             AudioQuality.LOW -> InnerTubeXAudioQuality.LOW
             AudioQuality.AUTO -> {
                 val adaptive =
-                    applicationContext?.let {
-                        kotlinx.coroutines.runBlocking {
-                            it.dataStore.get(AdaptiveNetworkStreamingKey, true)
-                        }
-                    } == true
-                if (adaptive) NetworkStreamingProfile.current(connectivityManager).autoQuality
-                else InnerTubeXAudioQuality.AUTO
+                    applicationContext?.dataStore?.get(AdaptiveNetworkStreamingKey, true) == true
+                if (adaptive) {
+                    val profile = NetworkStreamingProfile.current(connectivityManager)
+                    Timber.d(
+                        "InnerTubeX quality: tier=%s autoQuality=%s downKbps=%d metered=%s",
+                        profile.tier,
+                        profile.autoQuality,
+                        connectivityManager
+                            .getNetworkCapabilities(connectivityManager.activeNetwork)
+                            ?.linkDownstreamBandwidthKbps ?: 0,
+                        connectivityManager.isActiveNetworkMetered,
+                    )
+                    profile.autoQuality
+                } else {
+                    InnerTubeXAudioQuality.AUTO
+                }
             }
         }
 

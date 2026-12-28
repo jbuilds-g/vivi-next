@@ -191,9 +191,10 @@ fun CreatePlaylistDialog(
 
     if (showSmartTab && onCreateSmartManual != null && onCreateSmartAi != null) {
         var smartSelected by rememberSaveable { mutableStateOf(false) }
-        var name by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-            mutableStateOf(TextFieldValue(initialTextFieldValue ?: ""))
-        }
+        var name by
+            rememberSaveable(stateSaver = TextFieldValue.Saver) {
+                mutableStateOf(TextFieldValue(initialTextFieldValue ?: ""))
+            }
         DefaultDialog(
             onDismiss = { if (!creating) onDismiss() },
             icon = { Icon(painterResource(R.drawable.add), contentDescription = null) },

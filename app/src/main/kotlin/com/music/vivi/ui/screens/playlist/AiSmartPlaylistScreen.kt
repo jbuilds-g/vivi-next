@@ -64,9 +64,10 @@ fun AiSmartPlaylistScreen(
 
     var prompt by rememberSaveable(playlistId) { mutableStateOf(initial?.aiPrompt.orEmpty()) }
     var allowMetadata by rememberSaveable { mutableStateOf(false) }
-    var syncSelected by rememberSaveable(playlistId) {
-        mutableStateOf(syncOnCreate && playlistId == null)
-    }
+    var syncSelected by
+        rememberSaveable(playlistId) {
+            mutableStateOf(syncOnCreate && playlistId == null)
+        }
     var name by rememberSaveable { mutableStateOf("") }
     var preview by remember { mutableStateOf<AiPlaylistPreview?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }

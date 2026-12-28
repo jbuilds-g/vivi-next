@@ -129,17 +129,26 @@ fun LibraryPlaylistsScreen(
     val hideVideo by rememberPreference(HideVideoSongsKey, false)
     val smartSongCounts by
         remember(database, downloads, smartPlaylists, sortType, hideExplicit, hideVideo) {
-            if (sortType == PlaylistSortType.SONG_COUNT && smartPlaylists.isNotEmpty()) {
-                combine(
-                    smartPlaylists.map { definition ->
-                        smartPlaylistSongs(database, downloads, definition, hideExplicit, hideVideo)
-                            .map { definition.id to it.size }
-                    },
-                ) { counts -> counts.toMap() }
-            } else {
-                flowOf(emptyMap<String, Int>())
+                if (sortType == PlaylistSortType.SONG_COUNT && smartPlaylists.isNotEmpty()) {
+                    combine(
+                        smartPlaylists.map { definition ->
+                            smartPlaylistSongs(
+                                    database,
+                                    downloads,
+                                    definition,
+                                    hideExplicit,
+                                    hideVideo,
+                                )
+                                .map { definition.id to it.size }
+                        },
+                    ) { counts ->
+                        counts.toMap()
+                    }
+                } else {
+                    flowOf(emptyMap<String, Int>())
+                }
             }
-        }.collectAsState(initial = emptyMap<String, Int>())
+            .collectAsState(initial = emptyMap<String, Int>())
 
     val filteredPlaylists =
         remember(
@@ -519,14 +528,14 @@ internal fun filterLibraryPlaylists(
     showSmartOnly: Boolean,
 ): List<Any> {
     val query = searchQuery.trim()
-    val linked =
-        smartPlaylists.mapNotNull { it.remotePlaylistId?.removePrefix("VL") }.toSet()
+    val linked = smartPlaylists.mapNotNull { it.remotePlaylistId?.removePrefix("VL") }.toSet()
     val regular =
         if (showSmartOnly) emptyList()
-        else playlists.filter {
-            it.playlist.browseId?.removePrefix("VL") !in linked &&
-                it.playlist.name.contains(query, ignoreCase = true)
-        }
+        else
+            playlists.filter {
+                it.playlist.browseId?.removePrefix("VL") !in linked &&
+                    it.playlist.name.contains(query, ignoreCase = true)
+            }
     val smart = smartPlaylists.filter { it.name.contains(query, ignoreCase = true) }
     val merged: List<Any> = regular + smart
     return if (smart.isEmpty()) {

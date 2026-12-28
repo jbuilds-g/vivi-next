@@ -193,28 +193,30 @@ internal fun ConnectedSelectionRow(
         ) {
             labels.forEachIndexed { index, label ->
                 val selected = selectedIndex == index
-                val container by animateColorAsState(
-                    targetValue =
-                        if (selected) colors.secondaryContainer else colors.surfaceContainer,
-                    animationSpec =
-                        if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "selection container",
-                )
-                val content by animateColorAsState(
-                    targetValue =
-                        if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                    animationSpec =
-                        if (reducedMotion) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "selection content",
-                )
+                val container by
+                    animateColorAsState(
+                        targetValue =
+                            if (selected) colors.secondaryContainer else colors.surfaceContainer,
+                        animationSpec =
+                            if (reducedMotion) snap()
+                            else MaterialTheme.motionScheme.fastEffectsSpec(),
+                        label = "selection container",
+                    )
+                val content by
+                    animateColorAsState(
+                        targetValue =
+                            if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                        animationSpec =
+                            if (reducedMotion) snap()
+                            else MaterialTheme.motionScheme.fastEffectsSpec(),
+                        label = "selection content",
+                    )
                 Surface(
                     selected = selected,
                     onClick = { onSelected(index) },
                     enabled = enabled,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape =
-                        if (selected) CircleShape
-                        else connectedButtonShape(index, labels.size),
+                    shape = if (selected) CircleShape else connectedButtonShape(index, labels.size),
                     color = container,
                     contentColor = content,
                 ) {

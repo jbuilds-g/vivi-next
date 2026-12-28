@@ -8,29 +8,33 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LibrarySmartPlaylistFilterTest {
-    private val regular = Playlist(
-        playlist = PlaylistEntity(id = "regular", name = "Mix", browseId = "PLregular"),
-        songCount = 4,
-        songThumbnails = emptyList(),
-    )
-    private val linked = Playlist(
-        playlist = PlaylistEntity(id = "linked", name = "Mix", browseId = "VLPLlinked"),
-        songCount = 99,
-        songThumbnails = emptyList(),
-    )
-    private val smartA = SmartPlaylistDefinition(
-        id = "a",
-        name = "Mix A",
-        createdAt = 100,
-        updatedAt = 300,
-        remotePlaylistId = "PLlinked",
-    )
-    private val smartB = SmartPlaylistDefinition(
-        id = "b",
-        name = "Mix B",
-        createdAt = 200,
-        updatedAt = 100,
-    )
+    private val regular =
+        Playlist(
+            playlist = PlaylistEntity(id = "regular", name = "Mix", browseId = "PLregular"),
+            songCount = 4,
+            songThumbnails = emptyList(),
+        )
+    private val linked =
+        Playlist(
+            playlist = PlaylistEntity(id = "linked", name = "Mix", browseId = "VLPLlinked"),
+            songCount = 99,
+            songThumbnails = emptyList(),
+        )
+    private val smartA =
+        SmartPlaylistDefinition(
+            id = "a",
+            name = "Mix A",
+            createdAt = 100,
+            updatedAt = 300,
+            remotePlaylistId = "PLlinked",
+        )
+    private val smartB =
+        SmartPlaylistDefinition(
+            id = "b",
+            name = "Mix B",
+            createdAt = 200,
+            updatedAt = 100,
+        )
     private val counts = mapOf("a" to 9, "b" to 2)
 
     private fun filter(
@@ -38,27 +42,37 @@ class LibrarySmartPlaylistFilterTest {
         descending: Boolean = false,
         smartOnly: Boolean = false,
         query: String = "mix",
-    ) = filterLibraryPlaylists(
-        listOf(regular, linked),
-        listOf(smartA, smartB),
-        counts,
-        query,
-        type,
-        descending,
-        smartOnly,
-    )
+    ) =
+        filterLibraryPlaylists(
+            listOf(regular, linked),
+            listOf(smartA, smartB),
+            counts,
+            query,
+            type,
+            descending,
+            smartOnly,
+        )
 
     @Test
     fun smartOnlyRespectsSearchAndNameSort() {
         assertEquals(listOf(smartB, smartA), filter(PlaylistSortType.NAME, true, true))
-        assertEquals(listOf(smartA), filter(PlaylistSortType.NAME, smartOnly = true, query = " MIX A "))
-        assertEquals(emptyList<Any>(), filter(PlaylistSortType.NAME, smartOnly = true, query = "missing"))
+        assertEquals(
+            listOf(smartA),
+            filter(PlaylistSortType.NAME, smartOnly = true, query = " MIX A "),
+        )
+        assertEquals(
+            emptyList<Any>(),
+            filter(PlaylistSortType.NAME, smartOnly = true, query = "missing"),
+        )
     }
 
     @Test
     fun smartOnlyRespectsDateSorts() {
         assertEquals(listOf(smartB, smartA), filter(PlaylistSortType.CREATE_DATE, true, true))
-        assertEquals(listOf(smartB, smartA), filter(PlaylistSortType.LAST_UPDATED, smartOnly = true))
+        assertEquals(
+            listOf(smartB, smartA),
+            filter(PlaylistSortType.LAST_UPDATED, smartOnly = true),
+        )
     }
 
     @Test

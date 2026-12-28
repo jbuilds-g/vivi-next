@@ -1477,18 +1477,26 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 .setLoadControl(
                     run {
                         val adaptive = settings[AdaptiveNetworkStreamingKey] ?: true
-                        val profile =
-                            if (adaptive)
-                                getSystemService<ConnectivityManager>()
-                                    ?.let(NetworkStreamingProfile::current)
-                            else null
+                        val cm = if (adaptive) getSystemService<ConnectivityManager>() else null
+                        val profile = cm?.let(NetworkStreamingProfile::current)
+                        val startBufferMs = profile?.bufferForPlaybackMs ?: 2_500
+                        val rebufferMs = profile?.bufferForPlaybackAfterRebufferMs ?: 5_000
+                        Timber.d(
+                            "LoadControl: adaptive=%s tier=%s startMs=%d rebufferMs=%d downKbps=%d metered=%s",
+                            adaptive,
+                            profile?.tier ?: "DEFAULT",
+                            startBufferMs,
+                            rebufferMs,
+                            cm?.getNetworkCapabilities(cm.activeNetwork)
+                                ?.linkDownstreamBandwidthKbps ?: 0,
+                            cm?.isActiveNetworkMetered ?: false,
+                        )
                         DefaultLoadControl.Builder()
                             .setBufferDurationsMs(
                                 /* minBufferMs = */ 60_000,
                                 /* maxBufferMs = */ 120_000,
-                                /* bufferForPlaybackMs = */ profile?.bufferForPlaybackMs ?: 250,
-                                /* bufferForPlaybackAfterRebufferMs = */ profile
-                                    ?.bufferForPlaybackAfterRebufferMs ?: 1_000,
+                                /* bufferForPlaybackMs = */ startBufferMs,
+                                /* bufferForPlaybackAfterRebufferMs = */ rebufferMs,
                             )
                             .build()
                     },
@@ -3187,6 +3195,14 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     override fun onPlaybackStateChanged(
         @Player.State playbackState: Int,
     ) {
+        if (playbackState == Player.STATE_BUFFERING) {
+            Timber.d(
+                "Playback buffering: mediaId=%s bufferedMs=%d positionMs=%d",
+                player.currentMediaItem?.mediaId,
+                player.bufferedPosition - player.currentPosition,
+                player.currentPosition,
+            )
+        }
         // Force Repeat All if the player ignored it and ended playback
         if (playbackState == Player.STATE_ENDED) {
             val repeatMode = runBlocking { dataStore.get(RepeatModeKey, REPEAT_MODE_OFF) }

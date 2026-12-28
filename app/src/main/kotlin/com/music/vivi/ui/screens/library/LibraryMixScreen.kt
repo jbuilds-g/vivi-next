@@ -1460,8 +1460,7 @@ fun LibraryMixScreen(
             }
 
             if (
-                activeFilter == LibraryFilterType.ALL &&
-                    searchQuery.isEmpty() && isGridView.value
+                activeFilter == LibraryFilterType.ALL && searchQuery.isEmpty() && isGridView.value
             ) {
                 val rowItemWidth =
                     if (gridItemSize == GridItemSize.BIG) GridThumbnailHeight + 24.dp

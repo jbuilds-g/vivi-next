@@ -70,7 +70,12 @@ import com.music.vivi.db.entities.Song
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
 
-private data class MediaInfoField(val label: String, val value: String, val icon: Int, val rotation: Float = 0f)
+private data class MediaInfoField(
+    val label: String,
+    val value: String,
+    val icon: Int,
+    val rotation: Float = 0f,
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -79,8 +84,8 @@ fun ShowMediaInfo(videoId: String) {
 
     val database = LocalDatabase.current
     val playerConnection = LocalPlayerConnection.current
-    val playbackMetadata = playerConnection?.mediaMetadata?.collectAsState()?.value
-        ?.takeIf { it.id == videoId }
+    val playbackMetadata =
+        playerConnection?.mediaMetadata?.collectAsState()?.value?.takeIf { it.id == videoId }
     val context = LocalContext.current
     var info by remember(videoId) { mutableStateOf<MediaInfo?>(null) }
     var song by remember(videoId) { mutableStateOf<Song?>(null) }
@@ -110,25 +115,35 @@ fun ShowMediaInfo(videoId: String) {
 
     val description = info?.description?.takeIf { it.isNotBlank() }
     val parsed = remember(description) { description?.let(::parseAutoSongDescription) }
-    val title = song?.title?.takeIf { it.isNotBlank() }
-        ?: playbackMetadata?.title?.takeIf { it.isNotBlank() }
-        ?: info?.title?.takeIf { it.isNotBlank() }
-        ?: parsed?.title
-    val knownArtists = song?.artists?.map { it.name }?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
-        ?: playbackMetadata?.artists?.map { it.name }?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
-        ?: if (parsed?.artists.isNullOrEmpty()) listOfNotNull(info?.author) else emptyList()
+    val title =
+        song?.title?.takeIf { it.isNotBlank() }
+            ?: playbackMetadata?.title?.takeIf { it.isNotBlank() }
+            ?: info?.title?.takeIf { it.isNotBlank() }
+            ?: parsed?.title
+    val knownArtists =
+        song?.artists?.map { it.name }?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
+            ?: playbackMetadata
+                ?.artists
+                ?.map { it.name }
+                ?.filter { it.isNotBlank() }
+                ?.takeIf { it.isNotEmpty() }
+            ?: if (parsed?.artists.isNullOrEmpty()) listOfNotNull(info?.author) else emptyList()
     val artists = mergeMetadataNames(knownArtists, parsed?.artists.orEmpty())
-    val release = parsed?.release.orEmpty().filter { (kind, value) ->
-        kind != ReleaseInfoKind.UploadDate || !sameMetadataDate(value, info?.uploadDate)
-    }
-    val album = song?.album?.title?.takeIf { it.isNotBlank() }
-        ?: song?.song?.albumName?.takeIf { it.isNotBlank() }
-        ?: playbackMetadata?.album?.title?.takeIf { it.isNotBlank() }
-        ?: parsed?.album
-    val listedTitle = parsed?.title?.takeUnless { title != null && metadataKey(it) == metadataKey(title) }
-    val listedAlbum = parsed?.album?.takeUnless { album != null && metadataKey(it) == metadataKey(album) }
-    val duration = song?.song?.duration?.takeIf { it > 0 }
-        ?: playbackMetadata?.duration?.takeIf { it > 0 }
+    val release =
+        parsed?.release.orEmpty().filter { (kind, value) ->
+            kind != ReleaseInfoKind.UploadDate || !sameMetadataDate(value, info?.uploadDate)
+        }
+    val album =
+        song?.album?.title?.takeIf { it.isNotBlank() }
+            ?: song?.song?.albumName?.takeIf { it.isNotBlank() }
+            ?: playbackMetadata?.album?.title?.takeIf { it.isNotBlank() }
+            ?: parsed?.album
+    val listedTitle =
+        parsed?.title?.takeUnless { title != null && metadataKey(it) == metadataKey(title) }
+    val listedAlbum =
+        parsed?.album?.takeUnless { album != null && metadataKey(it) == metadataKey(album) }
+    val duration =
+        song?.song?.duration?.takeIf { it > 0 } ?: playbackMetadata?.duration?.takeIf { it > 0 }
     val format = currentFormat
     val codec = format?.codecs?.takeIf { it.isNotBlank() }
     val bitrate = format?.bitrate?.takeIf { it > 0 }?.let { "${it / 1000} kbps" }
@@ -144,8 +159,11 @@ fun ShowMediaInfo(videoId: String) {
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize()
-            .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()),
+        modifier =
+            Modifier.fillMaxSize()
+                .padding(
+                    bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+                ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -169,12 +187,15 @@ fun ShowMediaInfo(videoId: String) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AsyncImage(
-                        model = song?.thumbnailUrl ?: playbackMetadata?.thumbnailUrl
-                            ?: "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg",
+                        model =
+                            song?.thumbnailUrl
+                                ?: playbackMetadata?.thumbnailUrl
+                                ?: "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg",
                         contentDescription = null,
-                        modifier = Modifier.size(96.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        modifier =
+                            Modifier.size(96.dp)
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentScale = ContentScale.Crop,
                     )
                     Column(
@@ -183,9 +204,18 @@ fun ShowMediaInfo(videoId: String) {
                     ) {
                         val titleLabel = stringResource(R.string.song_info_title_label)
                         Row(
-                            modifier = if (title != null) {
-                                Modifier.clickable { onFieldClick(MediaInfoField(titleLabel, title, R.drawable.music_note)) }
-                            } else Modifier,
+                            modifier =
+                                if (title != null) {
+                                    Modifier.clickable {
+                                        onFieldClick(
+                                            MediaInfoField(
+                                                titleLabel,
+                                                title,
+                                                R.drawable.music_note,
+                                            ),
+                                        )
+                                    }
+                                } else Modifier,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
@@ -205,29 +235,55 @@ fun ShowMediaInfo(videoId: String) {
                 }
             }
         }
-        if (artists.isNotEmpty() || !album.isNullOrBlank() || duration != null || listedTitle != null || listedAlbum != null) {
+        if (
+            artists.isNotEmpty() ||
+                !album.isNullOrBlank() ||
+                duration != null ||
+                listedTitle != null ||
+                listedAlbum != null
+        ) {
             item {
                 MediaInfoCards(
-                    fields = artists.map {
-                        MediaInfoField(stringResource(R.string.artist).trim(), it, R.drawable.artist)
-                    } + listOfNotNull(
-                        listedTitle?.let {
-                            MediaInfoField(stringResource(R.string.song_info_listed_title), it, R.drawable.library_music)
-                        },
-                        album?.takeIf { it.isNotBlank() }?.let {
-                            MediaInfoField(stringResource(R.string.album), it, R.drawable.album)
-                        },
-                        listedAlbum?.let {
-                            MediaInfoField(stringResource(R.string.song_info_listed_album), it, R.drawable.list_artwork)
-                        },
-                        duration?.let {
+                    fields =
+                        artists.map {
                             MediaInfoField(
-                                stringResource(R.string.song_info_duration_label),
-                                DateUtils.formatElapsedTime(it.toLong()),
-                                R.drawable.timer,
+                                stringResource(R.string.artist).trim(),
+                                it,
+                                R.drawable.artist,
                             )
-                        },
-                    ),
+                        } +
+                            listOfNotNull(
+                                listedTitle?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.song_info_listed_title),
+                                        it,
+                                        R.drawable.library_music,
+                                    )
+                                },
+                                album
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?.let {
+                                        MediaInfoField(
+                                            stringResource(R.string.album),
+                                            it,
+                                            R.drawable.album,
+                                        )
+                                    },
+                                listedAlbum?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.song_info_listed_album),
+                                        it,
+                                        R.drawable.list_artwork,
+                                    )
+                                },
+                                duration?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.song_info_duration_label),
+                                        DateUtils.formatElapsedTime(it.toLong()),
+                                        R.drawable.timer,
+                                    )
+                                },
+                            ),
                     onClick = onFieldClick,
                 )
             }
@@ -241,17 +297,21 @@ fun ShowMediaInfo(videoId: String) {
                             style = MaterialTheme.typography.titleMedium,
                         )
                         MediaInfoCards(
-                            fields = release.map { (kind, value) ->
-                                if (kind == ReleaseInfoKind.UploadDate && !info?.uploadDate.isNullOrBlank()) {
-                                    MediaInfoField(
-                                        stringResource(R.string.song_info_listed_upload_date),
-                                        value,
-                                        R.drawable.upload,
-                                    )
-                                } else {
-                                    releaseField(kind, value)
-                                }
-                            },
+                            fields =
+                                release.map { (kind, value) ->
+                                    if (
+                                        kind == ReleaseInfoKind.UploadDate &&
+                                            !info?.uploadDate.isNullOrBlank()
+                                    ) {
+                                        MediaInfoField(
+                                            stringResource(R.string.song_info_listed_upload_date),
+                                            value,
+                                            R.drawable.upload,
+                                        )
+                                    } else {
+                                        releaseField(kind, value)
+                                    }
+                                },
                             onClick = onFieldClick,
                         )
                     }
@@ -265,9 +325,10 @@ fun ShowMediaInfo(videoId: String) {
                             style = MaterialTheme.typography.titleMedium,
                         )
                         MediaInfoCards(
-                            fields = parsed.credits.map { (role, name) ->
-                                MediaInfoField(role, name, creditIcon(role))
-                            },
+                            fields =
+                                parsed.credits.map { (role, name) ->
+                                    MediaInfoField(role, name, creditIcon(role))
+                                },
                             onClick = onFieldClick,
                         )
                     }
@@ -288,46 +349,90 @@ fun ShowMediaInfo(videoId: String) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     MediaInfoCards(
-                        fields = listOfNotNull(
-                            codec?.let { MediaInfoField(stringResource(R.string.codecs), it, R.drawable.audio_chip) },
-                            bitrate?.let { MediaInfoField(stringResource(R.string.bitrate), it, R.drawable.speed) },
-                            sampleRate?.let { MediaInfoField(stringResource(R.string.sample_rate), it, R.drawable.graphic_eq) },
-                            mimeType?.let { MediaInfoField(stringResource(R.string.mime_type), it, R.drawable.label) },
-                            format.contentLength.takeIf { it > 0 }?.let {
-                                MediaInfoField(
-                                    stringResource(R.string.file_size),
-                                    Formatter.formatShortFileSize(context, it),
-                                    R.drawable.storage,
-                                )
-                            },
-                            format.itag.takeIf { it > 0 }?.let {
-                                MediaInfoField(stringResource(R.string.song_info_itag_label), it.toString(), R.drawable.token)
-                            },
-                            format.loudnessDb?.let {
-                                MediaInfoField(stringResource(R.string.loudness), "$it dB", R.drawable.equalizer)
-                            },
-                            format.perceptualLoudnessDb?.let {
-                                MediaInfoField(stringResource(R.string.song_info_perceptual_loudness), "$it dB", R.drawable.hearing)
-                            },
-                            if (playbackMetadata != null && playerConnection != null) {
-                                MediaInfoField(
-                                    stringResource(R.string.volume),
-                                    "${(playerConnection.player.volume * 100).toInt()}%",
-                                    R.drawable.volume_up,
-                                )
-                            } else null,
-                        ),
+                        fields =
+                            listOfNotNull(
+                                codec?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.codecs),
+                                        it,
+                                        R.drawable.audio_chip,
+                                    )
+                                },
+                                bitrate?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.bitrate),
+                                        it,
+                                        R.drawable.speed,
+                                    )
+                                },
+                                sampleRate?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.sample_rate),
+                                        it,
+                                        R.drawable.graphic_eq,
+                                    )
+                                },
+                                mimeType?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.mime_type),
+                                        it,
+                                        R.drawable.label,
+                                    )
+                                },
+                                format.contentLength
+                                    .takeIf { it > 0 }
+                                    ?.let {
+                                        MediaInfoField(
+                                            stringResource(R.string.file_size),
+                                            Formatter.formatShortFileSize(context, it),
+                                            R.drawable.storage,
+                                        )
+                                    },
+                                format.itag
+                                    .takeIf { it > 0 }
+                                    ?.let {
+                                        MediaInfoField(
+                                            stringResource(R.string.song_info_itag_label),
+                                            it.toString(),
+                                            R.drawable.token,
+                                        )
+                                    },
+                                format.loudnessDb?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.loudness),
+                                        "$it dB",
+                                        R.drawable.equalizer,
+                                    )
+                                },
+                                format.perceptualLoudnessDb?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.song_info_perceptual_loudness),
+                                        "$it dB",
+                                        R.drawable.hearing,
+                                    )
+                                },
+                                if (playbackMetadata != null && playerConnection != null) {
+                                    MediaInfoField(
+                                        stringResource(R.string.volume),
+                                        "${(playerConnection.player.volume * 100).toInt()}%",
+                                        R.drawable.volume_up,
+                                    )
+                                } else null,
+                            ),
                         onClick = onFieldClick,
                     )
                 } else {
                     MediaInfoNote(stringResource(R.string.song_info_audio_unavailable))
                     if (playbackMetadata != null && playerConnection != null) {
                         MediaInfoCards(
-                            fields = listOf(MediaInfoField(
-                                stringResource(R.string.volume),
-                                "${(playerConnection.player.volume * 100).toInt()}%",
-                                R.drawable.volume_up,
-                            )),
+                            fields =
+                                listOf(
+                                    MediaInfoField(
+                                        stringResource(R.string.volume),
+                                        "${(playerConnection.player.volume * 100).toInt()}%",
+                                        R.drawable.volume_up,
+                                    ),
+                                ),
                             onClick = onFieldClick,
                         )
                     }
@@ -343,24 +448,56 @@ fun ShowMediaInfo(videoId: String) {
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 MediaInfoCards(
-                    fields = listOfNotNull(
-                        info?.viewCount?.let {
-                            MediaInfoField(stringResource(R.string.views), numbers.format(it), R.drawable.stats)
-                        },
-                        info?.like?.let {
-                            MediaInfoField(stringResource(R.string.likes), numbers.format(it), R.drawable.thumb_up_like)
-                        },
-                        info?.dislike?.let {
-                            MediaInfoField(stringResource(R.string.dislikes), numbers.format(it), R.drawable.thumb_up_like, 180f)
-                        },
-                        info?.subscribers?.takeIf { it.isNotBlank() }?.let {
-                            MediaInfoField(stringResource(R.string.subscribers), it, R.drawable.group)
-                        },
-                        info?.uploadDate?.takeIf { it.isNotBlank() }?.let {
-                            MediaInfoField(stringResource(R.string.song_info_upload_date), it, R.drawable.calendar_today)
-                        },
-                        MediaInfoField(stringResource(R.string.media_id), videoId, R.drawable.key),
-                    ),
+                    fields =
+                        listOfNotNull(
+                            info?.viewCount?.let {
+                                MediaInfoField(
+                                    stringResource(R.string.views),
+                                    numbers.format(it),
+                                    R.drawable.stats,
+                                )
+                            },
+                            info?.like?.let {
+                                MediaInfoField(
+                                    stringResource(R.string.likes),
+                                    numbers.format(it),
+                                    R.drawable.thumb_up_like,
+                                )
+                            },
+                            info?.dislike?.let {
+                                MediaInfoField(
+                                    stringResource(R.string.dislikes),
+                                    numbers.format(it),
+                                    R.drawable.thumb_up_like,
+                                    180f,
+                                )
+                            },
+                            info
+                                ?.subscribers
+                                ?.takeIf { it.isNotBlank() }
+                                ?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.subscribers),
+                                        it,
+                                        R.drawable.group,
+                                    )
+                                },
+                            info
+                                ?.uploadDate
+                                ?.takeIf { it.isNotBlank() }
+                                ?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.song_info_upload_date),
+                                        it,
+                                        R.drawable.calendar_today,
+                                    )
+                                },
+                            MediaInfoField(
+                                stringResource(R.string.media_id),
+                                videoId,
+                                R.drawable.key,
+                            ),
+                        ),
                     onClick = onFieldClick,
                 )
             }
@@ -375,14 +512,25 @@ fun ShowMediaInfo(videoId: String) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (remaining.isNotBlank()) {
                         MediaInfoCards(
-                            fields = listOf(MediaInfoField(label, remaining, R.drawable.artist_description)),
+                            fields =
+                                listOf(
+                                    MediaInfoField(label, remaining, R.drawable.artist_description),
+                                ),
                             onClick = onFieldClick,
                         )
                     }
                     if (parsed != null) {
-                        TextButton(onClick = {
-                            onFieldClick(MediaInfoField(originalLabel, description, R.drawable.artist_description))
-                        }) {
+                        TextButton(
+                            onClick = {
+                                onFieldClick(
+                                    MediaInfoField(
+                                        originalLabel,
+                                        description,
+                                        R.drawable.artist_description,
+                                    ),
+                                )
+                            },
+                        ) {
                             Text(originalLabel)
                         }
                     }
@@ -409,7 +557,9 @@ fun ShowMediaInfo(videoId: String) {
                         copyField(field)
                         selectedField = null
                     },
-                ) { Text(stringResource(R.string.copy)) }
+                ) {
+                    Text(stringResource(R.string.copy))
+                }
             },
             dismissButton = {
                 TextButton(onClick = { selectedField = null }) {
@@ -556,15 +706,20 @@ private fun MediaInfoCard(
 
 @Composable
 private fun releaseField(kind: ReleaseInfoKind, value: String): MediaInfoField {
-    val (label, icon) = when (kind) {
-        ReleaseInfoKind.Distributor -> R.string.song_info_distributor to R.drawable.cloud
-        ReleaseInfoKind.ReleaseDate -> R.string.song_info_release_date to R.drawable.ic_calendar_month
-        ReleaseInfoKind.UploadDate -> R.string.song_info_upload_date to R.drawable.calendar_today
-        ReleaseInfoKind.RecordingCopyright -> R.string.song_info_recording_copyright to R.drawable.font_license
-        ReleaseInfoKind.Copyright -> R.string.song_info_copyright to R.drawable.gavel
-        ReleaseInfoKind.RecordLabel -> R.string.song_info_record_label to R.drawable.new_releases
-        ReleaseInfoKind.Isrc -> R.string.song_info_isrc to R.drawable.link
-    }
+    val (label, icon) =
+        when (kind) {
+            ReleaseInfoKind.Distributor -> R.string.song_info_distributor to R.drawable.cloud
+            ReleaseInfoKind.ReleaseDate ->
+                R.string.song_info_release_date to R.drawable.ic_calendar_month
+            ReleaseInfoKind.UploadDate ->
+                R.string.song_info_upload_date to R.drawable.calendar_today
+            ReleaseInfoKind.RecordingCopyright ->
+                R.string.song_info_recording_copyright to R.drawable.font_license
+            ReleaseInfoKind.Copyright -> R.string.song_info_copyright to R.drawable.gavel
+            ReleaseInfoKind.RecordLabel ->
+                R.string.song_info_record_label to R.drawable.new_releases
+            ReleaseInfoKind.Isrc -> R.string.song_info_isrc to R.drawable.link
+        }
     return MediaInfoField(stringResource(label), value, icon)
 }
 
