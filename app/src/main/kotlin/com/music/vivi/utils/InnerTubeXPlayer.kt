@@ -231,6 +231,7 @@ object InnerTubeXPlayer {
                         .extractor
                         .extract(
                             videoId = POTOKEN_WARMUP_VIDEO_ID,
+                            hints = ContentHints().withStreamCapabilities(allowSabr = false),
                             excludedClients = standardExcluded,
                             audioQuality = InnerTubeXAudioQuality.AUTO,
                         )
@@ -268,6 +269,7 @@ object InnerTubeXPlayer {
                 .extractor
                 .extract(
                     videoId = POTOKEN_WARMUP_VIDEO_ID,
+                    hints = ContentHints().withStreamCapabilities(allowSabr = false),
                     excludedClients = excludedClients + stream.clientName,
                     audioQuality = InnerTubeXAudioQuality.AUTO,
                 )
