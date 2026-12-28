@@ -15,6 +15,7 @@ Our current priorities, to be tackled in stages:
 
 ### Playback and audio
 
+- [ ] **Immersive stereo audio:** Explore an optional, adjustable DSP effect that creates a wider, more spacious headphone experience from ordinary stereo audio. Investigate stereo widening and headphone crossfeed, with conservative defaults and attention to vocal clarity, distortion and mono compatibility. This would be a psychoacoustic effect, not true surround or Atmos reconstruction, and should clearly indicate when audio offloading or passthrough prevents processing.
 - [ ] **Sleep timer fade-out:** Gradually lower playback volume before the sleep timer stops the music.
 - [ ] **Track bookmarks:** Save and revisit specific timestamps within songs and long mixes.
 
