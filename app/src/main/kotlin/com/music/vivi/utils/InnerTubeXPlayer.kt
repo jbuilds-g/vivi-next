@@ -12,23 +12,23 @@ import com.music.vivi.BuildConfig
 import com.music.vivi.constants.AdaptiveNetworkStreamingKey
 import com.music.vivi.constants.AudioQuality
 import com.music.vivi.utils.potoken.PoTokenGenerator
-import com.vivimusic.tubex.InnerTube
-import com.vivimusic.tubex.InnerTubeLogLevel
-import com.vivimusic.tubex.InnerTubeLogger
-import com.vivimusic.tubex.cipher.PlayerConfigRepository
-import com.vivimusic.tubex.cipher.RemotePlayerConfigStore
-import com.vivimusic.tubex.cipher.YouTubeCipherService
-import com.vivimusic.tubex.extraction.AudioQuality as InnerTubeXAudioQuality
-import com.vivimusic.tubex.extraction.ContentHints
-import com.vivimusic.tubex.extraction.ExtractedStream
-import com.vivimusic.tubex.extraction.InnerTubeExtractor
-import com.vivimusic.tubex.extraction.PoTokenResult
-import com.vivimusic.tubex.extraction.StreamResolveException
-import com.vivimusic.tubex.extraction.TokenProvider
-import com.vivimusic.tubex.extraction.TokenProviderCapabilities
-import com.vivimusic.tubex.extraction.YtConfigParserImpl
-import com.vivimusic.tubex.extraction.generateClientPlaybackNonce
-import com.vivimusic.tubex.extraction.strategy.PoTokenProviderKind
+import com.metrolist.innertubex.InnerTube
+import com.metrolist.innertubex.InnerTubeLogLevel
+import com.metrolist.innertubex.InnerTubeLogger
+import com.metrolist.innertubex.cipher.PlayerConfigRepository
+import com.metrolist.innertubex.cipher.RemotePlayerConfigStore
+import com.metrolist.innertubex.cipher.YouTubeCipherService
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
+import com.metrolist.innertubex.extraction.ContentHints
+import com.metrolist.innertubex.extraction.ExtractedStream
+import com.metrolist.innertubex.extraction.InnerTubeExtractor
+import com.metrolist.innertubex.extraction.PoTokenResult
+import com.metrolist.innertubex.extraction.StreamResolveException
+import com.metrolist.innertubex.extraction.TokenProvider
+import com.metrolist.innertubex.extraction.TokenProviderCapabilities
+import com.metrolist.innertubex.extraction.YtConfigParserImpl
+import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
+import com.metrolist.innertubex.extraction.strategy.PoTokenProviderKind
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -194,7 +194,7 @@ object InnerTubeXPlayer {
         innerTubeX.cookie = youtube.cookie
         innerTubeX.visitorData = youtube.visitorData
         innerTubeX.locale =
-            com.vivimusic.tubex.models.YouTubeLocale(
+            com.metrolist.innertubex.models.YouTubeLocale(
                 gl = youtube.locale.gl,
                 hl = youtube.locale.hl,
             )
@@ -288,7 +288,7 @@ object InnerTubeXPlayer {
             innerTubeX.cookie = youtube.cookie
             innerTubeX.visitorData = youtube.visitorData
             innerTubeX.locale =
-                com.vivimusic.tubex.models.YouTubeLocale(
+                com.metrolist.innertubex.models.YouTubeLocale(
                     gl = youtube.locale.gl,
                     hl = youtube.locale.hl,
                 )
@@ -500,7 +500,7 @@ object InnerTubeXPlayer {
                 throw error
             } catch (error: Exception) {
                 logger.log(
-                    com.vivimusic.tubex.InnerTubeLogEvent(
+                    com.metrolist.innertubex.InnerTubeLogEvent(
                         level = InnerTubeLogLevel.WARN,
                         tag = TAG,
                         message = "old cipher disposal failed",
