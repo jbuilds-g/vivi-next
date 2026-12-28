@@ -11,6 +11,7 @@ Priorities may change based on community feedback, feasibility and stability. Fe
 - [ ] **Audio device profiles:** Automatically apply the selected equalizer preset when switching between headphones, speakers or car audio.
 - [ ] **Saved queues:** Save multiple listening sessions and resume them later.
 - [ ] **Immersive stereo audio:** Explore an optional, adjustable DSP effect that creates a wider, more spacious headphone experience from ordinary stereo audio. Investigate stereo widening and headphone crossfeed, with conservative defaults and attention to vocal clarity, distortion and mono compatibility. This would be a psychoacoustic effect, not true surround or Atmos reconstruction, and should clearly indicate when audio offloading or passthrough prevents processing.
+- [ ] **Adaptive crossfade:** Analyze a track's ending and adjust when the crossfade begins so the transition better follows its natural fade-out, rather than relying only on a fixed duration. Keep the configured duration as a maximum or fallback, and detect sustained changes near the end to avoid triggering on quiet bridges, pauses or other intentional drops in volume.
 - [ ] **Sleep timer fade-out:** Gradually lower playback volume before the sleep timer stops the music.
 - [ ] **Track bookmarks:** Save and revisit specific timestamps within songs and long mixes.
 
