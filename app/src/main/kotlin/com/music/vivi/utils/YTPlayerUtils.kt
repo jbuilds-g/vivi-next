@@ -400,7 +400,7 @@ object YTPlayerUtils {
         println("[PLAYBACK_DEBUG] resolvePlaybackData (InnerTubeX) called: videoId=${videoId}")
 
         val mappedHints =
-            com.vivimusic.tubex.extraction.ContentHints(
+            com.metrolist.innertubex.extraction.ContentHints(
                 isKidsContent = contentHints.isKidsContent,
                 isExplicit = contentHints.isExplicit,
                 isLive = contentHints.isLive,
