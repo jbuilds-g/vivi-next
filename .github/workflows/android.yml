@@ -65,13 +65,11 @@ jobs:
           if-no-files-found: warn
 
   build:
-    needs: test
     if: github.event_name != 'pull_request' && github.repository_id == '1499991494' && github.repository_owner == 'jbuilds-g'
     name: Build ${{ matrix.flavor }} ${{ matrix.abi }} ${{ (github.event_name == 'push' || inputs.signed_release) && 'release' || 'debug' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 2
       matrix:
         # Opt in only for migration builds that update the pre-rename fork.
         flavor: &flavors ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/development' && contains(github.event.head_commit.message, '[migration-apk]') && '["Foss","Gms","MigrationGms","MigrationFoss"]' || '["Foss","Gms"]') }}
