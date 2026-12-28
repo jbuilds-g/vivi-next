@@ -13,7 +13,11 @@ dependencyResolutionManagement {
 
     repositories {
         google()
-        mavenCentral()
+        mavenCentral {
+            content {
+                excludeGroup("com.github.jbuilds-g.innertubex")
+            }
+        }
         maven { setUrl("https://jitpack.io") }
         maven { setUrl("https://maven.aliyun.com/repository/public") }
     }
