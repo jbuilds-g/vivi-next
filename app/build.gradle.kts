@@ -242,6 +242,12 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 dependencies {
+    constraints {
+        // Hilt may lag behind Kotlin metadata emitted by newer dependencies.
+        // Keep the KSP metadata reader compatible with InnerTubeX built using Kotlin 2.5.0.
+        ksp(libs.kotlin.metadataJvm)
+    }
+
     implementation(libs.guava)
     implementation(libs.coroutines.guava)
     implementation(libs.concurrent.futures)
