@@ -49,15 +49,6 @@ Create a dedicated **Crossfade & Transitions** `ExpressiveSettingGroup` in `Play
 - Track analysis controls, including a mobile-data toggle that is OFF by default and an option to clear the analysis cache.
 - Silence skipping controls.
 
-**Explicitly excluded**
-
-- ONNX/ML beat-detection or vocal-stem models, including the heavier BitChord-style approach.
-- Musical-key detection and the Camelot wheel.
-- Custom per-pair playlist transitions.
-- `ECHO_OUT` as an initial transition style.
-- Replacing Media3/ExoPlayer with mpv.
-- Copying Prism's full `Mix.kt` implementation wholesale.
-
 ### Library and discovery
 
 - [ ] **Playlist cleanup:** Find duplicate songs and unavailable tracks, with options to remove them.
