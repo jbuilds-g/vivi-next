@@ -311,7 +311,7 @@ dependencies {
     implementation(project(":spotify"))
     implementation(project(":lyricsProvider"))
 
-    implementation(libs.tubex)
+    implementation(libs.innertubex)
 
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
