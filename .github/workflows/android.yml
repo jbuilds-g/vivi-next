@@ -17,6 +17,10 @@ on:
         description: Commit SHA expected by the upstream sync
         type: string
 
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
