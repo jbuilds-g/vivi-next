@@ -3,7 +3,7 @@ package com.music.vivi.utils
 
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import com.vivimusic.tubex.extraction.AudioQuality as InnerTubeXAudioQuality
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
 /**
  * Lightweight network tier helper that tunes startup buffer, next-track audio prefetch, and AUTO
