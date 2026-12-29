@@ -693,7 +693,7 @@ fun YouTubeSongMenu(
                                 onClick = {
                                     onDismiss()
                                     bottomSheetPageState.show {
-                                        ShowMediaInfo(song.id)
+                                        ShowMediaInfo(song.id, onAlbumClick = { albumId -> navController.navigate("album/$albumId") })
                                     }
                                 },
                             ),

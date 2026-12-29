@@ -4,19 +4,50 @@ A living list of features and improvements planned for VIVIN. The goal is to mak
 
 Priorities may change based on community feedback, feasibility and stability. Features will be implemented progressively, and there are no fixed release dates.
 
-## Working on now
-
-Our current priorities, to be tackled in stages:
-
-- [ ] **Audio device profiles:** Automatically apply the selected equalizer preset when switching between headphones, speakers or car audio.
-- [ ] **Saved queues:** Save multiple listening sessions and resume them later.
-
 ## Planned features
 
 ### Playback and audio
 
+- [ ] **Audio device profiles:** Automatically apply the selected equalizer preset when switching between headphones, speakers or car audio.
+- [ ] **Saved queues:** Save multiple listening sessions and resume them later.
+- [ ] **Immersive stereo audio:** Explore an optional, adjustable DSP effect that creates a wider, more spacious headphone experience from ordinary stereo audio. Investigate stereo widening and headphone crossfeed, with conservative defaults and attention to vocal clarity, distortion and mono compatibility. This would be a psychoacoustic effect, not true surround or Atmos reconstruction, and should clearly indicate when audio offloading or passthrough prevents processing.
 - [ ] **Sleep timer fade-out:** Gradually lower playback volume before the sleep timer stops the music.
 - [ ] **Track bookmarks:** Save and revisit specific timestamps within songs and long mixes.
+
+#### Crossfade & Transitions
+
+Build on the existing **Standard Crossfade** and **Smart Crossfade** modes with a dedicated transition system. Keep all playback and transition handling within the existing Media3/ExoPlayer architecture.
+
+**Phase 1 — Track Analysis & Adaptive Crossfade**
+
+- Add a Room-backed `TrackAnalysis` cache containing `songId`, `version`, `durationMs`, `firstSoundMs`, `lastSoundMs`, `outroStartMs`, `fadeOutMs`, `quietIntroMs`, `loudnessLufs` and `analyzedAt`.
+- Implement a throttled background `TrackAnalyzer` using `Dispatchers.IO`, `THREAD_PRIORITY_BACKGROUND`, and Android's `MediaExtractor` + `MediaCodec` for a mono, approximately 11 kHz streaming decode. Avoid additional dependencies and ML models.
+- Analyze only the current track and the next queued track. Reuse local files and already-cached audio first; skip metered networks by default; cancel analysis on skip or stop; pause analysis during playback underruns; accept tracks between 20 seconds and 15 minutes; and cache analysis failures for 10 minutes to avoid repeated work.
+- Detect and trim leading/trailing silence and estimate fade-out and quiet-intro regions. Use these results in `scheduleCrossfade()` and `CrossfadeMath.kt` to choose an adaptive transition start and duration, while retaining the configured duration as a limit or fallback.
+- Apply a `fullScale` anti-clipping clamp when combining outgoing and incoming audio. If analysis is missing or unusable, fall back cleanly to the existing crossfade behavior.
+
+**Phase 2 — Beat Analysis & Reliable Beat Matching**
+
+- Extend the same single-pass, approximately 11 kHz analysis decode to estimate classical BPM, BPM confidence and `firstBeatMs`.
+- Upgrade `CrossfadeMath.beatSpeed()` to calculate a conservative, pitch-preserved playback-speed nudge, normally within ±3% and at most ±6%, using `PlaybackParameters`. Apply beat matching only when `bpmConfidence` is sufficient.
+- Smoothly settle playback speed back to `1.0f` after the track swap, including cancellation and interrupted-transition paths.
+
+**Phase 3 — Automix & Transition Styles**
+
+- Add a `TransitionStyle` selector with `AUTO`, `BLEND` and `CUT` as the initial styles.
+- Consider `BASS_SWAP` and `FILTER_OUT` later, only if they can be implemented cleanly through a minimal `TransitionFxAudioProcessor` without compromising Media3 playback stability or audio quality.
+
+**Planned Settings UI — Crossfade & Transitions**
+
+Create a dedicated **Crossfade & Transitions** `ExpressiveSettingGroup` in `PlayerSettings.kt`. Move the existing crossfade and silence-skip controls into this group and organize the controls around the transition workflow:
+
+- Master Crossfade switch, preserving the existing beta dialog and `AudioOffload` guard.
+- Transition mode selector: Standard, Smart, Adaptive and Automix.
+- Transition duration/range slider, curve selector and `CrossfadeCurvePreview`.
+- Beat matching toggle.
+- Gapless albums and Manual skip toggles.
+- Track analysis controls, including a mobile-data toggle that is OFF by default and an option to clear the analysis cache.
+- Silence skipping controls.
 
 ### Library and discovery
 
