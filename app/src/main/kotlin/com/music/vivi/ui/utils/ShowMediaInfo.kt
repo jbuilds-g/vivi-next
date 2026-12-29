@@ -78,7 +78,7 @@ private data class MediaInfoField(
     val value: String,
     val icon: Int,
     val rotation: Float = 0f,
-    val action: (() -> Unit)? = null,
+    val navigation: (() -> Unit)? = null,
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
@@ -86,6 +86,7 @@ private data class MediaInfoField(
 fun ShowMediaInfo(
     videoId: String,
     onAlbumClick: ((String) -> Unit)? = null,
+    onArtistClick: ((String) -> Unit)? = null,
 ) {
     if (videoId.isBlank()) return
 
@@ -306,11 +307,25 @@ fun ShowMediaInfo(
             item {
                 MediaInfoCards(
                     fields =
-                        artists.map {
+                        artists.map { artistName ->
+                            val artistId =
+                                song?.artists
+                                    ?.firstOrNull { metadataKey(it.name) == metadataKey(artistName) }
+                                    ?.id
+                                    ?: playbackMetadata
+                                        ?.artists
+                                        ?.firstOrNull {
+                                            metadataKey(it.name) == metadataKey(artistName)
+                                        }
+                                        ?.id
                             MediaInfoField(
                                 stringResource(R.string.artist).trim(),
-                                it,
+                                artistName,
                                 R.drawable.artist,
+                                navigation =
+                                    artistId?.let { id ->
+                                        onArtistClick?.let { navigate -> { navigate(id) } }
+                                    },
                             )
                         } +
                             listOfNotNull(
@@ -326,7 +341,7 @@ fun ShowMediaInfo(
                                         stringResource(R.string.album),
                                         it,
                                         R.drawable.album,
-                                        action =
+                                        navigation =
                                             albumId?.let { id ->
                                                 onAlbumClick?.let { navigate -> { navigate(id) } }
                                             },
@@ -367,23 +382,6 @@ fun ShowMediaInfo(
                                     } else {
                                         releaseField(kind, value)
                                     }
-                                },
-                            onClick = onFieldClick,
-                        )
-                    }
-                }
-            }
-            if (parsed.credits.isNotEmpty()) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.song_info_credits),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        MediaInfoCards(
-                            fields =
-                                parsed.credits.map { (role, name) ->
-                                    MediaInfoField(role, name, creditIcon(role))
                                 },
                             onClick = onFieldClick,
                         )
@@ -570,6 +568,23 @@ fun ShowMediaInfo(
                 }
             }
         }
+        if (!parsed?.credits.isNullOrEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.song_info_credits),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    MediaInfoCards(
+                        fields =
+                            parsed.credits.map { (role, name) ->
+                                MediaInfoField(role, name, creditIcon(role))
+                            },
+                        onClick = onFieldClick,
+                    )
+                }
+            }
+        }
     }
 
     selectedField?.let { field ->
@@ -585,13 +600,25 @@ fun ShowMediaInfo(
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        copyField(field)
-                        selectedField = null
-                    },
-                ) {
-                    Text(stringResource(R.string.copy))
+                Row(horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = {
+                            copyField(field)
+                            selectedField = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.copy))
+                    }
+                    field.navigation?.let { navigate ->
+                        TextButton(
+                            onClick = {
+                                navigate()
+                                selectedField = null
+                            },
+                        ) {
+                            Text(stringResource(R.string.open))
+                        }
+                    }
                 }
             },
             dismissButton = {
@@ -619,7 +646,7 @@ private fun MediaInfoCards(
         val widthPx = with(LocalDensity.current) { textWidth.roundToPx() }
         fun fits(field: MediaInfoField): Boolean {
             if (
-                widthPx < 1 || field.icon == R.drawable.artist_description || field.action != null
+                widthPx < 1 || field.icon == R.drawable.artist_description || field.navigation != null
             ) {
                 return false
             }
@@ -728,9 +755,7 @@ private fun MediaInfoCard(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = {
-            if (field.action != null) field.action.invoke() else onClick(field)
-        },
+        onClick = { onClick(field) },
         modifier = modifier,
         shape = shape,
         color = colors.surfaceContainerHigh,
@@ -785,7 +810,7 @@ private fun MediaInfoCard(
                         else MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 )
             }
-            if (field.action != null) {
+            if (field.navigation != null) {
                 Icon(
                     painter = painterResource(R.drawable.arrow_forward),
                     contentDescription = null,
