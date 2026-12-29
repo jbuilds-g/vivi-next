@@ -3036,7 +3036,8 @@ object YouTube {
             mediaInfoCache.remove(videoId, cached)
         }
 
-        return runCatching { innerTube.getMediaInfo(videoId) }.onSuccess { info ->
+        val result = innerTube.getMediaInfo(videoId)
+        result.onSuccess { info ->
             mediaInfoCache[videoId] = CachedMediaInfo(info, System.currentTimeMillis())
             if (mediaInfoCache.size > MEDIA_INFO_CACHE_MAX_ENTRIES) {
                 mediaInfoCache.entries
@@ -3044,6 +3045,7 @@ object YouTube {
                     ?.let { oldest -> mediaInfoCache.remove(oldest.key, oldest.value) }
             }
         }
+        return result
     }
 
     @JvmInline
