@@ -71,6 +71,7 @@ import io.ktor.client.call.body
 import io.ktor.client.statement.bodyAsText
 import java.net.Proxy
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -87,6 +88,16 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 object YouTube {
     private val innerTube = InnerTube()
+
+    private data class CachedMediaInfo(
+        val info: MediaInfo,
+        val cachedAtMillis: Long,
+    )
+
+    private val mediaInfoCache = ConcurrentHashMap<String, CachedMediaInfo>()
+
+    private const val MEDIA_INFO_CACHE_TTL_MS = 5 * 60 * 1000L
+    private const val MEDIA_INFO_CACHE_MAX_ENTRIES = 100
 
     var locale: YouTubeLocale
         get() = innerTube.locale
@@ -3016,8 +3027,23 @@ object YouTube {
             }
         }
 
-    suspend fun getMediaInfo(videoId: String): Result<MediaInfo> = runCatching {
-        return innerTube.getMediaInfo(videoId)
+    suspend fun getMediaInfo(videoId: String): Result<MediaInfo> {
+        val now = System.currentTimeMillis()
+        mediaInfoCache[videoId]?.let { cached ->
+            if (now - cached.cachedAtMillis < MEDIA_INFO_CACHE_TTL_MS) {
+                return Result.success(cached.info)
+            }
+            mediaInfoCache.remove(videoId, cached)
+        }
+
+        return runCatching { innerTube.getMediaInfo(videoId) }.onSuccess { info ->
+            mediaInfoCache[videoId] = CachedMediaInfo(info, System.currentTimeMillis())
+            if (mediaInfoCache.size > MEDIA_INFO_CACHE_MAX_ENTRIES) {
+                mediaInfoCache.entries
+                    .minByOrNull { it.value.cachedAtMillis }
+                    ?.let { oldest -> mediaInfoCache.remove(oldest.key, oldest.value) }
+            }
+        }
     }
 
     @JvmInline
