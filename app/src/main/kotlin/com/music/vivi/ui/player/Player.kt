@@ -222,6 +222,7 @@ import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.size.Size as CoilSize
 import coil3.toBitmap
+import com.music.innertube.YouTube
 import com.music.spotify.Spotify
 import com.music.spotify.SpotifyCanvasProvider
 import com.music.vivi.LocalDatabase
@@ -496,6 +497,11 @@ fun BottomSheetPlayer(
 
     val playbackState by playerConnection.playbackState.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
+
+    LaunchedEffect(mediaMetadata?.id) {
+        val videoId = mediaMetadata?.id?.takeIf { it.length == 11 } ?: return@LaunchedEffect
+        YouTube.getMediaInfo(videoId)
+    }
     val nextMediaMetadata by playerConnection.nextMediaMetadata.collectAsState()
     val crossfadeIncomingItem by playerConnection.crossfadeIncomingItem.collectAsState()
     val currentSong by playerConnection.currentSong.collectAsState(initial = null)
@@ -2364,6 +2370,7 @@ fun BottomSheetPlayer(
                                                                 bottomSheetPageState.show {
                                                                     ShowMediaInfo(
                                                                         it,
+                                                                        onArtistClick = { artistId -> navController.navigate("artist/$artistId") },
                                                                         onAlbumClick = { albumId ->
                                                                             navController.navigate(
                                                                                 "album/$albumId",
@@ -4600,6 +4607,7 @@ fun BottomSheetPlayer(
                                                                                     .show {
                                                                                         ShowMediaInfo(
                                                                                             it,
+                                                                                            onArtistClick = { artistId -> navController.navigate("artist/$artistId") },
                                                                                             onAlbumClick = {
                                                                                                 albumId
                                                                                                 ->
@@ -5621,6 +5629,7 @@ fun InlineQueueView(
                                                                                     .show {
                                                                                         ShowMediaInfo(
                                                                                             it,
+                                                                                            onArtistClick = { artistId -> navController.navigate("artist/$artistId") },
                                                                                             onAlbumClick = {
                                                                                                 albumId
                                                                                                 ->
@@ -5836,6 +5845,7 @@ fun InlineQueueView(
                                                                     bottomSheetPageState.show {
                                                                         ShowMediaInfo(
                                                                             it,
+                                                                            onArtistClick = { artistId -> navController.navigate("artist/$artistId") },
                                                                             onAlbumClick = { albumId
                                                                                 ->
                                                                                 navController
