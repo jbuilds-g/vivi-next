@@ -56,6 +56,6 @@ jobs:
       - name: Request signed Development build
         if: steps.merge.outputs.build_sha != ''
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           BUILD_SHA: ${{ steps.merge.outputs.build_sha }}
         run: gh workflow run android.yml --repo "$GITHUB_REPOSITORY" --ref development -f signed_release=true -f expected_sha="$BUILD_SHA"
