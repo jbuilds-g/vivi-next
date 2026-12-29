@@ -701,6 +701,7 @@ fun YouTubeSongMenu(
                                             onArtistClick = { artistId ->
                                                 navController.navigate("artist/$artistId")
                                             },
+                                            providedMetadata = song.toMediaMetadata(),
                                         )
                                     }
                                 },
