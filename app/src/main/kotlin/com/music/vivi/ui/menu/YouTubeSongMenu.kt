@@ -698,6 +698,9 @@ fun YouTubeSongMenu(
                                             onAlbumClick = { albumId ->
                                                 navController.navigate("album/$albumId")
                                             },
+                                            onArtistClick = { artistId ->
+                                                navController.navigate("artist/$artistId")
+                                            },
                                         )
                                     }
                                 },
