@@ -79,6 +79,7 @@ private data class MediaInfoField(
     val icon: Int,
     val rotation: Float = 0f,
     val navigation: (() -> Unit)? = null,
+    val fullWidth: Boolean = false,
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
@@ -345,6 +346,7 @@ fun ShowMediaInfo(
                                             albumId?.let { id ->
                                                 onAlbumClick?.let { navigate -> { navigate(id) } }
                                             },
+                                        fullWidth = true,
                                     )
                                 },
                                 listedAlbum?.let {
@@ -568,7 +570,8 @@ fun ShowMediaInfo(
                 }
             }
         }
-        if (!parsed?.credits.isNullOrEmpty()) {
+        val credits = parsed?.credits.orEmpty()
+        if (credits.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -577,7 +580,7 @@ fun ShowMediaInfo(
                     )
                     MediaInfoCards(
                         fields =
-                            parsed.credits.map { (role, name) ->
+                            credits.map { (role, name) ->
                                 MediaInfoField(role, name, creditIcon(role))
                             },
                         onClick = onFieldClick,
@@ -646,7 +649,7 @@ private fun MediaInfoCards(
         val widthPx = with(LocalDensity.current) { textWidth.roundToPx() }
         fun fits(field: MediaInfoField): Boolean {
             if (
-                widthPx < 1 || field.icon == R.drawable.artist_description || field.navigation != null
+                widthPx < 1 || field.icon == R.drawable.artist_description || field.fullWidth
             ) {
                 return false
             }
