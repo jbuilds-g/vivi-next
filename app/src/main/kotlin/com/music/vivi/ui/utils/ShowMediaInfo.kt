@@ -69,6 +69,7 @@ import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.db.entities.FormatEntity
 import com.music.vivi.db.entities.Song
+import com.music.vivi.models.MediaMetadata
 import java.text.DecimalFormat
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
@@ -88,6 +89,7 @@ fun ShowMediaInfo(
     videoId: String,
     onAlbumClick: ((String) -> Unit)? = null,
     onArtistClick: ((String) -> Unit)? = null,
+    providedMetadata: MediaMetadata? = null,
 ) {
     if (videoId.isBlank()) return
 
@@ -95,6 +97,7 @@ fun ShowMediaInfo(
     val playerConnection = LocalPlayerConnection.current
     val playbackMetadata =
         playerConnection?.mediaMetadata?.collectAsState()?.value?.takeIf { it.id == videoId }
+    val songMetadata = providedMetadata?.takeIf { it.id == videoId } ?: playbackMetadata
     val context = LocalContext.current
     var info by remember(videoId) { mutableStateOf<MediaInfo?>(null) }
     var song by remember(videoId) { mutableStateOf<Song?>(null) }
@@ -126,12 +129,12 @@ fun ShowMediaInfo(
     val parsed = remember(description) { description?.let(::parseAutoSongDescription) }
     val title =
         song?.title?.takeIf { it.isNotBlank() }
-            ?: playbackMetadata?.title?.takeIf { it.isNotBlank() }
+            ?: songMetadata?.title?.takeIf { it.isNotBlank() }
             ?: info?.title?.takeIf { it.isNotBlank() }
             ?: parsed?.title
     val knownArtists =
         song?.artists?.map { it.name }?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
-            ?: playbackMetadata
+            ?: songMetadata
                 ?.artists
                 ?.map { it.name }
                 ?.filter { it.isNotBlank() }
@@ -148,12 +151,12 @@ fun ShowMediaInfo(
     val album =
         song?.album?.title?.takeIf { it.isNotBlank() }
             ?: song?.song?.albumName?.takeIf { it.isNotBlank() }
-            ?: playbackMetadata?.album?.title?.takeIf { it.isNotBlank() }
+            ?: songMetadata?.album?.title?.takeIf { it.isNotBlank() }
             ?: parsed?.album
     val albumId =
         song?.album?.id?.takeIf { it.isNotBlank() }
             ?: song?.song?.albumId?.takeIf { it.isNotBlank() }
-            ?: playbackMetadata?.album?.id?.takeIf { it.isNotBlank() }
+            ?: songMetadata?.album?.id?.takeIf { it.isNotBlank() }
     val albumForDisplay = album?.takeUnless {
         title != null && metadataKey(it) == metadataKey(title)
     }
@@ -209,7 +212,7 @@ fun ShowMediaInfo(
                     AsyncImage(
                         model =
                             song?.thumbnailUrl
-                                ?: playbackMetadata?.thumbnailUrl
+                                ?: songMetadata?.thumbnailUrl
                                 ?: "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg",
                         contentDescription = null,
                         modifier =
@@ -313,7 +316,7 @@ fun ShowMediaInfo(
                                 song?.artists
                                     ?.firstOrNull { metadataKey(it.name) == metadataKey(artistName) }
                                     ?.id
-                                    ?: playbackMetadata
+                                    ?: songMetadata
                                         ?.artists
                                         ?.firstOrNull {
                                             metadataKey(it.name) == metadataKey(artistName)
