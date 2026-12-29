@@ -2362,7 +2362,7 @@ fun BottomSheetPlayer(
                                                         onShowDetailsDialog = {
                                                             mediaMetadata.id.let {
                                                                 bottomSheetPageState.show {
-                                                                    ShowMediaInfo(it)
+                                                                    ShowMediaInfo(it, onAlbumClick = { albumId -> navController.navigate("album/$albumId") })
                                                                 }
                                                             }
                                                         },
@@ -5811,7 +5811,7 @@ fun InlineQueueView(
                                                             onShowDetailsDialog = {
                                                                 item.mediaId.let {
                                                                     bottomSheetPageState.show {
-                                                                        ShowMediaInfo(it)
+                                                                        ShowMediaInfo(it, onAlbumClick = { albumId -> navController.navigate("album/$albumId") })
                                                                     }
                                                                 }
                                                             },
