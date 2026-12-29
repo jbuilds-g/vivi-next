@@ -198,7 +198,7 @@ object InnerTubeXPlayer {
                 gl = youtube.locale.gl,
                 hl = youtube.locale.hl,
             )
-        bundle().extractor.prewarm()
+        bundle().extractor.prewarm(ContentHints().withStreamCapabilities(allowSabr = false))
         tokenProvider.prewarm(youtube.cookie)
 
         // Warm up connection, ClientHealthTracker, Premium status, and CDN validation before first
