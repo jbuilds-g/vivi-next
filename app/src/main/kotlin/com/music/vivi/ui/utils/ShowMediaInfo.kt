@@ -4,7 +4,6 @@ package com.music.vivi.ui.utils
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -13,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -67,6 +69,7 @@ import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.db.entities.FormatEntity
 import com.music.vivi.db.entities.Song
+import java.text.DecimalFormat
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
 
@@ -75,11 +78,15 @@ private data class MediaInfoField(
     val value: String,
     val icon: Int,
     val rotation: Float = 0f,
+    val action: (() -> Unit)? = null,
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
-fun ShowMediaInfo(videoId: String) {
+fun ShowMediaInfo(
+    videoId: String,
+    onAlbumClick: ((String) -> Unit)? = null,
+) {
     if (videoId.isBlank()) return
 
     val database = LocalDatabase.current
@@ -129,21 +136,33 @@ fun ShowMediaInfo(videoId: String) {
                 ?.takeIf { it.isNotEmpty() }
             ?: if (parsed?.artists.isNullOrEmpty()) listOfNotNull(info?.author) else emptyList()
     val artists = mergeMetadataNames(knownArtists, parsed?.artists.orEmpty())
+    val releaseDate =
+        parsed?.release
+            ?.firstOrNull { (kind, _) -> kind == ReleaseInfoKind.ReleaseDate }
+            ?.second
     val release =
         parsed?.release.orEmpty().filter { (kind, value) ->
-            kind != ReleaseInfoKind.UploadDate || !sameMetadataDate(value, info?.uploadDate)
+            kind != ReleaseInfoKind.ReleaseDate &&
+                (kind != ReleaseInfoKind.UploadDate || !sameMetadataDate(value, info?.uploadDate))
         }
     val album =
         song?.album?.title?.takeIf { it.isNotBlank() }
             ?: song?.song?.albumName?.takeIf { it.isNotBlank() }
             ?: playbackMetadata?.album?.title?.takeIf { it.isNotBlank() }
             ?: parsed?.album
+    val albumId =
+        song?.album?.id?.takeIf { it.isNotBlank() }
+            ?: song?.song?.albumId?.takeIf { it.isNotBlank() }
+            ?: playbackMetadata?.album?.id?.takeIf { it.isNotBlank() }
+    val albumForDisplay =
+        album?.takeUnless { title != null && metadataKey(it) == metadataKey(title) }
     val listedTitle =
         parsed?.title?.takeUnless { title != null && metadataKey(it) == metadataKey(title) }
     val listedAlbum =
-        parsed?.album?.takeUnless { album != null && metadataKey(it) == metadataKey(album) }
-    val duration =
-        song?.song?.duration?.takeIf { it > 0 } ?: playbackMetadata?.duration?.takeIf { it > 0 }
+        parsed?.album?.takeUnless {
+            (title != null && metadataKey(it) == metadataKey(title)) ||
+                (albumForDisplay != null && metadataKey(it) == metadataKey(albumForDisplay))
+        }
     val format = currentFormat
     val codec = format?.codecs?.takeIf { it.isNotBlank() }
     val bitrate = format?.bitrate?.takeIf { it > 0 }?.let { "${it / 1000} kbps" }
@@ -236,9 +255,51 @@ fun ShowMediaInfo(videoId: String) {
             }
         }
         if (
+            releaseDate != null ||
+                info?.viewCount != null ||
+                info?.like != null ||
+                info?.dislike != null
+        ) {
+            item {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    releaseDate?.let {
+                        MediaInfoQuickPill(
+                            label = stringResource(R.string.song_info_release_date),
+                            value = it,
+                            icon = R.drawable.ic_calendar_month,
+                        )
+                    }
+                    info?.viewCount?.let {
+                        MediaInfoQuickPill(
+                            label = stringResource(R.string.views),
+                            value = formatCompactCount(it),
+                            icon = R.drawable.stats,
+                        )
+                    }
+                    info?.like?.let {
+                        MediaInfoQuickPill(
+                            label = stringResource(R.string.likes),
+                            value = formatCompactCount(it),
+                            icon = R.drawable.thumb_up_like,
+                        )
+                    }
+                    info?.dislike?.let {
+                        MediaInfoQuickPill(
+                            label = stringResource(R.string.dislikes),
+                            value = formatCompactCount(it),
+                            icon = R.drawable.thumb_up_like,
+                            rotation = 180f,
+                        )
+                    }
+                }
+            }
+        }
+        if (
             artists.isNotEmpty() ||
-                !album.isNullOrBlank() ||
-                duration != null ||
+                !albumForDisplay.isNullOrBlank() ||
                 listedTitle != null ||
                 listedAlbum != null
         ) {
@@ -260,27 +321,22 @@ fun ShowMediaInfo(videoId: String) {
                                         R.drawable.library_music,
                                     )
                                 },
-                                album
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?.let {
-                                        MediaInfoField(
-                                            stringResource(R.string.album),
-                                            it,
-                                            R.drawable.album,
-                                        )
-                                    },
+                                albumForDisplay?.let {
+                                    MediaInfoField(
+                                        stringResource(R.string.album),
+                                        it,
+                                        R.drawable.album,
+                                        action =
+                                            albumId?.let { id ->
+                                                onAlbumClick?.let { navigate -> { navigate(id) } }
+                                            },
+                                    )
+                                },
                                 listedAlbum?.let {
                                     MediaInfoField(
                                         stringResource(R.string.song_info_listed_album),
                                         it,
                                         R.drawable.list_artwork,
-                                    )
-                                },
-                                duration?.let {
-                                    MediaInfoField(
-                                        stringResource(R.string.song_info_duration_label),
-                                        DateUtils.formatElapsedTime(it.toLong()),
-                                        R.drawable.timer,
                                     )
                                 },
                             ),
@@ -440,7 +496,6 @@ fun ShowMediaInfo(videoId: String) {
             }
         }
         item {
-            val numbers = NumberFormat.getIntegerInstance()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.details),
@@ -450,28 +505,6 @@ fun ShowMediaInfo(videoId: String) {
                 MediaInfoCards(
                     fields =
                         listOfNotNull(
-                            info?.viewCount?.let {
-                                MediaInfoField(
-                                    stringResource(R.string.views),
-                                    numbers.format(it),
-                                    R.drawable.stats,
-                                )
-                            },
-                            info?.like?.let {
-                                MediaInfoField(
-                                    stringResource(R.string.likes),
-                                    numbers.format(it),
-                                    R.drawable.thumb_up_like,
-                                )
-                            },
-                            info?.dislike?.let {
-                                MediaInfoField(
-                                    stringResource(R.string.dislikes),
-                                    numbers.format(it),
-                                    R.drawable.thumb_up_like,
-                                    180f,
-                                )
-                            },
                             info
                                 ?.subscribers
                                 ?.takeIf { it.isNotBlank() }
@@ -585,7 +618,9 @@ private fun MediaInfoCards(
         val textWidth = (maxWidth - gap) / 2 - infoPadding * 2 - infoIconSize - infoIconGap
         val widthPx = with(LocalDensity.current) { textWidth.roundToPx() }
         fun fits(field: MediaInfoField): Boolean {
-            if (widthPx < 1 || field.icon == R.drawable.artist_description) return false
+            if (widthPx < 1 || field.icon == R.drawable.artist_description || field.action != null) {
+            return false
+        }
             val bounds = Constraints(maxWidth = widthPx)
             return !measurer
                 .measure(field.label, labelStyle, maxLines = 2, constraints = bounds)
@@ -636,6 +671,52 @@ private val infoPadding = 12.dp
 private val infoIconSize = 36.dp
 private val infoIconGap = 10.dp
 
+private fun formatCompactCount(value: Int): String {
+    val units = listOf(1_000_000_000 to "B", 1_000_000 to "M", 1_000 to "K")
+    val (divisor, suffix) =
+        units.firstOrNull { value >= it.first }
+            ?: return NumberFormat.getIntegerInstance().format(value)
+    return "${DecimalFormat("0.#").format(value.toDouble() / divisor)}$suffix"
+}
+
+@Composable
+private fun MediaInfoQuickPill(
+    label: String,
+    value: String,
+    icon: Int,
+    rotation: Float = 0f,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                modifier = Modifier.size(14.dp).rotate(rotation),
+                tint = colors.primary,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
 @Composable
 private fun MediaInfoCard(
     field: MediaInfoField,
@@ -645,7 +726,9 @@ private fun MediaInfoCard(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = { onClick(field) },
+        onClick = {
+            if (field.action != null) field.action.invoke() else onClick(field)
+        },
         modifier = modifier,
         shape = shape,
         color = colors.surfaceContainerHigh,
@@ -698,6 +781,14 @@ private fun MediaInfoCard(
                         if (field.icon == R.drawable.artist_description)
                             MaterialTheme.typography.bodyMedium
                         else MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                )
+            }
+            if (field.action != null) {
+                Icon(
+                    painter = painterResource(R.drawable.arrow_forward),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.onSurfaceVariant,
                 )
             }
         }
