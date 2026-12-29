@@ -27,17 +27,24 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags https://github.com/vivizzz007/vivi-music.git refs/heads/main
-          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
-            echo "Development already contains upstream main."
-            exit 0
-          fi
           before=$(git rev-parse HEAD)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if ! git merge --no-edit FETCH_HEAD; then
-            echo "::error::Upstream main could not be merged. Resolve the merge on development and push it to the fork."
-            exit 1
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "Development already contains upstream main."
+          else
+            if ! git merge --no-edit FETCH_HEAD; then
+              echo "::error::Upstream main could not be merged. Resolve the merge on development and push it to the fork."
+              exit 1
+            fi
           fi
+
+          # This badge belongs to upstream and must not be carried into VIVIN.
+          git rm -f .github/badges/downloads.json || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(badge): remove inherited upstream download count"
+          fi
+
           if ! git diff --quiet "$before" HEAD -- .github/workflows .github/actions; then
             echo "::error::Upstream changes to GitHub Actions require review before merging into development."
             exit 1
@@ -49,6 +56,6 @@ jobs:
       - name: Request signed Development build
         if: steps.merge.outputs.build_sha != ''
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BUILD_SHA: ${{ steps.merge.outputs.build_sha }}
         run: gh workflow run android.yml --repo "$GITHUB_REPOSITORY" --ref development -f signed_release=true -f expected_sha="$BUILD_SHA"
