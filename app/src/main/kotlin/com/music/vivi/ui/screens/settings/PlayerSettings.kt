@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -32,6 +33,7 @@ import com.music.spotify.Spotify
 import com.music.vivi.BuildConfig
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
+import com.music.vivi.constants.AnalyzeOnMeteredKey
 import com.music.vivi.constants.AudioNormalizationKey
 import com.music.vivi.constants.AudioOffload
 import com.music.vivi.constants.AudioQuality
@@ -73,8 +75,11 @@ import com.music.vivi.constants.SmartCrossfadeKey
 import com.music.vivi.constants.SmartShuffleKey
 import com.music.vivi.constants.SpotifyCanvasEnabledKey
 import com.music.vivi.constants.StopMusicOnTaskClearKey
+import com.music.vivi.constants.TransitionMode
+import com.music.vivi.constants.TransitionModeKey
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.playback.CrossfadeMath
+import com.music.vivi.playback.analysis.TrackAnalysisStore
 import com.music.vivi.ui.component.ActionPromptDialog
 import com.music.vivi.ui.component.CrossfadeCurvePreview
 import com.music.vivi.ui.component.EnumDialog
@@ -115,6 +120,15 @@ fun PlayerSettings(
             defaultValue = CrossfadeCurve.EASE_OUT_QUAD,
         )
     val (smart, setSmart) = rememberPreference(SmartCrossfadeKey, defaultValue = false)
+    val (transitionMode, onTransitionModeChange) =
+        rememberEnumPreference(
+            TransitionModeKey,
+            defaultValue = if (smart) TransitionMode.SMART else TransitionMode.STANDARD,
+        )
+    val (analyzeOnMetered, onAnalyzeOnMeteredChange) =
+        rememberPreference(AnalyzeOnMeteredKey, defaultValue = false)
+    val settingsContext = LocalContext.current
+    var analysisStats by remember { mutableStateOf(TrackAnalysisStore.cacheStats(settingsContext)) }
     val (crossfadeGapless, onCrossfadeGaplessChange) =
         rememberPreference(
             CrossfadeGaplessKey,
@@ -317,6 +331,28 @@ fun PlayerSettings(
     ) {
         var showCrossfadeBetaDialog by remember { mutableStateOf(false) }
         var showCrossfadeCurveDialog by remember { mutableStateOf(false) }
+        var showTransitionModeDialog by remember { mutableStateOf(false) }
+
+        if (showTransitionModeDialog) {
+            EnumDialog(
+                onDismiss = { showTransitionModeDialog = false },
+                onSelect = { selected ->
+                    onTransitionModeChange(selected)
+                    setSmart(selected == TransitionMode.SMART)
+                    showTransitionModeDialog = false
+                },
+                title = stringResource(R.string.transition_mode),
+                current = transitionMode,
+                values = TransitionMode.entries,
+                valueText = {
+                    when (it) {
+                        TransitionMode.STANDARD -> stringResource(R.string.transition_mode_standard)
+                        TransitionMode.SMART -> stringResource(R.string.smart_crossfade)
+                        TransitionMode.ADAPTIVE -> stringResource(R.string.transition_mode_adaptive)
+                    }
+                },
+            )
+        }
 
         if (showCrossfadeCurveDialog) {
             EnumDialog(
@@ -479,152 +515,6 @@ fun PlayerSettings(
                     )
                     add(
                         Material3SettingsItem(
-                            icon = painterResource(R.drawable.crossfade),
-                            title = { Text(stringResource(R.string.crossfade)) },
-                            searchKey = R.string.crossfade,
-                            description = { Text(stringResource(R.string.crossfade_desc)) },
-                            showBadge = true,
-                            trailingContent = {
-                                ModernSwitch(
-                                    checked = crossfadeEnabled,
-                                    onCheckedChange = {
-                                        if (!crossfadeEnabled) {
-                                            showCrossfadeBetaDialog = true
-                                        } else {
-                                            onCrossfadeEnabledChange(false)
-                                        }
-                                    },
-                                )
-                            },
-                            onClick = {
-                                if (!crossfadeEnabled) {
-                                    showCrossfadeBetaDialog = true
-                                } else {
-                                    onCrossfadeEnabledChange(false)
-                                }
-                            },
-                        ),
-                    )
-                    if (crossfadeEnabled) {
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.smart_crossfade),
-                                title = { Text(stringResource(R.string.smart_crossfade)) },
-                                searchKey = R.string.smart_crossfade,
-                                description = {
-                                    Text(stringResource(R.string.smart_crossfade_desc))
-                                },
-                                trailingContent = {
-                                    ModernSwitch(
-                                        checked = smart,
-                                        onCheckedChange = setSmart,
-                                    )
-                                },
-                                onClick = { setSmart(!smart) },
-                            ),
-                        )
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.timer),
-                                title = { Text(stringResource(R.string.crossfade_duration)) },
-                                searchKey = R.string.crossfade_duration,
-                                description = {
-                                    Column {
-                                        Text(
-                                            pluralStringResource(
-                                                R.plurals.seconds,
-                                                crossfadeDuration,
-                                                crossfadeDuration,
-                                            ),
-                                        )
-                                        Slider(
-                                            value = crossfadeDuration.toFloat(),
-                                            onValueChange = {
-                                                onCrossfadeDurationChange(it.roundToInt().toFloat())
-                                            },
-                                            valueRange = 1f..15f,
-                                            steps = 13,
-                                        )
-                                    }
-                                },
-                            ),
-                        )
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.fade_curve),
-                                title = { Text(stringResource(R.string.crossfade_curve)) },
-                                searchKey = R.string.crossfade_curve,
-                                description = {
-                                    Column {
-                                        Text(
-                                            when (crossfadeCurve) {
-                                                CrossfadeCurve.EQUAL_POWER ->
-                                                    stringResource(
-                                                        R.string.crossfade_curve_entry_equal_power,
-                                                    )
-                                                CrossfadeCurve.EASE_OUT_QUAD ->
-                                                    stringResource(
-                                                        R.string
-                                                            .crossfade_curve_entry_ease_out_quad,
-                                                    )
-                                                CrossfadeCurve.EASE_OUT_CUBIC ->
-                                                    stringResource(
-                                                        R.string
-                                                            .crossfade_curve_entry_ease_out_cubic,
-                                                    )
-                                                CrossfadeCurve.SMOOTHSTEP ->
-                                                    stringResource(
-                                                        R.string.crossfade_curve_entry_smoothstep,
-                                                    )
-                                            },
-                                        )
-                                        Spacer(Modifier.height(8.dp))
-                                        CrossfadeCurvePreview(
-                                            curve = crossfadeCurve,
-                                            durationSeconds = crossfadeDuration.toFloat(),
-                                        )
-                                    }
-                                },
-                                onClick = { showCrossfadeCurveDialog = true },
-                            ),
-                        )
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.gapless_tracks),
-                                title = { Text(stringResource(R.string.crossfade_gapless)) },
-                                searchKey = R.string.crossfade_gapless,
-                                description = {
-                                    Text(stringResource(R.string.crossfade_gapless_desc))
-                                },
-                                trailingContent = {
-                                    ModernSwitch(
-                                        checked = crossfadeGapless,
-                                        onCheckedChange = onCrossfadeGaplessChange,
-                                    )
-                                },
-                                onClick = { onCrossfadeGaplessChange(!crossfadeGapless) },
-                            ),
-                        )
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.crossfade_skip),
-                                title = { Text(stringResource(R.string.crossfade_manual_skip)) },
-                                searchKey = R.string.crossfade_manual_skip,
-                                description = {
-                                    Text(stringResource(R.string.crossfade_manual_skip_desc))
-                                },
-                                trailingContent = {
-                                    ModernSwitch(
-                                        checked = crossfadeManualSkip,
-                                        onCheckedChange = onCrossfadeManualSkipChange,
-                                    )
-                                },
-                                onClick = { onCrossfadeManualSkipChange(!crossfadeManualSkip) },
-                            ),
-                        )
-                    }
-                    add(
-                        Material3SettingsItem(
                             icon = painterResource(R.drawable.history_timer),
                             title = { Text(stringResource(R.string.history_duration)) },
                             searchKey = R.string.history_duration,
@@ -637,42 +527,6 @@ fun PlayerSettings(
                                         valueRange = 1f..100f,
                                     )
                                 }
-                            },
-                        ),
-                    )
-                    add(
-                        Material3SettingsItem(
-                            icon = painterResource(R.drawable.skip_silence),
-                            title = { Text(stringResource(R.string.skip_silence)) },
-                            searchKey = R.string.skip_silence,
-                            description = { Text(stringResource(R.string.skip_silence_desc)) },
-                            trailingContent = {
-                                ModernSwitch(
-                                    checked = skipSilence,
-                                    onCheckedChange = onSkipSilenceChange,
-                                )
-                            },
-                            onClick = { onSkipSilenceChange(!skipSilence) },
-                        ),
-                    )
-                    add(
-                        Material3SettingsItem(
-                            icon = painterResource(R.drawable.instant_silence),
-                            title = { Text(stringResource(R.string.skip_silence_instant)) },
-                            searchKey = R.string.skip_silence_instant,
-                            enabled = skipSilence,
-                            description = {
-                                Text(stringResource(R.string.skip_silence_instant_desc))
-                            },
-                            trailingContent = {
-                                ModernSwitch(
-                                    checked = skipSilenceInstant,
-                                    onCheckedChange = { onSkipSilenceInstantChange(it) },
-                                    enabled = skipSilence,
-                                )
-                            },
-                            onClick = {
-                                if (skipSilence) onSkipSilenceInstantChange(!skipSilenceInstant)
                             },
                         ),
                     )
@@ -782,6 +636,240 @@ fun PlayerSettings(
                             searchKey = R.string.vivi_equalizer,
                             description = { Text(stringResource(R.string.vivi_equalizer_desc)) },
                             onClick = { navController.navigate("settings/equalizer") },
+                        ),
+                    )
+                },
+        )
+
+        Spacer(modifier = Modifier.height(27.dp))
+
+        ExpressiveSettingGroup(
+            title = stringResource(R.string.crossfade_and_transitions),
+            items =
+                buildList {
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.crossfade),
+                            title = { Text(stringResource(R.string.crossfade)) },
+                            searchKey = R.string.crossfade,
+                            description = { Text(stringResource(R.string.crossfade_desc)) },
+                            showBadge = true,
+                            trailingContent = {
+                                ModernSwitch(
+                                    checked = crossfadeEnabled,
+                                    onCheckedChange = {
+                                        if (!crossfadeEnabled) {
+                                            showCrossfadeBetaDialog = true
+                                        } else {
+                                            onCrossfadeEnabledChange(false)
+                                        }
+                                    },
+                                )
+                            },
+                            onClick = {
+                                if (!crossfadeEnabled) {
+                                    showCrossfadeBetaDialog = true
+                                } else {
+                                    onCrossfadeEnabledChange(false)
+                                }
+                            },
+                        ),
+                    )
+                    if (crossfadeEnabled) {
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.smart_crossfade),
+                                title = { Text(stringResource(R.string.transition_mode)) },
+                                searchKey = R.string.transition_mode,
+                                description = {
+                                    Text(
+                                        when (transitionMode) {
+                                            TransitionMode.STANDARD ->
+                                                stringResource(R.string.transition_mode_standard)
+                                            TransitionMode.SMART ->
+                                                stringResource(R.string.smart_crossfade)
+                                            TransitionMode.ADAPTIVE ->
+                                                stringResource(R.string.transition_mode_adaptive)
+                                        },
+                                    )
+                                },
+                                onClick = { showTransitionModeDialog = true },
+                            ),
+                        )
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.timer),
+                                title = { Text(stringResource(R.string.crossfade_duration)) },
+                                searchKey = R.string.crossfade_duration,
+                                description = {
+                                    Column {
+                                        Text(
+                                            pluralStringResource(
+                                                R.plurals.seconds,
+                                                crossfadeDuration,
+                                                crossfadeDuration,
+                                            ),
+                                        )
+                                        Slider(
+                                            value = crossfadeDuration.toFloat(),
+                                            onValueChange = {
+                                                onCrossfadeDurationChange(it.roundToInt().toFloat())
+                                            },
+                                            valueRange = 1f..15f,
+                                            steps = 13,
+                                        )
+                                    }
+                                },
+                            ),
+                        )
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.crossfade),
+                                title = { Text(stringResource(R.string.crossfade_curve)) },
+                                searchKey = R.string.crossfade_curve,
+                                description = {
+                                    Column {
+                                        Text(
+                                            when (crossfadeCurve) {
+                                                CrossfadeCurve.EQUAL_POWER ->
+                                                    stringResource(
+                                                        R.string.crossfade_curve_entry_equal_power,
+                                                    )
+                                                CrossfadeCurve.EASE_OUT_QUAD ->
+                                                    stringResource(
+                                                        R.string
+                                                            .crossfade_curve_entry_ease_out_quad,
+                                                    )
+                                                CrossfadeCurve.EASE_OUT_CUBIC ->
+                                                    stringResource(
+                                                        R.string
+                                                            .crossfade_curve_entry_ease_out_cubic,
+                                                    )
+                                                CrossfadeCurve.SMOOTHSTEP ->
+                                                    stringResource(
+                                                        R.string.crossfade_curve_entry_smoothstep,
+                                                    )
+                                            },
+                                        )
+                                        Spacer(Modifier.height(8.dp))
+                                        CrossfadeCurvePreview(
+                                            curve = crossfadeCurve,
+                                            durationSeconds = crossfadeDuration.toFloat(),
+                                        )
+                                    }
+                                },
+                                onClick = { showCrossfadeCurveDialog = true },
+                            ),
+                        )
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.album),
+                                title = { Text(stringResource(R.string.crossfade_gapless)) },
+                                searchKey = R.string.crossfade_gapless,
+                                description = {
+                                    Text(stringResource(R.string.crossfade_gapless_desc))
+                                },
+                                trailingContent = {
+                                    ModernSwitch(
+                                        checked = crossfadeGapless,
+                                        onCheckedChange = onCrossfadeGaplessChange,
+                                    )
+                                },
+                                onClick = { onCrossfadeGaplessChange(!crossfadeGapless) },
+                            ),
+                        )
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.crossfade_skip),
+                                title = { Text(stringResource(R.string.crossfade_manual_skip)) },
+                                searchKey = R.string.crossfade_manual_skip,
+                                description = {
+                                    Text(stringResource(R.string.crossfade_manual_skip_desc))
+                                },
+                                trailingContent = {
+                                    ModernSwitch(
+                                        checked = crossfadeManualSkip,
+                                        onCheckedChange = onCrossfadeManualSkipChange,
+                                    )
+                                },
+                                onClick = { onCrossfadeManualSkipChange(!crossfadeManualSkip) },
+                            ),
+                        )
+                        if (transitionMode == TransitionMode.ADAPTIVE) {
+                            add(
+                                Material3SettingsItem(
+                                    icon = painterResource(R.drawable.network_node),
+                                    title = { Text(stringResource(R.string.analyze_on_metered)) },
+                                    searchKey = R.string.analyze_on_metered,
+                                    description = {
+                                        Text(stringResource(R.string.analyze_on_metered_desc))
+                                    },
+                                    trailingContent = {
+                                        ModernSwitch(
+                                            checked = analyzeOnMetered,
+                                            onCheckedChange = onAnalyzeOnMeteredChange,
+                                        )
+                                    },
+                                    onClick = { onAnalyzeOnMeteredChange(!analyzeOnMetered) },
+                                ),
+                            )
+                        }
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.clear_audio_cache),
+                                title = { Text(stringResource(R.string.clear_analysis_cache)) },
+                                searchKey = R.string.clear_analysis_cache,
+                                description = {
+                                    val kb = (analysisStats.bytes + 1023L) / 1024L
+                                    Text(
+                                        stringResource(
+                                            R.string.clear_analysis_cache_desc,
+                                            analysisStats.count,
+                                            kb,
+                                        ),
+                                    )
+                                },
+                                onClick = {
+                                    TrackAnalysisStore.clearAll(settingsContext)
+                                    analysisStats = TrackAnalysisStore.cacheStats(settingsContext)
+                                },
+                            ),
+                        )
+                    }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.skip_silence),
+                            title = { Text(stringResource(R.string.skip_silence)) },
+                            searchKey = R.string.skip_silence,
+                            description = { Text(stringResource(R.string.skip_silence_desc)) },
+                            trailingContent = {
+                                ModernSwitch(
+                                    checked = skipSilence,
+                                    onCheckedChange = onSkipSilenceChange,
+                                )
+                            },
+                            onClick = { onSkipSilenceChange(!skipSilence) },
+                        ),
+                    )
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.instant_silence),
+                            title = { Text(stringResource(R.string.skip_silence_instant)) },
+                            searchKey = R.string.skip_silence_instant,
+                            enabled = skipSilence,
+                            description = {
+                                Text(stringResource(R.string.skip_silence_instant_desc))
+                            },
+                            trailingContent = {
+                                ModernSwitch(
+                                    checked = skipSilenceInstant,
+                                    onCheckedChange = { onSkipSilenceInstantChange(it) },
+                                    enabled = skipSilence,
+                                )
+                            },
+                            onClick = {
+                                if (skipSilence) onSkipSilenceInstantChange(!skipSilenceInstant)
+                            },
                         ),
                     )
                 },

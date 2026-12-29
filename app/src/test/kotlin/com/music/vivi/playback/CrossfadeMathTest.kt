@@ -1,6 +1,7 @@
 package com.music.vivi.playback
 
 import com.music.vivi.constants.CrossfadeCurve
+import com.music.vivi.playback.analysis.TrackAnalysis
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -167,5 +168,60 @@ class CrossfadeMathTest {
         assertEquals(1f, CrossfadeMath.beatSpeed(beat, Beat(700, 100)), 0f)
         assertEquals(1f, CrossfadeMath.beatSpeed(beat, beat), 0f)
         assertEquals(1.03f, CrossfadeMath.beatSpeed(beat, Beat(500, 0)), 0.0001f)
+    }
+
+    @Test
+    fun adaptiveWindowFallsBackAndBoundsAnalyzedTracks() {
+        assertEquals(
+            6000L,
+            CrossfadeMath.adaptiveWindow(6000L, 180_000L, 180_000L, null, null),
+        )
+        val out =
+            TrackAnalysis(
+                songId = "out",
+                durationMs = 180_000L,
+                firstSoundMs = 0L,
+                lastSoundMs = 178_000L,
+                outroStartMs = 169_000L,
+                fadeOutMs = 9_000L,
+                quietIntroMs = 0L,
+            )
+        val incoming =
+            TrackAnalysis(
+                songId = "in",
+                durationMs = 180_000L,
+                firstSoundMs = 500L,
+                lastSoundMs = 179_000L,
+                outroStartMs = null,
+                fadeOutMs = 0L,
+                quietIntroMs = 4_000L,
+            )
+        assertEquals(
+            9_000L,
+            CrossfadeMath.adaptiveWindow(6000L, 180_000L, 180_000L, out, incoming),
+        )
+        assertEquals(
+            12_000L,
+            CrossfadeMath.adaptiveWindow(
+                6000L,
+                180_000L,
+                180_000L,
+                out.copy(fadeOutMs = 20_000L),
+                null,
+            ),
+        )
+        assertEquals(
+            3_000L,
+            CrossfadeMath.adaptiveWindow(6000L, 9_000L, 180_000L, out, incoming),
+        )
+    }
+
+    @Test
+    fun fullScaleClampsOnlyWhenOverlapExceedsOne() {
+        assertEquals(0.4f to 0.5f, CrossfadeMath.fullScale(0.4f, 0.5f))
+        val (outClamped, inClamped) = CrossfadeMath.fullScale(0.8f, 0.8f)
+        assertEquals(0.5f, outClamped, 0.0001f)
+        assertEquals(0.5f, inClamped, 0.0001f)
+        assertEquals(1f, outClamped + inClamped, 0.0001f)
     }
 }

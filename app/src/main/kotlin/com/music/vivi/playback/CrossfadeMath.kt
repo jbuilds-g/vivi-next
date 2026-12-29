@@ -1,5 +1,6 @@
 package com.music.vivi.playback
 
+import com.music.vivi.playback.analysis.TrackAnalysis
 import kotlin.math.abs
 
 internal data class AlbumTrack(
@@ -26,6 +27,45 @@ internal object CrossfadeMath {
 
     fun window(requested: Long, outgoing: Long, incoming: Long): Long =
         minOf(requested, outgoing / 3, if (incoming > 0) incoming / 3 else requested)
+
+    /**
+     * Computes an adaptive transition duration in `[1_500, 12_000]` ms using cached fade-out,
+     * outro, and quiet-intro metadata. Falls back identically to [window] when unanalyzed.
+     */
+    fun adaptiveWindow(
+        requested: Long,
+        outgoingDuration: Long,
+        incomingDuration: Long,
+        outAnalysis: TrackAnalysis?,
+        inAnalysis: TrackAnalysis?,
+    ): Long {
+        val base = window(requested, outgoingDuration, incomingDuration)
+        if (outAnalysis == null && inAnalysis == null) return base
+
+        val outFade = outAnalysis?.fadeOutMs ?: 0L
+        val inIntro = inAnalysis?.quietIntroMs ?: 0L
+        val candidate =
+            when {
+                outFade >= 2_000L && inIntro >= 1_500L -> maxOf(outFade, inIntro)
+                outFade >= 2_000L -> outFade
+                inIntro >= 2_000L -> inIntro.coerceAtMost(6_000L)
+                else -> requested
+            }
+        val bounded = candidate.coerceIn(1_500L, 12_000L)
+        return minOf(
+            bounded,
+            outgoingDuration / 3,
+            if (incomingDuration > 0) incomingDuration / 3 else bounded,
+        )
+    }
+
+    /** Prevents overlapping dual-player gains from exceeding full scale when unnormalized. */
+    fun fullScale(outGain: Float, inGain: Float): Pair<Float, Float> {
+        val o = outGain.coerceIn(0f, 1f)
+        val i = inGain.coerceIn(0f, 1f)
+        val sum = o + i
+        return if (sum > 1f) (o / sum) to (i / sum) else o to i
+    }
 
     fun waitMs(remaining: Long, window: Long, speed: Float): Long =
         ((remaining - window) / speed.coerceAtLeast(0.1f)).toLong().coerceIn(16L, 1000L)

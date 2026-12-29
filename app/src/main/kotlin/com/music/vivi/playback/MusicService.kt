@@ -102,6 +102,7 @@ import com.music.listenbrainz.ListenBrainz
 import com.music.vivi.MainActivity
 import com.music.vivi.R
 import com.music.vivi.constants.AdaptiveNetworkStreamingKey
+import com.music.vivi.constants.AnalyzeOnMeteredKey
 import com.music.vivi.constants.AudioNormalizationKey
 import com.music.vivi.constants.AudioOffload
 import com.music.vivi.constants.AudioQualityKey
@@ -172,6 +173,8 @@ import com.music.vivi.constants.SponsorBlockSkipPreviewFillerKey
 import com.music.vivi.constants.SponsorBlockSkipSelfPromoKey
 import com.music.vivi.constants.SponsorBlockSkipSponsorKey
 import com.music.vivi.constants.StopMusicOnTaskClearKey
+import com.music.vivi.constants.TransitionMode
+import com.music.vivi.constants.TransitionModeKey
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.Event
 import com.music.vivi.db.entities.FormatEntity
@@ -201,6 +204,8 @@ import com.music.vivi.lyrics.LyricsHelper
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.models.PersistQueue
 import com.music.vivi.models.toMediaMetadata
+import com.music.vivi.playback.analysis.TrackAnalysisStore
+import com.music.vivi.playback.analysis.TrackAnalyzer
 import com.music.vivi.playback.audio.SilenceDetectorAudioProcessor
 import com.music.vivi.playback.queues.EmptyQueue
 import com.music.vivi.playback.queues.ListQueue
@@ -314,6 +319,16 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private var crossfadeEnabled = false
     private var crossfadeDuration = 6000L
     private var smartCrossfade = false
+    private var transitionMode = TransitionMode.STANDARD
+    private var analyzeOnMetered = false
+    private var trackAnalysisJob: Job? = null
+    private val trackAnalyzer by lazy {
+        TrackAnalyzer(
+            context = this,
+            okHttpClient = streamOkHttpClient,
+            isPlaybackBuffering = { player.playbackState == Player.STATE_BUFFERING },
+        )
+    }
     private var fadeListener: Player.Listener? = null
     private var crossfadeGapless = true
     private var crossfadeManualSkipEnabled = false
@@ -325,6 +340,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         val enabled: Boolean,
         val durationSeconds: Int,
         val smart: Boolean,
+        val mode: TransitionMode,
+        val analyzeOnMetered: Boolean,
         val gapless: Boolean,
         val manualSkip: Boolean,
         val curve: CrossfadeCurve,
@@ -1324,11 +1341,17 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
         combine(
                 dataStore.data.map { prefs ->
+                    val legacySmart = prefs[SmartCrossfadeKey] ?: false
+                    val resolvedMode =
+                        prefs[TransitionModeKey]?.toEnum(TransitionMode.STANDARD)
+                            ?: if (legacySmart) TransitionMode.SMART else TransitionMode.STANDARD
                     CrossfadeSettings(
                         enabled = prefs[CrossfadeEnabledKey] ?: false,
                         durationSeconds =
                             CrossfadeMath.durationSeconds(prefs[CrossfadeDurationKey] ?: 6f),
-                        smart = prefs[SmartCrossfadeKey] ?: false,
+                        smart = resolvedMode == TransitionMode.SMART || legacySmart,
+                        mode = resolvedMode,
+                        analyzeOnMetered = prefs[AnalyzeOnMeteredKey] ?: false,
                         gapless = prefs[CrossfadeGaplessKey] ?: true,
                         manualSkip = prefs[CrossfadeManualSkipKey] ?: false,
                         curve = prefs[CrossfadeCurveKey].toEnum(CrossfadeCurve.EASE_OUT_QUAD),
@@ -1341,13 +1364,22 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             }
             .distinctUntilChanged()
             .collect(scope) { settings ->
+                TrackAnalysisStore.init(this@MusicService)
                 crossfadeEnabled = settings.enabled
                 crossfadeDuration = settings.durationSeconds * 1000L
                 crossfadeGapless = settings.gapless
                 crossfadeManualSkipEnabled = settings.manualSkip
                 crossfadeCurve = settings.curve
-                smartCrossfade = settings.smart && settings.enabled
-                if (!crossfadeEnabled) cancelCrossfadeIfActive()
+                transitionMode = settings.mode
+                analyzeOnMetered = settings.analyzeOnMetered
+                smartCrossfade =
+                    settings.enabled &&
+                        (settings.mode == TransitionMode.SMART ||
+                            settings.mode == TransitionMode.ADAPTIVE)
+                if (!crossfadeEnabled) {
+                    trackAnalysisJob?.cancel()
+                    cancelCrossfadeIfActive()
+                }
                 scheduleCrossfade()
             }
 
@@ -4743,6 +4775,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         // fade coroutine would wait forever on the released primary. Tear all of it down.
         playQueueJob?.cancel()
         playQueueJob = null
+        trackAnalysisJob?.cancel()
+        trackAnalysisJob = null
         crossfadeTriggerJob?.cancel()
         crossfadeTriggerJob = null
         crossfadeJob?.cancel()
@@ -5056,6 +5090,42 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         }
     }
 
+    private fun scheduleTrackAnalysis(outgoingId: String?, incomingId: String?) {
+        val cm = getSystemService<ConnectivityManager>()
+        val isMetered = cm?.isActiveNetworkMetered == true
+        if (isMetered && !analyzeOnMetered) return
+        val ids = listOfNotNull(outgoingId, incomingId).distinct()
+        if (ids.isEmpty()) return
+        if (
+            ids.all {
+                TrackAnalysisStore.peek(it) != null || TrackAnalysisStore.isRecentlyFailed(it)
+            }
+        )
+            return
+
+        trackAnalysisJob?.cancel()
+        trackAnalysisJob =
+            scope.launch(Dispatchers.IO) {
+                for (id in ids) {
+                    if (!isActive || !crossfadeEnabled || transitionMode != TransitionMode.ADAPTIVE)
+                        break
+                    if (
+                        TrackAnalysisStore.peek(id) != null ||
+                            TrackAnalysisStore.isRecentlyFailed(id)
+                    )
+                        continue
+                    val cached = songUrlCache[id] ?: continue
+                    trackAnalyzer.analyze(
+                        songId = id,
+                        url = cached.url,
+                        headers = cached.requestHeaders,
+                        isLocalFile =
+                            cached.url.startsWith("file://") || cached.url.startsWith("/"),
+                    )
+                }
+            }
+    }
+
     private fun scheduleCrossfade() {
         crossfadeTriggerJob?.cancel()
         if (isCrossfading) return
@@ -5073,8 +5143,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             else player.nextMediaItemIndex
         if (index == C.INDEX_UNSET || (crossfadeGapless && isNextItemGapless(index))) return
         val outgoing = player.currentMediaItemIndex
+        val outgoingId = player.currentMediaItem?.mediaId
         val target = player.getMediaItemAt(index)
+        val incomingId = target.mediaId
         val requested = crossfadeDuration
+        if (transitionMode == TransitionMode.ADAPTIVE) {
+            scheduleTrackAnalysis(outgoingId, incomingId)
+        }
         crossfadeTriggerJob = scope.launch {
             while (isActive && player.isPlaying && player.currentMediaItemIndex == outgoing) {
                 val remaining = player.duration - player.currentPosition
@@ -5082,7 +5157,36 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 val incoming =
                     secondaryPlayer?.duration?.takeIf { it > 0 }
                         ?: ((target.metadata?.duration ?: 0) * 1000L)
-                val window = CrossfadeMath.window(requested, player.duration, incoming)
+                val outAnalysis =
+                    if (transitionMode == TransitionMode.ADAPTIVE && outgoingId != null)
+                        TrackAnalysisStore.peek(outgoingId)
+                    else null
+                val inAnalysis =
+                    if (transitionMode == TransitionMode.ADAPTIVE)
+                        TrackAnalysisStore.peek(incomingId)
+                    else null
+                val effectiveRemaining =
+                    if (
+                        transitionMode == TransitionMode.ADAPTIVE &&
+                            outAnalysis != null &&
+                            outAnalysis.lastSoundMs in 1_000L until player.duration
+                    ) {
+                        (outAnalysis.lastSoundMs - player.currentPosition).coerceAtLeast(0L)
+                    } else {
+                        remaining
+                    }
+                val window =
+                    if (transitionMode == TransitionMode.ADAPTIVE) {
+                        CrossfadeMath.adaptiveWindow(
+                            requested = requested,
+                            outgoingDuration = player.duration,
+                            incomingDuration = incoming,
+                            outAnalysis = outAnalysis,
+                            inAnalysis = inAnalysis,
+                        )
+                    } else {
+                        CrossfadeMath.window(requested, player.duration, incoming)
+                    }
                 if (
                     window < 300 ||
                         remaining < 300 ||
@@ -5090,7 +5194,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                         castConnectionHandler?.isCasting?.value == true
                 )
                     break
-                val untilHandoff = CrossfadeMath.untilHandoff(remaining, speed)
+                val untilHandoff = CrossfadeMath.untilHandoff(effectiveRemaining, speed)
                 val preloadAt = window + (7000 * speed).toLong()
                 if (untilHandoff > preloadAt) {
                     delay(CrossfadeMath.waitMs(untilHandoff, preloadAt, speed))
@@ -5627,7 +5731,23 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 stalled = 0
                 if (remaining <= 0 && progress == 0f && step == 0L) return false
                 val window =
-                    CrossfadeMath.window(requested, out.duration, incoming.duration)
+                    (if (auto && transitionMode == TransitionMode.ADAPTIVE) {
+                            CrossfadeMath.adaptiveWindow(
+                                requested = requested,
+                                outgoingDuration = out.duration,
+                                incomingDuration = incoming.duration,
+                                outAnalysis =
+                                    out.currentMediaItem?.mediaId?.let(TrackAnalysisStore::peek),
+                                inAnalysis =
+                                    incoming.currentMediaItem
+                                        ?.mediaId
+                                        ?.let(
+                                            TrackAnalysisStore::peek,
+                                        ),
+                            )
+                        } else {
+                            CrossfadeMath.window(requested, out.duration, incoming.duration)
+                        })
                         .coerceAtLeast(1L)
                 val tempo = incoming.playbackParameters.speed / speed
                 progress = CrossfadeMath.progress(progress, step, window, remaining, tempo)
@@ -5661,10 +5781,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             val outGain = curve.fadeOut(progress)
             val inGain = curve.fadeIn(progress)
             crossfadeProgressFlow.value = progress
-            primaryCrossfadeFactor =
-                stallMix + (1f - stallMix) * CrossfadeMath.gain(outGain, inGain, balance)
-            secondaryCrossfadeFactor =
-                (1f - stallMix) * CrossfadeMath.gain(inGain, outGain, -balance)
+            val rawOut = CrossfadeMath.gain(outGain, inGain, balance)
+            val rawIn = CrossfadeMath.gain(inGain, outGain, -balance)
+            val (clampedOut, clampedIn) =
+                if (!audioNormalizationEnabled) CrossfadeMath.fullScale(rawOut, rawIn)
+                else rawOut to rawIn
+            primaryCrossfadeFactor = stallMix + (1f - stallMix) * clampedOut
+            secondaryCrossfadeFactor = (1f - stallMix) * clampedIn
             applyPrimaryVolume()
             applySecondaryVolume()
             if (progress >= 1f) return true

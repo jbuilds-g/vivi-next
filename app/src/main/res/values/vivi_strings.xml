@@ -1612,4 +1612,12 @@
     <string name="player_menu_retry_stream">Retry stream</string>
     <string name="player_menu_block_song_artist">Block song or artist</string>
     <string name="player_menu_tooltip_hint">Long-press any icon for details</string>
+    <string name="crossfade_and_transitions">Crossfade &amp; Transitions</string>
+    <string name="transition_mode">Transition mode</string>
+    <string name="transition_mode_standard">Standard</string>
+    <string name="transition_mode_adaptive">Adaptive</string>
+    <string name="analyze_on_metered">Analyze on mobile data</string>
+    <string name="analyze_on_metered_desc">Allow background track analysis on metered connections</string>
+    <string name="clear_analysis_cache">Clear analysis cache</string>
+    <string name="clear_analysis_cache_desc">%1$d tracks cached (%2$d KB)</string>
 </resources>

@@ -252,9 +252,18 @@ val PreventDuplicateTracksInQueueKey = booleanPreferencesKey("preventDuplicateTr
 val CrossfadeEnabledKey = booleanPreferencesKey("crossfadeEnabled")
 val CrossfadeDurationKey = floatPreferencesKey("crossfadeDuration")
 val SmartCrossfadeKey = booleanPreferencesKey("smartCrossfade")
+val TransitionModeKey = stringPreferencesKey("transitionMode")
+val AnalyzeOnMeteredKey = booleanPreferencesKey("analyzeOnMetered")
 val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
 val CrossfadeManualSkipKey = booleanPreferencesKey("crossfadeManualSkip")
 val CrossfadeCurveKey = stringPreferencesKey("crossfadeCurve")
+
+/** Transition mode controlling how crossfades adapt between tracks. */
+enum class TransitionMode {
+    STANDARD,
+    SMART,
+    ADAPTIVE,
+}
 
 /**
  * Shape of the volume ramp used while crossfading between two tracks. [fadeOut] drives the outgoing
