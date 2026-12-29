@@ -194,6 +194,15 @@ Menu locations may vary by Android Auto version.
 
 </details>
 
+## Player configuration service
+
+VIVIN uses the separate [vivi-next-configs](https://github.com/jbuilds-g/vivi-next-configs) repository to obtain YouTube player configurations required by playback. The service publishes the configuration endpoint through two Cloudflare Worker environments:
+
+- **Development builds:** [Development player configurations](https://vivi-next-configs-development.jbuilds.workers.dev/player_configs.json), backed by the `development` branch.
+- **Release builds:** [Production player configurations](https://vivi-next-configs.jbuilds.workers.dev/player_configs.json), backed by the `main` branch.
+
+VIVIN's `PlayerConfigStore.kt` selects the development Worker for debug builds and the production Worker for release builds. Keeping this service separate lets its configuration pipeline and deployment be maintained independently of the Android app.
+
 ## Support & contributing
 
 - [Development roadmap](future_implementation_plan.md): see what we're working on and what's planned.
