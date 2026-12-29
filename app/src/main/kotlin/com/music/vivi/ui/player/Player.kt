@@ -2364,7 +2364,11 @@ fun BottomSheetPlayer(
                                                                 bottomSheetPageState.show {
                                                                     ShowMediaInfo(
                                                                         it,
-                                                                        onAlbumClick = { albumId -> navController.navigate("album/$albumId") },
+                                                                        onAlbumClick = { albumId ->
+                                                                            navController.navigate(
+                                                                                "album/$albumId",
+                                                                            )
+                                                                        },
                                                                     )
                                                                 }
                                                             }
@@ -4594,7 +4598,17 @@ fun BottomSheetPlayer(
                                                                             metaForLyrics.id.let {
                                                                                 bottomSheetPageState
                                                                                     .show {
-                                                                                        ShowMediaInfo(it, onAlbumClick = { albumId -> navController.navigate("album/$albumId") })
+                                                                                        ShowMediaInfo(
+                                                                                            it,
+                                                                                            onAlbumClick = {
+                                                                                                albumId
+                                                                                                ->
+                                                                                                navController
+                                                                                                    .navigate(
+                                                                                                        "album/$albumId",
+                                                                                                    )
+                                                                                            },
+                                                                                        )
                                                                                     }
                                                                             }
                                                                         },
@@ -5605,7 +5619,17 @@ fun InlineQueueView(
                                                                             .let {
                                                                                 bottomSheetPageState
                                                                                     .show {
-                                                                                        ShowMediaInfo(it, onAlbumClick = { albumId -> navController.navigate("album/$albumId") })
+                                                                                        ShowMediaInfo(
+                                                                                            it,
+                                                                                            onAlbumClick = {
+                                                                                                albumId
+                                                                                                ->
+                                                                                                navController
+                                                                                                    .navigate(
+                                                                                                        "album/$albumId",
+                                                                                                    )
+                                                                                            },
+                                                                                        )
                                                                                     }
                                                                             }
                                                                     },
@@ -5812,7 +5836,13 @@ fun InlineQueueView(
                                                                     bottomSheetPageState.show {
                                                                         ShowMediaInfo(
                                                                             it,
-                                                                            onAlbumClick = { albumId -> navController.navigate("album/$albumId") },
+                                                                            onAlbumClick = { albumId
+                                                                                ->
+                                                                                navController
+                                                                                    .navigate(
+                                                                                        "album/$albumId",
+                                                                                    )
+                                                                            },
                                                                         )
                                                                     }
                                                                 }

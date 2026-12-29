@@ -137,9 +137,7 @@ fun ShowMediaInfo(
             ?: if (parsed?.artists.isNullOrEmpty()) listOfNotNull(info?.author) else emptyList()
     val artists = mergeMetadataNames(knownArtists, parsed?.artists.orEmpty())
     val releaseDate =
-        parsed?.release
-            ?.firstOrNull { (kind, _) -> kind == ReleaseInfoKind.ReleaseDate }
-            ?.second
+        parsed?.release?.firstOrNull { (kind, _) -> kind == ReleaseInfoKind.ReleaseDate }?.second
     val release =
         parsed?.release.orEmpty().filter { (kind, value) ->
             kind != ReleaseInfoKind.ReleaseDate &&
@@ -154,8 +152,9 @@ fun ShowMediaInfo(
         song?.album?.id?.takeIf { it.isNotBlank() }
             ?: song?.song?.albumId?.takeIf { it.isNotBlank() }
             ?: playbackMetadata?.album?.id?.takeIf { it.isNotBlank() }
-    val albumForDisplay =
-        album?.takeUnless { title != null && metadataKey(it) == metadataKey(title) }
+    val albumForDisplay = album?.takeUnless {
+        title != null && metadataKey(it) == metadataKey(title)
+    }
     val listedTitle =
         parsed?.title?.takeUnless { title != null && metadataKey(it) == metadataKey(title) }
     val listedAlbum =
@@ -619,7 +618,9 @@ private fun MediaInfoCards(
         val textWidth = (maxWidth - gap) / 2 - infoPadding * 2 - infoIconSize - infoIconGap
         val widthPx = with(LocalDensity.current) { textWidth.roundToPx() }
         fun fits(field: MediaInfoField): Boolean {
-            if (widthPx < 1 || field.icon == R.drawable.artist_description || field.action != null) {
+            if (
+                widthPx < 1 || field.icon == R.drawable.artist_description || field.action != null
+            ) {
                 return false
             }
             val bounds = Constraints(maxWidth = widthPx)

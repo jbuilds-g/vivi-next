@@ -312,9 +312,15 @@ fun PlayerSettings(
             valueText = {
                 when (it) {
                     AudioQuality.AUTO -> stringResource(R.string.audio_quality_auto)
-                    AudioQuality.HIGH ->
-                        "${stringResource(R.string.audio_quality_high)} (${stringResource(R.string.audio_quality_high_desc)})"
+                    AudioQuality.HIGH -> stringResource(R.string.audio_quality_high)
                     AudioQuality.LOW -> stringResource(R.string.audio_quality_low)
+                }
+            },
+            valueDescription = {
+                when (it) {
+                    AudioQuality.AUTO -> stringResource(R.string.audio_quality_auto_desc)
+                    AudioQuality.HIGH -> stringResource(R.string.audio_quality_high_desc)
+                    AudioQuality.LOW -> stringResource(R.string.audio_quality_low_desc)
                 }
             },
         )
@@ -351,6 +357,15 @@ fun PlayerSettings(
                         TransitionMode.ADAPTIVE -> stringResource(R.string.transition_mode_adaptive)
                     }
                 },
+                valueDescription = {
+                    when (it) {
+                        TransitionMode.STANDARD ->
+                            stringResource(R.string.transition_mode_standard_desc)
+                        TransitionMode.SMART -> stringResource(R.string.transition_mode_smart_desc)
+                        TransitionMode.ADAPTIVE ->
+                            stringResource(R.string.transition_mode_adaptive_desc)
+                    }
+                },
             )
         }
 
@@ -374,6 +389,18 @@ fun PlayerSettings(
                             stringResource(R.string.crossfade_curve_entry_ease_out_cubic)
                         CrossfadeCurve.SMOOTHSTEP ->
                             stringResource(R.string.crossfade_curve_entry_smoothstep)
+                    }
+                },
+                valueDescription = {
+                    when (it) {
+                        CrossfadeCurve.EQUAL_POWER ->
+                            stringResource(R.string.crossfade_curve_equal_power_desc)
+                        CrossfadeCurve.EASE_OUT_QUAD ->
+                            stringResource(R.string.crossfade_curve_ease_out_quad_desc)
+                        CrossfadeCurve.EASE_OUT_CUBIC ->
+                            stringResource(R.string.crossfade_curve_ease_out_cubic_desc)
+                        CrossfadeCurve.SMOOTHSTEP ->
+                            stringResource(R.string.crossfade_curve_smoothstep_desc)
                     }
                 },
             )
