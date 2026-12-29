@@ -325,6 +325,7 @@ fun AiSettings(
             current = aiProvider,
             values = aiProviders.keys.toList(),
             valueText = { it },
+            valueDescription = { providerHelpText[it] ?: "" },
         )
     }
 
@@ -343,6 +344,13 @@ fun AiSettings(
                     "Literal" -> stringResource(R.string.ai_translation_literal)
                     "Transcribed" -> stringResource(R.string.ai_translation_transcribed)
                     else -> it
+                }
+            },
+            valueDescription = {
+                when (it) {
+                    "Literal" -> stringResource(R.string.ai_translation_literal_desc)
+                    "Transcribed" -> stringResource(R.string.ai_translation_transcribed_desc)
+                    else -> ""
                 }
             },
         )
@@ -406,6 +414,14 @@ fun AiSettings(
                     else -> it
                 }
             },
+            valueDescription = {
+                when (it) {
+                    "default" -> stringResource(R.string.ai_deepl_formality_default_desc)
+                    "more" -> stringResource(R.string.ai_deepl_formality_more_desc)
+                    "less" -> stringResource(R.string.ai_deepl_formality_less_desc)
+                    else -> ""
+                }
+            },
         )
     }
 
@@ -439,6 +455,13 @@ fun AiSettings(
             values = availableModels + "custom_input",
             valueText = {
                 if (it == "custom_input") "Custom" else it
+            },
+            valueDescription = {
+                if (it == "custom_input") {
+                    stringResource(R.string.ai_model_custom_desc)
+                } else {
+                    stringResource(R.string.ai_model_preset_desc)
+                }
             },
         )
     }

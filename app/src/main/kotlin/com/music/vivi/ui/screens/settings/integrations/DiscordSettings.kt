@@ -500,6 +500,13 @@ fun DiscordSettings(
                     DiscordStatus.DND -> stringResource(R.string.discord_status_dnd)
                 }
             },
+            valueDescription = {
+                when (it) {
+                    DiscordStatus.ONLINE -> stringResource(R.string.discord_status_online_desc)
+                    DiscordStatus.IDLE -> stringResource(R.string.discord_status_idle_desc)
+                    DiscordStatus.DND -> stringResource(R.string.discord_status_dnd_desc)
+                }
+            },
         )
     }
 
@@ -528,6 +535,18 @@ fun DiscordSettings(
                         stringResource(R.string.discord_activity_watching)
                     DiscordActivityType.COMPETING ->
                         stringResource(R.string.discord_activity_competing)
+                }
+            },
+            valueDescription = {
+                when (it) {
+                    DiscordActivityType.LISTENING ->
+                        stringResource(R.string.discord_activity_listening_desc)
+                    DiscordActivityType.PLAYING ->
+                        stringResource(R.string.discord_activity_playing_desc)
+                    DiscordActivityType.WATCHING ->
+                        stringResource(R.string.discord_activity_watching_desc)
+                    DiscordActivityType.COMPETING ->
+                        stringResource(R.string.discord_activity_competing_desc)
                 }
             },
         )

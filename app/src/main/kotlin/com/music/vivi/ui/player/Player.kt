@@ -2370,8 +2370,14 @@ fun BottomSheetPlayer(
                                                                 bottomSheetPageState.show {
                                                                     ShowMediaInfo(
                                                                         it,
-                                                                        providedMetadata = mediaMetadata,
-                                                                        onArtistClick = { artistId -> navController.navigate("artist/$artistId") },
+                                                                        providedMetadata =
+                                                                            mediaMetadata,
+                                                                        onArtistClick = { artistId
+                                                                            ->
+                                                                            navController.navigate(
+                                                                                "artist/$artistId",
+                                                                            )
+                                                                        },
                                                                         onAlbumClick = { albumId ->
                                                                             navController.navigate(
                                                                                 "album/$albumId",
@@ -4608,8 +4614,16 @@ fun BottomSheetPlayer(
                                                                                     .show {
                                                                                         ShowMediaInfo(
                                                                                             it,
-                                                                                            providedMetadata = metaForLyrics,
-                                                                                            onArtistClick = { artistId -> navController.navigate("artist/$artistId") },
+                                                                                            providedMetadata =
+                                                                                                metaForLyrics,
+                                                                                            onArtistClick = {
+                                                                                                artistId
+                                                                                                ->
+                                                                                                navController
+                                                                                                    .navigate(
+                                                                                                        "artist/$artistId",
+                                                                                                    )
+                                                                                            },
                                                                                             onAlbumClick = {
                                                                                                 albumId
                                                                                                 ->
@@ -5631,8 +5645,18 @@ fun InlineQueueView(
                                                                                     .show {
                                                                                         ShowMediaInfo(
                                                                                             it,
-                                                                                            providedMetadata = window.mediaItem.metadata!!,
-                                                                                            onArtistClick = { artistId -> navController.navigate("artist/$artistId") },
+                                                                                            providedMetadata =
+                                                                                                window
+                                                                                                    .mediaItem
+                                                                                                    .metadata!!,
+                                                                                            onArtistClick = {
+                                                                                                artistId
+                                                                                                ->
+                                                                                                navController
+                                                                                                    .navigate(
+                                                                                                        "artist/$artistId",
+                                                                                                    )
+                                                                                            },
                                                                                             onAlbumClick = {
                                                                                                 albumId
                                                                                                 ->
@@ -5848,8 +5872,15 @@ fun InlineQueueView(
                                                                     bottomSheetPageState.show {
                                                                         ShowMediaInfo(
                                                                             it,
-                                                                            providedMetadata = item.metadata!!,
-                                                                            onArtistClick = { artistId -> navController.navigate("artist/$artistId") },
+                                                                            providedMetadata =
+                                                                                item.metadata!!,
+                                                                            onArtistClick = {
+                                                                                artistId ->
+                                                                                navController
+                                                                                    .navigate(
+                                                                                        "artist/$artistId",
+                                                                                    )
+                                                                            },
                                                                             onAlbumClick = { albumId
                                                                                 ->
                                                                                 navController

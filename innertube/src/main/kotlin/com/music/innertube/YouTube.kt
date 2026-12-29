@@ -3036,14 +3036,15 @@ object YouTube {
             mediaInfoCache.remove(videoId, cached)
         }
 
-        return runCatching { innerTube.getMediaInfo(videoId) }.onSuccess { info ->
-            mediaInfoCache[videoId] = CachedMediaInfo(info, System.currentTimeMillis())
-            if (mediaInfoCache.size > MEDIA_INFO_CACHE_MAX_ENTRIES) {
-                mediaInfoCache.entries
-                    .minByOrNull { it.value.cachedAtMillis }
-                    ?.let { oldest -> mediaInfoCache.remove(oldest.key, oldest.value) }
+        return runCatching { innerTube.getMediaInfo(videoId).getOrThrow() }
+            .onSuccess { info ->
+                mediaInfoCache[videoId] = CachedMediaInfo(info, System.currentTimeMillis())
+                if (mediaInfoCache.size > MEDIA_INFO_CACHE_MAX_ENTRIES) {
+                    mediaInfoCache.entries
+                        .minByOrNull { it.value.cachedAtMillis }
+                        ?.let { oldest -> mediaInfoCache.remove(oldest.key, oldest.value) }
+                }
             }
-        }
     }
 
     @JvmInline

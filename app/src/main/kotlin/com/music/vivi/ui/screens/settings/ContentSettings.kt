@@ -861,6 +861,12 @@ fun ContentSettings(
                     QuickPicks.LAST_LISTEN -> stringResource(R.string.last_song_listened)
                 }
             },
+            valueDescription = {
+                when (it) {
+                    QuickPicks.QUICK_PICKS -> stringResource(R.string.quick_picks_desc)
+                    QuickPicks.LAST_LISTEN -> stringResource(R.string.last_song_listened_desc)
+                }
+            },
         )
     }
 
@@ -921,6 +927,13 @@ fun ContentSettings(
                     IpVersion.AUTO -> stringResource(R.string.ip_version_auto)
                     IpVersion.IPV4 -> stringResource(R.string.ip_version_ipv4)
                     IpVersion.IPV6 -> stringResource(R.string.ip_version_ipv6)
+                }
+            },
+            valueDescription = {
+                when (it) {
+                    IpVersion.AUTO -> stringResource(R.string.ip_version_auto_desc)
+                    IpVersion.IPV4 -> stringResource(R.string.ip_version_ipv4_desc)
+                    IpVersion.IPV6 -> stringResource(R.string.ip_version_ipv6_desc)
                 }
             },
         )

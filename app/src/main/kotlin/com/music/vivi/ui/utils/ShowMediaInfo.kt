@@ -313,8 +313,11 @@ fun ShowMediaInfo(
                     fields =
                         artists.map { artistName ->
                             val artistId =
-                                song?.artists
-                                    ?.firstOrNull { metadataKey(it.name) == metadataKey(artistName) }
+                                song
+                                    ?.artists
+                                    ?.firstOrNull {
+                                        metadataKey(it.name) == metadataKey(artistName)
+                                    }
                                     ?.id
                                     ?: songMetadata
                                         ?.artists
@@ -651,9 +654,7 @@ private fun MediaInfoCards(
         val textWidth = (maxWidth - gap) / 2 - infoPadding * 2 - infoIconSize - infoIconGap
         val widthPx = with(LocalDensity.current) { textWidth.roundToPx() }
         fun fits(field: MediaInfoField): Boolean {
-            if (
-                widthPx < 1 || field.icon == R.drawable.artist_description || field.fullWidth
-            ) {
+            if (widthPx < 1 || field.icon == R.drawable.artist_description || field.fullWidth) {
                 return false
             }
             val bounds = Constraints(maxWidth = widthPx)

@@ -444,6 +444,13 @@ fun AppearanceSettings(
                     PlayerDesignOption.NEW -> stringResource(R.string.new_player_design)
                 }
             },
+            valueDescription = {
+                when (it) {
+                    PlayerDesignOption.CLASSIC ->
+                        stringResource(R.string.player_design_classic_desc)
+                    PlayerDesignOption.NEW -> stringResource(R.string.player_design_new_desc)
+                }
+            },
         )
     }
 
@@ -476,6 +483,16 @@ fun AppearanceSettings(
                     MiniPlayerDesignOption.NEW -> stringResource(R.string.new_mini_player_design)
                     MiniPlayerDesignOption.APPLE ->
                         stringResource(R.string.apple_mini_player_design)
+                }
+            },
+            valueDescription = {
+                when (it) {
+                    MiniPlayerDesignOption.CLASSIC ->
+                        stringResource(R.string.mini_player_design_classic_desc)
+                    MiniPlayerDesignOption.NEW ->
+                        stringResource(R.string.mini_player_design_new_desc)
+                    MiniPlayerDesignOption.APPLE ->
+                        stringResource(R.string.mini_player_design_apple_desc)
                 }
             },
         )
@@ -518,6 +535,13 @@ fun AppearanceSettings(
                     LyricsPosition.RIGHT -> stringResource(R.string.right)
                 }
             },
+            valueDescription = {
+                when (it) {
+                    LyricsPosition.LEFT -> stringResource(R.string.lyrics_position_left_desc)
+                    LyricsPosition.CENTER -> stringResource(R.string.lyrics_position_center_desc)
+                    LyricsPosition.RIGHT -> stringResource(R.string.lyrics_position_right_desc)
+                }
+            },
         )
     }
 
@@ -539,6 +563,15 @@ fun AppearanceSettings(
                         stringResource(R.string.lyrics_animation_metro)
                 }
             },
+            valueDescription = {
+                when (it) {
+                    LyricsAnimationStyle.NONE -> stringResource(R.string.lyrics_animation_none_desc)
+                    LyricsAnimationStyle.VIVIMUSIC_1 ->
+                        stringResource(R.string.lyrics_animation_vivimusic_desc)
+                    LyricsAnimationStyle.METRO_LYRICS ->
+                        stringResource(R.string.lyrics_animation_metro_desc)
+                }
+            },
         )
     }
 
@@ -557,6 +590,16 @@ fun AppearanceSettings(
                     PlayerButtonsStyle.DEFAULT -> stringResource(R.string.default_style)
                     PlayerButtonsStyle.PRIMARY -> stringResource(R.string.primary_color_style)
                     PlayerButtonsStyle.TERTIARY -> stringResource(R.string.tertiary_color_style)
+                }
+            },
+            valueDescription = {
+                when (it) {
+                    PlayerButtonsStyle.DEFAULT ->
+                        stringResource(R.string.player_buttons_default_desc)
+                    PlayerButtonsStyle.PRIMARY ->
+                        stringResource(R.string.player_buttons_primary_desc)
+                    PlayerButtonsStyle.TERTIARY ->
+                        stringResource(R.string.player_buttons_tertiary_desc)
                 }
             },
         )
@@ -582,6 +625,19 @@ fun AppearanceSettings(
                     PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.live_mesh)
                 }
             },
+            valueDescription = {
+                when (it) {
+                    PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.player_bg_default_desc)
+                    PlayerBackgroundStyle.GRADIENT ->
+                        stringResource(R.string.player_bg_gradient_desc)
+                    PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_bg_blur_desc)
+                    PlayerBackgroundStyle.GLOW_ANIMATED ->
+                        stringResource(R.string.player_bg_glow_desc)
+                    PlayerBackgroundStyle.APPLE_MUSIC ->
+                        stringResource(R.string.player_bg_apple_desc)
+                    PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.player_bg_mesh_desc)
+                }
+            },
         )
     }
 
@@ -602,6 +658,18 @@ fun AppearanceSettings(
                     PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
                     PlayerBackgroundStyle.GLOW_ANIMATED -> stringResource(R.string.glow_animated)
                     PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.live_mesh)
+                    else -> ""
+                }
+            },
+            valueDescription = {
+                when (it) {
+                    PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.player_bg_default_desc)
+                    PlayerBackgroundStyle.GRADIENT ->
+                        stringResource(R.string.player_bg_gradient_desc)
+                    PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_bg_blur_desc)
+                    PlayerBackgroundStyle.GLOW_ANIMATED ->
+                        stringResource(R.string.player_bg_glow_desc)
+                    PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.player_bg_mesh_desc)
                     else -> ""
                 }
             },
@@ -629,6 +697,13 @@ fun AppearanceSettings(
                     NavigationTab.LIBRARY -> stringResource(R.string.filter_library)
                 }
             },
+            valueDescription = {
+                when (it) {
+                    NavigationTab.HOME -> stringResource(R.string.default_tab_home_desc)
+                    NavigationTab.SEARCH -> stringResource(R.string.default_tab_search_desc)
+                    NavigationTab.LIBRARY -> stringResource(R.string.default_tab_library_desc)
+                }
+            },
         )
     }
 
@@ -650,6 +725,12 @@ fun AppearanceSettings(
                 when (it) {
                     GridItemSize.BIG -> stringResource(R.string.big)
                     GridItemSize.SMALL -> stringResource(R.string.small)
+                }
+            },
+            valueDescription = {
+                when (it) {
+                    GridItemSize.BIG -> stringResource(R.string.grid_size_big_desc)
+                    GridItemSize.SMALL -> stringResource(R.string.grid_size_small_desc)
                 }
             },
         )
