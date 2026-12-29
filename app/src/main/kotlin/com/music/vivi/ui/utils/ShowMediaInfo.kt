@@ -262,6 +262,7 @@ fun ShowMediaInfo(
         ) {
             item {
                 FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -619,8 +620,8 @@ private fun MediaInfoCards(
         val widthPx = with(LocalDensity.current) { textWidth.roundToPx() }
         fun fits(field: MediaInfoField): Boolean {
             if (widthPx < 1 || field.icon == R.drawable.artist_description || field.action != null) {
-            return false
-        }
+                return false
+            }
             val bounds = Constraints(maxWidth = widthPx)
             return !measurer
                 .measure(field.label, labelStyle, maxLines = 2, constraints = bounds)
