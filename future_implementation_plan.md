@@ -20,11 +20,7 @@ Build on the existing **Standard Crossfade** and **Smart Crossfade** modes with 
 
 **Phase 1 — Track Analysis & Adaptive Crossfade**
 
-- Add a Room-backed `TrackAnalysis` cache containing `songId`, `version`, `durationMs`, `firstSoundMs`, `lastSoundMs`, `outroStartMs`, `fadeOutMs`, `quietIntroMs`, `loudnessLufs` and `analyzedAt`.
-- Implement a throttled background `TrackAnalyzer` using `Dispatchers.IO`, `THREAD_PRIORITY_BACKGROUND`, and Android's `MediaExtractor` + `MediaCodec` for a mono, approximately 11 kHz streaming decode. Avoid additional dependencies and ML models.
-- Analyze only the current track and the next queued track. Reuse local files and already-cached audio first; skip metered networks by default; cancel analysis on skip or stop; pause analysis during playback underruns; accept tracks between 20 seconds and 15 minutes; and cache analysis failures for 10 minutes to avoid repeated work.
-- Detect and trim leading/trailing silence and estimate fade-out and quiet-intro regions. Use these results in `scheduleCrossfade()` and `CrossfadeMath.kt` to choose an adaptive transition start and duration, while retaining the configured duration as a limit or fallback.
-- [ ] Make fallback behavior explicit when analysis is partially missing or unusable. The current implementation falls back to the configured crossfade window when neither track has usable analysis, but can still adapt using whichever track is available.
+The initial implementation is complete and listed under **Completed**. It uses a versioned, file-backed JSON cache rather than Room. The analyzer estimates leading/trailing silence, fade-outs and quiet intros, and Adaptive Crossfade uses those estimates to adjust transition timing and duration. It falls back to the configured window when neither track has usable analysis. The originally proposed `loudnessLufs` field is not currently collected.
 
 **Phase 2 — Beat Analysis & Reliable Beat Matching**
 
@@ -37,12 +33,12 @@ Build on the existing **Standard Crossfade** and **Smart Crossfade** modes with 
 - Add a `TransitionStyle` selector with `AUTO`, `BLEND` and `CUT` as the initial styles.
 - Consider `BASS_SWAP` and `FILTER_OUT` later, only if they can be implemented cleanly through a minimal `TransitionFxAudioProcessor` without compromising Media3 playback stability or audio quality.
 
-**Planned Settings UI — Crossfade & Transitions**
+**Remaining Settings UI work — Crossfade & Transitions**
 
-Create a dedicated **Crossfade & Transitions** `ExpressiveSettingGroup` in `PlayerSettings.kt`. Move the existing crossfade and silence-skip controls into this group and organize the controls around the transition workflow:
+The dedicated **Crossfade & Transitions** `ExpressiveSettingGroup` and Standard, Smart and Adaptive mode selector are already implemented. The remaining additions are:
 
 - [ ] Add Automix as a transition mode.
-- [ ] Beat matching toggle. (Smart Crossfade currently performs its existing automatic tempo matching, but there is no separate setting.)
+- [ ] Add a separate beat-matching toggle. Smart Crossfade currently performs automatic tempo matching, but there is no separate setting.
 
 ### Library and discovery
 
@@ -75,4 +71,6 @@ These are longer-term ideas that need additional research and testing before imp
 - [x] **Smart playlists:** Automatically create and update playlists using customizable rules, listening history and favorites.
 - [x] **Smart Shuffle:** Reduce repetition, avoid recently played tracks and spread out songs from the same artist.
 - [x] **Blocked artists and songs:** Exclude unwanted music from recommendations and automatic playback.
-- [x] **Crossfade settings and controls:** Standard, Smart and Adaptive modes; configurable duration and curve preview; gapless albums; manual skip; track-analysis settings and cache clearing; silence skipping; and anti-clipping gain protection when audio normalization is disabled.
+- [x] **Smart Crossfade improvements:** Preload the incoming track, use real-time silence and audio-level measurements to balance the blend, apply conservative beat-based tempo matching, and handle buffering and playback-speed changes without losing the transition.
+- [x] **Adaptive Crossfade:** Add a versioned, file-backed JSON analysis cache and a background `MediaExtractor`/`MediaCodec` analyzer for silence edges, fade-outs and quiet intros. Use analysis to adapt transition timing and duration, fall back to the configured window when neither track has usable analysis, and clamp overlapping gains when audio normalization is disabled.
+- [x] **Crossfade & Transitions settings:** Add a dedicated settings group, Standard/Smart/Adaptive mode selector, metered-network analysis opt-in and analysis-cache clearing.
