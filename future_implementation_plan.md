@@ -24,7 +24,8 @@ Build on the existing **Standard Crossfade** and **Smart Crossfade** modes with 
 - Implement a throttled background `TrackAnalyzer` using `Dispatchers.IO`, `THREAD_PRIORITY_BACKGROUND`, and Android's `MediaExtractor` + `MediaCodec` for a mono, approximately 11 kHz streaming decode. Avoid additional dependencies and ML models.
 - Analyze only the current track and the next queued track. Reuse local files and already-cached audio first; skip metered networks by default; cancel analysis on skip or stop; pause analysis during playback underruns; accept tracks between 20 seconds and 15 minutes; and cache analysis failures for 10 minutes to avoid repeated work.
 - Detect and trim leading/trailing silence and estimate fade-out and quiet-intro regions. Use these results in `scheduleCrossfade()` and `CrossfadeMath.kt` to choose an adaptive transition start and duration, while retaining the configured duration as a limit or fallback.
-- [x] Apply a `fullScale` anti-clipping clamp when combining outgoing and incoming audio. If analysis is missing or unusable, fall back cleanly to the existing crossfade behavior.
+- [x] Apply a `fullScale` anti-clipping clamp when combining outgoing and incoming audio when audio normalization is disabled.
+- [ ] Make fallback behavior explicit when analysis is partially missing or unusable. The current implementation falls back to the configured crossfade window when neither track has usable analysis, but can still adapt using whichever track is available.
 
 **Phase 2 — Beat Analysis & Reliable Beat Matching**
 
