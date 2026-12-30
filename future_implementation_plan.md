@@ -24,14 +24,21 @@ The initial implementation is complete and listed under **Completed**. It uses a
 
 **Phase 2 — Beat Analysis & Reliable Beat Matching**
 
-- Extend the same single-pass, approximately 11 kHz analysis decode to estimate classical BPM, BPM confidence and `firstBeatMs`.
-- Upgrade `CrossfadeMath.beatSpeed()` to calculate a conservative, pitch-preserved playback-speed nudge, normally within ±3% and at most ±6%, using `PlaybackParameters`. Apply beat matching only when `bpmConfidence` is sufficient.
-- Smoothly settle playback speed back to `1.0f` after the track swap, including cancellation and interrupted-transition paths.
+The BPM-analysis and analysis-backed beat-matching core is implemented:
+
+- Upgrade `TrackAnalysis` to v2 in the existing file-backed JSON cache, adding `bpm`, `bpmConfidence` and `firstBeatOffsetMs` (the stored phase field; not `firstBeatMs`).
+- Extend the existing single-pass, approximately 11 kHz `MediaExtractor`/`MediaCodec` decode with a roughly 100 Hz onset-strength envelope. Estimate BPM and confidence using autocorrelation, then extract the first-beat phase offset from the onset envelope.
+- Implement `CrossfadeMath.beatSpeedWithAnalysis()`: use live beat measurements when both are available, otherwise use sufficiently confident cached BPM/phase data; fold half/double-time BPM differences and apply a conservative, pitch-preserved speed nudge bounded to ±6%.
+
+**Remaining Phase 2 work:**
+
+- [ ] Add an explicit smooth post-swap speed settle back to `1.0f` for cancellation and interrupted-transition paths. The current fade correction eases toward normal speed before handoff, but `MusicService.kt` does not yet provide a dedicated post-swap/cancellation settle path.
 
 **Phase 3 — Automix & Transition Styles**
 
-- Add a `TransitionStyle` selector with `AUTO`, `BLEND` and `CUT` as the initial styles.
-- Consider `BASS_SWAP` and `FILTER_OUT` later, only if they can be implemented cleanly through a minimal `TransitionFxAudioProcessor` without compromising Media3 playback stability or audio quality.
+- [ ] Add a `TransitionStyle` selector with `AUTO`, `BLEND` and `CUT` as the initial styles.
+- [ ] Add `AUTOMIX` as a transition mode.
+- [ ] Consider `BASS_SWAP` and `FILTER_OUT` later as optional styles, only if they can be implemented cleanly through a minimal `TransitionFxAudioProcessor` without compromising Media3 playback stability or audio quality.
 
 **Remaining Settings UI work — Crossfade & Transitions**
 
@@ -72,5 +79,5 @@ These are longer-term ideas that need additional research and testing before imp
 - [x] **Smart Shuffle:** Reduce repetition, avoid recently played tracks and spread out songs from the same artist.
 - [x] **Blocked artists and songs:** Exclude unwanted music from recommendations and automatic playback.
 - [x] **Smart Crossfade improvements:** Preload the incoming track, use real-time silence and audio-level measurements to balance the blend, apply conservative beat-based tempo matching, and handle buffering and playback-speed changes without losing the transition.
-- [x] **Adaptive Crossfade:** Add a versioned, file-backed JSON analysis cache and a background `MediaExtractor`/`MediaCodec` analyzer for silence edges, fade-outs and quiet intros. Use analysis to adapt transition timing and duration, fall back to the configured window when neither track has usable analysis, and clamp overlapping gains when audio normalization is disabled.
+- [x] **Adaptive Crossfade and Phase 2 beat analysis:** Add the versioned v2 file-backed JSON `TrackAnalysis` cache and background single-pass `MediaExtractor`/`MediaCodec` analysis for silence edges, fade-outs, quiet intros, BPM, BPM confidence and first-beat phase (`firstBeatOffsetMs`). Use autocorrelation on the onset-strength envelope and `CrossfadeMath.beatSpeedWithAnalysis()` for confidence-gated, octave-folded, pitch-preserved beat matching with a ±6% limit. Make `isPlayerBuffering` volatile in `MusicService.kt` so the background `TrackAnalyzer` reads the buffering state safely across threads. Adaptive Crossfade uses the analysis to adjust transition timing and duration, falls back to the configured window when neither track has usable analysis, and clamps overlapping gains when audio normalization is disabled.
 - [x] **Crossfade & Transitions settings:** Add a dedicated settings group, Standard/Smart/Adaptive mode selector, metered-network analysis opt-in and analysis-cache clearing.
