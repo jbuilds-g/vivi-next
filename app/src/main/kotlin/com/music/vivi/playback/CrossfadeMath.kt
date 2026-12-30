@@ -118,6 +118,52 @@ internal object CrossfadeMath {
         val phase = (a.age - b.age + a.period * 2.5f) % a.period - a.period / 2f
         return (b.period.toFloat() / a.period + phase / 2500f).coerceIn(0.97f, 1.03f)
     }
+
+    /** Projects an offline [TrackAnalysis] BPM/offset into a live [Beat] at [positionMs]. */
+    fun beatFromAnalysis(
+        analysis: TrackAnalysis?,
+        positionMs: Long,
+        minConfidence: Float = 0.35f,
+    ): Beat? {
+        val bpm = analysis?.bpm ?: return null
+        if (bpm <= 0f || analysis.bpmConfidence < minConfidence) return null
+        val period = (60_000f / bpm).toLong().coerceAtLeast(1L)
+        val offset = (analysis.firstBeatOffsetMs ?: 0L).coerceAtLeast(0L)
+        val age = ((positionMs - offset) % period + period) % period
+        return Beat(period = period, age = age)
+    }
+
+    /**
+     * Phase 2 beat-matching speed target. Prefers live [MixMeter] beats when both are locked;
+     * otherwise anchors to high-confidence offline BPM/offset metadata with a ±6% pitch-preserved
+     * nudge (including half/double-time octave folding).
+     */
+    fun beatSpeedWithAnalysis(
+        liveOut: Beat?,
+        liveIn: Beat?,
+        outAnalysis: TrackAnalysis?,
+        outPositionMs: Long,
+        inAnalysis: TrackAnalysis?,
+        inPositionMs: Long,
+    ): Float {
+        if (liveOut != null && liveIn != null) return beatSpeed(liveOut, liveIn)
+        val a = liveOut ?: beatFromAnalysis(outAnalysis, outPositionMs) ?: return 1f
+        val rawB = liveIn ?: beatFromAnalysis(inAnalysis, inPositionMs) ?: return 1f
+        // Fold half/double-time period differences into the nearest octave relative to outgoing.
+        val b =
+            when {
+                rawB.period > a.period * 1.8f ->
+                    rawB.copy(
+                        period = rawB.period / 2,
+                        age = rawB.age % (rawB.period / 2).coerceAtLeast(1L),
+                    )
+                rawB.period < a.period * 0.55f -> rawB.copy(period = rawB.period * 2)
+                else -> rawB
+            }
+        if (abs(a.period - b.period) > a.period * 0.06f) return 1f
+        val phase = (a.age - b.age + a.period * 2.5f) % a.period - a.period / 2f
+        return (b.period.toFloat() / a.period + phase / 2500f).coerceIn(0.94f, 1.06f)
+    }
 }
 
 internal data class Beat(val period: Long, val age: Long)

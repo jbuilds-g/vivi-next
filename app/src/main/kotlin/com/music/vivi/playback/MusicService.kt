@@ -322,11 +322,12 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private var transitionMode = TransitionMode.STANDARD
     private var analyzeOnMetered = false
     private var trackAnalysisJob: Job? = null
+    @Volatile private var isPlayerBuffering = false
     private val trackAnalyzer by lazy {
         TrackAnalyzer(
             context = this,
             okHttpClient = streamOkHttpClient,
-            isPlaybackBuffering = { player.playbackState == Player.STATE_BUFFERING },
+            isPlaybackBuffering = { isPlayerBuffering },
         )
     }
     private var fadeListener: Player.Listener? = null
@@ -3243,6 +3244,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     override fun onPlaybackStateChanged(
         @Player.State playbackState: Int,
     ) {
+        isPlayerBuffering = playbackState == Player.STATE_BUFFERING
         if (playbackState == Player.STATE_BUFFERING) {
             Timber.d(
                 "Playback buffering: mediaId=%s bufferedMs=%d positionMs=%d",
@@ -5772,12 +5774,23 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             }
             if (smart && !buffering && a != null && b != null) {
                 if (now >= nextCorrection) {
-                    // Six 150 ms steps unwind the maximum 3% tempo correction before handoff.
+                    // Six 150 ms steps unwind up to ±6% tempo correction before handoff.
                     val target =
                         if (progress < 0.85f && remaining > 900f * speed) {
-                            CrossfadeMath.beatSpeed(a.beat, b.beat)
+                            CrossfadeMath.beatSpeedWithAnalysis(
+                                liveOut = a.beat,
+                                liveIn = b.beat,
+                                outAnalysis =
+                                    out.currentMediaItem?.mediaId?.let(TrackAnalysisStore::peek),
+                                outPositionMs = out.currentPosition,
+                                inAnalysis =
+                                    incoming.currentMediaItem
+                                        ?.mediaId
+                                        ?.let(TrackAnalysisStore::peek),
+                                inPositionMs = incoming.currentPosition,
+                            )
                         } else 1f
-                    correction += (target - correction).coerceIn(-0.005f, 0.005f)
+                    correction += (target - correction).coerceIn(-0.01f, 0.01f)
                     val adjustedSpeed = speed * correction
                     if (incoming.playbackParameters.speed != adjustedSpeed) {
                         incoming.playbackParameters =

@@ -20,10 +20,13 @@ data class TrackAnalysis(
     val outroStartMs: Long? = null,
     val fadeOutMs: Long = 0L,
     val quietIntroMs: Long = 0L,
+    val bpm: Float? = null,
+    val bpmConfidence: Float = 0f,
+    val firstBeatOffsetMs: Long? = null,
     val analyzedAt: Long = System.currentTimeMillis(),
 ) {
     companion object {
-        const val CURRENT_VERSION = 1
+        const val CURRENT_VERSION = 2
     }
 }
 

@@ -224,4 +224,68 @@ class CrossfadeMathTest {
         assertEquals(0.5f, inClamped, 0.0001f)
         assertEquals(1f, outClamped + inClamped, 0.0001f)
     }
+
+    @Test
+    fun beatFromAnalysisRejectsLowConfidenceAndProjectsAge() {
+        val lowConf =
+            TrackAnalysis(
+                songId = "low",
+                durationMs = 180_000L,
+                firstSoundMs = 0L,
+                lastSoundMs = 180_000L,
+                bpm = 120f,
+                bpmConfidence = 0.2f,
+                firstBeatOffsetMs = 100L,
+            )
+        assertEquals(null, CrossfadeMath.beatFromAnalysis(lowConf, 600L))
+        val highConf = lowConf.copy(bpmConfidence = 0.8f)
+        val beat = CrossfadeMath.beatFromAnalysis(highConf, 750L)
+        assertEquals(Beat(period = 500L, age = 150L), beat)
+    }
+
+    @Test
+    fun beatSpeedWithAnalysisMatchesOfflineBpmAndFoldsOctaves() {
+        val out =
+            TrackAnalysis(
+                songId = "out",
+                durationMs = 180_000L,
+                firstSoundMs = 0L,
+                lastSoundMs = 180_000L,
+                bpm = 120f,
+                bpmConfidence = 0.9f,
+                firstBeatOffsetMs = 0L,
+            )
+        val closeIn = out.copy(songId = "in", bpm = 116f)
+        val speed =
+            CrossfadeMath.beatSpeedWithAnalysis(
+                liveOut = null,
+                liveIn = null,
+                outAnalysis = out,
+                outPositionMs = 10_000L,
+                inAnalysis = closeIn,
+                inPositionMs = 0L,
+            )
+        assertTrue(speed in 1.02f..1.06f)
+
+        // Half-time incoming (60 BPM) should fold to 120 BPM rather than returning 1f.
+        val halfIn = out.copy(songId = "half", bpm = 60f)
+        val halfSpeed =
+            CrossfadeMath.beatSpeedWithAnalysis(
+                liveOut = null,
+                liveIn = null,
+                outAnalysis = out,
+                outPositionMs = 10_000L,
+                inAnalysis = halfIn,
+                inPositionMs = 0L,
+            )
+        assertEquals(1f, halfSpeed, 0.005f)
+
+        // Tracks >6% apart remain untouched.
+        val farIn = out.copy(songId = "far", bpm = 140f)
+        assertEquals(
+            1f,
+            CrossfadeMath.beatSpeedWithAnalysis(null, null, out, 10_000L, farIn, 0L),
+            0f,
+        )
+    }
 }
