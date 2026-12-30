@@ -14,13 +14,6 @@ This is a living roadmap of features being considered for VIVIN. Priorities may 
 
 #### Crossfade & Transitions
 
-**Completed**
-- [x] Standard, Smart and Adaptive Crossfade modes.
-- [x] A dedicated Crossfade & Transitions settings section.
-- [x] An option to allow track analysis on mobile data, plus the ability to clear the analysis cache.
-- [x] Smarter tempo and beat matching to help tracks blend more naturally.
-
-**Still planned**
 - [ ] **Beat matching toggle:** Give listeners a separate setting to turn beat matching on or off.
 - [ ] **Automix mode:** Add an automatic mixing mode for smoother, more continuous listening.
 - [ ] **Transition style:** Choose between **Auto**, **Blend** and **Cut**. Optional effects such as bass swap or filter fade may be explored later.
@@ -56,4 +49,6 @@ Longer-term ideas that need more research and consideration before they become p
 - [x] **Smart playlists:** Create and update playlists automatically using customizable rules, listening history and favorites.
 - [x] **Smart Shuffle:** Reduce repetition, avoid recently played tracks and spread out songs from the same artist.
 - [x] **Blocked artists & songs:** Keep unwanted artists and tracks out of recommendations and automatic playback.
-- [x] **Crossfade & Transitions improvements:** Add Adaptive Crossfade, smarter tempo and beat matching, dedicated settings, mobile-data analysis controls and cache clearing.
+- [x] **Standard, Smart and Adaptive Crossfade:** Provide three crossfade modes for different listening preferences.
+- [x] **Crossfade & Transitions settings:** Add a dedicated settings section, including the option to allow track analysis on mobile data and clear the analysis cache.
+- [x] **Smarter tempo and beat matching:** Help tracks blend more naturally by matching their tempo during transitions.
