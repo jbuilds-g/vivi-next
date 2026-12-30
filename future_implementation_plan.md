@@ -24,7 +24,6 @@ Build on the existing **Standard Crossfade** and **Smart Crossfade** modes with 
 - Implement a throttled background `TrackAnalyzer` using `Dispatchers.IO`, `THREAD_PRIORITY_BACKGROUND`, and Android's `MediaExtractor` + `MediaCodec` for a mono, approximately 11 kHz streaming decode. Avoid additional dependencies and ML models.
 - Analyze only the current track and the next queued track. Reuse local files and already-cached audio first; skip metered networks by default; cancel analysis on skip or stop; pause analysis during playback underruns; accept tracks between 20 seconds and 15 minutes; and cache analysis failures for 10 minutes to avoid repeated work.
 - Detect and trim leading/trailing silence and estimate fade-out and quiet-intro regions. Use these results in `scheduleCrossfade()` and `CrossfadeMath.kt` to choose an adaptive transition start and duration, while retaining the configured duration as a limit or fallback.
-- [x] Apply a `fullScale` anti-clipping clamp when combining outgoing and incoming audio when audio normalization is disabled.
 - [ ] Make fallback behavior explicit when analysis is partially missing or unusable. The current implementation falls back to the configured crossfade window when neither track has usable analysis, but can still adapt using whichever track is available.
 
 **Phase 2 — Beat Analysis & Reliable Beat Matching**
@@ -42,14 +41,8 @@ Build on the existing **Standard Crossfade** and **Smart Crossfade** modes with 
 
 Create a dedicated **Crossfade & Transitions** `ExpressiveSettingGroup` in `PlayerSettings.kt`. Move the existing crossfade and silence-skip controls into this group and organize the controls around the transition workflow:
 
-- [x] Master Crossfade switch, preserving the existing beta dialog and `AudioOffload` guard.
-- [x] Transition mode selector: Standard, Smart and Adaptive.
 - [ ] Add Automix as a transition mode.
-- [x] Transition duration/range slider, curve selector and `CrossfadeCurvePreview`.
 - [ ] Beat matching toggle. (Smart Crossfade currently performs its existing automatic tempo matching, but there is no separate setting.)
-- [x] Gapless albums and Manual skip toggles.
-- [x] Track analysis controls, including a mobile-data toggle that is OFF by default and an option to clear the analysis cache.
-- [x] Silence skipping controls.
 
 ### Library and discovery
 
@@ -82,3 +75,4 @@ These are longer-term ideas that need additional research and testing before imp
 - [x] **Smart playlists:** Automatically create and update playlists using customizable rules, listening history and favorites.
 - [x] **Smart Shuffle:** Reduce repetition, avoid recently played tracks and spread out songs from the same artist.
 - [x] **Blocked artists and songs:** Exclude unwanted music from recommendations and automatic playback.
+- [x] **Crossfade settings and controls:** Standard, Smart and Adaptive modes; configurable duration and curve preview; gapless albums; manual skip; track-analysis settings and cache clearing; silence skipping; and anti-clipping gain protection when audio normalization is disabled.
