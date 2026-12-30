@@ -570,17 +570,20 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             }
         val resolved =
             withUri(stream.url.toUri()).buildUpon().setHttpRequestHeaders(combinedHeaders).build()
-        if (
-            (!stream.requireBoundedRange && !stream.useRangeChunks) ||
-                stream.rangeChunkSizeBytes <= 0L
-        ) {
-            return resolved
-        }
+        val isUnboundedVisionOs =
+            stream.clientName == "VISIONOS" && !stream.requireBoundedRange && !stream.useRangeChunks
+        val chunkSizeBytes =
+            when {
+                (stream.requireBoundedRange || stream.useRangeChunks) &&
+                    stream.rangeChunkSizeBytes > 0L -> stream.rangeChunkSizeBytes
+                isUnboundedVisionOs -> CHUNK_LENGTH
+                else -> return resolved
+            }
         val boundedLength =
             if (length == C.LENGTH_UNSET.toLong()) {
-                stream.rangeChunkSizeBytes
+                chunkSizeBytes
             } else {
-                minOf(length, stream.rangeChunkSizeBytes)
+                minOf(length, chunkSizeBytes)
             }
         return resolved.subrange(0, boundedLength)
     }
@@ -594,6 +597,19 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             .connectionPool(okhttp3.ConnectionPool(10, 5, java.util.concurrent.TimeUnit.MINUTES))
             .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
+            .addNetworkInterceptor { chain ->
+                val req = chain.request()
+                val startNs = System.nanoTime()
+                val res = chain.proceed(req)
+                val ttfbMs = (System.nanoTime() - startNs) / 1_000_000
+                if (req.url.host.contains("googlevideo.com")) {
+                    Timber.tag("MusicService")
+                        .d(
+                            "CDN ${res.code} | ${res.protocol} | ttfb=${ttfbMs}ms | range=${req.header("Range")} | host=${req.url.host}",
+                        )
+                }
+                res
+            }
             .dns(
                 object : Dns {
                     override fun lookup(hostname: String): List<InetAddress> {
