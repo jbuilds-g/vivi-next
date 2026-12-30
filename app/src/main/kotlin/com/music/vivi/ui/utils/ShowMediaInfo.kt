@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -544,35 +545,17 @@ fun ShowMediaInfo(
         if (info == null) {
             item { MediaInfoStatus(loading = loading, onRetry = { request++ }) }
         } else if (description != null) {
-            item {
-                val label = stringResource(R.string.description)
-                val remaining = parsed?.remaining ?: description
-                val originalLabel = stringResource(R.string.song_info_original_description)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (remaining.isNotBlank()) {
-                        MediaInfoCards(
-                            fields =
-                                listOf(
-                                    MediaInfoField(label, remaining, R.drawable.artist_description),
-                                ),
-                            onClick = onFieldClick,
-                        )
-                    }
-                    if (parsed != null) {
-                        TextButton(
-                            onClick = {
-                                onFieldClick(
-                                    MediaInfoField(
-                                        originalLabel,
-                                        description,
-                                        R.drawable.artist_description,
-                                    ),
-                                )
-                            },
-                        ) {
-                            Text(originalLabel)
-                        }
-                    }
+            val remaining = parsed?.remaining ?: description
+            if (remaining.isNotBlank()) {
+                item {
+                    val label = stringResource(R.string.description)
+                    MediaInfoCards(
+                        fields =
+                            listOf(
+                                MediaInfoField(label, remaining, R.drawable.artist_description),
+                            ),
+                        onClick = onFieldClick,
+                    )
                 }
             }
         }
@@ -590,6 +573,33 @@ fun ShowMediaInfo(
                                 MediaInfoField(role, name, creditIcon(role))
                             },
                         onClick = onFieldClick,
+                    )
+                }
+            }
+        }
+        if (description != null && parsed != null) {
+            item {
+                val originalLabel = stringResource(R.string.song_info_original_description)
+                FilledTonalButton(
+                    onClick = {
+                        onFieldClick(
+                            MediaInfoField(
+                                originalLabel,
+                                description,
+                                R.drawable.artist_description,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.artist_description),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = originalLabel,
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
             }
