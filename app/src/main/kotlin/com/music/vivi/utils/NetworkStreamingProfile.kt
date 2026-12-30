@@ -29,7 +29,7 @@ object NetworkStreamingProfile {
             tier = Tier.LOW,
             prefetchAudioBytes = 0L,
             bufferForPlaybackMs = 2_000,
-            bufferForPlaybackAfterRebufferMs = 5_000,
+            bufferForPlaybackAfterRebufferMs = 10_000,
             autoQuality = InnerTubeXAudioQuality.LOW,
         )
 
@@ -38,7 +38,7 @@ object NetworkStreamingProfile {
             tier = Tier.NORMAL,
             prefetchAudioBytes = 128L * 1024L,
             bufferForPlaybackMs = 1_500,
-            bufferForPlaybackAfterRebufferMs = 4_000,
+            bufferForPlaybackAfterRebufferMs = 7_000,
             autoQuality = InnerTubeXAudioQuality.AUTO,
         )
 
@@ -47,7 +47,7 @@ object NetworkStreamingProfile {
             tier = Tier.HIGH,
             prefetchAudioBytes = 512L * 1024L,
             bufferForPlaybackMs = 1_000,
-            bufferForPlaybackAfterRebufferMs = 3_000,
+            bufferForPlaybackAfterRebufferMs = 5_000,
             autoQuality = InnerTubeXAudioQuality.AUTO,
         )
 

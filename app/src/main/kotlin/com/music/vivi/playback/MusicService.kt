@@ -1512,7 +1512,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                         val cm = if (adaptive) getSystemService<ConnectivityManager>() else null
                         val profile = cm?.let(NetworkStreamingProfile::current)
                         val startBufferMs = profile?.bufferForPlaybackMs ?: 2_500
-                        val rebufferMs = profile?.bufferForPlaybackAfterRebufferMs ?: 5_000
+                        val rebufferMs = profile?.bufferForPlaybackAfterRebufferMs ?: 7_000
                         Timber.d(
                             "LoadControl: adaptive=%s tier=%s startMs=%d rebufferMs=%d downKbps=%d metered=%s",
                             adaptive,
@@ -4234,12 +4234,14 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             val mediaId = dataSpec.key ?: error("No media id")
 
             val contentLength =
-                contentLengthCache[mediaId]
-                    ?: runBlocking(Dispatchers.IO) {
-                        database.song(mediaId).first()?.format?.contentLength?.also { len ->
-                            if (len > 0L) contentLengthCache.put(mediaId, len)
-                        }
-                    }
+                (contentLengthCache[mediaId]
+                        ?: runBlocking(Dispatchers.IO) {
+                                database.song(mediaId).first()?.format?.contentLength ?: 0L
+                            }
+                            .also { len ->
+                                contentLengthCache.put(mediaId, len.coerceAtLeast(0L))
+                            })
+                    .takeIf { it > 0L }
             val requiredLength =
                 when {
                     dataSpec.length >= 0 -> dataSpec.length
