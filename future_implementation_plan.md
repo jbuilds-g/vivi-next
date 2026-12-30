@@ -57,4 +57,3 @@ Longer-term ideas that need more research and consideration before they become p
 - [x] **Smart Shuffle:** Reduce repetition, avoid recently played tracks and spread out songs from the same artist.
 - [x] **Blocked artists & songs:** Keep unwanted artists and tracks out of recommendations and automatic playback.
 - [x] **Crossfade & Transitions improvements:** Add Adaptive Crossfade, smarter tempo and beat matching, dedicated settings, mobile-data analysis controls and cache clearing.
-- [x] **Faster cold-start streaming and seeking:** Improve playback startup after a cold launch and make seeking more responsive.
