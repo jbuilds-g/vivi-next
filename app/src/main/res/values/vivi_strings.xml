@@ -1671,4 +1671,6 @@
     <string name="discord_activity_playing_desc">Displays as “Playing” the current track</string>
     <string name="discord_activity_watching_desc">Displays as “Watching” the current track</string>
     <string name="discord_activity_competing_desc">Displays as “Competing in” the current track</string>
+    <string name="seasonal_effects">Seasonal effects</string>
+    <string name="seasonal_effects_desc">Show subtle celebratory effects on special days</string>
 </resources>

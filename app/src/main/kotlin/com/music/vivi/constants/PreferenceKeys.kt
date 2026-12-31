@@ -35,6 +35,7 @@ enum class AppIcon(
 }
 
 val EnableHighRefreshRateKey = booleanPreferencesKey("enableHighRefreshRate")
+val SeasonalEffectsEnabledKey = booleanPreferencesKey("seasonalEffectsEnabled")
 val GitHubAccessTokenKey = stringPreferencesKey("gitHubAccessToken")
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
 val SelectedThemeColorKey = intPreferencesKey("selectedThemeColor")

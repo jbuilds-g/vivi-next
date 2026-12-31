@@ -153,6 +153,7 @@ import com.music.vivi.constants.PauseListenHistoryKey
 import com.music.vivi.constants.PauseSearchHistoryKey
 import com.music.vivi.constants.PureBlackKey
 import com.music.vivi.constants.SYSTEM_DEFAULT
+import com.music.vivi.constants.SeasonalEffectsEnabledKey
 import com.music.vivi.constants.SelectedThemeColorKey
 import com.music.vivi.constants.SetupWizardCompletedKey
 import com.music.vivi.constants.SlimNavBarHeight
@@ -176,6 +177,7 @@ import com.music.vivi.ui.component.BottomSheetMenu
 import com.music.vivi.ui.component.BottomSheetPage
 import com.music.vivi.ui.component.LocalBottomSheetPageState
 import com.music.vivi.ui.component.LocalMenuState
+import com.music.vivi.ui.component.SeasonalEffectOverlay
 import com.music.vivi.ui.component.rememberBottomSheetState
 import com.music.vivi.ui.component.shimmer.ShimmerTheme
 import com.music.vivi.ui.component.shouldUseNavigationRail
@@ -421,6 +423,8 @@ class MainActivity : ComponentActivity() {
         val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
         val enableHighRefreshRate by
             rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
+        val seasonalEffectsEnabled by
+            rememberPreference(SeasonalEffectsEnabledKey, defaultValue = true)
         val context = LocalContext.current
         val snackbarHostState = remember { SnackbarHostState() }
 
@@ -1760,6 +1764,10 @@ class MainActivity : ComponentActivity() {
                                 onSetupCompletedChange(true)
                             },
                         )
+                    }
+
+                    if (isSetupCompleted && seasonalEffectsEnabled) {
+                        SeasonalEffectOverlay(enabled = true)
                     }
                 }
             }

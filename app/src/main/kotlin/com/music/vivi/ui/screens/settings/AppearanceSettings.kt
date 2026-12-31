@@ -86,6 +86,7 @@ import com.music.vivi.constants.PlayerButtonsStyleKey
 import com.music.vivi.constants.PlayerThumbnailShadowElevationKey
 import com.music.vivi.constants.PureBlackMiniPlayerKey
 import com.music.vivi.constants.RotatingThumbnailKey
+import com.music.vivi.constants.SeasonalEffectsEnabledKey
 import com.music.vivi.constants.SelectedFontKey
 import com.music.vivi.constants.SelectedThemeColorKey
 import com.music.vivi.constants.ShowCachedPlaylistKey
@@ -155,6 +156,11 @@ fun AppearanceSettings(
     val (enableHighRefreshRate, onEnableHighRefreshRateChange) =
         rememberPreference(
             EnableHighRefreshRateKey,
+            defaultValue = true,
+        )
+    val (seasonalEffectsEnabled, onSeasonalEffectsEnabledChange) =
+        rememberPreference(
+            SeasonalEffectsEnabledKey,
             defaultValue = true,
         )
     val (selectedThemeColorInt) =
@@ -1084,6 +1090,23 @@ fun AppearanceSettings(
                                 )
                             },
                             onClick = { onEnableHighRefreshRateChange(!enableHighRefreshRate) },
+                        ),
+                    )
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.sparks),
+                            title = { Text(stringResource(R.string.seasonal_effects)) },
+                            searchKey = R.string.seasonal_effects,
+                            description = {
+                                Text(stringResource(R.string.seasonal_effects_desc))
+                            },
+                            trailingContent = {
+                                ModernSwitch(
+                                    checked = seasonalEffectsEnabled,
+                                    onCheckedChange = onSeasonalEffectsEnabledChange,
+                                )
+                            },
+                            onClick = { onSeasonalEffectsEnabledChange(!seasonalEffectsEnabled) },
                         ),
                     )
 
