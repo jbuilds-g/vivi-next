@@ -1455,6 +1455,23 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                             settings[ImmersiveStereoIntensityKey]
                                 ?: ImmersiveStereoAudioProcessor.DEFAULT_INTENSITY
                     }
+                    // Media3 only re-evaluates AudioProcessor.isActive() when the pipeline is
+                    // flushed, so crossing the immersive active boundary (toggle on/off, or
+                    // intensity crossing zero while on) needs a flush to take effect now
+                    // instead of at the next track. Seeking to the current position flushes
+                    // the renderer/sink/pipeline — the same trick EQ profile changes use.
+                    // Slider moves within (0, 1] need no flush: queueInput reads the fields.
+                    val immersiveBoundaryCrossed =
+                        ImmersiveStereoAudioProcessor.isEffectActive(
+                            previous[ImmersiveStereoKey] ?: false,
+                            previous[ImmersiveStereoIntensityKey]
+                                ?: ImmersiveStereoAudioProcessor.DEFAULT_INTENSITY,
+                        ) !=
+                            ImmersiveStereoAudioProcessor.isEffectActive(
+                                settings[ImmersiveStereoKey] ?: false,
+                                settings[ImmersiveStereoIntensityKey]
+                                    ?: ImmersiveStereoAudioProcessor.DEFAULT_INTENSITY,
+                            )
 
                     val rebuild =
                         (settings[AudioTrackPlaybackParamsKey] ?: true) !=
@@ -1471,7 +1488,20 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                         player.playbackParameters = settings.playbackParameters()
                         basePlaybackParameters = settings.playbackParameters()
                     }
-                    if (rebuild) recreatePlayerWithAudioSettings()
+                    if (rebuild) {
+                        recreatePlayerWithAudioSettings()
+                    } else if (
+                        immersiveBoundaryCrossed &&
+                            !isCrossfading &&
+                            player.currentMediaItem != null &&
+                            player.playbackState == Player.STATE_READY
+                    ) {
+                        // Primary player only, like recreatePlayerWithAudioSettings: the
+                        // secondary crossfade player is created fresh per transition with
+                        // current settings, and seeking it would break an in-flight fade.
+                        // During a crossfade the change applies at the next flush/track.
+                        player.seekTo(player.currentPosition)
+                    }
                     if (first) playerSettingsReady.complete(Unit)
                 }
         }

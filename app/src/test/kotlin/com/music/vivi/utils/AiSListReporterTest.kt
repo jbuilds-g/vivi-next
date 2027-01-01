@@ -37,6 +37,13 @@ class AiSListReporterTest {
     }
 
     @Test
+    fun submitUrlIsBareHostRoot() {
+        // Verified against Morphe's AiSListSubmitRequest.java and Flow's AiChannelReporter.kt:
+        // both POST to the host root; there is no /submit or /report path.
+        assertEquals("https://api.aisloplist.com", AiSListReporter.SUBMIT_URL)
+    }
+
+    @Test
     fun submitBodyUsesVerifiedContractFields() {
         assertEquals(
             "{\"channel_handle\":\"@SomeChannel\"," +

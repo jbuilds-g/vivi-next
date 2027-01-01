@@ -78,7 +78,14 @@ class ImmersiveStereoAudioProcessor : AudioProcessor {
         return inputAudioFormat
     }
 
-    override fun isActive(): Boolean = configured
+    /**
+     * Inactive processors are excluded from Media3's pipeline entirely, so when disabled, at
+     * zero intensity, or on mono/multichannel output there is not even a buffer copy. Media3
+     * only re-evaluates this when the pipeline is (re)configured and flushed, so MusicService
+     * seeks to the current position when the active boundary is crossed at runtime.
+     */
+    override fun isActive(): Boolean =
+        configured && enabled && intensity.coerceIn(0f, 1f) > 0f && channelCount == 2
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         val remaining = inputBuffer.remaining()
@@ -205,6 +212,15 @@ class ImmersiveStereoAudioProcessor : AudioProcessor {
 
     companion object {
         const val DEFAULT_INTENSITY = 0.35f
+
+        /**
+         * Whether the effect should be in the pipeline at all for these settings (channel count
+         * aside). MusicService compares this before/after a settings change to detect crossing
+         * the active boundary, which needs a pipeline flush to take effect; moving the slider
+         * within (0, 1] does not.
+         */
+        fun isEffectActive(enabled: Boolean, intensity: Float): Boolean =
+            enabled && intensity.coerceIn(0f, 1f) > 0f
 
         // ~0.25 ms interaural delay, in the usual headphone crossfeed range.
         private const val CROSSFEED_DELAY_SECONDS = 0.00025f

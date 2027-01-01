@@ -7,6 +7,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,6 +49,47 @@ class ImmersiveStereoAudioProcessorTest {
         processor.queueInput(input)
         val output = processor.output.order(ByteOrder.LITTLE_ENDIAN)
         return FloatArray(output.remaining() / 4) { output.float }
+    }
+
+    @Test
+    fun isActiveOnlyWhenEnabledStereoAndIntensityAboveZero() {
+        // Unconfigured: never active, whatever the settings.
+        assertFalse(
+            ImmersiveStereoAudioProcessor()
+                .apply {
+                    enabled = true
+                    intensity = 1f
+                }
+                .isActive(),
+        )
+        // Disabled or zero intensity: Media3 excludes it, so no buffer copy at all.
+        assertFalse(processor(enabled = false).isActive())
+        assertFalse(processor(enabled = true, intensity = 0f).isActive())
+        // Out-of-range intensity is clamped before the zero check.
+        assertFalse(processor(enabled = true, intensity = -0.5f).isActive())
+        assertTrue(processor(enabled = true, intensity = 2f).isActive())
+        // Mono and multichannel stay out of the pipeline.
+        assertFalse(processor(enabled = true, channels = 1).isActive())
+        assertFalse(processor(enabled = true, channels = 6).isActive())
+        // The one active combination.
+        assertTrue(processor(enabled = true, intensity = 0.35f).isActive())
+        // Flipping fields after configure is reflected immediately in isActive(); the
+        // pipeline picks it up on its next flush (MusicService seeks on boundary crossing).
+        val toggled = processor(enabled = false)
+        assertFalse(toggled.isActive())
+        toggled.enabled = true
+        assertTrue(toggled.isActive())
+        toggled.intensity = 0f
+        assertFalse(toggled.isActive())
+    }
+
+    @Test
+    fun effectActiveBoundaryDetection() {
+        assertFalse(ImmersiveStereoAudioProcessor.isEffectActive(false, 0.35f))
+        assertFalse(ImmersiveStereoAudioProcessor.isEffectActive(true, 0f))
+        assertFalse(ImmersiveStereoAudioProcessor.isEffectActive(true, -1f))
+        assertTrue(ImmersiveStereoAudioProcessor.isEffectActive(true, 0.01f))
+        assertTrue(ImmersiveStereoAudioProcessor.isEffectActive(true, 2f))
     }
 
     @Test

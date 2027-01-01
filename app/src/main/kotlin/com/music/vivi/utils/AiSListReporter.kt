@@ -16,6 +16,12 @@ import kotlinx.coroutines.withContext
  * and the submitter-chosen `username` shown on AiSList's public leaderboard. Responses: 200
  * accepted for review, 409 already listed/pending, 429 rate limited, 400 rejected.
  *
+ * Verified 2026-12-31 against Morphe's `AiSListSubmitRequest.java`
+ * (MorpheApp/morphe-patches, `extensions/youtube/.../utils/requests/`) and Flow's
+ * `AiChannelReporter.kt` (Flow-Tube/Flow): both POST to the bare host root — there is no
+ * `/submit` or `/report` path. AiSList publishes no API documentation, so do not add a path
+ * without re-checking those clients.
+ *
  * The channel handle is resolved from the video's public oEmbed author URL, since YouTube
  * Music items expose only a display name and channel ID. Any failure — including the API host
  * being unreachable or timing out — is reported as a typed result so the UI can offer the
