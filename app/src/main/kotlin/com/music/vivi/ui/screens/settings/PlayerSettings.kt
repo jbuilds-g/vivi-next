@@ -629,20 +629,34 @@ fun PlayerSettings(
                             icon = painterResource(R.drawable.headphones),
                             title = { Text(stringResource(R.string.immersive_stereo)) },
                             searchKey = R.string.immersive_stereo,
+                            // Static description: what it does and its limits, shown
+                            // before toggling rather than changing with the switch.
                             description = {
-                                Column {
-                                    Text(
-                                        stringResource(
-                                            when {
-                                                immersiveStereo && audioOffload ->
-                                                    R.string.immersive_stereo_offload_paused
-                                                immersiveStereo ->
-                                                    R.string.immersive_stereo_passthrough_note
-                                                else -> R.string.immersive_stereo_desc
-                                            },
-                                        ),
-                                    )
-                                    if (immersiveStereo) {
+                                Text(stringResource(R.string.immersive_stereo_desc))
+                            },
+                            trailingContent = {
+                                ModernSwitch(
+                                    checked = immersiveStereo,
+                                    onCheckedChange = onImmersiveStereoChange,
+                                )
+                            },
+                            onClick = { onImmersiveStereoChange(!immersiveStereo) },
+                        ),
+                    )
+                    // Width slider lives in its own row under the toggle.
+                    if (immersiveStereo) {
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.sliders),
+                                title = { Text(stringResource(R.string.immersive_stereo_width)) },
+                                searchKey = R.string.immersive_stereo_width,
+                                description = {
+                                    Column {
+                                        Text(
+                                            stringResource(
+                                                R.string.immersive_stereo_width_desc,
+                                            ),
+                                        )
                                         Text(
                                             stringResource(
                                                 R.string.immersive_stereo_intensity,
@@ -655,17 +669,10 @@ fun PlayerSettings(
                                             valueRange = 0f..1f,
                                         )
                                     }
-                                }
-                            },
-                            trailingContent = {
-                                ModernSwitch(
-                                    checked = immersiveStereo,
-                                    onCheckedChange = onImmersiveStereoChange,
-                                )
-                            },
-                            onClick = { onImmersiveStereoChange(!immersiveStereo) },
-                        ),
-                    )
+                                },
+                            ),
+                        )
+                    }
                     add(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.audio_chip),

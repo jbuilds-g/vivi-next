@@ -25,6 +25,7 @@ import com.music.vivi.constants.EnableLastFMScrobblingKey
 import com.music.vivi.constants.EnableSponsorBlockKey
 import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.FrostedMiniPlayerKey
+import com.music.vivi.constants.ImmersiveStereoKey
 import com.music.vivi.constants.LastFMSessionKey
 import com.music.vivi.constants.SkipSilenceKey
 import com.music.vivi.constants.SmartCrossfadeKey
@@ -66,6 +67,7 @@ internal fun hiddenSettingsInSearch(): Set<Int> {
         )
     val (transitionStyle) = rememberEnumPreference(TransitionStyleKey, TransitionStyle.AUTO)
     val (skipSilence) = rememberPreference(SkipSilenceKey, false)
+    val (immersiveStereo) = rememberPreference(ImmersiveStereoKey, false)
     val (canvas) = rememberPreference(CanvasThumbnailAnimationKey, true)
     val (spotifySession) = rememberPreference(SpotifySessionKey, "")
     val (sponsorBlock) = rememberPreference(EnableSponsorBlockKey, true)
@@ -89,6 +91,8 @@ internal fun hiddenSettingsInSearch(): Set<Int> {
         if (spotifySession.isBlank()) add(R.string.enable_spotify_lyrics)
         if (!darkTheme) add(R.string.cd_pure_black_mode)
         if (!skipSilence) add(R.string.skip_silence_instant)
+        // The stereo width slider only appears while immersive stereo is on.
+        if (!immersiveStereo) add(R.string.immersive_stereo_width)
         if (crossfade) {
             add(R.string.audio_offload)
             // Transition style only appears under Automix, and a cut hides duration/curve.
@@ -812,6 +816,12 @@ internal val settingsSearchItems: List<SettingSearchItem> =
             R.string.player_and_audio,
             "settings/player",
             R.drawable.headphones,
+        ),
+        SettingSearchItem(
+            R.string.immersive_stereo_width,
+            R.string.player_and_audio,
+            "settings/player",
+            R.drawable.sliders,
         ),
         SettingSearchItem(
             R.string.history_duration,
