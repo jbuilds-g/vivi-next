@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,43 +36,31 @@ import kotlinx.coroutines.launch
  * require a video link). Failures — including the AiSList API being unreachable or timing out —
  * keep the dialog open with friendly fallback buttons.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiReportActions(
     videoId: String?,
     channelName: String,
     onDismiss: () -> Unit,
-    pill: Boolean = false,
-    modifier: Modifier = Modifier,
 ) {
     var showDialog by remember { mutableStateOf(false) }
 
-    if (pill) {
-        ExpressiveActionButton(
-            icon = R.drawable.bug_report,
-            label = stringResource(R.string.ai_report),
-            modifier = modifier,
-            onClick = { showDialog = true },
-        )
-    } else {
-        Material3MenuGroup(
-            expressive = true,
-            items =
-                listOf(
-                    Material3MenuItemData(
-                        title = { Text(stringResource(R.string.ai_report)) },
-                        description = { Text(stringResource(R.string.ai_report_desc)) },
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.bug_report),
-                                contentDescription = null,
-                            )
-                        },
-                        onClick = { showDialog = true },
-                    ),
+    Material3MenuGroup(
+        expressive = true,
+        items =
+            listOf(
+                Material3MenuItemData(
+                    title = { Text(stringResource(R.string.ai_report)) },
+                    description = { Text(stringResource(R.string.ai_report_desc)) },
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.bug_report),
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = { showDialog = true },
                 ),
-        )
-    }
+            ),
+    )
 
     if (showDialog) {
         AiReportDialog(

@@ -71,6 +71,7 @@ import com.music.vivi.R
 import com.music.vivi.db.entities.FormatEntity
 import com.music.vivi.db.entities.Song
 import com.music.vivi.models.MediaMetadata
+import com.music.vivi.utils.makeTimeString
 import java.text.DecimalFormat
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
@@ -168,6 +169,10 @@ fun ShowMediaInfo(
             (title != null && metadataKey(it) == metadataKey(title)) ||
                 (albumForDisplay != null && metadataKey(it) == metadataKey(albumForDisplay))
         }
+    val duration =
+        (song?.song?.duration ?: songMetadata?.duration)
+            ?.takeIf { it > 0 }
+            ?.let { makeTimeString(it * 1000L) }
     val format = currentFormat
     val codec = format?.codecs?.takeIf { it.isNotBlank() }
     val bitrate = format?.bitrate?.takeIf { it > 0 }?.let { "${it / 1000} kbps" }
@@ -260,7 +265,8 @@ fun ShowMediaInfo(
             }
         }
         if (
-            releaseDate != null ||
+            duration != null ||
+                releaseDate != null ||
                 info?.viewCount != null ||
                 info?.like != null ||
                 info?.dislike != null
@@ -271,6 +277,13 @@ fun ShowMediaInfo(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    duration?.let {
+                        MediaInfoQuickPill(
+                            label = stringResource(R.string.song_info_duration_label),
+                            value = it,
+                            icon = R.drawable.timer,
+                        )
+                    }
                     releaseDate?.let {
                         MediaInfoQuickPill(
                             label = stringResource(R.string.song_info_release_date),

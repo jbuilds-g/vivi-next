@@ -485,13 +485,6 @@ fun YouTubeSongMenu(
                     },
                 )
             }
-            AiReportActions(
-                videoId = song.id,
-                channelName = song.artists.firstOrNull()?.name.orEmpty(),
-                onDismiss = onDismiss,
-                pill = true,
-                modifier = Modifier.weight(1f),
-            )
             MusicBlockActions(
                 metadata = song.toMediaMetadata(),
                 onDismiss = onDismiss,
