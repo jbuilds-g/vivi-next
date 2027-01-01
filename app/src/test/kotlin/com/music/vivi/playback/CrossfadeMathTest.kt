@@ -1,6 +1,7 @@
 package com.music.vivi.playback
 
 import com.music.vivi.constants.CrossfadeCurve
+import com.music.vivi.constants.TransitionStyle
 import com.music.vivi.playback.analysis.TrackAnalysis
 import org.junit.Assert.*
 import org.junit.Test
@@ -287,5 +288,189 @@ class CrossfadeMathTest {
             CrossfadeMath.beatSpeedWithAnalysis(null, null, out, 10_000L, farIn, 0L),
             0f,
         )
+    }
+
+    private fun analysis(
+        fadeOutMs: Long = 0L,
+        quietIntroMs: Long = 0L,
+        firstSoundMs: Long = 0L,
+        outroStartMs: Long? = null,
+        bpm: Float? = null,
+        bpmConfidence: Float = 0f,
+    ) =
+        TrackAnalysis(
+            songId = "song",
+            durationMs = 180_000L,
+            firstSoundMs = firstSoundMs,
+            lastSoundMs = 180_000L,
+            outroStartMs = outroStartMs,
+            fadeOutMs = fadeOutMs,
+            quietIntroMs = quietIntroMs,
+            bpm = bpm,
+            bpmConfidence = bpmConfidence,
+            firstBeatOffsetMs = 0L,
+        )
+
+    @Test
+    fun explicitTransitionStylesAreHonored() {
+        val hardOut = analysis()
+        val hardIn = analysis()
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(TransitionStyle.BLEND, hardOut, hardIn),
+        )
+        assertEquals(
+            TransitionStyle.CUT,
+            CrossfadeMath.resolveTransitionStyle(
+                TransitionStyle.CUT,
+                analysis(fadeOutMs = 8_000L),
+                analysis(quietIntroMs = 6_000L),
+            ),
+        )
+    }
+
+    @Test
+    fun autoTransitionStyleFallsBackToBlendWhenUnanalyzed() {
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(TransitionStyle.AUTO, null, null),
+        )
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(TransitionStyle.AUTO, analysis(), null),
+        )
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(TransitionStyle.AUTO, null, analysis()),
+        )
+    }
+
+    @Test
+    fun autoTransitionStyleCutsHardEdgesAndBlendsSoftEdges() {
+        // Both tracks end/start at full level: a blend would smear two hard edges.
+        assertEquals(
+            TransitionStyle.CUT,
+            CrossfadeMath.resolveTransitionStyle(TransitionStyle.AUTO, analysis(), analysis()),
+        )
+        // A fading outro or a quiet intro blends.
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(
+                TransitionStyle.AUTO,
+                analysis(fadeOutMs = 6_000L),
+                analysis(),
+            ),
+        )
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(
+                TransitionStyle.AUTO,
+                analysis(),
+                analysis(quietIntroMs = 4_000L),
+            ),
+        )
+        // A long outro tail blends even without a measured fade-out.
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(
+                TransitionStyle.AUTO,
+                analysis(outroStartMs = 170_000L),
+                analysis(),
+            ),
+        )
+    }
+
+    @Test
+    fun autoTransitionStyleUsesBpmConfidenceAndCloseness() {
+        val softOut = analysis(fadeOutMs = 6_000L, bpm = 100f, bpmConfidence = 0.9f)
+        // Confident, far-apart tempos with a hard incoming start: cut.
+        assertEquals(
+            TransitionStyle.CUT,
+            CrossfadeMath.resolveTransitionStyle(
+                TransitionStyle.AUTO,
+                softOut,
+                analysis(bpm = 130f, bpmConfidence = 0.9f),
+            ),
+        )
+        // Close tempos blend; half-time folds to the same tempo and blends.
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(
+                TransitionStyle.AUTO,
+                softOut,
+                analysis(bpm = 103f, bpmConfidence = 0.9f),
+            ),
+        )
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(
+                TransitionStyle.AUTO,
+                softOut.copy(bpm = 120f),
+                analysis(bpm = 60f, bpmConfidence = 0.9f),
+            ),
+        )
+        // Low-confidence BPM never forces a cut.
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.resolveTransitionStyle(
+                TransitionStyle.AUTO,
+                softOut,
+                analysis(bpm = 130f, bpmConfidence = 0.1f),
+            ),
+        )
+    }
+
+    @Test
+    fun beatMatchingToggleDisablesTempoNudge() {
+        val out = analysis(bpm = 120f, bpmConfidence = 0.9f)
+        val incoming = analysis(bpm = 116f, bpmConfidence = 0.9f)
+        assertEquals(
+            1f,
+            CrossfadeMath.beatMatchingTarget(false, null, null, out, 10_000L, incoming, 0L),
+            0f,
+        )
+        assertEquals(
+            1f,
+            CrossfadeMath.beatMatchingTarget(
+                false,
+                Beat(500, 100),
+                Beat(500, 0),
+                out,
+                10_000L,
+                incoming,
+                0L,
+            ),
+            0f,
+        )
+        val enabled =
+            CrossfadeMath.beatMatchingTarget(true, null, null, out, 10_000L, incoming, 0L)
+        assertTrue(enabled in 1.02f..1.06f)
+        // Low-confidence analysis stays gated even with the toggle on.
+        assertEquals(
+            1f,
+            CrossfadeMath.beatMatchingTarget(
+                true,
+                null,
+                null,
+                out.copy(bpmConfidence = 0.1f),
+                10_000L,
+                incoming.copy(bpmConfidence = 0.1f),
+                0L,
+            ),
+            0f,
+        )
+    }
+
+    @Test
+    fun settleCorrectionReturnsSmoothlyToBaseSpeed() {
+        assertEquals(1f, CrossfadeMath.settleCorrection(1f, 150), 0f)
+        assertEquals(1.05f, CrossfadeMath.settleCorrection(1.06f, 150), 0.0001f)
+        assertEquals(0.95f, CrossfadeMath.settleCorrection(0.94f, 150), 0.0001f)
+        // Never overshoots the base speed, from either side.
+        assertEquals(1f, CrossfadeMath.settleCorrection(1.005f, 150), 0f)
+        assertEquals(1f, CrossfadeMath.settleCorrection(0.995f, 150), 0f)
+        var correction = 1.06f
+        repeat(6) { correction = CrossfadeMath.settleCorrection(correction, 150) }
+        assertEquals(1f, correction, 0.0001f)
     }
 }

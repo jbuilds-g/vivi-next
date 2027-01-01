@@ -14,9 +14,9 @@ This is a living roadmap of features being considered for VIVIN. Priorities may 
 
 #### Crossfade & Transitions
 
-- [ ] **Beat matching toggle:** Give listeners a separate setting to turn beat matching on or off.
-- [ ] **Automix mode:** Add an automatic mixing mode for smoother, more continuous listening.
-- [ ] **Transition style:** Choose between **Auto**, **Blend** and **Cut**. Optional effects such as bass swap or filter fade may be explored later.
+- [x] **Beat matching toggle:** Give listeners a separate setting to turn beat matching on or off.
+- [x] **Automix mode:** Add an automatic mixing mode for smoother, more continuous listening.
+- [x] **Transition style:** Choose between **Auto**, **Blend** and **Cut**. Optional effects such as bass swap or filter fade may be explored later.
 
 ### Library & Discovery
 

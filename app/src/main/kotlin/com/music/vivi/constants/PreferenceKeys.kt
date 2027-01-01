@@ -258,12 +258,25 @@ val AnalyzeOnMeteredKey = booleanPreferencesKey("analyzeOnMetered")
 val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
 val CrossfadeManualSkipKey = booleanPreferencesKey("crossfadeManualSkip")
 val CrossfadeCurveKey = stringPreferencesKey("crossfadeCurve")
+val BeatMatchingKey = booleanPreferencesKey("beatMatching")
+val TransitionStyleKey = stringPreferencesKey("transitionStyle")
 
 /** Transition mode controlling how crossfades adapt between tracks. */
 enum class TransitionMode {
     STANDARD,
     SMART,
     ADAPTIVE,
+    AUTOMIX,
+}
+
+/**
+ * How the outgoing and incoming tracks are joined. [AUTO] picks between [BLEND] and [CUT] from
+ * cached track analysis, falling back to [BLEND] when a track has not been analyzed.
+ */
+enum class TransitionStyle {
+    AUTO,
+    BLEND,
+    CUT,
 }
 
 /**

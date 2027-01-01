@@ -83,6 +83,8 @@ internal fun hiddenSettingsInSearch(): Set<Int> {
             addAll(
                 listOf(
                     R.string.smart_crossfade,
+                    R.string.transition_style,
+                    R.string.beat_matching,
                     R.string.crossfade_duration,
                     R.string.crossfade_curve,
                     R.string.crossfade_gapless,
@@ -754,6 +756,18 @@ internal val settingsSearchItems: List<SettingSearchItem> =
         ),
         SettingSearchItem(
             R.string.smart_crossfade,
+            R.string.player_and_audio,
+            "settings/player",
+            R.drawable.smart_crossfade,
+        ),
+        SettingSearchItem(
+            R.string.transition_style,
+            R.string.player_and_audio,
+            "settings/player",
+            R.drawable.smart_crossfade,
+        ),
+        SettingSearchItem(
+            R.string.beat_matching,
             R.string.player_and_audio,
             "settings/player",
             R.drawable.smart_crossfade,

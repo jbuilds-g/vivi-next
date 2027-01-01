@@ -110,6 +110,7 @@ import com.music.vivi.constants.AudioTrackPlaybackParamsKey
 import com.music.vivi.constants.AutoDownloadOnLikeKey
 import com.music.vivi.constants.AutoLoadMoreKey
 import com.music.vivi.constants.AutoSkipNextOnErrorKey
+import com.music.vivi.constants.BeatMatchingKey
 import com.music.vivi.constants.CrossfadeCurve
 import com.music.vivi.constants.CrossfadeCurveKey
 import com.music.vivi.constants.CrossfadeDurationKey
@@ -175,6 +176,8 @@ import com.music.vivi.constants.SponsorBlockSkipSponsorKey
 import com.music.vivi.constants.StopMusicOnTaskClearKey
 import com.music.vivi.constants.TransitionMode
 import com.music.vivi.constants.TransitionModeKey
+import com.music.vivi.constants.TransitionStyle
+import com.music.vivi.constants.TransitionStyleKey
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.Event
 import com.music.vivi.db.entities.FormatEntity
@@ -320,7 +323,19 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private var crossfadeDuration = 6000L
     private var smartCrossfade = false
     private var transitionMode = TransitionMode.STANDARD
+    private var transitionStyle = TransitionStyle.AUTO
+    private var beatMatchingEnabled = true
     private var analyzeOnMetered = false
+
+    /**
+     * The user's configured playback parameters (base speed/pitch). Beat matching only ever
+     * nudges the incoming player relative to this; every handoff and interrupted-transition
+     * path settles back to it. Updated whenever the primary player's parameters change outside
+     * of a speed settle, since the primary is never the beat-matched player.
+     */
+    private var basePlaybackParameters = PlaybackParameters.DEFAULT
+    private var speedSettleJob: Job? = null
+    @Volatile private var settlingSpeed = false
     private var trackAnalysisJob: Job? = null
     @Volatile private var isPlayerBuffering = false
     private val trackAnalyzer by lazy {
@@ -342,6 +357,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         val durationSeconds: Int,
         val smart: Boolean,
         val mode: TransitionMode,
+        val style: TransitionStyle,
+        val beatMatching: Boolean,
         val analyzeOnMetered: Boolean,
         val gapless: Boolean,
         val manualSkip: Boolean,
@@ -1368,6 +1385,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                             CrossfadeMath.durationSeconds(prefs[CrossfadeDurationKey] ?: 6f),
                         smart = resolvedMode == TransitionMode.SMART || legacySmart,
                         mode = resolvedMode,
+                        style = prefs[TransitionStyleKey].toEnum(TransitionStyle.AUTO),
+                        beatMatching = prefs[BeatMatchingKey] ?: true,
                         analyzeOnMetered = prefs[AnalyzeOnMeteredKey] ?: false,
                         gapless = prefs[CrossfadeGaplessKey] ?: true,
                         manualSkip = prefs[CrossfadeManualSkipKey] ?: false,
@@ -1388,11 +1407,14 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 crossfadeManualSkipEnabled = settings.manualSkip
                 crossfadeCurve = settings.curve
                 transitionMode = settings.mode
+                transitionStyle = settings.style
+                beatMatchingEnabled = settings.beatMatching
                 analyzeOnMetered = settings.analyzeOnMetered
                 smartCrossfade =
                     settings.enabled &&
                         (settings.mode == TransitionMode.SMART ||
-                            settings.mode == TransitionMode.ADAPTIVE)
+                            settings.mode == TransitionMode.ADAPTIVE ||
+                            settings.mode == TransitionMode.AUTOMIX)
                 if (!crossfadeEnabled) {
                     trackAnalysisJob?.cancel()
                     cancelCrossfadeIfActive()
@@ -1439,6 +1461,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                             settings[RememberShuffleAndRepeatKey] != false &&
                                 settings[ShuffleModeKey] == true
                         player.playbackParameters = settings.playbackParameters()
+                        basePlaybackParameters = settings.playbackParameters()
                     }
                     if (rebuild) recreatePlayerWithAudioSettings()
                     if (first) playerSettingsReady.complete(Unit)
@@ -3649,6 +3672,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
     override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
         super.onPlaybackParametersChanged(playbackParameters)
+        if (settlingSpeed) {
+            // Our own settle step on the promoted player: don't treat it as a new base speed,
+            // mirror it onto a preloading player, or churn the crossfade scheduler. The settle
+            // job reschedules once the base speed is reached.
+            return
+        }
+        basePlaybackParameters = playbackParameters
         secondaryPlayer?.playbackParameters = playbackParameters
         scheduleCrossfade()
         if (playbackParameters.speed != lastPlaybackSpeed) {
@@ -4801,6 +4831,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         crossfadeTriggerJob = null
         crossfadeJob?.cancel()
         crossfadeJob = null
+        speedSettleJob?.cancel()
+        speedSettleJob = null
+        settlingSpeed = false
         fadingPlayer?.let {
             try {
                 it.stop()
@@ -5127,7 +5160,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         trackAnalysisJob =
             scope.launch(Dispatchers.IO) {
                 for (id in ids) {
-                    if (!isActive || !crossfadeEnabled || transitionMode != TransitionMode.ADAPTIVE)
+                    if (
+                        !isActive ||
+                            !crossfadeEnabled ||
+                            (transitionMode != TransitionMode.ADAPTIVE &&
+                                transitionMode != TransitionMode.AUTOMIX &&
+                                transitionStyle != TransitionStyle.AUTO)
+                    )
                         break
                     if (
                         TrackAnalysisStore.peek(id) != null ||
@@ -5167,7 +5206,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         val target = player.getMediaItemAt(index)
         val incomingId = target.mediaId
         val requested = crossfadeDuration
-        if (transitionMode == TransitionMode.ADAPTIVE) {
+        val analysisMode =
+            transitionMode == TransitionMode.ADAPTIVE || transitionMode == TransitionMode.AUTOMIX
+        if (analysisMode || transitionStyle == TransitionStyle.AUTO) {
             scheduleTrackAnalysis(outgoingId, incomingId)
         }
         crossfadeTriggerJob = scope.launch {
@@ -5178,37 +5219,44 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     secondaryPlayer?.duration?.takeIf { it > 0 }
                         ?: ((target.metadata?.duration ?: 0) * 1000L)
                 val outAnalysis =
-                    if (transitionMode == TransitionMode.ADAPTIVE && outgoingId != null)
+                    if ((analysisMode || transitionStyle == TransitionStyle.AUTO) &&
+                            outgoingId != null)
                         TrackAnalysisStore.peek(outgoingId)
                     else null
                 val inAnalysis =
-                    if (transitionMode == TransitionMode.ADAPTIVE)
+                    if (analysisMode || transitionStyle == TransitionStyle.AUTO)
                         TrackAnalysisStore.peek(incomingId)
                     else null
+                val resolvedStyle =
+                    CrossfadeMath.resolveTransitionStyle(transitionStyle, outAnalysis, inAnalysis)
                 val effectiveRemaining =
                     if (
-                        transitionMode == TransitionMode.ADAPTIVE &&
+                        (analysisMode || resolvedStyle == TransitionStyle.CUT) &&
                             outAnalysis != null &&
                             outAnalysis.lastSoundMs in 1_000L until player.duration
                     ) {
+                        // Align the join to the outgoing track's last audible edge (outro end)
+                        // instead of trailing silence at the file end.
                         (outAnalysis.lastSoundMs - player.currentPosition).coerceAtLeast(0L)
                     } else {
                         remaining
                     }
                 val window =
-                    if (transitionMode == TransitionMode.ADAPTIVE) {
-                        CrossfadeMath.adaptiveWindow(
-                            requested = requested,
-                            outgoingDuration = player.duration,
-                            incomingDuration = incoming,
-                            outAnalysis = outAnalysis,
-                            inAnalysis = inAnalysis,
-                        )
-                    } else {
-                        CrossfadeMath.window(requested, player.duration, incoming)
+                    when {
+                        // Zero-overlap handoff: start the incoming player at the outro edge.
+                        resolvedStyle == TransitionStyle.CUT -> CUT_WINDOW_MS
+                        analysisMode ->
+                            CrossfadeMath.adaptiveWindow(
+                                requested = requested,
+                                outgoingDuration = player.duration,
+                                incomingDuration = incoming,
+                                outAnalysis = outAnalysis,
+                                inAnalysis = inAnalysis,
+                            )
+                        else -> CrossfadeMath.window(requested, player.duration, incoming)
                     }
                 if (
-                    window < 300 ||
+                    (resolvedStyle != TransitionStyle.CUT && window < 300) ||
                         remaining < 300 ||
                         sleepTimer.pauseWhenSongEnd ||
                         castConnectionHandler?.isCasting?.value == true
@@ -5222,7 +5270,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 }
                 if (secondaryPlayer == null) {
                     startCrossfade(CrossfadeTrigger.AUTO)
-                    if (smartCrossfade) {
+                    if (smartCrossfade || beatMatchingEnabled) {
                         playerSilenceProcessors[player]?.meter = MixMeter()
                         secondaryPlayer?.let { playerSilenceProcessors[it]?.meter = MixMeter() }
                     }
@@ -5231,7 +5279,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 if (next.currentMediaItem != target) break
                 if (untilHandoff <= window && next.playbackState == Player.STATE_READY) {
                     next.play()
-                    performCrossfadeSwap()
+                    performCrossfadeSwap(style = resolvedStyle)
                     return@launch
                 }
                 delay(CrossfadeMath.waitMs(untilHandoff, window, speed))
@@ -5320,7 +5368,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             )
         }
 
-        secPlayer.playbackParameters = player.playbackParameters
+        // Start from the user's base speed, not a possibly still-settling outgoing speed.
+        secPlayer.playbackParameters = basePlaybackParameters
         secPlayer.prepare()
         if (trigger == CrossfadeTrigger.AUTO) {
             setupSecondaryLoudnessEnhancer(secPlayer)
@@ -5611,7 +5660,14 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         return true
     }
 
-    private fun performCrossfadeSwap(trigger: CrossfadeTrigger = CrossfadeTrigger.AUTO) {
+    private fun performCrossfadeSwap(
+        trigger: CrossfadeTrigger = CrossfadeTrigger.AUTO,
+        style: TransitionStyle =
+            // Manual transitions blend unless the user explicitly chose a clean cut; AUTO
+            // analysis-based selection applies to natural end-of-track transitions.
+            if (transitionStyle == TransitionStyle.CUT) TransitionStyle.CUT
+            else TransitionStyle.BLEND,
+    ) {
         val nextPlayer = secondaryPlayer ?: return
         if (nextPlayer.currentMediaItem?.isPersonallyBlocked() == true) {
             cancelCrossfadeIfActive()
@@ -5665,14 +5721,63 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         crossfadeJob?.cancel()
         crossfadeJob = scope.launch {
             try {
-                val completed = runFade(currentPlayer, nextPlayer, trigger) { advanced }
+                val completed = runFade(currentPlayer, nextPlayer, trigger, style) { advanced }
                 if (completed && secondaryPlayer === nextPlayer) {
                     detachFadeListener()
-                    nextPlayer.playbackParameters = currentPlayer.playbackParameters
                     finalizeCrossfadeSwap(currentPlayer, nextPlayer, trigger)
+                    // Smoothly settle any remaining beat-matching correction back to the user's
+                    // base speed instead of snapping it at handoff.
+                    settleSpeedToBase(nextPlayer)
                 }
             } finally {
                 if (secondaryPlayer === nextPlayer) cancelCrossfadeIfActive()
+            }
+        }
+    }
+
+    /**
+     * Ramps [target]'s speed smoothly back to [basePlaybackParameters] after a handoff, at most
+     * 1% per 150 ms. Runs independently of the crossfade job so cancellation of the transition
+     * machinery cannot strand the promoted player off-speed. If the user changes speed (or a new
+     * player takes over) mid-settle, the settle aborts and adopts the user's speed as the base.
+     */
+    private fun settleSpeedToBase(target: ExoPlayer) {
+        speedSettleJob?.cancel()
+        val base = basePlaybackParameters
+        if (target.playbackParameters.speed == base.speed) {
+            if (target.playbackParameters != base) target.playbackParameters = base
+            return
+        }
+        settlingSpeed = true
+        speedSettleJob = scope.launch {
+            var expected = target.playbackParameters.speed
+            try {
+                while (player === target && target.playbackParameters.speed != base.speed) {
+                    if (target.playbackParameters.speed != expected) {
+                        // The user (or another feature) changed speed mid-settle: their speed wins.
+                        basePlaybackParameters = target.playbackParameters
+                        return@launch
+                    }
+                    delay(150)
+                    if (player !== target) return@launch
+                    if (target.playbackParameters.speed != expected) {
+                        basePlaybackParameters = target.playbackParameters
+                        return@launch
+                    }
+                    val correction = expected / base.speed
+                    val settled = CrossfadeMath.settleCorrection(correction, 150)
+                    expected = base.speed * settled
+                    target.playbackParameters = base.withSpeed(expected)
+                }
+                if (player === target && target.playbackParameters != base) {
+                    target.playbackParameters = base
+                }
+            } finally {
+                if (speedSettleJob === coroutineContext[Job]) {
+                    settlingSpeed = false
+                    speedSettleJob = null
+                    scheduleCrossfade()
+                }
             }
         }
     }
@@ -5687,6 +5792,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         out: ExoPlayer,
         incoming: ExoPlayer,
         trigger: CrossfadeTrigger,
+        style: TransitionStyle,
         outgoingAdvanced: () -> Boolean,
     ): Boolean {
         val auto = trigger == CrossfadeTrigger.AUTO
@@ -5751,7 +5857,11 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 stalled = 0
                 if (remaining <= 0 && progress == 0f && step == 0L) return false
                 val window =
-                    (if (auto && transitionMode == TransitionMode.ADAPTIVE) {
+                    (if (
+                        auto &&
+                            (transitionMode == TransitionMode.ADAPTIVE ||
+                                transitionMode == TransitionMode.AUTOMIX)
+                    ) {
                             CrossfadeMath.adaptiveWindow(
                                 requested = requested,
                                 outgoingDuration = out.duration,
@@ -5772,14 +5882,42 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 val tempo = incoming.playbackParameters.speed / speed
                 progress = CrossfadeMath.progress(progress, step, window, remaining, tempo)
             }
-            if (smart && !buffering && a != null && b != null) {
+            if (style == TransitionStyle.CUT) {
+                // Clean zero-overlap handoff: outgoing stays at full level until its outro edge,
+                // then the incoming player takes over instantly (finalize restores full gain).
+                // A manual cut switches immediately. No beat matching on a cut.
+                if (!auto) return true
+                primaryCrossfadeFactor = 1f
+                secondaryCrossfadeFactor = 0f
+                crossfadeProgressFlow.value = 0f
+                applyPrimaryVolume()
+                applySecondaryVolume()
+                val lastSoundMs =
+                    out.currentMediaItem?.mediaId?.let(TrackAnalysisStore::peek)?.lastSoundMs
+                val cutRemaining =
+                    if (lastSoundMs != null && lastSoundMs in 1_000L until out.duration) {
+                        CrossfadeMath.untilHandoff(
+                            (lastSoundMs - out.currentPosition).coerceAtLeast(0L),
+                            speed,
+                        )
+                    } else {
+                        remaining
+                    }
+                if (!buffering && cutRemaining <= 0L) return true
+                delay(16)
+                continue
+            }
+            if (auto && !buffering && (beatMatchingEnabled || correction != 1f)) {
                 if (now >= nextCorrection) {
-                    // Six 150 ms steps unwind up to ±6% tempo correction before handoff.
+                    // Six 150 ms steps unwind up to ±6% tempo correction before handoff; any
+                    // remainder settles smoothly after handoff (see settleSpeedToBase). Turning
+                    // the beat-matching toggle off mid-fade also unwinds to the base speed.
                     val target =
                         if (progress < 0.85f && remaining > 900f * speed) {
-                            CrossfadeMath.beatSpeedWithAnalysis(
-                                liveOut = a.beat,
-                                liveIn = b.beat,
+                            CrossfadeMath.beatMatchingTarget(
+                                enabled = beatMatchingEnabled,
+                                liveOut = a?.beat,
+                                liveIn = b?.beat,
                                 outAnalysis =
                                     out.currentMediaItem?.mediaId?.let(TrackAnalysisStore::peek),
                                 outPositionMs = out.currentPosition,
@@ -5793,11 +5931,14 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     correction += (target - correction).coerceIn(-0.01f, 0.01f)
                     val adjustedSpeed = speed * correction
                     if (incoming.playbackParameters.speed != adjustedSpeed) {
+                        // withSpeed preserves pitch: the nudge is pitch-preserved.
                         incoming.playbackParameters =
                             out.playbackParameters.withSpeed(adjustedSpeed)
                     }
                     nextCorrection = now + 150
                 }
+            }
+            if (smart && !buffering && a != null && b != null) {
                 val target = CrossfadeMath.balance(a, b, audioNormalizationEnabled)
                 balance += (target - balance) * (elapsed / (250f + elapsed))
             }
@@ -5949,6 +6090,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         secondaryPlayer?.let {
             it.removeListener(secondaryPlayerListener)
             try {
+                // Interrupted transition (skip, pause-then-skip, error, stall abort): never
+                // leave the incoming player carrying a beat-matching speed correction.
+                it.playbackParameters = basePlaybackParameters
                 it.stop()
                 it.clearMediaItems()
                 releaseExoPlayer(it)
@@ -5973,6 +6117,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         const val NOTIFICATION_ID = 888
         const val ERROR_CODE_NO_STREAM = 1000001
         const val CHUNK_LENGTH = 512 * 1024L
+
+        // How close to the outgoing outro edge a CUT handoff starts the incoming player.
+        private const val CUT_WINDOW_MS = 200L
         const val PREFETCH_AUDIO_BYTES = 256 * 1024L
         const val MAX_CONSECUTIVE_ERR = 5
         const val MAX_RETRY_COUNT = 10

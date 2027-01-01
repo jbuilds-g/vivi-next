@@ -1,5 +1,6 @@
 package com.music.vivi.playback
 
+import com.music.vivi.constants.TransitionStyle
 import com.music.vivi.playback.analysis.TrackAnalysis
 import kotlin.math.abs
 
@@ -163,6 +164,90 @@ internal object CrossfadeMath {
         if (abs(a.period - b.period) > a.period * 0.06f) return 1f
         val phase = (a.age - b.age + a.period * 2.5f) % a.period - a.period / 2f
         return (b.period.toFloat() / a.period + phase / 2500f).coerceIn(0.94f, 1.06f)
+    }
+
+    /**
+     * Beat-matching speed target honoring the standalone toggle. When [enabled] is false the
+     * incoming player is never nudged off the user's base speed. When enabled, live beats are
+     * limited to ±3% ([beatSpeed]) and analysis-anchored matching to ±6% ([beatSpeedWithAnalysis],
+     * gated by `bpmConfidence` in [beatFromAnalysis]); both are applied pitch-preserved by the
+     * caller via `PlaybackParameters.withSpeed`.
+     */
+    fun beatMatchingTarget(
+        enabled: Boolean,
+        liveOut: Beat?,
+        liveIn: Beat?,
+        outAnalysis: TrackAnalysis?,
+        outPositionMs: Long,
+        inAnalysis: TrackAnalysis?,
+        inPositionMs: Long,
+    ): Float =
+        if (!enabled) 1f
+        else
+            beatSpeedWithAnalysis(
+                liveOut,
+                liveIn,
+                outAnalysis,
+                outPositionMs,
+                inAnalysis,
+                inPositionMs,
+            )
+
+    /**
+     * Resolves the effective join for a transition. Explicit [TransitionStyle.BLEND] and
+     * [TransitionStyle.CUT] are honored as-is. [TransitionStyle.AUTO] uses cached analysis:
+     * a clean cut when both tracks have hard edges (the outgoing track ends at full level with no
+     * fade-out or outro tail and the incoming track starts at full level with no quiet intro),
+     * or when confidently detected tempos are too far apart to blend and the incoming track
+     * starts hard. Everything else — including unanalyzed tracks — blends.
+     */
+    fun resolveTransitionStyle(
+        style: TransitionStyle,
+        outAnalysis: TrackAnalysis?,
+        inAnalysis: TrackAnalysis?,
+    ): TransitionStyle {
+        if (style != TransitionStyle.AUTO) return style
+        if (outAnalysis == null || inAnalysis == null) return TransitionStyle.BLEND
+
+        val outroTailMs =
+            outAnalysis.outroStartMs?.let { (outAnalysis.durationMs - it).coerceAtLeast(0L) }
+        val hardEnd = outAnalysis.fadeOutMs < 400L && (outroTailMs == null || outroTailMs < 1_500L)
+        val hardStart = inAnalysis.quietIntroMs < 400L && inAnalysis.firstSoundMs < 1_000L
+        if (hardEnd && hardStart) return TransitionStyle.CUT
+
+        val outBpm = outAnalysis.bpm
+        val inBpm = inAnalysis.bpm
+        if (
+            hardStart &&
+                outBpm != null &&
+                inBpm != null &&
+                outBpm > 0f &&
+                inBpm > 0f &&
+                outAnalysis.bpmConfidence >= 0.35f &&
+                inAnalysis.bpmConfidence >= 0.35f
+        ) {
+            // Fold half/double-time so octave-related tempos still count as close.
+            var ratio = inBpm / outBpm
+            while (ratio > 1.414f) ratio /= 2f
+            while (ratio < 0.707f) ratio *= 2f
+            if (abs(ratio - 1f) > 0.12f) return TransitionStyle.CUT
+        }
+        return TransitionStyle.BLEND
+    }
+
+    /**
+     * Moves a beat-matching [correction] factor smoothly back toward `1f` (the user's base
+     * speed) at the same gentle rate used to apply it: at most 1% per 150 ms. Used to settle
+     * playback speed after handoff and on every interrupted-transition path so the incoming
+     * player never stays off-speed.
+     */
+    fun settleCorrection(correction: Float, elapsedMs: Long): Float {
+        if (correction == 1f || elapsedMs <= 0L) return correction
+        val step = elapsedMs / 15_000f
+        return when {
+            correction > 1f -> maxOf(1f, correction - step)
+            else -> minOf(1f, correction + step)
+        }
     }
 }
 

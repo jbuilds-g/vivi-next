@@ -42,6 +42,7 @@ import com.music.vivi.constants.AudioTrackPlaybackParamsKey
 import com.music.vivi.constants.AutoDownloadOnLikeKey
 import com.music.vivi.constants.AutoLoadMoreKey
 import com.music.vivi.constants.AutoSkipNextOnErrorKey
+import com.music.vivi.constants.BeatMatchingKey
 import com.music.vivi.constants.CanvasThumbnailAnimationKey
 import com.music.vivi.constants.CrossfadeCurve
 import com.music.vivi.constants.CrossfadeCurveKey
@@ -77,6 +78,8 @@ import com.music.vivi.constants.SpotifyCanvasEnabledKey
 import com.music.vivi.constants.StopMusicOnTaskClearKey
 import com.music.vivi.constants.TransitionMode
 import com.music.vivi.constants.TransitionModeKey
+import com.music.vivi.constants.TransitionStyle
+import com.music.vivi.constants.TransitionStyleKey
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.playback.CrossfadeMath
 import com.music.vivi.playback.analysis.TrackAnalysisStore
@@ -125,6 +128,13 @@ fun PlayerSettings(
             TransitionModeKey,
             defaultValue = if (smart) TransitionMode.SMART else TransitionMode.STANDARD,
         )
+    val (transitionStyle, onTransitionStyleChange) =
+        rememberEnumPreference(
+            TransitionStyleKey,
+            defaultValue = TransitionStyle.AUTO,
+        )
+    val (beatMatching, onBeatMatchingChange) =
+        rememberPreference(BeatMatchingKey, defaultValue = true)
     val (analyzeOnMetered, onAnalyzeOnMeteredChange) =
         rememberPreference(AnalyzeOnMeteredKey, defaultValue = false)
     val settingsContext = LocalContext.current
@@ -338,6 +348,7 @@ fun PlayerSettings(
         var showCrossfadeBetaDialog by remember { mutableStateOf(false) }
         var showCrossfadeCurveDialog by remember { mutableStateOf(false) }
         var showTransitionModeDialog by remember { mutableStateOf(false) }
+        var showTransitionStyleDialog by remember { mutableStateOf(false) }
 
         if (showTransitionModeDialog) {
             EnumDialog(
@@ -355,6 +366,7 @@ fun PlayerSettings(
                         TransitionMode.STANDARD -> stringResource(R.string.transition_mode_standard)
                         TransitionMode.SMART -> stringResource(R.string.smart_crossfade)
                         TransitionMode.ADAPTIVE -> stringResource(R.string.transition_mode_adaptive)
+                        TransitionMode.AUTOMIX -> stringResource(R.string.transition_mode_automix)
                     }
                 },
                 valueDescription = {
@@ -364,6 +376,37 @@ fun PlayerSettings(
                         TransitionMode.SMART -> stringResource(R.string.transition_mode_smart_desc)
                         TransitionMode.ADAPTIVE ->
                             stringResource(R.string.transition_mode_adaptive_desc)
+                        TransitionMode.AUTOMIX ->
+                            stringResource(R.string.transition_mode_automix_desc)
+                    }
+                },
+            )
+        }
+
+        if (showTransitionStyleDialog) {
+            EnumDialog(
+                onDismiss = { showTransitionStyleDialog = false },
+                onSelect = {
+                    onTransitionStyleChange(it)
+                    showTransitionStyleDialog = false
+                },
+                title = stringResource(R.string.transition_style),
+                current = transitionStyle,
+                values = TransitionStyle.entries,
+                valueText = {
+                    when (it) {
+                        TransitionStyle.AUTO -> stringResource(R.string.transition_style_auto)
+                        TransitionStyle.BLEND -> stringResource(R.string.transition_style_blend)
+                        TransitionStyle.CUT -> stringResource(R.string.transition_style_cut)
+                    }
+                },
+                valueDescription = {
+                    when (it) {
+                        TransitionStyle.AUTO ->
+                            stringResource(R.string.transition_style_auto_desc)
+                        TransitionStyle.BLEND ->
+                            stringResource(R.string.transition_style_blend_desc)
+                        TransitionStyle.CUT -> stringResource(R.string.transition_style_cut_desc)
                     }
                 },
             )
@@ -717,10 +760,49 @@ fun PlayerSettings(
                                                 stringResource(R.string.smart_crossfade)
                                             TransitionMode.ADAPTIVE ->
                                                 stringResource(R.string.transition_mode_adaptive)
+                                            TransitionMode.AUTOMIX ->
+                                                stringResource(R.string.transition_mode_automix)
                                         },
                                     )
                                 },
                                 onClick = { showTransitionModeDialog = true },
+                            ),
+                        )
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.crossfade),
+                                title = { Text(stringResource(R.string.transition_style)) },
+                                searchKey = R.string.transition_style,
+                                description = {
+                                    Text(
+                                        when (transitionStyle) {
+                                            TransitionStyle.AUTO ->
+                                                stringResource(R.string.transition_style_auto)
+                                            TransitionStyle.BLEND ->
+                                                stringResource(R.string.transition_style_blend)
+                                            TransitionStyle.CUT ->
+                                                stringResource(R.string.transition_style_cut)
+                                        },
+                                    )
+                                },
+                                onClick = { showTransitionStyleDialog = true },
+                            ),
+                        )
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.smart_crossfade),
+                                title = { Text(stringResource(R.string.beat_matching)) },
+                                searchKey = R.string.beat_matching,
+                                description = {
+                                    Text(stringResource(R.string.beat_matching_desc))
+                                },
+                                trailingContent = {
+                                    ModernSwitch(
+                                        checked = beatMatching,
+                                        onCheckedChange = onBeatMatchingChange,
+                                    )
+                                },
+                                onClick = { onBeatMatchingChange(!beatMatching) },
                             ),
                         )
                         add(
@@ -822,7 +904,11 @@ fun PlayerSettings(
                                 onClick = { onCrossfadeManualSkipChange(!crossfadeManualSkip) },
                             ),
                         )
-                        if (transitionMode == TransitionMode.ADAPTIVE) {
+                        if (
+                            transitionMode == TransitionMode.ADAPTIVE ||
+                                transitionMode == TransitionMode.AUTOMIX ||
+                                transitionStyle == TransitionStyle.AUTO
+                        ) {
                             add(
                                 Material3SettingsItem(
                                     icon = painterResource(R.drawable.network_node),
