@@ -8,15 +8,8 @@ This is a living roadmap of features being considered for VIVIN. Priorities may 
 
 - [ ] **Audio device profiles:** Automatically switch equalizer presets when you connect headphones, speakers or car audio.
 - [ ] **Saved queues:** Save multiple listening queues and return to them later.
-- [x] **Immersive stereo audio:** Explore an optional effect that makes headphone audio feel wider and more spacious, while keeping vocals clear and sound quality intact.
 - [ ] **Sleep timer fade-out:** Gradually lower the volume before the sleep timer stops playback.
 - [ ] **Track bookmarks:** Save and revisit specific moments in songs and long mixes.
-
-#### Crossfade & Transitions
-
-- [x] **Beat matching toggle:** Give listeners a separate setting to turn beat matching on or off.
-- [x] **Automix mode:** Add an automatic mixing mode for smoother, more continuous listening.
-- [x] **Transition style:** Choose between **Auto**, **Blend** and **Cut**. Optional effects such as bass swap or filter fade may be explored later.
 
 ### Library & Discovery
 
@@ -52,3 +45,7 @@ Longer-term ideas that need more research and consideration before they become p
 - [x] **Standard, Smart and Adaptive Crossfade:** Provide three crossfade modes for different listening preferences.
 - [x] **Crossfade & Transitions settings:** Add a dedicated settings section, including the option to allow track analysis on mobile data and clear the analysis cache.
 - [x] **Smarter tempo and beat matching:** Help tracks blend more naturally by matching their tempo during transitions.
+- [x] **Immersive stereo audio:** Explore an optional effect that makes headphone audio feel wider and more spacious, while keeping vocals clear and sound quality intact.
+- [x] **Beat matching toggle:** Give listeners a separate setting to turn beat matching on or off.
+- [x] **Automix mode:** Add an automatic mixing mode for smoother, more continuous listening.
+- [x] **Transition style:** Choose between **Auto**, **Blend** and **Cut**. Optional effects such as bass swap or filter fade may be explored later.
