@@ -214,5 +214,13 @@ fun YouTubeArtistMenu(
                     ),
             )
         }
+
+        item {
+            AiReportActions(
+                videoId = null,
+                channelName = artist.title,
+                onDismiss = onDismiss,
+            )
+        }
     }
 }

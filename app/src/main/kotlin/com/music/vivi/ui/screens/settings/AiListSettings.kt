@@ -25,6 +25,7 @@ internal fun AiListSettings() {
     val (enabled, setEnabled) = rememberPreference(AiListKey, false)
     val (warnings, setWarnings) = rememberPreference(AiWarningsKey, false)
     val status by AiLists.status.collectAsState()
+    val filteredCount by AiLists.filteredCount.collectAsState()
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     ExpressiveSettingGroup(
@@ -71,6 +72,27 @@ internal fun AiListSettings() {
                         )
                     },
                     onClick = { AiLists.refresh() },
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.warning),
+                    title = { Text(stringResource(R.string.ai_stats)) },
+                    description = {
+                        val lastSync =
+                            if (status.updated > 0) {
+                                DateFormat.getDateTimeInstance().format(Date(status.updated))
+                            } else {
+                                stringResource(R.string.ai_stats_never)
+                            }
+                        Text(
+                            stringResource(
+                                R.string.ai_stats_desc,
+                                status.blockCount,
+                                status.warnCount,
+                                lastSync,
+                                filteredCount,
+                            ),
+                        )
+                    },
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.web_link),

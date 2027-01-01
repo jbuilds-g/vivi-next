@@ -401,6 +401,14 @@ fun SongMenu(
         item { MusicBlockActions(song.toMediaMetadata(), onDismiss) }
 
         item {
+            AiReportActions(
+                videoId = song.id,
+                channelName = song.artists.firstOrNull()?.name.orEmpty(),
+                onDismiss = onDismiss,
+            )
+        }
+
+        item {
             Material3MenuGroup(
                 expressive = true,
                 items =

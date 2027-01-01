@@ -4,18 +4,24 @@ import android.content.Context
 import android.util.AtomicFile
 import com.music.innertube.models.AiChannelFilter
 import com.music.innertube.models.AiChannelFilter.Channels
+import androidx.datastore.preferences.core.edit
+import com.music.vivi.constants.AiFilteredCountKey
 import com.music.vivi.constants.AiListKey
 import com.music.vivi.constants.AiWarningsKey
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 object AiLists {
@@ -25,19 +31,39 @@ object AiLists {
 
     data class Status(
         val count: Int = 0,
+        val blockCount: Int = 0,
+        val warnCount: Int = 0,
         val updated: Long = 0,
         val loading: Boolean = false,
         val failed: Boolean = false,
     )
 
     val status = MutableStateFlow(Status())
+
+    /** Running total of distinct channels filtered by AiSList on this device. */
+    val filteredCount = MutableStateFlow(0L)
     private val requests = Channel<Unit>(Channel.CONFLATED)
 
     fun refresh() {
         if (!status.value.loading) requests.trySend(Unit)
     }
 
-    suspend fun observe(context: Context) {
+    suspend fun observe(context: Context) = coroutineScope {
+        // Persist the distinct-filtered total across sessions: the in-memory counter restarts
+        // each process, so add this session's new channels onto the stored total.
+        launch {
+            val stored = context.dataStore.data.first()[AiFilteredCountKey] ?: 0L
+            val sessionStart = AiChannelFilter.filteredCount.value
+            filteredCount.value = stored
+            AiChannelFilter.filteredCount.collectLatest { session ->
+                val total = stored + (session - sessionStart).coerceAtLeast(0L)
+                filteredCount.value = total
+                if (total != stored) {
+                    delay(2_000)
+                    context.dataStore.edit { it[AiFilteredCountKey] = total }
+                }
+            }
+        }
         context.dataStore.data
             .map { (it[AiListKey] == true) to (it[AiWarningsKey] == true) }
             .distinctUntilChanged()
@@ -60,11 +86,15 @@ object AiLists {
                     }
                     status.value =
                         Status(
-                            if (main == null) 0 else lists.values.sumOf { it.size },
-                            lists.keys.minOfOrNull { files.getValue(it).baseFile.lastModified() }
-                                ?: 0L,
-                            loading,
-                            failed,
+                            count = if (main == null) 0 else lists.values.sumOf { it.size },
+                            blockCount = main?.size ?: 0,
+                            warnCount = lists["warnlist"]?.size ?: 0,
+                            updated =
+                                lists.keys.minOfOrNull {
+                                    files.getValue(it).baseFile.lastModified()
+                                } ?: 0L,
+                            loading = loading,
+                            failed = failed,
                         )
                 }
 
