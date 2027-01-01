@@ -41,26 +41,37 @@ fun AiReportActions(
     videoId: String?,
     channelName: String,
     onDismiss: () -> Unit,
+    pill: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     var showDialog by remember { mutableStateOf(false) }
 
-    Material3MenuGroup(
-        expressive = true,
-        items =
-            listOf(
-                Material3MenuItemData(
-                    title = { Text(stringResource(R.string.ai_report)) },
-                    description = { Text(stringResource(R.string.ai_report_desc)) },
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.bug_report),
-                            contentDescription = null,
-                        )
-                    },
-                    onClick = { showDialog = true },
+    if (pill) {
+        ExpressiveActionButton(
+            icon = R.drawable.bug_report,
+            label = stringResource(R.string.ai_report),
+            modifier = modifier,
+            onClick = { showDialog = true },
+        )
+    } else {
+        Material3MenuGroup(
+            expressive = true,
+            items =
+                listOf(
+                    Material3MenuItemData(
+                        title = { Text(stringResource(R.string.ai_report)) },
+                        description = { Text(stringResource(R.string.ai_report_desc)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.bug_report),
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = { showDialog = true },
+                    ),
                 ),
-            ),
-    )
+        )
+    }
 
     if (showDialog) {
         AiReportDialog(

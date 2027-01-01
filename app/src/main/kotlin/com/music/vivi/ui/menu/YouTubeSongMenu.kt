@@ -2,14 +2,18 @@
 package com.music.vivi.ui.menu
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import androidx.compose.foundation.basicMarquee
+import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,15 +21,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,8 +39,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,7 +51,6 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
 import com.music.innertube.models.SongItem
 import com.music.vivi.LocalDatabase
@@ -62,8 +60,6 @@ import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.LocalSyncUtils
 import com.music.vivi.R
 import com.music.vivi.constants.ListItemHeight
-import com.music.vivi.constants.ListThumbnailSize
-import com.music.vivi.constants.ThumbnailCornerRadius
 import com.music.vivi.db.entities.SongEntity
 import com.music.vivi.db.entities.SpeedDialItem
 import com.music.vivi.extensions.toMediaItem
@@ -73,10 +69,6 @@ import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.playback.queues.YouTubeQueue
 import com.music.vivi.ui.component.ListDialog
 import com.music.vivi.ui.component.LocalBottomSheetPageState
-import com.music.vivi.ui.component.Material3MenuGroup
-import com.music.vivi.ui.component.Material3MenuItemData
-import com.music.vivi.ui.component.NewAction
-import com.music.vivi.ui.component.NewActionGrid
 import com.music.vivi.ui.utils.ShowMediaInfo
 import com.music.vivi.ui.utils.resize
 import com.music.vivi.utils.joinByBullet
@@ -86,6 +78,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @SuppressLint("MutableCollectionMutableState")
 @Composable
 fun YouTubeSongMenu(
@@ -176,547 +169,380 @@ fun YouTubeSongMenu(
         }
     }
 
-    ListItem(
-        headlineContent = {
-            Text(
-                text = song.title,
-                modifier = Modifier.basicMarquee(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        supportingContent = {
-            Text(
-                text =
-                    joinByBullet(
-                        song.artists.joinToString { it.name },
-                        song.duration?.let { makeTimeString(it * 1000L) },
-                    ),
-            )
-        },
-        leadingContent = {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier.size(ListThumbnailSize)
-                        .clip(RoundedCornerShape(ThumbnailCornerRadius)),
-            ) {
-                AsyncImage(
-                    model = song.thumbnail,
-                    contentDescription = null,
-                    modifier =
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(ThumbnailCornerRadius)),
+    val bottomSheetPageState = LocalBottomSheetPageState.current
+    val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
+    val isInLibrary = librarySong?.song?.inLibrary != null
+    var showAddMenu by remember { mutableStateOf(false) }
+    val linkCopiedText = stringResource(R.string.link_copied)
+    val albumId =
+        song.album?.id?.takeIf { it.isNotBlank() }
+            ?: librarySong?.song?.albumId?.takeIf { it.isNotBlank() }
+            ?: librarySong?.album?.id?.takeIf { it.isNotBlank() }
+    val albumName = song.album?.name ?: librarySong?.song?.albumName ?: librarySong?.album?.title
+
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp)
+                .padding(
+                    top = 8.dp,
+                    bottom =
+                        12.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+                ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SongMenuHeader(
+            title = song.title,
+            subtitle =
+                joinByBullet(
+                    song.artists.joinToString { it.name },
+                    albumName,
+                    song.duration?.let { makeTimeString(it * 1000L) },
+                ),
+            thumbnailUrl = song.thumbnail,
+            liked = librarySong?.song?.liked == true,
+            onToggleLike = {
+                database.transaction {
+                    librarySong.let { librarySong ->
+                        val s: SongEntity
+                        if (librarySong == null) {
+                            insert(song.toMediaMetadata(), SongEntity::toggleLike)
+                            s =
+                                song
+                                    .toMediaMetadata()
+                                    .toSongEntity()
+                                    .let(SongEntity::toggleLike)
+                        } else {
+                            s = librarySong.song.toggleLike()
+                            update(s)
+                        }
+                        syncUtils.likeSong(s)
+                    }
+                }
+            },
+            onShowDetails = {
+                onDismiss()
+                bottomSheetPageState.show {
+                    ShowMediaInfo(
+                        song.id,
+                        onAlbumClick = { albumId ->
+                            navController.navigate("album/$albumId")
+                        },
+                        onArtistClick = { artistId ->
+                            navController.navigate("artist/$artistId")
+                        },
+                        providedMetadata = song.toMediaMetadata(),
+                    )
+                }
+            },
+        )
+
+        // Row 1: primary quick actions
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!isGuest) {
+                ExpressiveActionButton(
+                    icon = R.drawable.radio,
+                    label = stringResource(R.string.start_radio),
+                    modifier = Modifier.weight(1f),
+                    height = 56.dp,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    onClick = {
+                        playerConnection.playQueue(
+                            YouTubeQueue.radio(song.toMediaMetadata()),
+                        )
+                        onDismiss()
+                    },
                 )
             }
-        },
-        trailingContent = {
-            IconButton(
-                onClick = {
-                    database.transaction {
-                        librarySong.let { librarySong ->
-                            val s: SongEntity
-                            if (librarySong == null) {
-                                insert(song.toMediaMetadata(), SongEntity::toggleLike)
-                                s =
-                                    song
-                                        .toMediaMetadata()
-                                        .toSongEntity()
-                                        .let(SongEntity::toggleLike)
-                            } else {
-                                s = librarySong.song.toggleLike()
-                                update(s)
+            Box(Modifier.weight(1f)) {
+                ExpressiveActionButton(
+                    icon = R.drawable.add,
+                    label = stringResource(R.string.player_menu_library_playlists),
+                    height = 56.dp,
+                    selected = isInLibrary,
+                    color =
+                        if (isInLibrary) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.primaryContainer,
+                    contentColor =
+                        if (isInLibrary) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onPrimaryContainer,
+                    onClick = { showAddMenu = true },
+                )
+                ExpressiveActionPopup(
+                    expanded = showAddMenu,
+                    onDismiss = { showAddMenu = false },
+                ) {
+                    if (
+                        listenTogetherManager != null &&
+                            listenTogetherManager.isInRoom &&
+                            !listenTogetherManager.isHost
+                    ) {
+                        ExpressivePopupItem(
+                            icon = R.drawable.queue_music,
+                            label = stringResource(R.string.suggest_to_host),
+                            onClick = {
+                                showAddMenu = false
+                                val durationMs =
+                                    if (song.duration != null && song.duration!! > 0)
+                                        song.duration!! * 1000L
+                                    else 180000L
+                                val trackInfo =
+                                    com.music.vivi.listentogether.TrackInfo(
+                                        id = song.id,
+                                        title = song.title,
+                                        artist = artists.joinToString(", ") { it.name },
+                                        album = song.album?.name,
+                                        duration = durationMs,
+                                        thumbnail = song.thumbnail,
+                                    )
+                                listenTogetherManager.suggestTrack(trackInfo)
+                                onDismiss()
+                            },
+                        )
+                    }
+                    ExpressivePopupItem(
+                        icon =
+                            if (isInLibrary) R.drawable.library_add_check
+                            else R.drawable.library_add,
+                        label =
+                            stringResource(
+                                if (isInLibrary) R.string.remove_from_library
+                                else R.string.add_to_library
+                            ),
+                        color =
+                            if (isInLibrary) MaterialTheme.colorScheme.primaryContainer
+                            else Color.Transparent,
+                        contentColor =
+                            if (isInLibrary) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurface,
+                        onClick = {
+                            showAddMenu = false
+                            // Use the new reliable method that fetches fresh tokens
+                            coroutineScope.launch {
+                                YouTube.toggleSongLibrary(song.id, !isInLibrary)
                             }
-                            syncUtils.likeSong(s)
+                            if (isInLibrary) {
+                                database.query {
+                                    inLibrary(song.id, null)
+                                }
+                            } else {
+                                database.transaction {
+                                    insert(song.toMediaMetadata())
+                                    inLibrary(song.id, LocalDateTime.now())
+                                    addLibraryTokens(
+                                        song.id,
+                                        song.libraryAddToken,
+                                        song.libraryRemoveToken,
+                                    )
+                                }
+                            }
+                        },
+                    )
+                    ExpressivePopupItem(
+                        icon = R.drawable.playlist_add,
+                        label = stringResource(R.string.add_to_playlist),
+                        onClick = {
+                            showAddMenu = false
+                            showChoosePlaylistDialog = true
+                        },
+                    )
+                    if (!isGuest) {
+                        ExpressivePopupItem(
+                            icon = R.drawable.playlist_play,
+                            label = stringResource(R.string.play_next),
+                            onClick = {
+                                showAddMenu = false
+                                playerConnection.playNext(
+                                    song
+                                        .copy(thumbnail = song.thumbnail.resize(1200, 1200))
+                                        .toMediaItem(),
+                                )
+                                onDismiss()
+                            },
+                        )
+                        ExpressivePopupItem(
+                            icon = R.drawable.queue_music,
+                            label = stringResource(R.string.add_to_queue),
+                            onClick = {
+                                showAddMenu = false
+                                playerConnection.addToQueue(song.toMediaItem())
+                                onDismiss()
+                            },
+                        )
+                    }
+                }
+            }
+            SongMenuDownloadButton(
+                downloadState = download?.state,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    when (download?.state) {
+                        Download.STATE_COMPLETED,
+                        Download.STATE_QUEUED,
+                        Download.STATE_DOWNLOADING ->
+                            DownloadService.sendRemoveDownload(
+                                context,
+                                ExoDownloadService::class.java,
+                                song.id,
+                                false,
+                            )
+                        else -> {
+                            database.transaction {
+                                insert(song.toMediaMetadata())
+                            }
+                            val downloadRequest =
+                                DownloadRequest.Builder(song.id, song.id.toUri())
+                                    .setCustomCacheKey(song.id)
+                                    .setData(song.title.toByteArray())
+                                    .build()
+                            DownloadService.sendAddDownload(
+                                context,
+                                ExoDownloadService::class.java,
+                                downloadRequest,
+                                false,
+                            )
                         }
                     }
                 },
-            ) {
-                Icon(
-                    painter =
-                        painterResource(
-                            if (librarySong?.song?.liked == true) R.drawable.favorite
-                            else R.drawable.favorite_border,
-                        ),
-                    tint =
-                        if (librarySong?.song?.liked == true) MaterialTheme.colorScheme.error
-                        else LocalContentColor.current,
-                    contentDescription = null,
-                )
-            }
-        },
-    )
-
-    HorizontalDivider()
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    val bottomSheetPageState = LocalBottomSheetPageState.current
-    val configuration = LocalConfiguration.current
-    val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-
-    val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
-
-    LazyColumn(
-        contentPadding =
-            PaddingValues(
-                start = 0.dp,
-                top = 0.dp,
-                end = 0.dp,
-                bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-            ),
-    ) {
-        item {
-            NewActionGrid(
-                actions =
-                    listOfNotNull(
-                        if (!isGuest) {
-                            NewAction(
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.playlist_play),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(28.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                },
-                                text = stringResource(R.string.play_next),
-                                onClick = {
-                                    playerConnection.playNext(
-                                        song
-                                            .copy(thumbnail = song.thumbnail.resize(1200, 1200))
-                                            .toMediaItem(),
-                                    )
-                                    onDismiss()
-                                },
-                            )
-                        } else null,
-                        NewAction(
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.playlist_add),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(28.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            text = stringResource(R.string.add_to_an_playlist),
-                            onClick = {
-                                showChoosePlaylistDialog = true
-                            },
-                        ),
-                        NewAction(
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.share),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(28.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            text = stringResource(R.string.share),
-                            onClick = {
-                                val intent =
-                                    Intent().apply {
-                                        action = Intent.ACTION_SEND
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, song.shareLink)
-                                    }
-                                context.startActivity(Intent.createChooser(intent, null))
-                                onDismiss()
-                            },
-                        ),
-                    ),
-                columns = if (isGuest) 2 else 3,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
+            )
+            SongMenuShareCopyButtons(
+                modifier = Modifier.weight(2f),
+                onShare = {
+                    val intent =
+                        Intent().apply {
+                            action = Intent.ACTION_SEND
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, song.shareLink)
+                        }
+                    context.startActivity(Intent.createChooser(intent, null))
+                    onDismiss()
+                },
+                onCopy = {
+                    val clipboard =
+                        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText(song.title, song.shareLink))
+                    Toast.makeText(context, linkCopiedText, Toast.LENGTH_SHORT).show()
+                    onDismiss()
+                },
             )
         }
 
-        item { MusicBlockActions(song.toMediaMetadata(), onDismiss) }
-
-        item {
+        // Row 2: management and safety
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ExpressiveActionButton(
+                icon = R.drawable.pin,
+                label =
+                    stringResource(
+                        if (isPinned) R.string.unpin_from_speed_dial
+                        else R.string.pin_to_speed_dial
+                    ),
+                modifier = Modifier.weight(1f),
+                selected = isPinned,
+                color =
+                    if (isPinned) MaterialTheme.colorScheme.secondary
+                    else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor =
+                    if (isPinned) MaterialTheme.colorScheme.onSecondary
+                    else MaterialTheme.colorScheme.onSecondaryContainer,
+                onClick = {
+                    coroutineScope.launch(Dispatchers.IO) {
+                        if (isPinned) {
+                            database.speedDialDao.delete(song.id)
+                        } else {
+                            database.speedDialDao.insert(
+                                SpeedDialItem.fromYTItem(song),
+                            )
+                        }
+                    }
+                    onDismiss()
+                },
+            )
+            if (song.historyRemoveToken != null) {
+                ExpressiveActionButton(
+                    icon = R.drawable.delete,
+                    label = stringResource(R.string.remove_from_history),
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    onClick = {
+                        coroutineScope.launch {
+                            YouTube.feedback(listOf(song.historyRemoveToken!!))
+                            delay(500)
+                            onHistoryRemoved()
+                            onDismiss()
+                        }
+                    },
+                )
+            }
             AiReportActions(
                 videoId = song.id,
                 channelName = song.artists.firstOrNull()?.name.orEmpty(),
                 onDismiss = onDismiss,
+                pill = true,
+                modifier = Modifier.weight(1f),
+            )
+            MusicBlockActions(
+                metadata = song.toMediaMetadata(),
+                onDismiss = onDismiss,
+                popup = true,
+                modifier = Modifier.weight(1f),
             )
         }
 
-        item {
-            Material3MenuGroup(
-                expressive = true,
-                items =
-                    listOfNotNull(
-                        if (
-                            listenTogetherManager != null &&
-                                listenTogetherManager.isInRoom &&
-                                !listenTogetherManager.isHost
-                        ) {
-                            Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.suggest_to_host)) },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.queue_music),
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    val durationMs =
-                                        if (song.duration != null && song.duration!! > 0)
-                                            song.duration!! * 1000L
-                                        else 180000L
-                                    val trackInfo =
-                                        com.music.vivi.listentogether.TrackInfo(
-                                            id = song.id,
-                                            title = song.title,
-                                            artist = artists.joinToString(", ") { it.name },
-                                            album = song.album?.name,
-                                            duration = durationMs,
-                                            thumbnail = song.thumbnail,
-                                        )
-                                    listenTogetherManager.suggestTrack(trackInfo)
-                                    onDismiss()
-                                },
-                            )
-                        } else null,
-                        if (!isGuest) {
-                            Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.start_radio)) },
-                                description = {
-                                    Text(text = stringResource(R.string.start_radio_desc))
-                                },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.radio),
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    playerConnection.playQueue(
-                                        YouTubeQueue.radio(song.toMediaMetadata()),
-                                    )
-                                    onDismiss()
-                                },
-                            )
-                        } else null,
-                        if (!isGuest) {
-                            Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.add_to_queue)) },
-                                description = {
-                                    Text(text = stringResource(R.string.add_to_queue_desc))
-                                },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.queue_music),
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    playerConnection.addToQueue(song.toMediaItem())
-                                    onDismiss()
-                                },
-                            )
-                        } else null,
-                    ),
-            )
-        }
-
-        item { Spacer(modifier = Modifier.height(12.dp)) }
-
-        item {
-            Material3MenuGroup(
-                expressive = true,
-                items =
-                    buildList {
-                        if (song.historyRemoveToken != null) {
-                            add(
-                                Material3MenuItemData(
-                                    title = {
-                                        Text(text = stringResource(R.string.remove_from_history))
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.delete),
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            YouTube.feedback(listOf(song.historyRemoveToken!!))
-                                            delay(500)
-                                            onHistoryRemoved()
-                                            onDismiss()
-                                        }
-                                    },
-                                ),
-                            )
-                        }
-                        add(
-                            Material3MenuItemData(
-                                title = {
-                                    Text(
-                                        text =
-                                            if (isPinned)
-                                                stringResource(R.string.unpin_from_speed_dial)
-                                            else stringResource(R.string.pin_to_speed_dial),
-                                    )
-                                },
-                                icon = {
-                                    Icon(
-                                        painter =
-                                            painterResource(
-                                                if (isPinned) R.drawable.remove else R.drawable.add,
-                                            ),
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    coroutineScope.launch(Dispatchers.IO) {
-                                        if (isPinned) {
-                                            database.speedDialDao.delete(song.id)
-                                        } else {
-                                            database.speedDialDao.insert(
-                                                SpeedDialItem.fromYTItem(song),
-                                            )
-                                        }
-                                    }
-                                    onDismiss()
-                                },
-                            ),
-                        )
-                        add(
-                            Material3MenuItemData(
-                                title = {
-                                    Text(
-                                        text =
-                                            if (librarySong?.song?.inLibrary != null)
-                                                stringResource(R.string.remove_from_library)
-                                            else stringResource(R.string.add_to_library),
-                                    )
-                                },
-                                description = {
-                                    Text(text = stringResource(R.string.add_to_library_desc))
-                                },
-                                icon = {
-                                    Icon(
-                                        painter =
-                                            painterResource(
-                                                if (librarySong?.song?.inLibrary != null)
-                                                    R.drawable.library_add_check
-                                                else R.drawable.library_add,
-                                            ),
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    val isInLibrary = librarySong?.song?.inLibrary != null
-
-                                    // Use the new reliable method that fetches fresh tokens
-                                    coroutineScope.launch {
-                                        YouTube.toggleSongLibrary(song.id, !isInLibrary)
-                                    }
-
-                                    if (isInLibrary) {
-                                        database.query {
-                                            inLibrary(song.id, null)
-                                        }
-                                    } else {
-                                        database.transaction {
-                                            insert(song.toMediaMetadata())
-                                            inLibrary(song.id, LocalDateTime.now())
-                                            addLibraryTokens(
-                                                song.id,
-                                                song.libraryAddToken,
-                                                song.libraryRemoveToken,
-                                            )
-                                        }
-                                    }
-                                },
-                            ),
-                        )
-                    },
-            )
-        }
-
-        item { Spacer(modifier = Modifier.height(12.dp)) }
-
-        item {
-            Material3MenuGroup(
-                expressive = true,
-                items =
-                    listOf(
-                        when (download?.state) {
-                            Download.STATE_COMPLETED -> {
-                                Material3MenuItemData(
-                                    title = {
-                                        Text(
-                                            text = stringResource(R.string.remove_download),
-                                        )
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.offline),
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    onClick = {
-                                        DownloadService.sendRemoveDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            song.id,
-                                            false,
-                                        )
-                                    },
-                                )
-                            }
-                            Download.STATE_QUEUED,
-                            Download.STATE_DOWNLOADING -> {
-                                Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.downloading)) },
-                                    icon = {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp),
-                                            strokeWidth = 2.dp,
-                                        )
-                                    },
-                                    onClick = {
-                                        DownloadService.sendRemoveDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            song.id,
-                                            false,
-                                        )
-                                    },
-                                )
-                            }
-                            else -> {
-                                Material3MenuItemData(
-                                    title = {
-                                        Text(text = stringResource(R.string.action_download))
-                                    },
-                                    description = {
-                                        Text(text = stringResource(R.string.download_desc))
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.download),
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    onClick = {
-                                        database.transaction {
-                                            insert(song.toMediaMetadata())
-                                        }
-                                        val downloadRequest =
-                                            DownloadRequest.Builder(song.id, song.id.toUri())
-                                                .setCustomCacheKey(song.id)
-                                                .setData(song.title.toByteArray())
-                                                .build()
-                                        DownloadService.sendAddDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            downloadRequest,
-                                            false,
-                                        )
-                                    },
-                                )
+        // Row 3: navigation chips
+        if (artists.isNotEmpty() || !albumId.isNullOrBlank()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (artists.isNotEmpty()) {
+                    AssistChip(
+                        onClick = {
+                            if (artists.size == 1) {
+                                navController.navigate("artist/${artists[0].id}")
+                                onDismiss()
+                            } else {
+                                showSelectArtistDialog = true
                             }
                         },
-                    ),
-            )
-        }
-
-        item { Spacer(modifier = Modifier.height(12.dp)) }
-
-        item {
-            Material3MenuGroup(
-                expressive = true,
-                items =
-                    buildList {
-                        if (artists.isNotEmpty()) {
-                            add(
-                                Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.view_artist)) },
-                                    description = {
-                                        Text(text = song.artists.joinToString { it.name })
-                                    },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.artist),
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    onClick = {
-                                        if (artists.size == 1) {
-                                            navController.navigate("artist/${artists[0].id}")
-                                            onDismiss()
-                                        } else {
-                                            showSelectArtistDialog = true
-                                        }
-                                    },
-                                ),
+                        label = { Text(stringResource(R.string.view_artist)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.artist),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
                             )
-                        }
-                        val albumId =
-                            song.album?.id?.takeIf { it.isNotBlank() }
-                                ?: librarySong?.song?.albumId?.takeIf { it.isNotBlank() }
-                                ?: librarySong?.album?.id?.takeIf { it.isNotBlank() }
-                        val albumName =
-                            song.album?.name
-                                ?: librarySong?.song?.albumName
-                                ?: librarySong?.album?.title
-
-                        if (!albumId.isNullOrBlank()) {
-                            add(
-                                Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.view_album)) },
-                                    description =
-                                        albumName?.let { name ->
-                                            { Text(text = name) }
-                                        },
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.album),
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    onClick = {
-                                        navController.navigate("album/$albumId")
-                                        onDismiss()
-                                    },
-                                ),
+                        },
+                    )
+                }
+                if (!albumId.isNullOrBlank()) {
+                    AssistChip(
+                        onClick = {
+                            navController.navigate("album/$albumId")
+                            onDismiss()
+                        },
+                        label = { Text(stringResource(R.string.view_album)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.album),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
                             )
-                        }
-                        add(
-                            Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.details)) },
-                                description = {
-                                    Text(text = stringResource(R.string.details_desc))
-                                },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.info),
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    onDismiss()
-                                    bottomSheetPageState.show {
-                                        ShowMediaInfo(
-                                            song.id,
-                                            onAlbumClick = { albumId ->
-                                                navController.navigate("album/$albumId")
-                                            },
-                                            onArtistClick = { artistId ->
-                                                navController.navigate("artist/$artistId")
-                                            },
-                                            providedMetadata = song.toMediaMetadata(),
-                                        )
-                                    }
-                                },
-                            ),
-                        )
-                    },
-            )
+                        },
+                    )
+                }
+            }
         }
     }
 }
