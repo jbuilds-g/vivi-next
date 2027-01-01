@@ -262,26 +262,33 @@ val AnalyzeOnMeteredKey = booleanPreferencesKey("analyzeOnMetered")
 val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
 val CrossfadeManualSkipKey = booleanPreferencesKey("crossfadeManualSkip")
 val CrossfadeCurveKey = stringPreferencesKey("crossfadeCurve")
-val TransitionStyleKey = stringPreferencesKey("transitionStyle")
 
 /** Transition mode controlling how crossfades adapt between tracks. */
 enum class TransitionMode {
     STANDARD,
     SMART,
     ADAPTIVE,
-    AUTOMIX,
 }
 
 /**
- * How the outgoing and incoming tracks are joined under [TransitionMode.AUTOMIX] (other modes
- * always blend). [AUTO] picks between [BLEND] and [CUT] from cached track analysis, falling
- * back to [BLEND] when a track has not been analyzed.
+ * Parses the stored transition mode. A missing value falls back to the legacy smart-crossfade
+ * toggle; the removed "AUTOMIX" mode migrates to [TransitionMode.ADAPTIVE] so existing users
+ * keep the closest behavior instead of silently dropping to Standard; any other unknown value
+ * falls back to [TransitionMode.STANDARD]. Playback and settings UI must both use this parser
+ * so they always agree on the effective mode.
  */
-enum class TransitionStyle {
-    AUTO,
-    BLEND,
-    CUT,
-}
+fun parseTransitionMode(saved: String?, legacySmart: Boolean): TransitionMode =
+    when (saved) {
+        null -> if (legacySmart) TransitionMode.SMART else TransitionMode.STANDARD
+        // Legacy value from the removed Automix mode; keep this literal for migration.
+        "AUTOMIX" -> TransitionMode.ADAPTIVE
+        else ->
+            try {
+                enumValueOf<TransitionMode>(saved)
+            } catch (e: IllegalArgumentException) {
+                TransitionMode.STANDARD
+            }
+    }
 
 /**
  * Shape of the volume ramp used while crossfading between two tracks. [fadeOut] drives the outgoing

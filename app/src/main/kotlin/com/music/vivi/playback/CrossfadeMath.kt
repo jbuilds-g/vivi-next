@@ -1,7 +1,6 @@
 package com.music.vivi.playback
 
 import com.music.vivi.constants.TransitionMode
-import com.music.vivi.constants.TransitionStyle
 import com.music.vivi.playback.analysis.TrackAnalysis
 import kotlin.math.abs
 
@@ -169,8 +168,8 @@ internal object CrossfadeMath {
 
     /**
      * Beat matching is derived from the transition mode, not a separate setting: it is on for
-     * [TransitionMode.SMART], [TransitionMode.ADAPTIVE] and [TransitionMode.AUTOMIX], and off
-     * for [TransitionMode.STANDARD].
+     * [TransitionMode.SMART] and [TransitionMode.ADAPTIVE], and off for
+     * [TransitionMode.STANDARD].
      */
     fun beatMatchingEnabled(mode: TransitionMode): Boolean = mode != TransitionMode.STANDARD
 
@@ -200,60 +199,6 @@ internal object CrossfadeMath {
                 inAnalysis,
                 inPositionMs,
             )
-
-    /**
-     * Resolves the effective join for a transition. [TransitionStyle] only applies under
-     * [TransitionMode.AUTOMIX]: every other mode always blends, whatever style was saved while
-     * Automix was selected. Under Automix, explicit [TransitionStyle.BLEND] and
-     * [TransitionStyle.CUT] are honored as-is. [TransitionStyle.AUTO] uses cached analysis:
-     * a clean cut when both tracks have hard edges (the outgoing track ends at full level with no
-     * fade-out or outro tail and the incoming track starts at full level with no quiet intro),
-     * or when confidently detected tempos are too far apart to blend and the incoming track
-     * starts hard. Everything else — including unanalyzed tracks — blends.
-     */
-    fun resolveTransitionStyle(
-        mode: TransitionMode,
-        style: TransitionStyle,
-        outAnalysis: TrackAnalysis?,
-        inAnalysis: TrackAnalysis?,
-    ): TransitionStyle {
-        if (mode != TransitionMode.AUTOMIX) return TransitionStyle.BLEND
-        if (style != TransitionStyle.AUTO) return style
-        if (outAnalysis == null || inAnalysis == null) return TransitionStyle.BLEND
-
-        val outroTailMs =
-            outAnalysis.outroStartMs?.let { (outAnalysis.durationMs - it).coerceAtLeast(0L) }
-        val hardEnd = outAnalysis.fadeOutMs < 400L && (outroTailMs == null || outroTailMs < 1_500L)
-        val hardStart = inAnalysis.quietIntroMs < 400L && inAnalysis.firstSoundMs < 1_000L
-        if (hardEnd && hardStart) return TransitionStyle.CUT
-
-        val outBpm = outAnalysis.bpm
-        val inBpm = inAnalysis.bpm
-        if (
-            hardStart &&
-                outBpm != null &&
-                inBpm != null &&
-                outBpm > 0f &&
-                inBpm > 0f &&
-                outAnalysis.bpmConfidence >= 0.35f &&
-                inAnalysis.bpmConfidence >= 0.35f
-        ) {
-            // Fold half/double-time so octave-related tempos still count as close.
-            var ratio = inBpm / outBpm
-            while (ratio > 1.414f) ratio /= 2f
-            while (ratio < 0.707f) ratio *= 2f
-            if (abs(ratio - 1f) > 0.12f) return TransitionStyle.CUT
-        }
-        return TransitionStyle.BLEND
-    }
-
-    /**
-     * Style for a manual skip: a clean cut only when Automix is set to [TransitionStyle.CUT];
-     * every other mode/style combination blends, so a saved Cut never leaks into other modes.
-     */
-    fun manualTransitionStyle(mode: TransitionMode, style: TransitionStyle): TransitionStyle =
-        if (mode == TransitionMode.AUTOMIX && style == TransitionStyle.CUT) TransitionStyle.CUT
-        else TransitionStyle.BLEND
 
     /**
      * Moves a beat-matching [correction] factor smoothly back toward `1f` (the user's base

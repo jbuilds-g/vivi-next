@@ -12,6 +12,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.vivi.constants.TransitionMode
+import com.music.vivi.constants.TransitionModeKey
+import com.music.vivi.constants.parseTransitionMode
 import com.music.vivi.extensions.toEnum
 import kotlin.properties.ReadOnlyProperty
 import kotlinx.coroutines.Dispatchers
@@ -127,6 +130,45 @@ inline fun <reified T : Enum<T>> rememberEnumPreference(
             override fun component1() = value
 
             override fun component2(): (T) -> Unit = { value = it }
+        }
+    }
+}
+
+/**
+ * [rememberEnumPreference] for the transition mode, using [parseTransitionMode] so a stored
+ * value from the removed Automix mode shows as Adaptive in settings, matching playback.
+ */
+@Composable
+fun rememberTransitionModePreference(legacySmart: Boolean): MutableState<TransitionMode> {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val initialValue = remember(legacySmart) {
+        parseTransitionMode(cachedPreferences?.get(TransitionModeKey), legacySmart)
+    }
+
+    val state = remember(legacySmart) {
+        context.dataStore.data
+            .map { parseTransitionMode(it[TransitionModeKey], legacySmart) }
+            .distinctUntilChanged()
+    }
+        .collectAsStateWithLifecycle(initialValue)
+
+    return remember {
+        object : MutableState<TransitionMode> {
+            override var value: TransitionMode
+                get() = state.value
+                set(value) {
+                    coroutineScope.launch {
+                        context.dataStore.edit {
+                            it[TransitionModeKey] = value.name
+                        }
+                    }
+                }
+
+            override fun component1() = value
+
+            override fun component2(): (TransitionMode) -> Unit = { value = it }
         }
     }
 }

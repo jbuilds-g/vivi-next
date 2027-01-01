@@ -395,7 +395,6 @@ internal object BackupPreferences {
             SaavnAudioQualityKey,
             CrossfadeCurveKey,
             TransitionModeKey,
-            TransitionStyleKey,
             DiscordStatusKey,
             DiscordButton1TextKey,
             DiscordButton2TextKey,

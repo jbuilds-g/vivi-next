@@ -2,7 +2,7 @@ package com.music.vivi.playback
 
 import com.music.vivi.constants.CrossfadeCurve
 import com.music.vivi.constants.TransitionMode
-import com.music.vivi.constants.TransitionStyle
+import com.music.vivi.constants.parseTransitionMode
 import com.music.vivi.playback.analysis.TrackAnalysis
 import org.junit.Assert.*
 import org.junit.Test
@@ -313,153 +313,11 @@ class CrossfadeMathTest {
         )
 
     @Test
-    fun explicitTransitionStylesAreHonored() {
-        val hardOut = analysis()
-        val hardIn = analysis()
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.BLEND, hardOut, hardIn),
-        )
-        assertEquals(
-            TransitionStyle.CUT,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
-                TransitionStyle.CUT,
-                analysis(fadeOutMs = 8_000L),
-                analysis(quietIntroMs = 6_000L),
-            ),
-        )
-    }
-
-    @Test
-    fun autoTransitionStyleFallsBackToBlendWhenUnanalyzed() {
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO, null, null),
-        )
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO, analysis(), null),
-        )
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO, null, analysis()),
-        )
-    }
-
-    @Test
-    fun autoTransitionStyleCutsHardEdgesAndBlendsSoftEdges() {
-        // Both tracks end/start at full level: a blend would smear two hard edges.
-        assertEquals(
-            TransitionStyle.CUT,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO, analysis(), analysis()),
-        )
-        // A fading outro or a quiet intro blends.
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
-                TransitionStyle.AUTO,
-                analysis(fadeOutMs = 6_000L),
-                analysis(),
-            ),
-        )
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
-                TransitionStyle.AUTO,
-                analysis(),
-                analysis(quietIntroMs = 4_000L),
-            ),
-        )
-        // A long outro tail blends even without a measured fade-out.
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
-                TransitionStyle.AUTO,
-                analysis(outroStartMs = 170_000L),
-                analysis(),
-            ),
-        )
-    }
-
-    @Test
-    fun autoTransitionStyleUsesBpmConfidenceAndCloseness() {
-        val softOut = analysis(fadeOutMs = 6_000L, bpm = 100f, bpmConfidence = 0.9f)
-        // Confident, far-apart tempos with a hard incoming start: cut.
-        assertEquals(
-            TransitionStyle.CUT,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
-                TransitionStyle.AUTO,
-                softOut,
-                analysis(bpm = 130f, bpmConfidence = 0.9f),
-            ),
-        )
-        // Close tempos blend; half-time folds to the same tempo and blends.
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
-                TransitionStyle.AUTO,
-                softOut,
-                analysis(bpm = 103f, bpmConfidence = 0.9f),
-            ),
-        )
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
-                TransitionStyle.AUTO,
-                softOut.copy(bpm = 120f),
-                analysis(bpm = 60f, bpmConfidence = 0.9f),
-            ),
-        )
-        // Low-confidence BPM never forces a cut.
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
-                TransitionStyle.AUTO,
-                softOut,
-                analysis(bpm = 130f, bpmConfidence = 0.1f),
-            ),
-        )
-    }
-
-    @Test
-    fun savedTransitionStyleDoesNotLeakIntoNonAutomixModes() {
-        // Hard edges would cut under Automix + Auto, and Cut is explicit: neither may leak
-        // into Standard/Smart/Adaptive, which always blend.
-        for (mode in
-            listOf(TransitionMode.STANDARD, TransitionMode.SMART, TransitionMode.ADAPTIVE)) {
-            for (style in TransitionStyle.entries) {
-                assertEquals(
-                    TransitionStyle.BLEND,
-                    CrossfadeMath.resolveTransitionStyle(mode, style, analysis(), analysis()),
-                )
-                assertEquals(
-                    TransitionStyle.BLEND,
-                    CrossfadeMath.manualTransitionStyle(mode, style),
-                )
-            }
-        }
-        // Under Automix a manual skip cuts only for an explicit Cut.
-        assertEquals(
-            TransitionStyle.CUT,
-            CrossfadeMath.manualTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.CUT),
-        )
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.manualTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO),
-        )
-        assertEquals(
-            TransitionStyle.BLEND,
-            CrossfadeMath.manualTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.BLEND),
-        )
-    }
-
-    @Test
     fun beatMatchingFollowsTransitionMode() {
         val out = analysis(bpm = 120f, bpmConfidence = 0.9f)
         val incoming = analysis(bpm = 116f, bpmConfidence = 0.9f)
         assertFalse(CrossfadeMath.beatMatchingEnabled(TransitionMode.STANDARD))
-        for (mode in
-            listOf(TransitionMode.SMART, TransitionMode.ADAPTIVE, TransitionMode.AUTOMIX)) {
+        for (mode in listOf(TransitionMode.SMART, TransitionMode.ADAPTIVE)) {
             assertTrue(CrossfadeMath.beatMatchingEnabled(mode))
             val target =
                 CrossfadeMath.beatMatchingTarget(mode, null, null, out, 10_000L, incoming, 0L)
@@ -496,7 +354,7 @@ class CrossfadeMathTest {
         assertEquals(
             1f,
             CrossfadeMath.beatMatchingTarget(
-                TransitionMode.AUTOMIX,
+                TransitionMode.ADAPTIVE,
                 null,
                 null,
                 out.copy(bpmConfidence = 0.1f),
@@ -506,6 +364,28 @@ class CrossfadeMathTest {
             ),
             0f,
         )
+    }
+
+    @Test
+    fun removedAutomixModeMigratesToAdaptive() {
+        // Users who had the removed mode stored keep the closest behavior, with or without
+        // the legacy smart toggle, instead of dropping to Standard or crashing.
+        assertEquals(TransitionMode.ADAPTIVE, parseTransitionMode("AUTOMIX", legacySmart = false))
+        assertEquals(TransitionMode.ADAPTIVE, parseTransitionMode("AUTOMIX", legacySmart = true))
+    }
+
+    @Test
+    fun transitionModeParserKeepsValidAndLegacyValues() {
+        assertEquals(TransitionMode.STANDARD, parseTransitionMode("STANDARD", legacySmart = true))
+        assertEquals(TransitionMode.SMART, parseTransitionMode("SMART", legacySmart = false))
+        assertEquals(TransitionMode.ADAPTIVE, parseTransitionMode("ADAPTIVE", legacySmart = false))
+        // No stored mode: the legacy smart-crossfade toggle decides.
+        assertEquals(TransitionMode.SMART, parseTransitionMode(null, legacySmart = true))
+        assertEquals(TransitionMode.STANDARD, parseTransitionMode(null, legacySmart = false))
+        // Unknown or case-mismatched values fall back to Standard.
+        assertEquals(TransitionMode.STANDARD, parseTransitionMode("bogus", legacySmart = true))
+        assertEquals(TransitionMode.STANDARD, parseTransitionMode("adaptive", legacySmart = false))
+        assertEquals(TransitionMode.STANDARD, parseTransitionMode("", legacySmart = false))
     }
 
     @Test

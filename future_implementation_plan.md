@@ -46,5 +46,3 @@ Longer-term ideas that need more research and consideration before they become p
 - [x] **Crossfade & Transitions settings:** Add a dedicated settings section, including the option to allow track analysis on mobile data and clear the analysis cache.
 - [x] **Smarter tempo and beat matching:** Help tracks blend more naturally by matching their tempo during transitions.
 - [x] **Immersive stereo audio:** Explore an optional effect that makes headphone audio feel wider and more spacious, while keeping vocals clear and sound quality intact.
-- [x] **Automix mode:** Add an automatic mixing mode for smoother, more continuous listening. It picks Blend or Cut automatically, and listeners can change that choice while Automix is selected.
-- [x] **Transition style:** Under Automix, choose between **Auto**, **Blend** and **Cut**. Other modes always blend. Optional effects such as bass swap or filter fade may be explored later.
