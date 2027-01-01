@@ -76,7 +76,7 @@ fun AiReportActions(
 }
 
 @Composable
-private fun AiReportDialog(
+internal fun AiReportDialog(
     videoId: String?,
     channelName: String,
     onClose: () -> Unit,

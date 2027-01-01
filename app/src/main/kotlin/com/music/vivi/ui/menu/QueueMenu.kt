@@ -296,6 +296,14 @@ fun QueueMenu(
         item { MusicBlockActions(mediaMetadata, onDismiss) }
 
         item {
+            AiReportActions(
+                videoId = mediaMetadata.id,
+                channelName = mediaMetadata.artists.firstOrNull()?.name.orEmpty(),
+                onDismiss = onDismiss,
+            )
+        }
+
+        item {
             Material3MenuGroup(
                 expressive = true,
                 items =

@@ -139,6 +139,7 @@ fun MusicBlockActions(
     }
     if (popup) {
         var showBlockMenu by remember { mutableStateOf(false) }
+        var showAiReport by remember { mutableStateOf(false) }
         val blocked = songBlocked || singleArtistBlocked
         val colors = MaterialTheme.colorScheme
         Box(modifier) {
@@ -188,7 +189,26 @@ fun MusicBlockActions(
                         },
                     )
                 }
+                ExpressivePopupItem(
+                    icon = R.drawable.bug_report,
+                    label = stringResource(R.string.ai_report),
+                    onClick = {
+                        showBlockMenu = false
+                        showAiReport = true
+                    },
+                )
             }
+        }
+        if (showAiReport) {
+            AiReportDialog(
+                videoId = metadata.id,
+                channelName = metadata.artists.firstOrNull()?.name.orEmpty(),
+                onClose = { showAiReport = false },
+                onDone = {
+                    showAiReport = false
+                    onDismiss()
+                },
+            )
         }
         return
     }

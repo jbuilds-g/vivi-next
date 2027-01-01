@@ -305,6 +305,14 @@ fun OldPlayerMenu(
         // Core Old Player Items
         item { MusicBlockActions(mediaMetadata, onDismiss) }
 
+        item {
+            AiReportActions(
+                videoId = mediaMetadata.id,
+                channelName = mediaMetadata.artists.firstOrNull()?.name.orEmpty(),
+                onDismiss = onDismiss,
+            )
+        }
+
         item { Spacer(modifier = Modifier.height(12.dp)) }
 
         item {
