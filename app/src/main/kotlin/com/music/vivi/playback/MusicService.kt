@@ -110,7 +110,6 @@ import com.music.vivi.constants.AudioTrackPlaybackParamsKey
 import com.music.vivi.constants.AutoDownloadOnLikeKey
 import com.music.vivi.constants.AutoLoadMoreKey
 import com.music.vivi.constants.AutoSkipNextOnErrorKey
-import com.music.vivi.constants.BeatMatchingKey
 import com.music.vivi.constants.CrossfadeCurve
 import com.music.vivi.constants.CrossfadeCurveKey
 import com.music.vivi.constants.CrossfadeDurationKey
@@ -327,7 +326,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private var smartCrossfade = false
     private var transitionMode = TransitionMode.STANDARD
     private var transitionStyle = TransitionStyle.AUTO
-    private var beatMatchingEnabled = true
     private var analyzeOnMetered = false
 
     /**
@@ -361,7 +359,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         val smart: Boolean,
         val mode: TransitionMode,
         val style: TransitionStyle,
-        val beatMatching: Boolean,
         val analyzeOnMetered: Boolean,
         val gapless: Boolean,
         val manualSkip: Boolean,
@@ -1393,7 +1390,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                         smart = resolvedMode == TransitionMode.SMART || legacySmart,
                         mode = resolvedMode,
                         style = prefs[TransitionStyleKey].toEnum(TransitionStyle.AUTO),
-                        beatMatching = prefs[BeatMatchingKey] ?: true,
                         analyzeOnMetered = prefs[AnalyzeOnMeteredKey] ?: false,
                         gapless = prefs[CrossfadeGaplessKey] ?: true,
                         manualSkip = prefs[CrossfadeManualSkipKey] ?: false,
@@ -1415,7 +1411,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 crossfadeCurve = settings.curve
                 transitionMode = settings.mode
                 transitionStyle = settings.style
-                beatMatchingEnabled = settings.beatMatching
                 analyzeOnMetered = settings.analyzeOnMetered
                 smartCrossfade =
                     settings.enabled &&
@@ -5195,9 +5190,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     if (
                         !isActive ||
                             !crossfadeEnabled ||
-                            (transitionMode != TransitionMode.ADAPTIVE &&
-                                transitionMode != TransitionMode.AUTOMIX &&
-                                transitionStyle != TransitionStyle.AUTO)
+                            !CrossfadeMath.beatMatchingEnabled(transitionMode)
                     )
                         break
                     if (
@@ -5240,7 +5233,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         val requested = crossfadeDuration
         val analysisMode =
             transitionMode == TransitionMode.ADAPTIVE || transitionMode == TransitionMode.AUTOMIX
-        if (analysisMode || transitionStyle == TransitionStyle.AUTO) {
+        // Analysis also anchors beat matching in Smart mode; Standard never analyzes.
+        if (CrossfadeMath.beatMatchingEnabled(transitionMode)) {
             scheduleTrackAnalysis(outgoingId, incomingId)
         }
         crossfadeTriggerJob = scope.launch {
@@ -5251,19 +5245,21 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     secondaryPlayer?.duration?.takeIf { it > 0 }
                         ?: ((target.metadata?.duration ?: 0) * 1000L)
                 val outAnalysis =
-                    if ((analysisMode || transitionStyle == TransitionStyle.AUTO) &&
-                            outgoingId != null)
-                        TrackAnalysisStore.peek(outgoingId)
+                    if (analysisMode && outgoingId != null) TrackAnalysisStore.peek(outgoingId)
                     else null
                 val inAnalysis =
-                    if (analysisMode || transitionStyle == TransitionStyle.AUTO)
-                        TrackAnalysisStore.peek(incomingId)
-                    else null
+                    if (analysisMode) TrackAnalysisStore.peek(incomingId) else null
+                // Transition style only applies under Automix; other modes always blend.
                 val resolvedStyle =
-                    CrossfadeMath.resolveTransitionStyle(transitionStyle, outAnalysis, inAnalysis)
+                    CrossfadeMath.resolveTransitionStyle(
+                        transitionMode,
+                        transitionStyle,
+                        outAnalysis,
+                        inAnalysis,
+                    )
                 val effectiveRemaining =
                     if (
-                        (analysisMode || resolvedStyle == TransitionStyle.CUT) &&
+                        analysisMode &&
                             outAnalysis != null &&
                             outAnalysis.lastSoundMs in 1_000L until player.duration
                     ) {
@@ -5302,7 +5298,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 }
                 if (secondaryPlayer == null) {
                     startCrossfade(CrossfadeTrigger.AUTO)
-                    if (smartCrossfade || beatMatchingEnabled) {
+                    if (smartCrossfade) {
                         playerSilenceProcessors[player]?.meter = MixMeter()
                         secondaryPlayer?.let { playerSilenceProcessors[it]?.meter = MixMeter() }
                     }
@@ -5695,10 +5691,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private fun performCrossfadeSwap(
         trigger: CrossfadeTrigger = CrossfadeTrigger.AUTO,
         style: TransitionStyle =
-            // Manual transitions blend unless the user explicitly chose a clean cut; AUTO
+            // Manual transitions blend unless Automix is set to a clean cut; AUTO
             // analysis-based selection applies to natural end-of-track transitions.
-            if (transitionStyle == TransitionStyle.CUT) TransitionStyle.CUT
-            else TransitionStyle.BLEND,
+            CrossfadeMath.manualTransitionStyle(transitionMode, transitionStyle),
     ) {
         val nextPlayer = secondaryPlayer ?: return
         if (nextPlayer.currentMediaItem?.isPersonallyBlocked() == true) {
@@ -5939,15 +5934,19 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 delay(16)
                 continue
             }
-            if (auto && !buffering && (beatMatchingEnabled || correction != 1f)) {
+            if (
+                auto &&
+                    !buffering &&
+                    (CrossfadeMath.beatMatchingEnabled(transitionMode) || correction != 1f)
+            ) {
                 if (now >= nextCorrection) {
                     // Six 150 ms steps unwind up to ±6% tempo correction before handoff; any
-                    // remainder settles smoothly after handoff (see settleSpeedToBase). Turning
-                    // the beat-matching toggle off mid-fade also unwinds to the base speed.
+                    // remainder settles smoothly after handoff (see settleSpeedToBase). Switching
+                    // to Standard mid-fade also unwinds to the base speed.
                     val target =
                         if (progress < 0.85f && remaining > 900f * speed) {
                             CrossfadeMath.beatMatchingTarget(
-                                enabled = beatMatchingEnabled,
+                                mode = transitionMode,
                                 liveOut = a?.beat,
                                 liveIn = b?.beat,
                                 outAnalysis =

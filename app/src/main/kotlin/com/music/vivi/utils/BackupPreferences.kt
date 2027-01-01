@@ -258,7 +258,6 @@ internal object BackupPreferences {
             SmartCrossfadeKey,
             CrossfadeGaplessKey,
             CrossfadeManualSkipKey,
-            BeatMatchingKey,
             AlwaysShowSkipNextKey,
             DisableScreenTimeoutKey,
             PauseListenHistoryKey,

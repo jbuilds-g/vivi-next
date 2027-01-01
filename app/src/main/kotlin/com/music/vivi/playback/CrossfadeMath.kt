@@ -1,5 +1,6 @@
 package com.music.vivi.playback
 
+import com.music.vivi.constants.TransitionMode
 import com.music.vivi.constants.TransitionStyle
 import com.music.vivi.playback.analysis.TrackAnalysis
 import kotlin.math.abs
@@ -167,14 +168,21 @@ internal object CrossfadeMath {
     }
 
     /**
-     * Beat-matching speed target honoring the standalone toggle. When [enabled] is false the
-     * incoming player is never nudged off the user's base speed. When enabled, live beats are
-     * limited to ±3% ([beatSpeed]) and analysis-anchored matching to ±6% ([beatSpeedWithAnalysis],
-     * gated by `bpmConfidence` in [beatFromAnalysis]); both are applied pitch-preserved by the
-     * caller via `PlaybackParameters.withSpeed`.
+     * Beat matching is derived from the transition mode, not a separate setting: it is on for
+     * [TransitionMode.SMART], [TransitionMode.ADAPTIVE] and [TransitionMode.AUTOMIX], and off
+     * for [TransitionMode.STANDARD].
+     */
+    fun beatMatchingEnabled(mode: TransitionMode): Boolean = mode != TransitionMode.STANDARD
+
+    /**
+     * Beat-matching speed target for [mode]. In [TransitionMode.STANDARD] the incoming player is
+     * never nudged off the user's base speed. In the other modes, live beats are limited to ±3%
+     * ([beatSpeed]) and analysis-anchored matching to ±6% ([beatSpeedWithAnalysis], gated by
+     * `bpmConfidence` in [beatFromAnalysis]); both are applied pitch-preserved by the caller via
+     * `PlaybackParameters.withSpeed`.
      */
     fun beatMatchingTarget(
-        enabled: Boolean,
+        mode: TransitionMode,
         liveOut: Beat?,
         liveIn: Beat?,
         outAnalysis: TrackAnalysis?,
@@ -182,7 +190,7 @@ internal object CrossfadeMath {
         inAnalysis: TrackAnalysis?,
         inPositionMs: Long,
     ): Float =
-        if (!enabled) 1f
+        if (!beatMatchingEnabled(mode)) 1f
         else
             beatSpeedWithAnalysis(
                 liveOut,
@@ -194,7 +202,9 @@ internal object CrossfadeMath {
             )
 
     /**
-     * Resolves the effective join for a transition. Explicit [TransitionStyle.BLEND] and
+     * Resolves the effective join for a transition. [TransitionStyle] only applies under
+     * [TransitionMode.AUTOMIX]: every other mode always blends, whatever style was saved while
+     * Automix was selected. Under Automix, explicit [TransitionStyle.BLEND] and
      * [TransitionStyle.CUT] are honored as-is. [TransitionStyle.AUTO] uses cached analysis:
      * a clean cut when both tracks have hard edges (the outgoing track ends at full level with no
      * fade-out or outro tail and the incoming track starts at full level with no quiet intro),
@@ -202,10 +212,12 @@ internal object CrossfadeMath {
      * starts hard. Everything else — including unanalyzed tracks — blends.
      */
     fun resolveTransitionStyle(
+        mode: TransitionMode,
         style: TransitionStyle,
         outAnalysis: TrackAnalysis?,
         inAnalysis: TrackAnalysis?,
     ): TransitionStyle {
+        if (mode != TransitionMode.AUTOMIX) return TransitionStyle.BLEND
         if (style != TransitionStyle.AUTO) return style
         if (outAnalysis == null || inAnalysis == null) return TransitionStyle.BLEND
 
@@ -234,6 +246,14 @@ internal object CrossfadeMath {
         }
         return TransitionStyle.BLEND
     }
+
+    /**
+     * Style for a manual skip: a clean cut only when Automix is set to [TransitionStyle.CUT];
+     * every other mode/style combination blends, so a saved Cut never leaks into other modes.
+     */
+    fun manualTransitionStyle(mode: TransitionMode, style: TransitionStyle): TransitionStyle =
+        if (mode == TransitionMode.AUTOMIX && style == TransitionStyle.CUT) TransitionStyle.CUT
+        else TransitionStyle.BLEND
 
     /**
      * Moves a beat-matching [correction] factor smoothly back toward `1f` (the user's base

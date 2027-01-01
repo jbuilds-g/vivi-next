@@ -1,6 +1,7 @@
 package com.music.vivi.playback
 
 import com.music.vivi.constants.CrossfadeCurve
+import com.music.vivi.constants.TransitionMode
 import com.music.vivi.constants.TransitionStyle
 import com.music.vivi.playback.analysis.TrackAnalysis
 import org.junit.Assert.*
@@ -317,11 +318,11 @@ class CrossfadeMathTest {
         val hardIn = analysis()
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionStyle.BLEND, hardOut, hardIn),
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.BLEND, hardOut, hardIn),
         )
         assertEquals(
             TransitionStyle.CUT,
-            CrossfadeMath.resolveTransitionStyle(
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
                 TransitionStyle.CUT,
                 analysis(fadeOutMs = 8_000L),
                 analysis(quietIntroMs = 6_000L),
@@ -333,15 +334,15 @@ class CrossfadeMathTest {
     fun autoTransitionStyleFallsBackToBlendWhenUnanalyzed() {
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionStyle.AUTO, null, null),
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO, null, null),
         )
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionStyle.AUTO, analysis(), null),
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO, analysis(), null),
         )
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(TransitionStyle.AUTO, null, analysis()),
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO, null, analysis()),
         )
     }
 
@@ -350,12 +351,12 @@ class CrossfadeMathTest {
         // Both tracks end/start at full level: a blend would smear two hard edges.
         assertEquals(
             TransitionStyle.CUT,
-            CrossfadeMath.resolveTransitionStyle(TransitionStyle.AUTO, analysis(), analysis()),
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO, analysis(), analysis()),
         )
         // A fading outro or a quiet intro blends.
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
                 TransitionStyle.AUTO,
                 analysis(fadeOutMs = 6_000L),
                 analysis(),
@@ -363,7 +364,7 @@ class CrossfadeMathTest {
         )
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
                 TransitionStyle.AUTO,
                 analysis(),
                 analysis(quietIntroMs = 4_000L),
@@ -372,7 +373,7 @@ class CrossfadeMathTest {
         // A long outro tail blends even without a measured fade-out.
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
                 TransitionStyle.AUTO,
                 analysis(outroStartMs = 170_000L),
                 analysis(),
@@ -386,7 +387,7 @@ class CrossfadeMathTest {
         // Confident, far-apart tempos with a hard incoming start: cut.
         assertEquals(
             TransitionStyle.CUT,
-            CrossfadeMath.resolveTransitionStyle(
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
                 TransitionStyle.AUTO,
                 softOut,
                 analysis(bpm = 130f, bpmConfidence = 0.9f),
@@ -395,7 +396,7 @@ class CrossfadeMathTest {
         // Close tempos blend; half-time folds to the same tempo and blends.
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
                 TransitionStyle.AUTO,
                 softOut,
                 analysis(bpm = 103f, bpmConfidence = 0.9f),
@@ -403,7 +404,7 @@ class CrossfadeMathTest {
         )
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
                 TransitionStyle.AUTO,
                 softOut.copy(bpm = 120f),
                 analysis(bpm = 60f, bpmConfidence = 0.9f),
@@ -412,7 +413,7 @@ class CrossfadeMathTest {
         // Low-confidence BPM never forces a cut.
         assertEquals(
             TransitionStyle.BLEND,
-            CrossfadeMath.resolveTransitionStyle(
+            CrossfadeMath.resolveTransitionStyle(TransitionMode.AUTOMIX,
                 TransitionStyle.AUTO,
                 softOut,
                 analysis(bpm = 130f, bpmConfidence = 0.1f),
@@ -421,18 +422,67 @@ class CrossfadeMathTest {
     }
 
     @Test
-    fun beatMatchingToggleDisablesTempoNudge() {
+    fun savedTransitionStyleDoesNotLeakIntoNonAutomixModes() {
+        // Hard edges would cut under Automix + Auto, and Cut is explicit: neither may leak
+        // into Standard/Smart/Adaptive, which always blend.
+        for (mode in
+            listOf(TransitionMode.STANDARD, TransitionMode.SMART, TransitionMode.ADAPTIVE)) {
+            for (style in TransitionStyle.entries) {
+                assertEquals(
+                    TransitionStyle.BLEND,
+                    CrossfadeMath.resolveTransitionStyle(mode, style, analysis(), analysis()),
+                )
+                assertEquals(
+                    TransitionStyle.BLEND,
+                    CrossfadeMath.manualTransitionStyle(mode, style),
+                )
+            }
+        }
+        // Under Automix a manual skip cuts only for an explicit Cut.
+        assertEquals(
+            TransitionStyle.CUT,
+            CrossfadeMath.manualTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.CUT),
+        )
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.manualTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.AUTO),
+        )
+        assertEquals(
+            TransitionStyle.BLEND,
+            CrossfadeMath.manualTransitionStyle(TransitionMode.AUTOMIX, TransitionStyle.BLEND),
+        )
+    }
+
+    @Test
+    fun beatMatchingFollowsTransitionMode() {
         val out = analysis(bpm = 120f, bpmConfidence = 0.9f)
         val incoming = analysis(bpm = 116f, bpmConfidence = 0.9f)
+        assertFalse(CrossfadeMath.beatMatchingEnabled(TransitionMode.STANDARD))
+        for (mode in
+            listOf(TransitionMode.SMART, TransitionMode.ADAPTIVE, TransitionMode.AUTOMIX)) {
+            assertTrue(CrossfadeMath.beatMatchingEnabled(mode))
+            val target =
+                CrossfadeMath.beatMatchingTarget(mode, null, null, out, 10_000L, incoming, 0L)
+            assertTrue(target in 1.02f..1.06f)
+        }
+        // Standard never nudges off the base speed, from analysis or live beats.
         assertEquals(
             1f,
-            CrossfadeMath.beatMatchingTarget(false, null, null, out, 10_000L, incoming, 0L),
+            CrossfadeMath.beatMatchingTarget(
+                TransitionMode.STANDARD,
+                null,
+                null,
+                out,
+                10_000L,
+                incoming,
+                0L,
+            ),
             0f,
         )
         assertEquals(
             1f,
             CrossfadeMath.beatMatchingTarget(
-                false,
+                TransitionMode.STANDARD,
                 Beat(500, 100),
                 Beat(500, 0),
                 out,
@@ -442,14 +492,11 @@ class CrossfadeMathTest {
             ),
             0f,
         )
-        val enabled =
-            CrossfadeMath.beatMatchingTarget(true, null, null, out, 10_000L, incoming, 0L)
-        assertTrue(enabled in 1.02f..1.06f)
-        // Low-confidence analysis stays gated even with the toggle on.
+        // Low-confidence analysis stays gated in beat-matching modes.
         assertEquals(
             1f,
             CrossfadeMath.beatMatchingTarget(
-                true,
+                TransitionMode.AUTOMIX,
                 null,
                 null,
                 out.copy(bpmConfidence = 0.1f),

@@ -1653,7 +1653,7 @@
     <string name="transition_mode_smart_desc">Live loudness and beat balance during the fade</string>
     <string name="transition_mode_adaptive_desc">Includes Smart balance plus per-track outro trimming and dynamic timing</string>
     <string name="transition_mode_automix">Automix</string>
-    <string name="transition_mode_automix_desc">Automatic mixing using track analysis, adaptive timing and beat matching for continuous listening</string>
+    <string name="transition_mode_automix_desc">Picks Blend or Cut automatically (configurable)</string>
     <string name="transition_style">Transition style</string>
     <string name="transition_style_auto">Auto</string>
     <string name="transition_style_blend">Blend</string>
@@ -1661,8 +1661,6 @@
     <string name="transition_style_auto_desc">Choose Blend or Cut from each track\'s intro, outro and tempo; blends when a track has not been analyzed</string>
     <string name="transition_style_blend_desc">Smooth overlapping crossfade using the selected curve</string>
     <string name="transition_style_cut_desc">Clean handoff with no overlap, aligned to the end of the outgoing track</string>
-    <string name="beat_matching">Beat matching</string>
-    <string name="beat_matching_desc">Gently nudge the incoming track\'s tempo to line up beats during a blend, then settle back to your speed</string>
     <string name="crossfade_curve_equal_power_desc">Constant perceived loudness across the midpoint</string>
     <string name="crossfade_curve_ease_out_quad_desc">Balanced fade that starts quickly and settles smoothly</string>
     <string name="crossfade_curve_ease_out_cubic_desc">Gentle tail with a quicker initial fade-out</string>

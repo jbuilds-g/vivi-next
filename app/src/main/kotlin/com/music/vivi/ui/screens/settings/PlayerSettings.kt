@@ -42,7 +42,6 @@ import com.music.vivi.constants.AudioTrackPlaybackParamsKey
 import com.music.vivi.constants.AutoDownloadOnLikeKey
 import com.music.vivi.constants.AutoLoadMoreKey
 import com.music.vivi.constants.AutoSkipNextOnErrorKey
-import com.music.vivi.constants.BeatMatchingKey
 import com.music.vivi.constants.CanvasThumbnailAnimationKey
 import com.music.vivi.constants.CrossfadeCurve
 import com.music.vivi.constants.CrossfadeCurveKey
@@ -135,8 +134,6 @@ fun PlayerSettings(
             TransitionStyleKey,
             defaultValue = TransitionStyle.AUTO,
         )
-    val (beatMatching, onBeatMatchingChange) =
-        rememberPreference(BeatMatchingKey, defaultValue = true)
     val (analyzeOnMetered, onAnalyzeOnMeteredChange) =
         rememberPreference(AnalyzeOnMeteredKey, defaultValue = false)
     val settingsContext = LocalContext.current
@@ -834,108 +831,102 @@ fun PlayerSettings(
                                 onClick = { showTransitionModeDialog = true },
                             ),
                         )
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.crossfade),
-                                title = { Text(stringResource(R.string.transition_style)) },
-                                searchKey = R.string.transition_style,
-                                description = {
-                                    Text(
-                                        when (transitionStyle) {
-                                            TransitionStyle.AUTO ->
-                                                stringResource(R.string.transition_style_auto)
-                                            TransitionStyle.BLEND ->
-                                                stringResource(R.string.transition_style_blend)
-                                            TransitionStyle.CUT ->
-                                                stringResource(R.string.transition_style_cut)
-                                        },
-                                    )
-                                },
-                                onClick = { showTransitionStyleDialog = true },
-                            ),
-                        )
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.smart_crossfade),
-                                title = { Text(stringResource(R.string.beat_matching)) },
-                                searchKey = R.string.beat_matching,
-                                description = {
-                                    Text(stringResource(R.string.beat_matching_desc))
-                                },
-                                trailingContent = {
-                                    ModernSwitch(
-                                        checked = beatMatching,
-                                        onCheckedChange = onBeatMatchingChange,
-                                    )
-                                },
-                                onClick = { onBeatMatchingChange(!beatMatching) },
-                            ),
-                        )
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.timer),
-                                title = { Text(stringResource(R.string.crossfade_duration)) },
-                                searchKey = R.string.crossfade_duration,
-                                description = {
-                                    Column {
+                        // Transition style only applies under Automix.
+                        if (transitionMode == TransitionMode.AUTOMIX) {
+                            add(
+                                Material3SettingsItem(
+                                    icon = painterResource(R.drawable.crossfade),
+                                    title = { Text(stringResource(R.string.transition_style)) },
+                                    searchKey = R.string.transition_style,
+                                    description = {
                                         Text(
-                                            pluralStringResource(
-                                                R.plurals.seconds,
-                                                crossfadeDuration,
-                                                crossfadeDuration,
-                                            ),
-                                        )
-                                        Slider(
-                                            value = crossfadeDuration.toFloat(),
-                                            onValueChange = {
-                                                onCrossfadeDurationChange(it.roundToInt().toFloat())
-                                            },
-                                            valueRange = 1f..15f,
-                                            steps = 13,
-                                        )
-                                    }
-                                },
-                            ),
-                        )
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.crossfade),
-                                title = { Text(stringResource(R.string.crossfade_curve)) },
-                                searchKey = R.string.crossfade_curve,
-                                description = {
-                                    Column {
-                                        Text(
-                                            when (crossfadeCurve) {
-                                                CrossfadeCurve.EQUAL_POWER ->
-                                                    stringResource(
-                                                        R.string.crossfade_curve_entry_equal_power,
-                                                    )
-                                                CrossfadeCurve.EASE_OUT_QUAD ->
-                                                    stringResource(
-                                                        R.string
-                                                            .crossfade_curve_entry_ease_out_quad,
-                                                    )
-                                                CrossfadeCurve.EASE_OUT_CUBIC ->
-                                                    stringResource(
-                                                        R.string
-                                                            .crossfade_curve_entry_ease_out_cubic,
-                                                    )
-                                                CrossfadeCurve.SMOOTHSTEP ->
-                                                    stringResource(
-                                                        R.string.crossfade_curve_entry_smoothstep,
-                                                    )
+                                            when (transitionStyle) {
+                                                TransitionStyle.AUTO ->
+                                                    stringResource(R.string.transition_style_auto)
+                                                TransitionStyle.BLEND ->
+                                                    stringResource(R.string.transition_style_blend)
+                                                TransitionStyle.CUT ->
+                                                    stringResource(R.string.transition_style_cut)
                                             },
                                         )
-                                        Spacer(Modifier.height(8.dp))
-                                        CrossfadeCurvePreview(
-                                            curve = crossfadeCurve,
-                                            durationSeconds = crossfadeDuration.toFloat(),
-                                        )
-                                    }
-                                },
-                                onClick = { showCrossfadeCurveDialog = true },
-                            ),
-                        )
+                                    },
+                                    onClick = { showTransitionStyleDialog = true },
+                                ),
+                            )
+                        }
+                        // A cut has no overlap, so duration and curve do not apply.
+                        if (
+                            !(
+                                transitionMode == TransitionMode.AUTOMIX &&
+                                    transitionStyle == TransitionStyle.CUT
+                            )
+                        ) {
+                            add(
+                                Material3SettingsItem(
+                                    icon = painterResource(R.drawable.timer),
+                                    title = { Text(stringResource(R.string.crossfade_duration)) },
+                                    searchKey = R.string.crossfade_duration,
+                                    description = {
+                                        Column {
+                                            Text(
+                                                pluralStringResource(
+                                                    R.plurals.seconds,
+                                                    crossfadeDuration,
+                                                    crossfadeDuration,
+                                                ),
+                                            )
+                                            Slider(
+                                                value = crossfadeDuration.toFloat(),
+                                                onValueChange = {
+                                                    onCrossfadeDurationChange(it.roundToInt().toFloat())
+                                                },
+                                                valueRange = 1f..15f,
+                                                steps = 13,
+                                            )
+                                        }
+                                    },
+                                ),
+                            )
+                            add(
+                                Material3SettingsItem(
+                                    icon = painterResource(R.drawable.crossfade),
+                                    title = { Text(stringResource(R.string.crossfade_curve)) },
+                                    searchKey = R.string.crossfade_curve,
+                                    description = {
+                                        Column {
+                                            Text(
+                                                when (crossfadeCurve) {
+                                                    CrossfadeCurve.EQUAL_POWER ->
+                                                        stringResource(
+                                                            R.string.crossfade_curve_entry_equal_power,
+                                                        )
+                                                    CrossfadeCurve.EASE_OUT_QUAD ->
+                                                        stringResource(
+                                                            R.string
+                                                                .crossfade_curve_entry_ease_out_quad,
+                                                        )
+                                                    CrossfadeCurve.EASE_OUT_CUBIC ->
+                                                        stringResource(
+                                                            R.string
+                                                                .crossfade_curve_entry_ease_out_cubic,
+                                                        )
+                                                    CrossfadeCurve.SMOOTHSTEP ->
+                                                        stringResource(
+                                                            R.string.crossfade_curve_entry_smoothstep,
+                                                        )
+                                                },
+                                            )
+                                            Spacer(Modifier.height(8.dp))
+                                            CrossfadeCurvePreview(
+                                                curve = crossfadeCurve,
+                                                durationSeconds = crossfadeDuration.toFloat(),
+                                            )
+                                        }
+                                    },
+                                    onClick = { showCrossfadeCurveDialog = true },
+                                ),
+                            )
+                        }
                         add(
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.album),
@@ -972,8 +963,7 @@ fun PlayerSettings(
                         )
                         if (
                             transitionMode == TransitionMode.ADAPTIVE ||
-                                transitionMode == TransitionMode.AUTOMIX ||
-                                transitionStyle == TransitionStyle.AUTO
+                                transitionMode == TransitionMode.AUTOMIX
                         ) {
                             add(
                                 Material3SettingsItem(

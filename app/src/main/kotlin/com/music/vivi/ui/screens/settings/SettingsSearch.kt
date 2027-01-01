@@ -27,7 +27,12 @@ import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.FrostedMiniPlayerKey
 import com.music.vivi.constants.LastFMSessionKey
 import com.music.vivi.constants.SkipSilenceKey
+import com.music.vivi.constants.SmartCrossfadeKey
 import com.music.vivi.constants.SpotifySessionKey
+import com.music.vivi.constants.TransitionMode
+import com.music.vivi.constants.TransitionModeKey
+import com.music.vivi.constants.TransitionStyle
+import com.music.vivi.constants.TransitionStyleKey
 import com.music.vivi.constants.TranslateLyricsKey
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.listentogether.RoomRole
@@ -53,6 +58,13 @@ internal fun hiddenSettingsInSearch(): Set<Int> {
     val (darkMode) = rememberEnumPreference(DarkModeKey, DarkMode.AUTO)
     val darkTheme = darkMode == DarkMode.ON || (darkMode == DarkMode.AUTO && isSystemInDarkTheme())
     val (crossfade) = rememberPreference(CrossfadeEnabledKey, false)
+    val (smartCrossfade) = rememberPreference(SmartCrossfadeKey, false)
+    val (transitionMode) =
+        rememberEnumPreference(
+            TransitionModeKey,
+            if (smartCrossfade) TransitionMode.SMART else TransitionMode.STANDARD,
+        )
+    val (transitionStyle) = rememberEnumPreference(TransitionStyleKey, TransitionStyle.AUTO)
     val (skipSilence) = rememberPreference(SkipSilenceKey, false)
     val (canvas) = rememberPreference(CanvasThumbnailAnimationKey, true)
     val (spotifySession) = rememberPreference(SpotifySessionKey, "")
@@ -79,12 +91,17 @@ internal fun hiddenSettingsInSearch(): Set<Int> {
         if (!skipSilence) add(R.string.skip_silence_instant)
         if (crossfade) {
             add(R.string.audio_offload)
+            // Transition style only appears under Automix, and a cut hides duration/curve.
+            if (transitionMode != TransitionMode.AUTOMIX) {
+                add(R.string.transition_style)
+            } else if (transitionStyle == TransitionStyle.CUT) {
+                addAll(listOf(R.string.crossfade_duration, R.string.crossfade_curve))
+            }
         } else {
             addAll(
                 listOf(
                     R.string.smart_crossfade,
                     R.string.transition_style,
-                    R.string.beat_matching,
                     R.string.crossfade_duration,
                     R.string.crossfade_curve,
                     R.string.crossfade_gapless,
@@ -762,12 +779,6 @@ internal val settingsSearchItems: List<SettingSearchItem> =
         ),
         SettingSearchItem(
             R.string.transition_style,
-            R.string.player_and_audio,
-            "settings/player",
-            R.drawable.smart_crossfade,
-        ),
-        SettingSearchItem(
-            R.string.beat_matching,
             R.string.player_and_audio,
             "settings/player",
             R.drawable.smart_crossfade,
