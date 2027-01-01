@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -91,6 +92,7 @@ internal fun SongMenuHeader(
 }
 
 /** Download pill for the primary row, preserving the completed/downloading/download states. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SongMenuDownloadButton(
     downloadState: Int?,
@@ -131,6 +133,7 @@ internal fun SongMenuDownloadButton(
 }
 
 /** Share | Copy split pill, matching PlayerMenu's connected shapes. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SongMenuShareCopyButtons(
     onShare: () -> Unit,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -36,6 +37,7 @@ import kotlinx.coroutines.launch
  * require a video link). Failures — including the AiSList API being unreachable or timing out —
  * keep the dialog open with friendly fallback buttons.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiReportActions(
     videoId: String?,
