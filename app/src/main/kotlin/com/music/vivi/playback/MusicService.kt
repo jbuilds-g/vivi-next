@@ -135,6 +135,8 @@ import com.music.vivi.constants.EnableSponsorBlockKey
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.constants.HistoryDuration
+import com.music.vivi.constants.ImmersiveStereoIntensityKey
+import com.music.vivi.constants.ImmersiveStereoKey
 import com.music.vivi.constants.IpVersionKey
 import com.music.vivi.constants.LastFMSessionKey
 import com.music.vivi.constants.LastFMUseNowPlaying
@@ -209,6 +211,7 @@ import com.music.vivi.models.PersistQueue
 import com.music.vivi.models.toMediaMetadata
 import com.music.vivi.playback.analysis.TrackAnalysisStore
 import com.music.vivi.playback.analysis.TrackAnalyzer
+import com.music.vivi.playback.audio.ImmersiveStereoAudioProcessor
 import com.music.vivi.playback.audio.SilenceDetectorAudioProcessor
 import com.music.vivi.playback.queues.EmptyQueue
 import com.music.vivi.playback.queues.ListQueue
@@ -517,6 +520,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
     private val playerSilenceProcessors = HashMap<Player, SilenceDetectorAudioProcessor>()
     private val playerEqualizerProcessors = HashMap<Player, CustomEqualizerAudioProcessor>()
+    private val playerImmersiveProcessors = HashMap<Player, ImmersiveStereoAudioProcessor>()
 
     private val instantSilenceSkipEnabled = MutableStateFlow(false)
 
@@ -1255,9 +1259,12 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         combine(
                 dataStore.data.map { it[AudioOffload] ?: false },
                 dataStore.data.map { it[CrossfadeEnabledKey] ?: false },
-            ) { offloadPref, crossfadeEnabled ->
-                // Force disable offload if crossfade is enabled to prevent volume ramp issues
-                if (crossfadeEnabled) false else offloadPref
+                dataStore.data.map { it[ImmersiveStereoKey] ?: false },
+            ) { offloadPref, crossfadeEnabled, immersiveStereo ->
+                // Force disable offload if crossfade is enabled to prevent volume ramp issues,
+                // and while immersive stereo is on because offload/passthrough bypasses the
+                // PCM processor chain the effect runs in.
+                if (crossfadeEnabled || immersiveStereo) false else offloadPref
             }
             .distinctUntilChanged()
             .collectLatest(scope) { useOffload ->
@@ -1447,6 +1454,12 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     val first = !playerSettingsReady.isCompleted
                     playerSettings = settings
                     PersonalMusicBlocks.update(settings[PersonalMusicBlocksKey])
+                    playerImmersiveProcessors.values.forEach { processor ->
+                        processor.enabled = settings[ImmersiveStereoKey] ?: false
+                        processor.intensity =
+                            settings[ImmersiveStereoIntensityKey]
+                                ?: ImmersiveStereoAudioProcessor.DEFAULT_INTENSITY
+                    }
 
                     val rebuild =
                         (settings[AudioTrackPlaybackParamsKey] ?: true) !=
@@ -1522,6 +1535,14 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
         val silenceProcessor = SilenceDetectorAudioProcessor { handleLongSilenceDetected() }
 
+        val immersiveProcessor =
+            ImmersiveStereoAudioProcessor().apply {
+                enabled = settings[ImmersiveStereoKey] ?: false
+                intensity =
+                    settings[ImmersiveStereoIntensityKey]
+                        ?: ImmersiveStereoAudioProcessor.DEFAULT_INTENSITY
+            }
+
         val skipSilence = settings[SkipSilenceKey] ?: false
         silenceProcessor.instantModeEnabled = skipSilence && settings[SkipSilenceInstantKey] == true
         val useAudioTrackParams = settings[AudioTrackPlaybackParamsKey] ?: true
@@ -1530,7 +1551,12 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             ExoPlayer.Builder(this)
                 .setMediaSourceFactory(createMediaSourceFactory())
                 .setRenderersFactory(
-                    createRenderersFactory(eqProcessor, silenceProcessor, useAudioTrackParams),
+                    createRenderersFactory(
+                        eqProcessor,
+                        silenceProcessor,
+                        immersiveProcessor,
+                        useAudioTrackParams,
+                    ),
                 )
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -1577,11 +1603,14 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
         playerSilenceProcessors[player] = silenceProcessor
         playerEqualizerProcessors[player] = eqProcessor
+        playerImmersiveProcessors[player] = immersiveProcessor
 
         player.apply {
             volume = if (isMuted.value) 0f else (settings[PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f)
             setOffloadEnabled(
-                settings[CrossfadeEnabledKey] != true && settings[AudioOffload] == true,
+                settings[CrossfadeEnabledKey] != true &&
+                    settings[ImmersiveStereoKey] != true &&
+                    settings[AudioOffload] == true,
             )
             skipSilenceEnabled = skipSilence
             playbackParameters = settings.playbackParameters()
@@ -4455,6 +4484,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private fun createRenderersFactory(
         eqProcessor: CustomEqualizerAudioProcessor,
         silenceProcessor: SilenceDetectorAudioProcessor,
+        immersiveProcessor: ImmersiveStereoAudioProcessor,
         useAudioTrackPlaybackParams: Boolean,
     ) =
         object : DefaultRenderersFactory(this) {
@@ -4518,6 +4548,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                             arrayOf(
                                 eqProcessor,
                                 silenceProcessor,
+                                immersiveProcessor,
                             ),
                             SilenceSkippingAudioProcessor(2_000_000, 20_000, 256),
                             SonicAudioProcessor(),
@@ -4873,6 +4904,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private fun releaseExoPlayer(player: ExoPlayer) {
         playerSilenceProcessors.remove(player)
         playerEqualizerProcessors.remove(player)?.let(equalizerService::removeAudioProcessor)
+        playerImmersiveProcessors.remove(player)
         player.release()
     }
 

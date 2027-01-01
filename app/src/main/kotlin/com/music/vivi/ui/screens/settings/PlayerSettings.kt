@@ -56,6 +56,8 @@ import com.music.vivi.constants.EnableGoogleCastKey
 import com.music.vivi.constants.EnableSaavnStreamingKey
 import com.music.vivi.constants.EnableSponsorBlockKey
 import com.music.vivi.constants.HistoryDuration
+import com.music.vivi.constants.ImmersiveStereoIntensityKey
+import com.music.vivi.constants.ImmersiveStereoKey
 import com.music.vivi.constants.KeepScreenOn
 import com.music.vivi.constants.MotionartworkSource
 import com.music.vivi.constants.MotionartworkSourceKey
@@ -174,6 +176,17 @@ fun PlayerSettings(
         rememberPreference(
             key = AudioOffload,
             defaultValue = false,
+        )
+
+    val (immersiveStereo, onImmersiveStereoChange) =
+        rememberPreference(
+            key = ImmersiveStereoKey,
+            defaultValue = false,
+        )
+    val (immersiveStereoIntensity, onImmersiveStereoIntensityChange) =
+        rememberPreference(
+            key = ImmersiveStereoIntensityKey,
+            defaultValue = 0.35f,
         )
 
     val (audioTrackPlaybackParams, onAudioTrackPlaybackParamsChange) =
@@ -616,26 +629,79 @@ fun PlayerSettings(
                     )
                     add(
                         Material3SettingsItem(
+                            icon = painterResource(R.drawable.headphones),
+                            title = { Text(stringResource(R.string.immersive_stereo)) },
+                            searchKey = R.string.immersive_stereo,
+                            description = {
+                                Column {
+                                    Text(
+                                        stringResource(
+                                            when {
+                                                immersiveStereo && audioOffload ->
+                                                    R.string.immersive_stereo_offload_paused
+                                                immersiveStereo ->
+                                                    R.string.immersive_stereo_passthrough_note
+                                                else -> R.string.immersive_stereo_desc
+                                            },
+                                        ),
+                                    )
+                                    if (immersiveStereo) {
+                                        Text(
+                                            stringResource(
+                                                R.string.immersive_stereo_intensity,
+                                                (immersiveStereoIntensity * 100).roundToInt(),
+                                            ),
+                                        )
+                                        Slider(
+                                            value = immersiveStereoIntensity,
+                                            onValueChange = onImmersiveStereoIntensityChange,
+                                            valueRange = 0f..1f,
+                                        )
+                                    }
+                                }
+                            },
+                            trailingContent = {
+                                ModernSwitch(
+                                    checked = immersiveStereo,
+                                    onCheckedChange = onImmersiveStereoChange,
+                                )
+                            },
+                            onClick = { onImmersiveStereoChange(!immersiveStereo) },
+                        ),
+                    )
+                    add(
+                        Material3SettingsItem(
                             icon = painterResource(R.drawable.audio_chip),
                             title = { Text(stringResource(R.string.audio_offload)) },
                             searchKey = R.string.audio_offload,
-                            enabled = !crossfadeEnabled,
+                            enabled = !crossfadeEnabled && !immersiveStereo,
                             description = {
                                 Text(
-                                    if (crossfadeEnabled)
-                                        stringResource(R.string.audio_offload_disabled_by_crossfade)
-                                    else stringResource(R.string.audio_offload_description),
+                                    when {
+                                        crossfadeEnabled ->
+                                            stringResource(
+                                                R.string.audio_offload_disabled_by_crossfade,
+                                            )
+                                        immersiveStereo ->
+                                            stringResource(
+                                                R.string.audio_offload_disabled_by_immersive,
+                                            )
+                                        else -> stringResource(R.string.audio_offload_description)
+                                    },
                                 )
                             },
                             trailingContent = {
                                 ModernSwitch(
-                                    checked = if (crossfadeEnabled) false else audioOffload,
+                                    checked =
+                                        if (crossfadeEnabled || immersiveStereo) false
+                                        else audioOffload,
                                     onCheckedChange = onAudioOffloadChange,
-                                    enabled = !crossfadeEnabled,
+                                    enabled = !crossfadeEnabled && !immersiveStereo,
                                 )
                             },
                             onClick = {
-                                if (!crossfadeEnabled) onAudioOffloadChange(!audioOffload)
+                                if (!crossfadeEnabled && !immersiveStereo)
+                                    onAudioOffloadChange(!audioOffload)
                             },
                         ),
                     )

@@ -8,7 +8,7 @@ This is a living roadmap of features being considered for VIVIN. Priorities may 
 
 - [ ] **Audio device profiles:** Automatically switch equalizer presets when you connect headphones, speakers or car audio.
 - [ ] **Saved queues:** Save multiple listening queues and return to them later.
-- [ ] **Immersive stereo audio:** Explore an optional effect that makes headphone audio feel wider and more spacious, while keeping vocals clear and sound quality intact.
+- [x] **Immersive stereo audio:** Explore an optional effect that makes headphone audio feel wider and more spacious, while keeping vocals clear and sound quality intact.
 - [ ] **Sleep timer fade-out:** Gradually lower the volume before the sleep timer stops playback.
 - [ ] **Track bookmarks:** Save and revisit specific moments in songs and long mixes.
 

@@ -455,6 +455,12 @@
     <string name="audio_offload">Enable offload</string>
     <string name="audio_offload_description">Use the offload audio path for audio playback. Disabling this may increase power usage but can be useful if you experience issues with audio playback or post processing</string>
     <string name="audio_offload_disabled_by_crossfade">Disabled because Crossfade is active</string>
+    <string name="immersive_stereo">Immersive stereo audio</string>
+    <string name="immersive_stereo_desc">Optional stereo widening with gentle headphone crossfeed. Keeps vocals clear; it is a stereo effect, not surround sound</string>
+    <string name="immersive_stereo_intensity">Width and crossfeed: %1$d%%</string>
+    <string name="immersive_stereo_offload_paused">Audio offload is paused while this is on, because offload and passthrough output bypass audio processing</string>
+    <string name="immersive_stereo_passthrough_note">On. Note: passthrough output (for example to a receiver) bypasses audio processing, so the effect cannot apply there</string>
+    <string name="audio_offload_disabled_by_immersive">Paused while Immersive stereo audio is on, because offload bypasses audio processing</string>
     <string name="audio_track_playback_params">Use hardware audio processing</string>
     <string name="audio_track_playback_params_description">Use Android\'s AudioTrack for speed/pitch changes instead of software processing. More reliable for extreme pitch values</string>
 

@@ -169,6 +169,8 @@ enum class AudioQuality {
 }
 
 val AudioOffload = booleanPreferencesKey("enableOffload")
+val ImmersiveStereoKey = booleanPreferencesKey("immersiveStereo")
+val ImmersiveStereoIntensityKey = floatPreferencesKey("immersiveStereoIntensity")
 val AudioTrackPlaybackParamsKey = booleanPreferencesKey("audioTrackPlaybackParams")
 val PlaybackTempoKey = floatPreferencesKey("playback_tempo")
 val PlaybackPitchKey = intPreferencesKey("playback_pitch")

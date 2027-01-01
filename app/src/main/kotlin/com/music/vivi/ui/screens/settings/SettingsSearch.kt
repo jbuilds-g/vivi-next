@@ -797,6 +797,12 @@ internal val settingsSearchItems: List<SettingSearchItem> =
             R.drawable.crossfade_skip,
         ),
         SettingSearchItem(
+            R.string.immersive_stereo,
+            R.string.player_and_audio,
+            "settings/player",
+            R.drawable.headphones,
+        ),
+        SettingSearchItem(
             R.string.history_duration,
             R.string.player_and_audio,
             "settings/player",
